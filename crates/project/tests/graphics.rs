@@ -147,7 +147,7 @@ fn roof_replaces_exactly_nine_slots_and_uses_destination_palettes() {
         assert!(load_master_map_graphics(&doc, "demo", &options).is_err());
     }
     fs::remove_file(root.join("gfx/tilesets/roofs/roof.2bpp")).unwrap();
-    // Preserve upstream's padded LZ length: even a short roof expands to 256 tiles.
+    // A stream containing only the terminator has no roof tiles.
     write(root, "gfx/tilesets/roofs/roof.2bpp.lz", [0xff]);
     assert!(load_master_map_graphics(&doc, "demo", &options).is_err());
     let options = MasterGraphicsOptions {

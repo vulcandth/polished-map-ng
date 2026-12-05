@@ -333,20 +333,7 @@ fn roofs_events_constants_and_palette_import_paths_match_source() {
         }
         for ext in ["png", "2bpp", "CHR", "2bpp.lz"] {
             let reference = paths(root, name);
-            let result = RoofDocument::open_in_project(root, "roof", [0; 9]);
-            if ext == "2bpp.lz" {
-                // Original LZ decoding pads to 256 tiles, so a selected LZ roof
-                // fails the nine-tile check. Codec behavior has its own oracle.
-                let polished_map_project::ProjectError::Format { path: selected, .. } =
-                    result.unwrap_err()
-                else {
-                    panic!("expected oversized LZ roof rejection");
-                };
-                assert_eq!(selected, path(&reference, "roof"));
-                fs::remove_file(root.join("gfx/tilesets/roofs/roof.2bpp.lz")).unwrap();
-                continue;
-            }
-            let roof = result.unwrap();
+            let roof = RoofDocument::open_in_project(root, "roof", [0; 9]).unwrap();
             assert_eq!(roof.source().path(), canonical(&path(&reference, "roof")));
             assert_eq!(
                 roof.output().path(),
