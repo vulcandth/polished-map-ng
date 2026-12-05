@@ -13,6 +13,7 @@ import struct
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'crates/gui/assets/application'
 SOURCES = {
+    16: ('cherry-tree-16.png', '5905bbd5318a995aebb3c4a46353bc2dea202bcfd80f7db6b96ca3bed765e48e'),
     32: ('cherry-tree-32.png', '2c0a1476fe6e23d8be72eb7bb9f0c099b1fa609727fd267e7628fb272c7290cf'),
     48: ('cherry-tree-48.png', '27b41271b2f8eb3b6ec8800b0cf0b21c8f6840902910f379c97fa86f82b3b10f'),
 }
@@ -29,9 +30,8 @@ def frames():
     originals = {size: Image.open(DEST / name).convert('RGBA') for size, (name, _) in SOURCES.items()}
     result = {}
     for size in sorted(set(ICON_SIZES) | {512, 1024}):
-        # Preserve both supplied sizes exactly. Integer resampling gives crisp
-        # 16/24/64 icons; larger display sizes use the more detailed 48px source.
-        source = originals[32 if size in (16, 32, 64) else 48]
+        # Preserve all supplied sizes exactly, including Sylvie's 16px reduction.
+        source = originals.get(size, originals[32 if size == 64 else 48])
         result[size] = source.resize((size, size), Image.Resampling.NEAREST)
     return result
 
@@ -48,6 +48,16 @@ def write():
         struct.pack_into('<H', ico, 6 + index * 16 + 4, 1)
     (DEST / 'app.ico').write_bytes(ico)
     images[1024].save(DEST / 'app.icns', append_images=list(images.values()))
+    # Pillow writes the 16pt Retina (32px) frame but omits native 16px.
+    # Insert the PNG alongside the other entries and extend the table of contents.
+    icns = (DEST / 'app.icns').read_bytes()
+    signature, size, toc, toc_size = struct.unpack_from('>4sI4sI', icns)
+    assert signature == b'icns' and size == len(icns) and toc == b'TOC '
+    small = (DEST / SOURCES[16][0]).read_bytes()
+    entry = struct.pack('>4sI', b'icp4', len(small) + 8)
+    header = struct.pack('>4sI4sI', signature, size + len(small) + 16, toc, toc_size + 8)
+    (DEST / 'app.icns').write_bytes(header + icns[16:8 + toc_size] + entry +
+                                    icns[8 + toc_size:] + entry + small)
     images[256].save(DEST / 'app.png')
     (DEST / 'window.rgba').write_bytes(images[64].tobytes())
     (DEST / 'about.rgba').write_bytes(images[48].tobytes())
@@ -71,7 +81,7 @@ def verify():
         assert digest(DEST / name) == expected, name
     assert (DEST / 'window.rgba').stat().st_size == 64 * 64 * 4
     assert (DEST / 'about.rgba').stat().st_size == 48 * 48 * 4
-    print('Verified application assets derived from the two supplied single-tree images.')
+    print('Verified application assets derived from the supplied single-tree images.')
 
 
 if __name__ == '__main__':

@@ -189,12 +189,14 @@ map undo entries. The [roadmap](roadmap.md) tracks remaining native acceptance.
 ## Palette colors
 
 Tools → Edit Current Palettes (Ctrl/Cmd+Shift+L) opens the color or monochrome
-draft. Select a swatch, use the 0–31 RGB controls, or enter hex and press Enter.
+draft. Select a swatch, use the RGB controls (0–31, or 00–1F in hexadecimal
+display mode), or enter a six-digit RGB color and press Enter.
 Ctrl/Cmd+C/V/X copy, paste, and swap swatches when a text field is not focused.
 OK accepts; Cancel discards. View → Palettes selects any of the six sets.
 Data → Load Palettes (Ctrl/Cmd+L) prompts before replacing edited colors;
 Data → Export Palettes writes them independently. As upstream, palette edits alone
-do not mark the map dirty or trigger its close warning: export them explicitly.
+do not mark the map dirty. Closing a map retains its palette session. On Exit
+you can export edited palettes, discard the remaining edits, or cancel.
 Windows' preview swatch opens the native color chooser. Linux and macOS have
 the same RGB/hex editing controls; a shared egui graphical picker is planned
 for the improvement phase after parity.

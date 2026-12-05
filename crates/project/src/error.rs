@@ -43,6 +43,11 @@ pub enum ProjectError {
     #[error("map dimensions are unknown; supply width/height or use Name.WxH.tileset.blk")]
     /// Neither explicit options nor metadata supplied map dimensions.
     DimensionsRequired,
+    #[error(
+        "{0}\nTo skip automatic special palettes, turn off Options → Auto-Load Special Palettes."
+    )]
+    /// A map's optional automatic special-palette import failed.
+    AutomaticSpecialPalette(#[source] Box<ProjectError>),
     #[error("this map has no backing file; use Save As")]
     /// An unsaved or context-changed map requires Save As.
     DestinationRequired,
@@ -87,6 +92,7 @@ impl ProjectError {
     /// Historical category spellings remain unchanged for existing consumers.
     pub fn code(&self) -> &'static str {
         match self {
+            Self::AutomaticSpecialPalette(source) => source.code(),
             Self::Io { .. } => "io",
             Self::Format { .. } => "format",
             Self::Conflict(_) => "conflict",

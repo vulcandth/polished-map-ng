@@ -32,6 +32,12 @@ pub(crate) enum PaletteRef<'a> {
     Attributed(&'a attributed::PaletteDocument),
 }
 impl PaletteRef<'_> {
+    pub fn export_monochrome(self, preferred: bool) -> bool {
+        match self {
+            Self::Classic(doc) => doc.export_monochrome(preferred),
+            Self::Attributed(_) => false,
+        }
+    }
     pub fn to_owned(self) -> PaletteDocument {
         match self {
             Self::Classic(d) => d.clone().into(),

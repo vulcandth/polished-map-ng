@@ -56,6 +56,35 @@ fn modern_project_metadata_opens_map_and_resolves_numeric_tilesets() {
 }
 
 #[test]
+fn group_requires_a_matching_constant_even_with_explicit_filename_dimensions() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "constants/map_constants.asm",
+        "\tnewgroup\n\tmap_const OTHER, 2, 2\n\tnewgroup\n\tmap_const TOWN, UNKNOWN, 1\n",
+    );
+    write(
+        root,
+        "data/maps/maps.asm",
+        "map Town, TILESET_JOHTO, TOWN, LANDMARK, 0, 0, PALETTE_NITE\n",
+    );
+    for discover in [
+        discover_map,
+        polished_map_project::attributed::discover_map,
+        polished_map_project::discover_unified_map,
+    ] {
+        let town = discover(&root.join("Town.3x2.blk"), Some(root)).unwrap();
+        assert_eq!((town.group, town.dimensions), (2, Some((3, 2))));
+        assert_eq!(town.tileset_hint.as_deref(), Some("johto"));
+        assert_eq!(town.palette, "PALETTE_NITE");
+        let unknown = discover(&root.join("Unlisted.blk"), Some(root)).unwrap();
+        assert_eq!(unknown.group, 0);
+        assert!(!unknown.has_outdoor_roof_group());
+    }
+}
+
+#[test]
 fn filename_overrides_metadata_and_explicit_dimensions_override_filename() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -74,7 +103,8 @@ fn filename_overrides_metadata_and_explicit_dimensions_override_filename() {
     let meta = discover_map(&path, Some(root)).unwrap();
     assert_eq!(meta.dimensions, Some((3, 2)));
     assert_eq!(meta.tileset.as_deref(), Some("demo"));
-    assert!(meta.header_source.is_none());
+    assert!(meta.header_source.is_some());
+    assert_eq!(meta.environment, "CAVE");
     let doc = MapDocument::open_in_project(
         &path,
         &OpenOptions {

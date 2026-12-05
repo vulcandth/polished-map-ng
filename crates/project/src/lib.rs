@@ -81,7 +81,9 @@ pub use discovery::{
     tileset_options,
 };
 pub use error::ProjectError;
-pub use events::{EventDocument, EventScript, EventScriptError, event_script_path};
+pub use events::{
+    EventDocument, EventScript, EventScriptError, event_script_path, resolve_warp_path,
+};
 pub use file_io::{SaveTarget, read_bounded};
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,

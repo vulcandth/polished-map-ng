@@ -24,7 +24,7 @@ pub(super) fn advance_step(
 ) -> Result<(), polished_map_project::ProjectError> {
     match advance(load) {
         Err(error) if roof => {
-            warnings.push(format!("Roof colors were not loaded:\n{error}"));
+            warnings.push(format!("Roof colors were not loaded:\n{error}\n\nTo skip automatic roof colors, turn off Options → Auto-Load Roof Colors."));
             advance(false)
         }
         result => result,
@@ -57,9 +57,13 @@ impl Editor {
             }
         }
         if loaded.trailing_blocks != 0 {
-            self.pending_map_warning = Some(format!(
-                "Warning: {}:\n\nThe .blk file is larger than the specified size.",
-                loaded.display_name().to_string_lossy(),
+            let doc = &loaded.document;
+            let map = doc.map();
+            self.pending_map_warning = Some(map_loading::size_message(
+                doc.path(),
+                doc.metadata(),
+                (map.width().into(), map.height().into()),
+                map.blocks().len() + loaded.trailing_blocks,
             ));
             loaded.trailing_blocks = 0;
             self.pending_open = Some(loaded);

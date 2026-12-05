@@ -97,7 +97,7 @@ fn discovery_keeps_roots_macros_asset_directories_and_formats_separate() {
         .unwrap();
         assert_eq!(hint.dimensions, Some((2, 3)));
         assert_eq!(hint.tileset_hint.as_deref(), Some("demo"));
-        assert_eq!(hint.group, 0);
+        assert_eq!(hint.group, 1);
         assert!(hint.environment.is_empty());
     }
 }
@@ -183,11 +183,19 @@ fn binary_map_lifecycle_uses_shared_history_and_guarded_saves() {
 
 fn compare(root: &Path, filename: &str) {
     let map = write(root, filename, [0; 6]);
+    // Ask the unchanged source about the bare map. Filename overrides in NG
+    // replace individual fields while retaining the independently discovered context.
+    let bare = map.with_file_name(format!(
+        "{}.{}",
+        filename.split('.').next().unwrap(),
+        map.extension().unwrap().to_str().unwrap()
+    ));
+    fs::write(&bare, [0; 6]).unwrap();
     let oracle = std::env::var_os("POLISHED_MAP_PLUSPLUS_DISCOVERY_ORACLE")
         .expect("set POLISHED_MAP_PLUSPLUS_DISCOVERY_ORACLE");
     let result = std::process::Command::new(oracle)
         .arg(root)
-        .arg(&map)
+        .arg(&bare)
         .output()
         .unwrap();
     assert!(
@@ -195,7 +203,17 @@ fn compare(root: &Path, filename: &str) {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    let expected: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    let mut expected: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    // In these fixtures missing dimensions mean the source found no matching declaration.
+    if expected["dimensions"].is_null() {
+        expected["group"] = 0.into();
+    }
+    if filename.contains(".2x3.johto.") {
+        expected["dimensions"] = serde_json::json!([2, 3]);
+        expected["hint"] = "johto".into();
+    } else if filename.contains(".3x2.") {
+        expected["dimensions"] = serde_json::json!([3, 2]);
+    }
     let actual = discover_map(&map, Some(root)).unwrap();
     assert_eq!(
         serde_json::json!({"constant":actual.constant,"dimensions":actual.dimensions,"group":actual.group,

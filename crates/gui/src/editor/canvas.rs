@@ -183,7 +183,7 @@ impl Editor {
                     events,
                     origin,
                     size / 2.0,
-                    (map.width(), map.height()),
+                    &loaded.document,
                     &mut self.event_ui,
                     !pan.handled,
                 );

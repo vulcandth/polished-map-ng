@@ -2,7 +2,7 @@
 use super::*;
 
 pub(in crate::editor) fn drag_coordinate(position: f32, cell: f32, dimension: u8) -> i16 {
-    let coordinate = (position / cell).trunc() as i32 - i32::from(position < 0.0);
+    let coordinate = (position / cell).floor() as i32;
     coordinate.clamp(-6, i32::from(Events::drag_max(dimension))) as i16
 }
 
@@ -111,7 +111,7 @@ pub(in crate::editor) fn canvas_events(
     doc: &EventDocument,
     origin: Pos2,
     cell: f32,
-    dimensions: (u8, u8),
+    map: &documents::MapDocument,
     state: &mut EventUi,
     interact: bool,
 ) -> Option<EventAction> {
@@ -139,13 +139,7 @@ pub(in crate::editor) fn canvas_events(
         } else {
             None
         };
-    let map_name = doc
-        .source()
-        .path()
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("");
-    let destination = hovered.and_then(|i| model.local_warp_target(i, map_name));
+    let destination = hovered.and_then(|i| model.local_warp_target(i, &map.metadata().name));
     state.hovered_event = hovered;
     let mut action = None;
     // FL_PUSH captures the marker before FL_DRAG moves it (upstream event.cpp).
@@ -265,8 +259,8 @@ pub(in crate::editor) fn canvas_events(
         {
             action = Some(EventAction::Move(
                 index,
-                drag_coordinate(pos.x - origin.x, cell, dimensions.0),
-                drag_coordinate(pos.y - origin.y, cell, dimensions.1),
+                drag_coordinate(pos.x - origin.x, cell, map.map().width()),
+                drag_coordinate(pos.y - origin.y, cell, map.map().height()),
             ));
         }
         if !ui.input(|i| i.pointer.primary_down()) {

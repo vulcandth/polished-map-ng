@@ -13,7 +13,7 @@ impl Editor {
         if ctx.input(|i| i.viewport().close_requested()) && self.interaction_blocked() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         } else if ctx.input(|i| i.viewport().close_requested())
-            && self.is_modified()
+            && (self.is_modified() || self.unexported_palettes().is_some())
             && !self.exit_approved
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);

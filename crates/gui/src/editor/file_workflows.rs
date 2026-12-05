@@ -1,6 +1,7 @@
 //! master Main_Window::{open_map,close_cb,exit_cb,modified_filename} and Modal_Dialog.
 //! LGPL-3.0-only. Closing a document retains session palettes/view preferences.
 use super::*;
+use polished_map_project::{SaveTarget, prepare_palette_export};
 
 impl Editor {
     pub(super) fn map_length_dialog(&mut self, ctx: &egui::Context) {
@@ -39,14 +40,101 @@ impl Editor {
         self.pending_close = false;
         self.pending_new = false;
         self.event_ui.warp_path = None;
-        if self.is_modified() {
+        if self.is_modified() || self.unexported_palettes().is_some() {
             self.pending_exit = true;
             self.confirm_discard = true;
         } else {
             self.pending_exit = false;
             self.exit_approved = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
         }
+    }
+
+    /// Check the visible draft first, then the other storage model's cached draft.
+    pub(super) fn unexported_palettes(&self) -> Option<(documents::Storage, bool)> {
+        if self.palette_document().is_modified() {
+            return Some((
+                self.storage(),
+                self.palette_document()
+                    .export_monochrome(self.palette_monochrome()),
+            ));
+        }
+        self.inactive_palettes
+            .as_ref()
+            .filter(|p| p.view().is_modified())
+            .map(|p| (p.storage(), p.view().export_monochrome(false)))
+    }
+
+    fn palette_exit_dialog(
+        &mut self,
+        ctx: &egui::Context,
+        storage: documents::Storage,
+        mono: bool,
+    ) {
+        let mut export = false;
+        let mut discard = false;
+        let mut cancel = false;
+        let context = match (storage, mono) {
+            (documents::Storage::Classic, true) => "monochrome",
+            (documents::Storage::Classic, false) => "classic color",
+            (documents::Storage::Attributed, _) => "attributed",
+        };
+        dialog_host::client(ctx, egui::Id::unique("palette-exit"), |ui| {
+            dialog_host::heading(ui, "Unsaved changes");
+            ui.set_width(340.0);
+            ui.label(format!("The {context} palettes have unexported colors."));
+            if self.is_modified() {
+                ui.label(format!(
+                    "{} also has unsaved changes.",
+                    self.modified_filename()
+                ));
+            }
+            ui.label("Exiting will discard all remaining unsaved changes.");
+            ui.horizontal(|ui| {
+                export = ui.button("Export palettes…").clicked();
+                discard = ui.button("Discard all and exit").clicked();
+                cancel = ui.button("Cancel").clicked();
+            });
+            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+        });
+        if discard {
+            self.confirm_discard = false;
+            self.continue_after_discard(ctx);
+        } else if cancel || export {
+            self.confirm_discard = false;
+            self.pending_exit = false;
+            if export
+                && let Some(path) = rfd::FileDialog::new()
+                    .add_filter("RGB palettes", &["pal"])
+                    .set_file_name(format!("{context}-palettes.pal"))
+                    .save_file()
+            {
+                let result = prepare_palette_export(&path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|target| self.write_exit_palettes(storage, mono, &target));
+                match result {
+                    Ok(()) => self.request_exit(ctx),
+                    Err(error) => self.error = Some(error),
+                }
+            }
+        }
+    }
+
+    fn write_exit_palettes(
+        &mut self,
+        storage: documents::Storage,
+        mono: bool,
+        target: &SaveTarget,
+    ) -> Result<(), String> {
+        if storage == self.storage() {
+            return self.write_palette_target(target, mono);
+        }
+        self.inactive_palettes
+            .as_mut()
+            .filter(|p| p.storage() == storage)
+            .ok_or("Palette session is unavailable")?
+            .export(target, mono)
+            .map_err(|e| e.to_string())
     }
 
     pub(super) fn close_map(&mut self) {
@@ -124,6 +212,12 @@ impl Editor {
     }
 
     pub(super) fn discard_dialog(&mut self, ctx: &egui::Context) {
+        if self.pending_exit
+            && let Some((storage, mono)) = self.unexported_palettes()
+        {
+            self.palette_exit_dialog(ctx, storage, mono);
+            return;
+        }
         let question = if self.pending_exit {
             "Exit anyway?".into()
         } else if self.pending_close {
@@ -418,6 +512,29 @@ mod tests {
     }
 
     #[test]
+    fn exit_exports_cached_and_visible_palettes_without_discarding_the_other_draft() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut editor = Editor::default();
+        let context = egui::Context::default();
+        edit_palettes(&mut editor, &context);
+        let mut cached = polished_map_project::attributed::PaletteDocument::default();
+        cached.mark_modified();
+        editor.inactive_palettes = Some(cached.into());
+        let target = prepare_palette_export(&dir.path().join("active.pal")).unwrap();
+        fs::write(target.path(), "other writer").unwrap();
+        let (active, mono) = editor.unexported_palettes().unwrap();
+        assert!(editor.write_exit_palettes(active, mono, &target).is_err());
+        assert!(editor.palette_document().is_modified());
+        let target = prepare_palette_export(&dir.path().join("active-copy.pal")).unwrap();
+        editor.write_exit_palettes(active, mono, &target).unwrap();
+        let (other, mono) = editor.unexported_palettes().unwrap();
+        assert!(other == documents::Storage::Attributed && !mono);
+        let target = prepare_palette_export(&dir.path().join("cached.pal")).unwrap();
+        editor.write_exit_palettes(other, mono, &target).unwrap();
+        assert!(editor.unexported_palettes().is_none());
+    }
+
+    #[test]
     fn discard_keyboard_buttons_and_exit_commands_follow_source() {
         #[cfg(feature = "visual-tests")]
         let mut snapshots = egui_kittest::SnapshotResults::new();
@@ -474,8 +591,8 @@ mod tests {
         let mut output = ctx.end_pass();
         // No renderer is installed for this command-only context.
         output.textures_delta.clear();
-        assert!(editor.exit_approved && !editor.confirm_discard);
-        assert!(output.viewport_output.values().any(|v| {
+        assert!(!editor.exit_approved && editor.confirm_discard);
+        assert!(!output.viewport_output.values().any(|v| {
             v.commands
                 .iter()
                 .any(|c| matches!(c, egui::ViewportCommand::Close))

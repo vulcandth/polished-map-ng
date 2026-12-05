@@ -52,6 +52,12 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R9:** Keep the whole open menu path highlighted, guard unexported
+  palettes on exit, improve loading diagnostics and resolve reported map,
+  warp, graphics and palette editor discrepancies.
+  [Scope and regression evidence](compatibility.md#december-follow-up).
+  Native shell and display acceptance remains with U3.
+
 - [x] **R8:** Correct the reported Custom roof palette, block drag outline,
   off-map cursor, ruler contrast, menu highlight/dividers/checkbox borders
   and clipped Resize Map tooltip. [Regression evidence](compatibility.md#december-editor-feedback).

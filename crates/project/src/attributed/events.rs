@@ -43,12 +43,11 @@ pub fn event_script_for_map(map: &MapDocument) -> Result<Option<PathBuf>, Projec
 /// Resolve an external warp in the same map directory and with the current
 /// extension. Callers own existence/same-map checks and dirty-document consent.
 pub fn warp_map_path(current: &Path, destination: &str) -> Result<PathBuf, ProjectError> {
-    crate::events::validate_map_name(current, destination)?;
-    let extension = current
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("ablk");
-    Ok(current.with_file_name(format!("{destination}.{extension}")))
+    if current.extension().is_none() {
+        crate::resolve_warp_path(&current.with_extension("ablk"), destination)
+    } else {
+        crate::resolve_warp_path(current, destination)
+    }
 }
 
 #[derive(Clone, Debug)]

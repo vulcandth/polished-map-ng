@@ -43,6 +43,35 @@ fn menubar_labels_have_eight_point_side_padding_and_adjacent_menu_navigation() {
 }
 
 #[test]
+fn palettes_stays_highlighted_while_the_pointer_is_over_day() {
+    for (theme, highlight) in [
+        (egui::Theme::Light, Color32::from_rgb(61, 123, 187)),
+        (egui::Theme::Dark, Color32::from_gray(214)),
+    ] {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(800.0, 600.0))
+            .build_eframe(|cc| Editor::new_ng(cc));
+        h.state_mut().dark = theme == egui::Theme::Dark;
+        h.ctx.set_theme(theme);
+        h.run();
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("Palettes").hover();
+        h.run();
+        h.get_by_role_and_label(egui::Role::RadioButton, "Day")
+            .hover();
+        h.run();
+        let parent = h.get_by_label("Palettes").rect().center();
+        assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
+            egui::Shape::Rect(r) if r.rect.contains(parent) && r.fill == highlight)));
+        h.get_by_role_and_label(egui::Role::RadioButton, "Day")
+            .click();
+        h.run();
+        assert!(h.query_by_label("Palettes").is_none());
+    }
+}
+
+#[test]
 fn minimum_window_width_keeps_every_menu_reachable() {
     let mut h = Harness::builder()
         .with_size(Vec2::new(335.0, 262.0))

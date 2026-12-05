@@ -214,7 +214,7 @@ impl Loaded {
                 } else {
                     attributed::MapDocument::open_in_project_with_report
                 };
-                read(&form.path, &form.dimensions(), Some(&root))?
+                read(&form.path, &form.dimensions(), Some(&root)).map_err(|e| form.size_error(e))?
             };
             let name = form.tileset_name(report.document.metadata())?;
             let palette_plan = if form.unified {

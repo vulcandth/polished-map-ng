@@ -5,6 +5,32 @@ use polished_map_project::{
 use std::{fs, path::Path};
 
 #[test]
+fn lz_roof_length_is_measured_in_complete_decoded_tiles() {
+    use polished_map_project::{PngPlatform, attributed};
+    let temp = tempfile::tempdir().unwrap();
+    fixture(temp.path());
+    let path = temp.path().join("gfx/tilesets/roofs/compressed.2bpp.lz");
+    for bytes in [0_u8, 127, 143, 144, 159] {
+        fs::write(&path, [0xe4, bytes, 0xff, 0xff]).unwrap();
+        let classic = RoofDocument::open_in_project(temp.path(), "compressed", [0; 9]);
+        let attributed = attributed::RoofDocument::open_in_project(
+            temp.path(),
+            "compressed",
+            PngPlatform::default(),
+        );
+        assert_eq!(classic.is_ok(), bytes == 143);
+        assert_eq!(attributed.is_ok(), bytes == 143);
+        if let Ok(compressed) = classic {
+            let raw = RoofDocument::open_in_project(temp.path(), "test", [0; 9]).unwrap();
+            assert_eq!(
+                compressed.roof().tileset().tiles(),
+                raw.roof().tileset().tiles()
+            );
+        }
+    }
+}
+
+#[test]
 fn discovery_and_roof_switch_preserve_base_and_palette_state_and_failed_reads() {
     use polished_map_project::list_roofs;
     let dir = tempfile::tempdir().unwrap();

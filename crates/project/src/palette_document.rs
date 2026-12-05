@@ -19,6 +19,8 @@ pub struct PaletteDocument {
     bank: PaletteBank,
     selected: PaletteSet,
     modified: bool,
+    // RGB tables and the ninth (monochrome) palette export to separate files.
+    edited_tables: [bool; 2],
     source: Option<SaveTarget>,
 }
 
@@ -34,6 +36,7 @@ impl PaletteDocument {
             bank,
             selected,
             modified: false,
+            edited_tables: [false; 2],
             source: None,
         }
     }
@@ -57,9 +60,19 @@ impl PaletteDocument {
     pub fn mark_modified(&mut self) {
         self.modified = true;
     }
+    /// Select an export containing pending edits, preferring the given display
+    /// mode when both tables (or only the dialog's acceptance flag) are dirty.
+    pub fn export_monochrome(&self, preferred: bool) -> bool {
+        match self.edited_tables {
+            [true, false] => false,
+            [false, true] => true,
+            _ => preferred,
+        }
+    }
     pub(crate) fn accept_missing_import(&mut self) {
         // Main_Window::load_palettes clears edited state even if no file was read.
         self.modified = false;
+        self.edited_tables = [false; 2];
     }
     /// Import a map group's LIGHT/DARK roof colors using the selected table
     /// layout. This leaves the selected set, other colors, import source and
@@ -79,6 +92,19 @@ impl PaletteDocument {
     /// Invalid slots or color values leave the bank and dirty state unchanged.
     pub fn apply_batch(&mut self, commands: &[PaletteCommand]) -> Result<(), ProjectError> {
         self.bank.edit(commands)?;
+        for command in commands {
+            let slot = match command {
+                PaletteCommand::SetRgb { slot, .. }
+                | PaletteCommand::Channel { slot, .. }
+                | PaletteCommand::Hex { slot, .. }
+                | PaletteCommand::Copy { to: slot, .. } => slot,
+                PaletteCommand::Swap { a, b } => {
+                    self.edited_tables[usize::from(a.palette == 8)] = true;
+                    b
+                }
+            };
+            self.edited_tables[usize::from(slot.palette == 8)] = true;
+        }
         self.modified |= !commands.is_empty();
         Ok(())
     }
@@ -116,6 +142,7 @@ impl PaletteDocument {
         }
         self.source = Some(source);
         self.modified = false;
+        self.edited_tables = [false; 2];
         Ok(())
     }
     /// Fingerprint of this exact RGB8 bank, selection and optional import source.
@@ -151,7 +178,8 @@ impl PaletteDocument {
         {
             source.hash = Some(Sha256::digest(text.as_bytes()).into());
         }
-        self.modified = false;
+        self.edited_tables[usize::from(monochrome)] = false;
+        self.modified = self.edited_tables.contains(&true);
         Ok(())
     }
     /// Check the last imported palette source, if any.

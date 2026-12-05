@@ -22,6 +22,27 @@ fn blocks() -> AttributeBlockset {
 }
 
 #[test]
+fn compressed_compound_prefix_preserves_following_tiles_in_both_models() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    component(root, "main.before,after", 1, 2);
+    component(root, "after", 1, 1);
+    fs::write(root.join("gfx/tilesets/before.2bpp.lz"), [0x2f, 0xff, 0xff]).unwrap();
+    let classic = polished_map_project::MasterTilesetDocument::open_in_project(
+        root,
+        "main.before,after",
+        &Default::default(),
+    )
+    .unwrap();
+    let attributed =
+        TilesetDocument::open_in_project(root, "main.before,after", PngPlatform::Unix).unwrap();
+    for (offset, hue) in [(0, 3), (16, 2), (32, 1)] {
+        assert_eq!(classic.tileset().tiles()[offset].hues(), &[hue; 64]);
+        assert_eq!(attributed.model().tiles()[offset].hues(), &[hue; 64]);
+    }
+}
+
+#[test]
 fn compound_load_pads_rows_and_save_preserves_binary_sources_and_component_boundaries() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

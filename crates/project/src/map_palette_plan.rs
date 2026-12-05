@@ -173,7 +173,13 @@ impl MapPalettePlan {
                 if *missing_ok && !path.try_exists().map_err(|e| ProjectError::io(path, e))? {
                     draft.accept_missing_import();
                 } else {
-                    draft.load_with_rules(path, self.rules)?;
+                    draft.load_with_rules(path, self.rules).map_err(|error| {
+                        if *missing_ok {
+                            error
+                        } else {
+                            ProjectError::AutomaticSpecialPalette(Box::new(error))
+                        }
+                    })?;
                 }
             }
             Step::Select {

@@ -16,6 +16,62 @@ use std::{
 
 const LIMIT: usize = 4 * 1024 * 1024;
 
+/// Resolve a warp's inferred map name against the actual sibling files, retaining
+/// their spelling on case-sensitive systems. A missing destination returns its
+/// expected path so the caller can identify it in a diagnostic.
+///
+/// # Errors
+/// Rejects invalid names, ambiguous matches, symlink destinations and directory I/O failures.
+pub fn resolve_warp_path(current: &Path, destination: &str) -> Result<PathBuf, ProjectError> {
+    validate_map_name(current, destination)?;
+    let extension = current
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("blk");
+    let expected = current.with_file_name(format!("{destination}.{extension}"));
+    let directory = current
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let entries = match std::fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(expected),
+        Err(error) => return Err(ProjectError::io(directory, error)),
+    };
+    let mut resolved = None;
+    for entry in entries {
+        let entry = entry.map_err(|error| ProjectError::io(directory, error))?;
+        let path = entry.path();
+        let Some(filename) = path.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        let Some((stem, ext)) = filename.rsplit_once('.') else {
+            continue;
+        };
+        if !ext.eq_ignore_ascii_case(extension)
+            || !crate::discovery::matches_map_stem(stem, destination)
+        {
+            continue;
+        }
+        let kind = entry
+            .file_type()
+            .map_err(|error| ProjectError::io(&path, error))?;
+        if kind.is_symlink() {
+            return Err(ProjectError::Format {
+                path,
+                message: "Warp destination is a symbolic link".into(),
+            });
+        }
+        if kind.is_file() && resolved.replace(path).is_some() {
+            return Err(ProjectError::Format {
+                path: directory.into(),
+                message: format!("Multiple maps match warp destination {destination}"),
+            });
+        }
+    }
+    Ok(resolved.unwrap_or(expected))
+}
+
 #[derive(Debug, thiserror::Error)]
 /// Event source exceeds bounds or contains invalid recognized macro data.
 pub enum EventScriptError {

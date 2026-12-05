@@ -447,7 +447,13 @@ fn optional_roof_color_failures_warn_and_keep_the_new_map_and_existing_colors() 
         load(&mut h, root, false);
         assert!(h.state().pending_open.is_none());
         assert!(h.state().error.is_none());
-        assert!(h.state().open_palette_warning.is_some());
+        assert!(
+            h.state()
+                .open_palette_warning
+                .as_deref()
+                .unwrap()
+                .contains("Options → Auto-Load Roof Colors")
+        );
         assert!(
             h.state()
                 .loaded

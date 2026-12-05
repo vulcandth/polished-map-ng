@@ -292,28 +292,7 @@ impl MapDocument {
         }
     }
     pub fn warp_path(&self, destination: &str) -> Result<PathBuf, String> {
-        // Both branches confine macro-derived navigation to the map directory.
-        if destination.is_empty()
-            || !destination
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        {
-            return Err("Invalid warp map name".into());
-        }
-        match self {
-            Self::Attributed(d) => {
-                attributed::warp_map_path(d.path(), destination).map_err(|e| e.to_string())
-            }
-            Self::Classic(d) => {
-                let extension = d
-                    .path()
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or("blk");
-                Ok(d.path()
-                    .with_file_name(format!("{destination}.{extension}")))
-            }
-        }
+        polished_map_project::resolve_warp_path(self.path(), destination).map_err(|e| e.to_string())
     }
 }
 

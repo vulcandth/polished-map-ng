@@ -229,7 +229,11 @@ fn oversized_map_warns_after_palette_choice_and_acknowledgment_publishes_only_th
         h.get_by_label("Skip").click();
         h.run();
         assert!(h.state().error.is_none(), "{:?}", h.state().error);
-        assert_eq!(h.state().pending_map_warning.as_deref(), Some(format!("Warning: Trailing.2x1.{extension}:\n\nThe .blk file is larger than the specified size.").as_str()));
+        let warning = h.state().pending_map_warning.as_deref().unwrap();
+        assert!(warning.contains(&format!(
+            "Trailing.2x1.{extension} contains 4 decoded blocks"
+        )));
+        assert!(warning.contains("2 × 1 dimensions require 2"));
         assert_eq!(h.state().loaded.as_ref().unwrap().document.path(), before);
         assert_eq!(h.state().recent_maps, history);
         assert_eq!(
@@ -287,6 +291,21 @@ fn oversized_map_warns_after_palette_choice_and_acknowledgment_publishes_only_th
 }
 
 #[test]
+fn size_warning_identifies_asm_declarations_and_explicit_overrides() {
+    let path = Path::new("project/maps/Town.ablk");
+    let metadata = polished_map_project::MapMetadata {
+        root: Some("project".into()),
+        dimensions_source: Some("project/constants/map_constants.asm".into()),
+        dimensions: Some((2, 3)),
+        ..Default::default()
+    };
+    let message = map_loading::size_message(path, &metadata, (3, 3), 8);
+    assert!(message.contains("Town.ablk contains 8 decoded blocks"));
+    assert!(message.contains("selected 3 × 3 dimensions require 9"));
+    assert!(message.contains("map_constants.asm declares 2 × 3"));
+}
+
+#[test]
 fn short_map_preserves_the_current_document_and_exact_length_opens_without_warning() {
     let (dir, mut h) = tileset_editor_tests::fixture(false, false);
     let before = h
@@ -306,7 +325,7 @@ fn short_map_preserves_the_current_document_and_exact_length_opens_without_warni
             .error
             .as_ref()
             .unwrap()
-            .contains("expected 2 map bytes, found 1")
+            .contains("Next.2x1.blk contains 1 decoded block")
     );
     assert!(h.state().pending_open.is_none() && h.state().pending_map_warning.is_none());
     assert_eq!(h.state().loaded.as_ref().unwrap().document.path(), before);

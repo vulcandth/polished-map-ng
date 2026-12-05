@@ -474,7 +474,13 @@ pub(super) fn row_at(
             });
         }
         let dark = ui.visuals().dark_mode;
-        let hovered = ui.is_enabled() && (response.hovered() || response.has_focus());
+        use egui::containers::menu::{MenuState, SubMenu};
+        let submenu_open = item.mark == Mark::Submenu
+            && MenuState::from_ui(ui, |state, _| {
+                state.open_item == Some(SubMenu::id_from_widget_id(response.id))
+            });
+        let hovered =
+            ui.is_enabled() && (response.hovered() || response.has_focus() || submenu_open);
         let fg = marks::foreground(dark, ui.is_enabled(), hovered);
         // FLTK dims label/shortcut/arrow colors, but not the indicator boxes.
         // Paint through a fresh painter so egui does not apply a second tint.

@@ -349,8 +349,9 @@ The following appearance/workflow differences remain intentional or deferred:
 | Dialogs | Native viewport hosting with an embedded fallback for tests. Exact chrome/fonts/placement are not established by headless geometry. |
 | Internal drags | In-process ordered events instead of native FLTK DND, preserving copy/swap semantics. |
 
-Dirty warnings use source OK/Cancel semantics. Palette-only edits do not trigger
-map Save/Exit warnings; users must export colors explicitly. Settings now include
+Map Save and Close keep palette exports separate. Exit also checks edited palettes
+in the active and cached storage contexts and offers export, discard, or cancel.
+Settings include
 read-only legacy import for fixed parity launchers, with separate unified storage
 and no unified legacy import; see [preferences](preferences.md).
 
@@ -610,3 +611,16 @@ A marker at event coordinate −1 remains hoverable outside the map. Its tooltip
 still identifies the event, but the ruler, status cursor and Game Boy guide no
 longer show an in-map position at zero. Signed off-map ruler highlights are a
 separate post-release proposal (#58).
+
+## Map and editor corrections after the December 4 build
+
+- A filename size or tileset hint overrides only its own field. Group comes
+  from a matching constant, even if its dimension expressions cannot be read.
+  An unlisted map has group zero. Header environment and palette discovery
+  still apply when the filename supplies the tileset.
+- File imports use the initialized length of compressed tile data. Roofs must
+  decode to nine complete tiles. Each compound component occupies its actual
+  tile count. The legacy padded decoder APIs remain available for comparison.
+- Warp navigation looks up the spelling of an unambiguous sibling map and
+  rejects ambiguous matches. Local links use the open map identity. Event
+  drags use floor division on both axes, including exact negative boundaries.

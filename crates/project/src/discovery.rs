@@ -176,38 +176,35 @@ fn discover_sources(
             conflicting_tilesets: None,
         });
     };
-    if metadata.dimensions.is_none()
-        && let Some(path) = first_file(
-            &root,
-            &[
-                "constants/map_dimension_constants.asm",
-                "constants/map_constants.asm",
-                "constants/map_constants.inc",
-            ],
-        )
-    {
+    if let Some(path) = first_file(
+        &root,
+        &[
+            "constants/map_dimension_constants.asm",
+            "constants/map_constants.asm",
+            "constants/map_constants.inc",
+        ],
+    ) {
         read_dimensions(
             &path,
             &mut metadata,
             if unified { Rules::Master } else { rules },
         )?;
     }
-    // Filename hints short-circuit header attributes in upstream too.
-    if metadata.tileset_hint.is_none() {
-        if let Some(path) = first_file(&root, &["data/maps/maps.asm", "maps/map_headers.asm"]) {
-            read_headers(&path, &mut metadata, false)?;
-        } else if (unified || rules == Rules::Master)
-            && let Some(path) = first_file(
-                &root,
-                &[
-                    &format!("data/maps/headers/{}.asm", metadata.name),
-                    &format!("data/mapHeaders/{}.asm", metadata.name),
-                ],
-            )
-        {
-            read_headers(&path, &mut metadata, true)?;
-        }
+    let filename_hint = metadata.tileset_hint.take();
+    if let Some(path) = first_file(&root, &["data/maps/maps.asm", "maps/map_headers.asm"]) {
+        read_headers(&path, &mut metadata, false)?;
+    } else if (unified || rules == Rules::Master)
+        && let Some(path) = first_file(
+            &root,
+            &[
+                &format!("data/maps/headers/{}.asm", metadata.name),
+                &format!("data/mapHeaders/{}.asm", metadata.name),
+            ],
+        )
+    {
+        read_headers(&path, &mut metadata, true)?;
     }
+    metadata.tileset_hint = filename_hint.or(metadata.tileset_hint);
     let options = if unified {
         unified_tileset_options(&root, metadata.tileset_hint.as_deref())?
     } else {
@@ -260,7 +257,7 @@ fn filename_tileset(map: &Path, rules: Rules) -> Option<String> {
         return None;
     }
     let hint = parts[parts.len() - 2];
-    valid_suffix(hint).then(|| hint.to_owned())
+    valid_tileset_hint(hint).then(|| hint.to_owned())
 }
 
 /// Suggest a binary-map path carrying the current dimensions and tileset.
@@ -298,6 +295,24 @@ pub fn map_path_with_context(
 
 fn valid_tileset_hint(value: &str) -> bool {
     valid_suffix(value) && dimensions_suffix(value).is_none()
+}
+
+pub(crate) fn matches_map_stem(stem: &str, destination: &str) -> bool {
+    let mut parts = stem.split('.');
+    if !parts
+        .next()
+        .is_some_and(|name| name.eq_ignore_ascii_case(destination))
+    {
+        return false;
+    }
+    match (parts.next(), parts.next(), parts.next()) {
+        (None, None, None) => true,
+        (Some(hint), None, None) => dimensions_suffix(hint).is_some() || valid_tileset_hint(hint),
+        (Some(size), Some(tileset), None) => {
+            dimensions_suffix(size).is_some() && valid_tileset_hint(tileset)
+        }
+        _ => false,
+    }
 }
 
 fn valid_suffix(value: &str) -> bool {
@@ -363,13 +378,14 @@ fn read_dimensions(
     metadata: &mut MapMetadata,
     rules: Rules,
 ) -> Result<(), ProjectError> {
+    let mut group = 0;
     for line in read_text(path)?.lines() {
         let Some((name, args)) = macro_args(line, true) else {
             continue;
         };
         if name == "newgroup" {
             // Map_Attributes::group is uint8_t in the source; increment wraps.
-            metadata.group = (metadata.group + 1) % 256;
+            group = (group + 1) % 256;
             continue;
         }
         if !(matches!(name, "map_const" | "mapgroup")
@@ -378,8 +394,10 @@ fn read_dimensions(
         {
             continue;
         }
+        metadata.group = group;
         let parse = |i: usize| args.get(i).and_then(|s| s.parse::<u16>().ok());
-        if let (Some(a), Some(b)) = (parse(1), parse(2))
+        if metadata.dimensions.is_none()
+            && let (Some(a), Some(b)) = (parse(1), parse(2))
             && (1..=255).contains(&a)
             && (1..=255).contains(&b)
         {

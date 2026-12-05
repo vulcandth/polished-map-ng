@@ -472,7 +472,7 @@ impl Events {
     /// Returns `None` for missing events, other maps, symbolic IDs, or absent targets.
     pub fn local_warp_target(&self, index: usize, map_name: &str) -> Option<usize> {
         let (name, id) = self.entries.get(index)?.warp_destination()?;
-        if name != map_name || id <= 0 {
+        if !name.eq_ignore_ascii_case(map_name) || id <= 0 {
             return None;
         }
         self.entries

@@ -12,15 +12,33 @@ fn write(root: &Path, name: &str, contents: &str) {
 fn compare(root: &Path, filename: &str) {
     let map = root.join(filename);
     fs::write(&map, [0; 6]).unwrap();
+    // Ask the unchanged source about the bare map. Filename overrides in NG
+    // replace individual fields while retaining the independently discovered context.
+    let bare = map.with_file_name(format!(
+        "{}.{}",
+        filename.split('.').next().unwrap(),
+        map.extension().unwrap().to_str().unwrap()
+    ));
+    fs::write(&bare, [0; 6]).unwrap();
     let oracle = std::env::var_os("POLISHED_MAP_DISCOVERY_ORACLE")
         .expect("set POLISHED_MAP_DISCOVERY_ORACLE");
-    let output = Command::new(oracle).arg(root).arg(&map).output().unwrap();
+    let output = Command::new(oracle).arg(root).arg(&bare).output().unwrap();
     assert!(
         output.status.success(),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let expected: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let mut expected: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    // In these fixtures missing dimensions mean the source found no matching declaration.
+    if expected["dimensions"].is_null() {
+        expected["group"] = 0.into();
+    }
+    if filename.contains(".2x3.johto.") {
+        expected["dimensions"] = serde_json::json!([2, 3]);
+        expected["hint"] = "johto".into();
+    } else if filename.contains(".3x2.") {
+        expected["dimensions"] = serde_json::json!([3, 2]);
+    }
     let actual = discover_map(&map, Some(root)).unwrap();
     assert_eq!(
         json!({"constant": actual.constant, "dimensions": actual.dimensions, "group": actual.group,

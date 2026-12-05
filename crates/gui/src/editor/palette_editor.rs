@@ -308,8 +308,11 @@ impl Editor {
             self.pending_palette_load = None;
         }
     }
-    pub(super) fn export_palette_target(&mut self, target: &SaveTarget) -> Result<(), String> {
-        let mono = self.palette_monochrome();
+    pub(super) fn write_palette_target(
+        &mut self,
+        target: &SaveTarget,
+        mono: bool,
+    ) -> Result<(), String> {
         if let Some(assets) = self
             .loaded
             .as_mut()
@@ -326,6 +329,10 @@ impl Editor {
                 .export(target, mono)
                 .map_err(|e| e.to_string())?;
         }
+        Ok(())
+    }
+    pub(super) fn export_palette_target(&mut self, target: &SaveTarget) -> Result<(), String> {
+        self.write_palette_target(target, self.palette_monochrome())?;
         self.status = format!("Exported palettes to {}", target.path().display());
         self.save_ui.messages.push_back(save_feedback::Message {
             text: format!("Exported {}!", save_feedback::basename(target.path())),
@@ -602,9 +609,10 @@ impl Editor {
                     text,
                 );
                 let mut value = rgb[channel] / 8;
+                let input = numeric_input::IntegerInput::new(&mut value, 0..=31);
                 let spin = ui.put(
                     rect(ox + wo, y, ww, 22.0),
-                    numeric_input::IntegerInput::new(&mut value, 0..=31),
+                    if self.hex { input.hex() } else { input },
                 );
                 spin.widget_info(|| {
                     egui::WidgetInfo::labeled(

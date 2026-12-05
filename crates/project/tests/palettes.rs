@@ -96,6 +96,62 @@ fn explicit_session_imports_overlay_only_present_sets_and_select_after_imports()
 }
 
 #[test]
+fn exporting_color_and_monochrome_edits_requires_both_tables() {
+    use polished_map_core::{ColorSlot, PaletteCommand};
+    use polished_map_project::{PaletteDocument, prepare_palette_export};
+    let dir = tempfile::tempdir().unwrap();
+    let mut doc = PaletteDocument::default();
+    for palette in [0, 8] {
+        doc.apply_batch(&[PaletteCommand::SetRgb {
+            slot: ColorSlot {
+                set: PaletteSet::Day,
+                palette,
+                hue: 1,
+            },
+            rgb: [32, 64, 128],
+        }])
+        .unwrap();
+    }
+    let target = prepare_palette_export(&dir.path().join("color.pal")).unwrap();
+    doc.export(&target, false).unwrap();
+    assert!(doc.is_modified() && doc.export_monochrome(false));
+    let target = prepare_palette_export(&dir.path().join("mono.pal")).unwrap();
+    doc.export(&target, true).unwrap();
+    assert!(!doc.is_modified());
+}
+
+#[test]
+fn only_automatic_special_import_errors_name_the_option() {
+    use polished_map_project::{MapPalettePlan, PaletteDocument};
+    let dir = tempfile::tempdir().unwrap();
+    let doc = setup(dir.path(), "INDOOR", "PALETTE_AUTO", 0);
+    let path = doc.path().with_extension("pal");
+    fs::write(&path, "\tRGB 35,0,0\n").unwrap();
+    let mut plan = MapPalettePlan::for_map(
+        &doc,
+        "demo",
+        &MasterGraphicsOptions {
+            special_palettes: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut colors = PaletteDocument::default();
+    plan.advance(&mut colors, true).unwrap();
+    let before = colors.content_hash();
+    let automatic = plan.advance(&mut colors, true).unwrap_err().to_string();
+    assert!(automatic.contains("Auto-Load Special Palettes") && automatic.contains("Test.pal"));
+    assert!(
+        !colors
+            .load(&path)
+            .unwrap_err()
+            .to_string()
+            .contains("Auto-Load")
+    );
+    assert_eq!(before, colors.content_hash());
+}
+
+#[test]
 fn failed_plan_step_can_be_retried_or_skipped_without_partial_colors_or_cursor_changes() {
     use polished_map_project::{MapPalettePlan, PaletteDocument};
     let dir = tempfile::tempdir().unwrap();

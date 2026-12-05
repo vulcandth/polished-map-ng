@@ -13,6 +13,21 @@ Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 
 ## December editor feedback
 
+### December follow-up
+
+The [menu interaction test](../crates/gui/src/editor/menu_popup/tests.rs)
+checks the painted Palettes row while the pointer is over Day. Map and palette
+diagnostics include the selected dimensions and known declaration or the specific
+automatic palette option. [Map open](../crates/gui/src/editor/map_open_tests.rs)
+and [palette session](../crates/gui/src/editor/palette_session_tests.rs) tests
+exercise staged opens. [Exit tests](../crates/gui/src/editor/file_workflows.rs)
+cover the active and cached color drafts. The palette channel inputs follow the
+existing hexadecimal display setting. See the [discovery](../crates/project/tests/discovery.rs),
+[warp](../crates/project/tests/events.rs) and [roof](../crates/project/tests/roof.rs)
+tests for project-level corrections.
+
+### December 4 release
+
 The [palette import regression](../crates/project/tests/palettes.rs) uses a
 five-set background table with a labeled evening section and a separate
 three-pair roof table. It checks Day, Night and Custom against distinct

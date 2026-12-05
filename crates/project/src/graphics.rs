@@ -155,11 +155,15 @@ pub(crate) fn read_tiles_for_storage(
     };
     match extension.as_str() {
         "2bpp" => decode(&bytes).map_err(|e| ProjectError::codec(path, e)),
-        "lz" => match format {
-            crate::ProjectFormat::Master => codecs::decode_lz_tiles(&bytes),
-            crate::ProjectFormat::PlusPlus => codecs::decode_plusplus_lz_tiles(&bytes),
+        "lz" => {
+            let limit = match format {
+                crate::ProjectFormat::Master => 256 * 16,
+                crate::ProjectFormat::PlusPlus => 512 * 16,
+            };
+            codecs::decompress_lz(&bytes, limit)
+                .and_then(|bytes| decode(&bytes))
+                .map_err(|e| ProjectError::codec(path, e))
         }
-        .map_err(|e| ProjectError::codec(path, e)),
         "chr" if allow_asm => decode(
             &codecs::parse_asm(&text(path, &bytes)?).map_err(|e| ProjectError::codec(path, e))?,
         )

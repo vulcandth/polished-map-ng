@@ -55,7 +55,7 @@ fn legacy_dimensions_and_headers_apply_to_occurrence_attributes() {
 }
 
 #[test]
-fn ablk_filename_hint_short_circuits_headers_and_resolves_chr_inventory() {
+fn ablk_filename_hint_overrides_only_its_own_fields_and_resolves_chr_inventory() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     file(root, "MAPDATA/unrelated.CHR", "");
@@ -70,8 +70,9 @@ fn ablk_filename_hint_short_circuits_headers_and_resolves_chr_inventory() {
     let detected = detect_map_format(&map, Some(root), None).unwrap();
     assert_eq!(detected.metadata().tileset.as_deref(), Some("target"));
     assert_eq!(detected.metadata().dimensions, Some((2, 1)));
-    assert!(detected.metadata().header_source.is_none());
-    assert!(detected.metadata().environment.is_empty());
+    assert!(detected.metadata().header_source.is_some());
+    assert_eq!(detected.metadata().environment, "INDOOR");
+    assert_eq!(detected.metadata().palette, "PALETTE_NITE");
     let doc = attributed::MapDocument::open_unified_in_project_with_report(
         &map,
         &Default::default(),

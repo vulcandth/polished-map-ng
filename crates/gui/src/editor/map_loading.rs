@@ -10,7 +10,66 @@ pub(super) struct LoadSettings {
     pub auto_events: bool,
 }
 
+pub(super) fn size_message(
+    path: &std::path::Path,
+    metadata: &MapMetadata,
+    (w, h): (u16, u16),
+    count: usize,
+) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let unit = if count == 1 { "block" } else { "blocks" };
+    let mut message = format!(
+        "{name} contains {count} decoded {unit}. The selected {w} × {h} dimensions require {}.",
+        usize::from(w) * usize::from(h)
+    );
+    if let (Some(source), Some((width, height))) =
+        (&metadata.dimensions_source, metadata.dimensions)
+    {
+        let relative = metadata
+            .root
+            .as_deref()
+            .and_then(|root| source.strip_prefix(root).ok())
+            .unwrap_or(source);
+        if source == path {
+            message.push_str(&format!(" The filename specifies {width} × {height}."));
+        } else {
+            message.push_str(&format!(
+                " {} declares {width} × {height}. Update that declaration if the map was resized.",
+                relative.display()
+            ));
+        }
+    }
+    message.push_str(" Choose the intended dimensions in Map Options.");
+    message
+}
+
 impl OpenForm {
+    pub(super) fn size_error(&self, error: ProjectError) -> ProjectError {
+        let ProjectError::Map(polished_map_core::MapError::Length { actual, .. }) = error else {
+            return error;
+        };
+        let root = Some(std::path::Path::new(&self.root));
+        let metadata = if self.unified {
+            polished_map_project::discover_unified_map(&self.path, root)
+        } else {
+            self.storage.discover_map(&self.path, root)
+        }
+        .unwrap_or_default();
+        let discovered = metadata.dimensions.unwrap_or_default();
+        let opts = self.dimensions();
+        ProjectError::Format {
+            path: self.path.clone(),
+            message: size_message(
+                &self.path,
+                &metadata,
+                (
+                    opts.width.unwrap_or(discovered.0),
+                    opts.height.unwrap_or(discovered.1),
+                ),
+                actual,
+            ),
+        }
+    }
     pub(super) fn dimensions(&self) -> OpenOptions {
         OpenOptions {
             width: (self.width != 0).then_some(self.width),
@@ -101,7 +160,7 @@ impl Loaded {
             } else {
                 MapDocument::open_in_project_with_report
             };
-            open(&form.path, &form.dimensions(), Some(&root))?
+            open(&form.path, &form.dimensions(), Some(&root)).map_err(|e| form.size_error(e))?
         };
         let name = form.tileset_name(report.document.metadata())?;
         options.allow_256 = form.allow_256;

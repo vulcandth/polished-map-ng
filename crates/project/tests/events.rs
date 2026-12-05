@@ -263,3 +263,16 @@ fn discovery_and_persistence_preserve_bytes_and_check_external_changes() {
         10
     );
 }
+#[test]
+fn warp_navigation_preserves_case_and_rejects_ambiguous_siblings() {
+    use polished_map_project::resolve_warp_path;
+    let temp = tempfile::tempdir().unwrap();
+    for ext in ["blk", "ablk"] {
+        let current = temp.path().join(format!("SSAnne1F.{ext}"));
+        let target = temp.path().join(format!("SSAnne2F.{ext}"));
+        std::fs::write(&target, [0]).unwrap();
+        assert_eq!(resolve_warp_path(&current, "SsAnne2F").unwrap(), target);
+        std::fs::write(temp.path().join(format!("SSAnne2F.2x1.{ext}")), [0; 2]).unwrap();
+        assert!(resolve_warp_path(&current, "SsAnne2F").is_err());
+    }
+}

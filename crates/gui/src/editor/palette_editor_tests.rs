@@ -28,6 +28,24 @@ fn color(h: &Harness<'_, Editor>, palette: u8, hue: u8) -> [u8; 3] {
 }
 
 #[test]
+fn hex_display_accepts_rgb5_channel_text_without_changing_the_initial_color() {
+    let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    let before = h.state().palette_document().color_snapshot();
+    h.state_mut().hex = true;
+    open(&mut h);
+    assert_eq!(h.state().palette_document().color_snapshot(), before);
+    h.get_by_label("R channel").focus();
+    h.run();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    h.run();
+    h.get_by_label("R channel").type_text("1A");
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(color(&h, 0, 0)[0], 214); // RGB5 0x1A expanded to RGB8.
+}
+
+#[test]
 fn palette_spinners_wrap_but_slider_keys_clamp_and_cancel_discards_both() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     let original = h.state().palette_document().color_snapshot();

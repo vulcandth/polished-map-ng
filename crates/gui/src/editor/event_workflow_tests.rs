@@ -998,7 +998,11 @@ fn event_options_geometry_fields_and_actual_canvas_drag_match_source() {
         h.snapshot("event-overlays-zoomed");
     }
     for (p, expected) in [
-        (-16.0, -2),
+        (-33.0, -3),
+        (-32.0, -2),
+        (-31.0, -2),
+        (-17.0, -2),
+        (-16.0, -1),
         (-15.0, -1),
         (0.0, 0),
         (16.0, 1),
