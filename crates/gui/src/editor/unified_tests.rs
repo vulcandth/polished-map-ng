@@ -821,13 +821,10 @@ fn unified_pinned_projects_short_gen1_map_requires_explicit_size_choice() {
         let form = h.state().open_form.as_ref().unwrap();
         assert_eq!((form.width, form.height), (4, 24));
         submit(&mut h);
-        assert!(
-            h.state()
-                .error
-                .as_ref()
-                .unwrap()
-                .contains("expected 96 map bytes, found 92")
-        );
+        let message = h.state().error.as_deref().unwrap();
+        assert!(message.contains("UndergroundPathNorthSouth.blk contains 92 decoded blocks"));
+        assert!(message.contains("4 × 24 dimensions require 96"));
+        assert!(message.contains("map_constants.asm declares 4 × 24"));
         assert!(h.state().loaded.is_none());
         h.state_mut().error = None;
         h.state_mut().prepare_open(path.clone());
