@@ -52,6 +52,11 @@ pub(super) fn remember(ctx: &Context, name: &str, popup: Id) {
     ctx.data_mut(|data| data.insert_temp(id(name), popup));
 }
 
+pub(super) fn is_open(ctx: &Context, name: &str) -> bool {
+    let popup = ctx.data(|data| data.get_temp::<Id>(id(name)));
+    popup.is_some_and(|popup| Popup::is_id_open(ctx, popup))
+}
+
 pub(super) fn within<R>(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui) -> R) -> R {
     let root = ui.ctx().data(|d| d.get_temp::<Id>(id(name)));
     ui.ctx().data_mut(|d| d.insert_temp(id("root"), root));

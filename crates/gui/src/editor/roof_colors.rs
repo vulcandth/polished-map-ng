@@ -22,8 +22,20 @@ impl Editor {
         menu_popup::submenu(ui, "Roof Palettes", |ui| {
             for (layout, label) in LAYOUTS {
                 if menu_popup::radio(ui, self.roof_palette_layout == layout, label).clicked() {
+                    let changed = self.roof_palette_layout != layout;
                     self.roof_palette_layout = layout;
                     ui.close();
+                    if changed
+                        && self.application.is_ng()
+                        && self.auto_roof_colors
+                        && !self.palette_monochrome()
+                        && self
+                            .loaded
+                            .as_ref()
+                            .is_some_and(|l| l.document.metadata().has_outdoor_roof_group())
+                    {
+                        self.request_roof_colors(ui.ctx());
+                    }
                 }
             }
         });
@@ -48,7 +60,8 @@ impl Editor {
             self.error = Some("The map's project root is unknown!".into());
             return;
         };
-        let path = if self.storage() == documents::Storage::Attributed {
+        let path = if !self.application.is_ng() && self.storage() == documents::Storage::Attributed
+        {
             root.join("gfx/tilesets/roofs.pal")
         } else {
             roof_palette_path(root)
@@ -340,6 +353,23 @@ mod tests {
         h.run();
         assert_eq!(fs::read(&path).unwrap(), table);
         assert_eq!(fs::read(dir.path().join("Next.blk")).unwrap(), [0, 1]);
+    }
+
+    #[test]
+    fn ng_changing_the_layout_reloads_the_active_group_when_auto_load_is_enabled() {
+        let (_dir, mut h) = fixture(false, "TOWN");
+        h.state_mut().application = Application::Ng;
+        menu_popup::test_font_size(&h.ctx, 12.0);
+        h.get_by_label("Options").click();
+        h.run();
+        h.get_by_label("Roof Palettes").click();
+        h.run();
+        h.get_by_label("Morn + Day, Night, Custom").click();
+        h.run();
+        let session = h.state().palette_document();
+        assert_eq!(session.colors(PaletteSet::Custom)[6][2], [82; 3]);
+        assert_eq!(session.colors(PaletteSet::Custom)[6][1], [90; 3]);
+        assert!(!session.is_modified());
     }
 
     #[test]

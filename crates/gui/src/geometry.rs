@@ -183,11 +183,9 @@ impl EventCursor {
         if !x.is_finite() || !y.is_finite() || !block_size.is_finite() || block_size <= 0.0 {
             return None;
         }
-        // C++ integer division truncates toward zero: an event at -1 maps to
-        // block 0, while an event at -2 is outside. Preserve this boundary quirk.
         let (bx, by) = event.map_or_else(
             || ((x / block_size).floor(), (y / block_size).floor()),
-            |(x, y)| (f32::from(x / 2), f32::from(y / 2)),
+            |(x, y)| (f32::from(x.div_euclid(2)), f32::from(y.div_euclid(2))),
         );
         if bx < 0.0 || by < 0.0 || bx >= f32::from(width) || by >= f32::from(height) {
             return None;
@@ -240,7 +238,9 @@ mod tests {
                 (1.999, 0.999, None, Some((1, 0, 3, 1))),
                 (2.0, 0.0, None, None),
                 (-0.1, 0.0, None, None),
-                (-0.1, 0.0, Some((-1, 0)), Some((0, 0, 0, 0))),
+                (-0.1, 0.0, Some((-1, 0)), None),
+                (0.0, 0.0, Some((0, -1)), None),
+                (0.0, 0.0, Some((-6, -2)), None),
                 (-1.0, 0.0, Some((-2, 0)), None),
                 (0.0, 0.0, Some((4, 0)), None),
                 (f32::NAN, 0.0, None, None),

@@ -381,7 +381,7 @@ fn event_cursor_and_game_boy_guide_follow_hover_zoom_and_modal_guards() {
 }
 
 #[test]
-fn event_hover_uses_topmost_marker_and_original_negative_division() {
+fn off_map_hover_keeps_topmost_marker_without_an_in_map_cursor_or_guide() {
     let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     let path = dir.path().join("Map.asm");
     std::fs::write(
@@ -397,11 +397,9 @@ fn event_hover_uses_topmost_marker_and_original_negative_division() {
     h.hover_at(pos);
     h.run();
     assert_eq!(h.state().event_ui.hovered_event, Some(1));
-    assert_eq!(h.state().event_ui.cursor.unwrap().event_x, 0);
-    assert_eq!(
-        h.state().event_ui.screen.unwrap().size(),
-        Vec2::new(160.0, 144.0)
-    );
+    assert!(h.state().event_ui.cursor.is_none());
+    assert!(h.state().event_ui.screen.is_none());
+    assert!(h.state().ruler_cursor.is_none());
     let pos = h.get_by_label("Event 2: bg_event").rect().center();
     h.hover_at(pos);
     h.run();

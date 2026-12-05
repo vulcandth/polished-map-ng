@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [November 15](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-15-7b3fd7a) | `7b3fd7a16b3fc46a4d17872d44dda0d72f45ba18` | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 4](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-04) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-04) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -21,7 +21,11 @@ remain in Git history and [GitHub release notes](https://github.com/vulcandth/po
 
 ## Polished Map NG development packaging
 
-The published build comes from reviewed `main` at `7b3fd7a`. It restores the
+The December 4 candidate includes [Sylvie’s editor fixes](compatibility.md#december-editor-feedback)
+and Windows GUI launchers that open without a console window. Its release assets
+include both Mac architectures, Windows and Linux x86-64, matching source and checksums.
+
+The November 15 build came from `main` at `7b3fd7a`. It restored the
 original Help with targeted corrections, uses the supplied single-tree icons,
 retains the last-used automatic palette independently of theme, and adopts the
 `polished-map-ng` executable and shorter archive/extraction paths. Its

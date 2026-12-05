@@ -78,6 +78,25 @@ impl PaletteBank {
     /// Colors are already expanded to 8-bit RGB in internal hue order.
     /// Unrecognized palette counts leave the bank and selection unchanged.
     pub fn apply(&mut self, palettes: &[Palette], selected: PaletteSet) -> PaletteSet {
+        self.apply_layout(palettes, selected, PaletteSet::Darkness)
+    }
+
+    /// Import five eight-palette groups ordered morning, day, night, evening,
+    /// indoor. Evening occupies Custom so its map-group roof overlay follows it.
+    pub fn apply_evening_table(
+        &mut self,
+        palettes: &[Palette; 40],
+        selected: PaletteSet,
+    ) -> PaletteSet {
+        self.apply_layout(palettes, selected, PaletteSet::Custom)
+    }
+
+    fn apply_layout(
+        &mut self,
+        palettes: &[Palette],
+        selected: PaletteSet,
+        fourth: PaletteSet,
+    ) -> PaletteSet {
         use PaletteSet::*;
         let count = palettes.len();
         let mono = (1..=6).contains(&count);
@@ -87,7 +106,8 @@ impl PaletteBank {
             2 | 16 => &[Day, Nite],
             3 | 24 => &[Morn, Day, Nite],
             4 | 32 => &[Morn, Day, Nite, Indoor],
-            5 | 40 | 42 | 43 => &[Morn, Day, Nite, Darkness, Indoor],
+            40 => &[Morn, Day, Nite, fourth, Indoor],
+            5 | 42 | 43 => &[Morn, Day, Nite, Darkness, Indoor],
             44 => &[Morn, Day, Nite, Custom, Indoor],
             6 | 48 => &PaletteSet::ALL,
             _ => return selected,

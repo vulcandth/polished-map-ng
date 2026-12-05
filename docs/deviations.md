@@ -597,3 +597,16 @@ indexed drawing. Other validation, limits, all backends and explicit environment
 overrides remain. The memory allocator hint is a small policy adjustment, not a
 claim of measured savings. See [review evidence](compatibility.md#reviewed-corrections)
 and the [footprint investigation](releases.md#november-9-unified-footprint-investigation).
+
+## December editor feedback
+
+NG imports the fourth set of a 40-palette background table into Custom when
+its section is explicitly labeled `eve`. This keeps evening backgrounds with
+their custom roof pair. Unlabeled five-set imports retain their existing order.
+Changing the roof layout in NG also reapplies automatic roof colors to an open
+outdoor color map. The fixed launchers retain their next-import menu behavior.
+
+A marker at event coordinate −1 remains hoverable outside the map. Its tooltip
+still identifies the event, but the ruler, status cursor and Game Boy guide no
+longer show an in-map position at zero. Signed off-map ruler highlights are a
+separate post-release proposal (#58).

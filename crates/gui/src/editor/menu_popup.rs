@@ -357,7 +357,11 @@ fn menu_with_specs<R>(
 ) {
     let response = ui
         .scope(|ui| {
+            let open = mnemonics::is_open(ui.ctx(), name);
             let widgets = &mut ui.visuals_mut().widgets;
+            if open {
+                widgets.inactive = widgets.hovered;
+            }
             widgets.inactive.corner_radius = egui::CornerRadius::ZERO;
             widgets.hovered.corner_radius = egui::CornerRadius::ZERO;
             widgets.active.corner_radius = egui::CornerRadius::ZERO;
@@ -533,7 +537,7 @@ pub(super) fn row_at(
         if item.divider {
             let (gap, _) =
                 ui.allocate_exact_size(Vec2::new(m.width - 2.0, SEPARATOR_HEIGHT), Sense::hover());
-            let y = gap.center().y - 1.0;
+            let y = gap.center().y - 2.0;
             for (dy, gray) in [
                 (0.0, if dark { 56 } else { 186 }),
                 (1.0, if dark { 116 } else { 218 }),

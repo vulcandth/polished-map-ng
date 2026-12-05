@@ -364,17 +364,17 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                         };
                         let row = h.get_by_role_and_label(role, item.name).rect();
                         let (upper, lower) = if dark { (56, 116) } else { (186, 218) };
-                        // The reviewed divider sits in its own eight-point gap,
-                        // inset from both panel borders, with three points above
-                        // and below the two-pixel bevel.
+                        // The row's own trailing padding also contributes to
+                        // the visible space. Place the bevel two points into
+                        // the gap to center it between adjacent row contents.
                         for column in 3..row.width() as u32 - 3 {
                             let x = row.left() + column as f32;
-                            pixel(x, row.bottom() + 3.0, upper);
-                            pixel(x, row.bottom() + 4.0, lower);
+                            pixel(x, row.bottom() + 2.0, upper);
+                            pixel(x, row.bottom() + 3.0, lower);
                         }
                         pixel(
                             row.left() + 2.0,
-                            row.bottom() + 3.0,
+                            row.bottom() + 2.0,
                             style.visuals.window_fill.r(),
                         );
                     }

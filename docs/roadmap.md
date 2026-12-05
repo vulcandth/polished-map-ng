@@ -52,6 +52,11 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R8:** Correct the reported Custom roof palette, block drag outline,
+  off-map cursor, ruler contrast, menu highlight/dividers/checkbox borders
+  and clipped Resize Map tooltip. [Regression evidence](compatibility.md#december-editor-feedback).
+  Native verification remains under U3.
+
 - [x] **R7:** Retain the last-used automatic palette independently
   of theme, use Polished Map NG in current product/launcher names, and shorten
   Windows extraction paths. Acceptance: palette/restart and packaging regressions,

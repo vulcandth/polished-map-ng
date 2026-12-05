@@ -144,26 +144,13 @@ fn drawing(dark: bool, radio: bool, selected: bool, row_height: i32) -> Drawing 
         } else {
             out.rect(background, [x + 1, y + 1, w - 2, w - 2]);
         }
-        out.h(gray(if dark { 48 } else { 128 }), x + 2, y, x + w - 3);
+        out.h(gray(if dark { 48 } else { 128 }), x, y, x + w - 1);
         for xx in [x, x + w - 1] {
-            out.v(gray(if dark { 44 } else { 137 }), xx, y + 2, y + w - 3);
+            out.v(gray(if dark { 44 } else { 137 }), xx, y + 1, y + w - 2);
         }
-        out.h(
-            gray(if dark { 39 } else { 144 }),
-            x + 2,
-            y + w - 1,
-            x + w - 3,
-        );
+        out.h(gray(if dark { 39 } else { 144 }), x, y + w - 1, x + w - 1);
         if dark {
             out.h(gray(145), x + 2, y + 1, x + w - 3);
-        }
-        // One inset pixel joins each pair of edges. The source's orthogonal
-        // corner segments protruded into the surrounding menu (#20).
-        let upper = gray(if dark { 71 } else { 166 });
-        let lower = gray(if dark { 71 } else { 176 });
-        for xx in [x + 1, x + w - 2] {
-            out.rect(upper, [xx, y + 1, 1, 1]);
-            out.rect(lower, [xx, y + w - 2, 1, 1]);
         }
         if selected {
             out.0.push((

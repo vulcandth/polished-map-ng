@@ -221,7 +221,7 @@ impl Editor {
                 {
                     priority.tile(ui.painter(), cell, polished_map_core::PriorityPattern::Chip);
                 }
-                if response.hovered() {
+                if response.contains_pointer() {
                     selection_border(ui, cell);
                     if let Some(occurrence) = &form.occurrence {
                         let t = polished_map_core::attributed::TileReference::from_bytes(

@@ -82,6 +82,11 @@ pub struct MapMetadata {
 }
 
 impl MapMetadata {
+    /// Whether NG can automatically load an outdoor roof pair for this map.
+    pub fn has_outdoor_roof_group(&self) -> bool {
+        self.group != 0 && matches!(self.environment.as_str(), "TOWN" | "ROUTE" | "1" | "2")
+    }
+
     /// Encode the selected tileset as a unified map filename hint when possible.
     ///
     /// Names use their base only when a fresh unified inventory proves that the

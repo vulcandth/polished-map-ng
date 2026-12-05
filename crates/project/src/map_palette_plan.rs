@@ -125,10 +125,11 @@ impl MapPalettePlan {
         // Master map.h also accepts the legacy numeric outdoor environments.
         // Unified keeps that capability with either storage model; fixed plusplus
         // retains its named-only rule.
-        let outside = matches!(metadata.environment.as_str(), "TOWN" | "ROUTE")
-            || ((unified || doc.rules() == crate::discovery::Rules::Master)
-                && matches!(metadata.environment.as_str(), "1" | "2"));
-        if options.roof_colors && metadata.group != 0 && !options.monochrome && outside {
+        let use_roof = metadata.has_outdoor_roof_group()
+            && (unified
+                || doc.rules() == crate::discovery::Rules::Master
+                || matches!(metadata.environment.as_str(), "TOWN" | "ROUTE"));
+        if options.roof_colors && !options.monochrome && use_roof {
             steps.push_back(Step::Roof {
                 path: crate::roof_palette_path(root),
                 group: metadata.group,

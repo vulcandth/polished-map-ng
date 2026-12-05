@@ -33,6 +33,25 @@ pub(super) fn open_block(h: &mut Harness<'_, Editor>, id: u8) {
 }
 
 #[test]
+fn block_paint_drag_outlines_only_the_current_destination() {
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    open_block(&mut h, 0);
+    h.run();
+    let start = h.get_by_label("Block tile 0, 0").rect();
+    let end = h.get_by_label("Block tile 2, 1").rect();
+    pointer(&mut h, start.center(), egui::PointerButton::Primary, true);
+    h.hover_at(end.center());
+    h.run();
+    let outline_at = |cell: Rect| {
+        h.output().shapes.iter().any(|s| {
+        matches!(&s.shape, egui::Shape::Mesh(mesh) if mesh.calc_bounds() == cell && mesh.vertices.len() == 48)
+    })
+    };
+    assert!(outline_at(end));
+    assert!(!outline_at(start));
+}
+
+#[test]
 fn sidebar_releases_match_original_buttons_and_right_click_edits_the_released_block() {
     for zoom in [false, true] {
         for transfers in [false, true] {

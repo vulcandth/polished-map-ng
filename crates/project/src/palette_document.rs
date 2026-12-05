@@ -3,7 +3,8 @@
 use crate::{
     ProjectError, SaveTarget,
     file_io::{optional_hash, persist_bytes, prepare_target},
-    parse_rgb_palettes, read_bounded,
+    palettes::parse_palette_table,
+    read_bounded,
 };
 use polished_map_core::{PaletteBank, PaletteCommand, PaletteSet};
 use sha2::{Digest, Sha256};
@@ -98,16 +99,19 @@ impl PaletteDocument {
             path: path.into(),
             message: e.to_string(),
         })?;
-        let palettes = parse_rgb_palettes(text).map_err(|message| ProjectError::Format {
-            path: path.into(),
-            message,
-        })?;
+        let (palettes, evening_fourth) =
+            parse_palette_table(text).map_err(|message| ProjectError::Format {
+                path: path.into(),
+                message,
+            })?;
         if optional_hash(path)? != source.hash {
             return Err(ProjectError::Conflict(path.into()));
         }
         // Plusplus has eight game palettes; 1..6-palette monochrome imports
         // are a master-only format and do not change its selection or colors.
-        if rules == crate::discovery::Rules::Master || palettes.len() > 6 {
+        if evening_fourth && let Ok(table) = palettes.as_slice().try_into() {
+            self.selected = self.bank.apply_evening_table(table, self.selected);
+        } else if rules == crate::discovery::Rules::Master || palettes.len() > 6 {
             self.selected = self.bank.apply(&palettes, self.selected);
         }
         self.source = Some(source);

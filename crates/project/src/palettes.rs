@@ -83,8 +83,22 @@ impl Default for MasterGraphicsOptions {
 /// RGB macros store WHITE,LIGHT,DARK,BLACK. Return expanded colors in that order.
 /// Reject partial triples and out-of-range five-bit channels without guessing.
 pub fn parse_rgb_colors(text: &str) -> Result<Vec<[u8; 3]>, String> {
+    Ok(rgb_table(text)?.0)
+}
+
+fn rgb_table(text: &str) -> Result<(Vec<[u8; 3]>, bool), String> {
     let mut values = Vec::new();
+    let mut evening_fourth = false;
     for (line_number, line) in text.lines().enumerate() {
+        // Polished Crystal labels its fourth eight-palette group "eve".
+        if values.len() == 3 * 8 * 4 * 3
+            && line
+                .trim()
+                .strip_prefix(';')
+                .is_some_and(|s| s.trim() == "eve")
+        {
+            evening_fourth = true;
+        }
         if !line.starts_with([' ', '\t']) {
             continue;
         }
@@ -115,7 +129,7 @@ pub fn parse_rgb_colors(text: &str) -> Result<Vec<[u8; 3]>, String> {
     if !trailing.is_empty() {
         return Err("incomplete RGB triple".into());
     }
-    Ok(colors.to_vec())
+    Ok((colors.to_vec(), evening_fourth))
 }
 
 /// Parse RGB5 assembly macros into RGB8 palettes in white/dark/light/black order.
@@ -124,12 +138,19 @@ pub fn parse_rgb_colors(text: &str) -> Result<Vec<[u8; 3]>, String> {
 /// Returns a diagnostic for invalid channels, partial triples, or incomplete
 /// four-color palettes. Unrecognized source lines are ignored.
 pub fn parse_rgb_palettes(text: &str) -> Result<Vec<Palette>, String> {
-    let colors = parse_rgb_colors(text)?;
+    Ok(parse_palette_table(text)?.0)
+}
+
+pub(crate) fn parse_palette_table(text: &str) -> Result<(Vec<Palette>, bool), String> {
+    let (colors, evening_fourth) = rgb_table(text)?;
     let (palettes, trailing) = colors.as_chunks::<4>();
     if !trailing.is_empty() {
         return Err("incomplete four-color palette".into());
     }
-    Ok(palettes.iter().map(|p| [p[0], p[2], p[1], p[3]]).collect())
+    Ok((
+        palettes.iter().map(|p| [p[0], p[2], p[1], p[3]]).collect(),
+        evening_fourth,
+    ))
 }
 
 fn text(path: &Path) -> Result<String, ProjectError> {

@@ -63,8 +63,10 @@ group is disabled; both are disabled before opening a map.
 
 Roof Palettes chooses how later roof-color imports interpret their table:
 Custom; Morn + Day, Night; Morn, Day, Night; Morn + Day, Night, Custom; or
-Morn, Day, Night, Custom. It does not immediately reload colors. Open/New
-can infer this layout or accept an explicit override under Project options.
+Morn, Day, Night, Custom. Changing it in Polished Map NG reloads the active
+outdoor map group's colors when Auto-Load Roof Colors is enabled. Edited
+palettes prompt before loading. Open/New can infer the layout or accept an
+explicit override under Project options.
 
 Drag and Drop controls internal block/tile/roof/palette transfers (drag swaps,
 Ctrl-drag copies). It does not disable painting, event movement or external file

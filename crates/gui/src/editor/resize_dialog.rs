@@ -2,11 +2,6 @@
 //! Option_Dialog::refresh. LGPL-3.0-only. Client dimensions exclude native chrome.
 use super::*;
 
-const RESIZE_HELP: &str = concat!(
-    "Resize map (Enter). New cells use block 0; resizing clears undo history ",
-    "and moves loaded events. Map constants are not updated.",
-);
-
 #[derive(Clone, Copy, Debug)]
 struct Layout {
     size: Vec2,
@@ -145,7 +140,7 @@ impl Editor {
                 form.opened = true;
             }
             ok.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Resize"));
-            accept = ok.on_hover_text(RESIZE_HELP).clicked();
+            accept = ok.on_hover_text("OK (Enter)").clicked();
             cancel = ui
                 .put(rect(layout.cancel), egui::Button::new("Cancel"))
                 .on_hover_text("Cancel (Esc)")

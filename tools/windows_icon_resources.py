@@ -19,6 +19,9 @@ def verify(executable, icon=ICON):
     sections, = struct.unpack_from("<H", data, pe + 6)
     optional_size, = struct.unpack_from("<H", data, pe + 20)
     optional = pe + 24
+    subsystem, = struct.unpack_from("<H", data, optional + 68)
+    if subsystem != 2:  # IMAGE_SUBSYSTEM_WINDOWS_GUI
+        raise ValueError(f"Expected a Windows GUI launcher, found PE subsystem {subsystem}")
     magic, = struct.unpack_from("<H", data, optional)
     if magic not in (0x10B, 0x20B):
         raise ValueError("Unknown PE optional header")

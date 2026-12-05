@@ -73,7 +73,7 @@ impl Editor {
         });
         // Use the application's existing light/dark palette until full native
         // FLTK theme reproduction is implemented. Geometry is independent of it.
-        let foreground = ui.visuals().text_color();
+        let foreground = ui.visuals().strong_text_color();
         let background = ui.visuals().panel_fill;
         let fill = ui.visuals().widgets.inactive.bg_fill;
         let edge = Color32::from_rgb(

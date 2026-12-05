@@ -11,6 +11,21 @@ Earlier detailed measurements and run narratives remain in
 Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 [preferences](preferences.md); intentional differences are in [deviations](deviations.md).
 
+## December editor feedback
+
+The [palette import regression](../crates/project/tests/palettes.rs) uses a
+five-set background table with a labeled evening section and a separate
+three-pair roof table. It checks Day, Night and Custom against distinct
+source values, renders a roof tile with the explicit layout, and checks the
+legacy unlabeled-slot behavior. The [GUI roof workflow](../crates/gui/src/editor/roof_colors.rs)
+also exercises changing the layout with a map already open.
+
+The [block drag test](../crates/gui/src/editor/block_workflow_tests.rs) checks
+the painted border at the pointer destination during a held drag.
+[Event hover tests](../crates/gui/src/editor/event_workflow_tests.rs) exercise
+off-map markers with the guide enabled. Menu, checkbox and ruler comparison
+images are in the [snapshot suite](../crates/gui/tests/snapshots).
+
 ## Current coverage matrix
 
 | Area | Implemented/verified | Open acceptance |
@@ -44,7 +59,7 @@ Their automated contracts are:
 
 | Review item | Implementation and regression evidence |
 |---|---|
-| Checkbox corners (#20) | Single inset corner pixels, with no orthogonal protrusions or bottom gradient overshoot; [silhouette and scaled rendering checks](../crates/gui/src/editor/menu_popup/marks/tests.rs). Radio/color source comparisons remain unchanged. |
+| Checkbox corners (#20, #56) | #20 removed stray corner pixels. The follow-up joins the regular edges at each corner. [Silhouette and scaled rendering checks](../crates/gui/src/editor/menu_popup/marks/tests.rs). |
 | Dropdown hit areas (#21) | [Shared full-width rows](../crates/gui/src/editor/widgets/dropdown.rs) retain text padding, selection and disabled behavior; both edges and keyboard activation are checked with a scrollable 40-item list at 1×/1.5×/2×. Existing long-list dialog checks retain bounded height. |
 | Menubar padding (#22) | Eight points per label side, reduced uniformly only to fit narrow windows; [geometry, navigation and minimum-width checks](../crates/gui/src/editor/menu_popup/tests.rs). |
 | Help content/spacing (#23–24) | The [restored upstream manual with targeted NG edits](../crates/gui/assets/help/ng-help.html), converted by [help_assets.py](../tools/help_assets.py); [GUI tests](../crates/gui/src/editor/help/tests.rs) cover attribution, current controls, list/rule separation, wrapping, links, scrolling and dismissal. [Preservation checks](../tools/test_help_assets.py) retain original prose, section order and merged controls. Pinned original sources remain verified evidence. |

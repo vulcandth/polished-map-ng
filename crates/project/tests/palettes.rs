@@ -130,6 +130,70 @@ fn color(doc: &MapDocument, options: &MasterGraphicsOptions) -> [u8; 3] {
 }
 
 #[test]
+fn labeled_evening_background_and_group_roof_follow_custom_together() {
+    use polished_map_project::{MapPalettePlan, PaletteDocument, RoofPaletteLayout};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let doc = setup(root, "TOWN", "PALETTE_AUTO", 1);
+    let table: String = ["morn", "day", "nite", "eve", "indoor"]
+        .iter()
+        .enumerate()
+        .map(|(index, label)| {
+            let v = index + 1;
+            format!(
+                "; {label}\n{}",
+                format!("\tRGB {v},0,0, {v},0,0, {v},0,0, {v},0,0\n").repeat(8)
+            )
+        })
+        .collect();
+    write(root, "gfx/tilesets/bg_tiles.pal", &table);
+    write(
+        root,
+        "gfx/tilesets/roofs.pal",
+        "\tRGB 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0\n\tRGB 1,2,3, 4,5,6, 7,8,9, 10,11,12, 13,14,15, 16,17,18\n",
+    );
+    let options = MasterGraphicsOptions {
+        roof_layout: RoofPaletteLayout::DayNiteCustom,
+        palette: Some(PaletteSet::Custom),
+        ..Default::default()
+    };
+    let mut session = PaletteDocument::default();
+    let original_dark = *session.bank().colors(PaletteSet::Darkness);
+    let mut plan = MapPalettePlan::for_map(&doc, "demo", &options).unwrap();
+    while !plan.is_finished() {
+        plan.advance(&mut session, true).unwrap();
+    }
+    for (set, base, roof) in [
+        (PaletteSet::Custom, 33, [107, 115, 123]),
+        (PaletteSet::Day, 16, [8, 16, 24]),
+        (PaletteSet::Nite, 24, [57, 66, 74]),
+        (PaletteSet::Custom, 33, [107, 115, 123]),
+    ] {
+        session.select(set);
+        let colors = session.bank().colors(session.selected());
+        assert_eq!(colors[0][2], [base, 0, 0]);
+        assert_eq!(colors[6][2], roof);
+    }
+    assert_eq!(*session.bank().colors(PaletteSet::Darkness), original_dark);
+    assert_eq!(color(&doc, &options), [107, 115, 123]);
+
+    // Conventional five-set tables still put their fourth group in Darkness.
+    write(
+        root,
+        "gfx/tilesets/bg_tiles.pal",
+        table.replace("; eve", "; dark"),
+    );
+    let mut session = PaletteDocument::default();
+    session
+        .load(&root.join("gfx/tilesets/bg_tiles.pal"))
+        .unwrap();
+    assert_eq!(
+        session.bank().colors(PaletteSet::Darkness)[0][2],
+        [33, 0, 0]
+    );
+}
+
+#[test]
 fn manual_roof_import_preserves_session_and_uses_all_five_source_layouts() {
     use PaletteSet::{Day, Indoor, Morn, Nite};
     use polished_map_project::{PaletteDocument, RoofPaletteLayout::*};

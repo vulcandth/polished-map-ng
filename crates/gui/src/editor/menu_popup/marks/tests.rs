@@ -84,7 +84,7 @@ fn reference_menu_marks_radio_colors_and_panels_match_original_drawing_commands(
 }
 
 #[test]
-fn checkbox_corners_have_single_inset_pixels_without_protrusions() {
+fn checkbox_borders_are_continuous_at_every_corner() {
     for dark in [false, true] {
         for height in 18..=26 {
             let mut pixels = std::collections::HashSet::new();
@@ -103,9 +103,9 @@ fn checkbox_corners_have_single_inset_pixels_without_protrusions() {
             let bottom = pixels.iter().map(|p| p.1).max().unwrap();
             for (x, dx) in [(left, 1), (right, -1)] {
                 for (y, dy) in [(top, 1), (bottom, -1)] {
-                    assert!(!pixels.contains(&(x, y)));
-                    assert!(!pixels.contains(&(x + dx, y)));
-                    assert!(!pixels.contains(&(x, y + dy)));
+                    assert!(pixels.contains(&(x, y)));
+                    assert!(pixels.contains(&(x + dx, y)));
+                    assert!(pixels.contains(&(x, y + dy)));
                     assert!(pixels.contains(&(x + dx, y + dy)));
                     assert!(pixels.contains(&(x + 2 * dx, y)));
                     assert!(pixels.contains(&(x, y + 2 * dy)));
