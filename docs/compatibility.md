@@ -26,6 +26,11 @@ existing hexadecimal display setting. See the [discovery](../crates/project/test
 [warp](../crates/project/tests/events.rs) and [roof](../crates/project/tests/roof.rs)
 tests for project-level corrections.
 
+The palette-exit warning uses the shared message dialog. The mixed-edit test
+checks its wording, button order, Cancel and explicit discard. Both ruler axes
+and their corner use the scrollbar track color; the [ruler tests](../crates/gui/src/editor/rulers.rs)
+cover hover, scrolling, zoom and the empty canvas.
+
 ### December 4 release
 
 The [palette import regression](../crates/project/tests/palettes.rs) uses a

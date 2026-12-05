@@ -1,5 +1,5 @@
 //! master Modal_Dialog::{initialize,refresh,show} with an empty subject and one
-//! or two buttons. LGPL-3.0-only. Original artwork: assets/artwork/NOTICE.md.
+//! or more actions. LGPL-3.0-only. Original artwork: assets/artwork/NOTICE.md.
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -8,14 +8,15 @@ struct Layout {
     icon: Rect,
     body: Rect,
     ok: Rect,
-    cancel: Option<Rect>,
 }
 
 impl Layout {
-    fn measured(body: Vec2, font_size: f32) -> Self {
+    fn measured(body: Vec2, font_size: f32, button_row_width: f32) -> Self {
         // Main_Window gives all three message dialogs width_range(280, 700).
         // Modal_Dialog measures at 700 - 80, then adds OS_FONT_SIZE to width.
-        let width = (body.x.ceil() + 80.0 + font_size).max(280.0);
+        let width = (body.x.ceil() + 80.0 + font_size)
+            .max(button_row_width + 20.0)
+            .max(280.0);
         let button_y = (body.y.ceil() + 20.0).max(70.0);
         Self {
             size: Vec2::new(width, button_y + 32.0),
@@ -25,17 +26,45 @@ impl Layout {
                 Vec2::new(width - 80.0, body.y.ceil()),
             ),
             ok: Rect::from_min_size(Pos2::new(width - 90.0, button_y), Vec2::new(80.0, 22.0)),
-            cancel: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Action {
+    Accept,
+    Discard,
+    Cancel,
+}
+
+struct Button<'a> {
+    label: &'a str,
+    name: &'a str,
+    action: Action,
+    tooltip: &'a str,
+}
+
+impl<'a> Button<'a> {
+    fn ok(name: &'a str) -> Self {
+        Self {
+            label: "OK",
+            name,
+            action: Action::Accept,
+            tooltip: "OK (Enter)",
         }
     }
 
-    fn confirmation(mut self, windows: bool) -> Self {
-        let left = self.ok.translate(Vec2::new(-94.0, 0.0));
-        self.cancel = Some(if windows { self.ok } else { left });
-        if windows {
-            self.ok = left;
+    fn cancel(name: &'a str) -> Self {
+        Self {
+            label: "Cancel",
+            name,
+            action: Action::Cancel,
+            tooltip: if name == "Skip" {
+                "Keep these colors and continue opening the map (Esc)"
+            } else {
+                "Cancel (Esc)"
+            },
         }
-        self
     }
 }
 
@@ -75,15 +104,57 @@ pub(super) fn confirm(
     windows: bool,
     actions: [&str; 2],
 ) -> (bool, bool) {
-    let (accept, cancel, _) = render(
+    let mut buttons = [Button::ok(actions[0]), Button::cancel(actions[1])];
+    if !windows {
+        buttons.reverse();
+    }
+    let (action, _) = render(
         ctx,
         id,
         Kind::Warning,
         message,
         if windows { 12.0 } else { 13.0 },
-        Some((windows, actions)),
+        &buttons,
     );
-    (accept && !cancel, cancel)
+    (
+        action == Some(Action::Accept),
+        action == Some(Action::Cancel),
+    )
+}
+
+/// Palette export and discard are explicit choices. Only Escape has a global shortcut.
+pub(super) fn confirm_palette_exit(
+    ctx: &egui::Context,
+    message: &str,
+    windows: bool,
+) -> Option<Action> {
+    let mut buttons = [
+        Button {
+            label: "Export…",
+            name: "Export palettes",
+            action: Action::Accept,
+            tooltip: "Choose a palette file",
+        },
+        Button {
+            label: "Discard and Exit",
+            name: "Discard and Exit",
+            action: Action::Discard,
+            tooltip: "Discard all unsaved changes and exit",
+        },
+        Button::cancel("Cancel"),
+    ];
+    if !windows {
+        buttons.reverse();
+    }
+    render(
+        ctx,
+        "palette-exit",
+        Kind::Warning,
+        message,
+        if windows { 12.0 } else { 13.0 },
+        &buttons,
+    )
+    .0
 }
 
 fn font_size(_ctx: &egui::Context) -> f32 {
@@ -107,8 +178,8 @@ fn show_with_font(
     message: &str,
     font_size: f32,
 ) -> (bool, Rect) {
-    let (accept, cancel, bounds) = render(ctx, id, kind, message, font_size, None);
-    (accept || cancel, bounds)
+    let (action, bounds) = render(ctx, id, kind, message, font_size, &[Button::ok("OK")]);
+    (action.is_some(), bounds)
 }
 
 fn render(
@@ -117,10 +188,9 @@ fn render(
     kind: Kind,
     message: &str,
     font_size: f32,
-    confirmation: Option<(bool, [&str; 2])>,
-) -> (bool, bool, Rect) {
-    let mut done = false;
-    let mut canceled = false;
+    buttons: &[Button<'_>],
+) -> (Option<Action>, Rect) {
+    let mut action = None;
     let mut bounds = Rect::NOTHING;
     dialog_host::client(ctx, egui::Id::unique(id), |ui| {
         // Caption stands in for native chrome; the allocated client rectangle
@@ -133,10 +203,19 @@ fn render(
             ui.visuals().text_color(),
             620.0,
         );
-        let mut layout = Layout::measured(body.size(), font_size);
-        if let Some((windows, _)) = confirmation {
-            layout = layout.confirmation(windows);
-        }
+        let widths: Vec<_> = buttons
+            .iter()
+            .map(|button| {
+                let text = ui.painter().layout_no_wrap(
+                    button.label.into(),
+                    font.clone(),
+                    ui.visuals().text_color(),
+                );
+                (text.size().x.ceil() + 2.0 * ui.spacing().button_padding.x).max(80.0)
+            })
+            .collect();
+        let row_width = widths.iter().sum::<f32>() + 14.0 * (buttons.len() - 1) as f32;
+        let layout = Layout::measured(body.size(), font_size, row_width);
         bounds = ui.allocate_exact_size(layout.size, Sense::hover()).0;
         let rect = |r: Rect| r.translate(bounds.min.to_vec2());
         ui.allocate_rect(rect(layout.icon), Sense::hover());
@@ -156,34 +235,38 @@ fn render(
                 );
             },
         );
-        let ok = ui
-            .put(
-                rect(layout.ok),
-                egui::Button::new(egui::RichText::new("OK").size(font_size)),
-            )
-            .on_hover_text("OK (Enter)");
-        done = ok.clicked();
-        if let Some((_, actions)) = confirmation {
-            ok.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, actions[0]));
-            let cancel = ui
+        let mut x = layout.ok.right() - row_width;
+        for (button, width) in buttons.iter().zip(widths) {
+            let area = Rect::from_min_size(
+                Pos2::new(x, layout.ok.top()),
+                Vec2::new(width, layout.ok.height()),
+            );
+            let response = ui
                 .put(
-                    rect(layout.cancel.expect("confirmation has Cancel")),
-                    egui::Button::new(egui::RichText::new("Cancel").size(font_size)),
+                    rect(area),
+                    egui::Button::new(egui::RichText::new(button.label).size(font_size)),
                 )
-                .on_hover_text(if actions[1] == "Skip" {
-                    "Keep these colors and continue opening the map (Esc)"
-                } else {
-                    "Cancel (Esc)"
-                });
-            cancel.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, actions[1]));
-            canceled = cancel.clicked();
+                .on_hover_text(button.tooltip);
+            response
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, button.name));
+            if response.clicked() {
+                action = Some(button.action);
+            }
+            x += width + 14.0;
         }
         // Default_Button binds Enter. FLTK routes unhandled Escape to the
         // modal window's cancel callback even when it has no Cancel button.
-        done |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-        canceled |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+        if buttons.len() <= 2
+            && action.is_none()
+            && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+        {
+            action = Some(Action::Accept);
+        }
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            action = Some(Action::Cancel);
+        }
     });
-    (done, canceled, bounds)
+    (action, bounds)
 }
 
 #[cfg(test)]

@@ -100,7 +100,7 @@ fn source_client_geometry_preserves_icon_gap_minimum_size_and_button_anchor() {
             Pos2::new(203.0, 71.0),
         ),
     ] {
-        let layout = Layout::measured(body, font);
+        let layout = Layout::measured(body, font, 80.0);
         assert_eq!(layout.size, size);
         assert_eq!(layout.ok.min, button);
         assert_eq!(layout.ok.size(), Vec2::new(80.0, 22.0));

@@ -71,11 +71,10 @@ impl Editor {
             let map = l.document.map();
             (map.width(), map.height())
         });
-        // Use the application's existing light/dark palette until full native
-        // FLTK theme reproduction is implemented. Geometry is independent of it.
         let foreground = ui.visuals().strong_text_color();
         let background = ui.visuals().panel_fill;
-        let fill = ui.visuals().widgets.inactive.bg_fill;
+        // Match egui's scroll track so the adjacent thumb has a distinct edge.
+        let fill = ui.visuals().extreme_bg_color;
         let edge = Color32::from_rgb(
             (f32::from(foreground.r()) * 0.4 + f32::from(background.r()) * 0.6) as u8,
             (f32::from(foreground.g()) * 0.4 + f32::from(background.g()) * 0.6) as u8,

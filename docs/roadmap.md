@@ -55,6 +55,8 @@ This preparation does not waive native parity or final release acceptance.
 - [x] **R9:** Keep the whole open menu path highlighted, guard unexported
   palettes on exit, improve loading diagnostics and resolve reported map,
   warp, graphics and palette editor discrepancies.
+  Follow-up fixes use the [shared exit warning](https://github.com/vulcandth/polished-map-ng/issues/62)
+  and [distinguish rulers from scrollbar thumbs](https://github.com/vulcandth/polished-map-ng/issues/63).
   [Scope and regression evidence](compatibility.md#december-follow-up).
   Native shell and display acceptance remains with U3.
 
@@ -311,6 +313,8 @@ duplicate paths as encountered while keeping both compatibility suites running.
   targets upstream's Windows native chooser and RGB/hex controls on all OSes.
 - [ ] **I3:** Evaluate separately scoped future proposals after parity:
   [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
+  [light and dark background adjustments](https://github.com/vulcandth/polished-map-ng/issues/64),
+  [Save and Exit for documents](https://github.com/vulcandth/polished-map-ng/issues/65),
   [all-domain undo](https://github.com/vulcandth/polished-map-ng/issues/30),
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),

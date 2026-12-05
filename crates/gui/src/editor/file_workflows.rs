@@ -71,42 +71,40 @@ impl Editor {
         storage: documents::Storage,
         mono: bool,
     ) {
-        let mut export = false;
-        let mut discard = false;
-        let mut cancel = false;
-        let context = match (storage, mono) {
-            (documents::Storage::Classic, true) => "monochrome",
-            (documents::Storage::Classic, false) => "classic color",
-            (documents::Storage::Attributed, _) => "attributed",
+        let (subject, filename) = match (storage == self.storage(), mono) {
+            (true, false) => ("Your palettes", "color-palettes.pal"),
+            (true, true) => ("Your monochrome palettes", "monochrome-palettes.pal"),
+            (false, false) => (
+                "Palettes from the previous map",
+                "previous-color-palettes.pal",
+            ),
+            (false, true) => (
+                "Monochrome palettes from the previous map",
+                "previous-monochrome-palettes.pal",
+            ),
         };
-        dialog_host::client(ctx, egui::Id::unique("palette-exit"), |ui| {
-            dialog_host::heading(ui, "Unsaved changes");
-            ui.set_width(340.0);
-            ui.label(format!("The {context} palettes have unexported colors."));
-            if self.is_modified() {
-                ui.label(format!(
-                    "{} also has unsaved changes.",
-                    self.modified_filename()
-                ));
-            }
-            ui.label("Exiting will discard all remaining unsaved changes.");
-            ui.horizontal(|ui| {
-                export = ui.button("Export palettes…").clicked();
-                discard = ui.button("Discard all and exit").clicked();
-                cancel = ui.button("Cancel").clicked();
-            });
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-        });
-        if discard {
-            self.confirm_discard = false;
+        let mut message = format!("{subject} have unsaved changes!");
+        if self.is_modified() {
+            message.push_str(&format!(
+                "\n{} also has unsaved changes.",
+                self.modified_filename()
+            ));
+        }
+        message.push_str("\n\nExport the palettes before exiting?");
+        let Some(action) =
+            message_dialog::confirm_palette_exit(ctx, &message, self.discard_windows_buttons)
+        else {
+            return;
+        };
+        self.confirm_discard = false;
+        if action == message_dialog::Action::Discard {
             self.continue_after_discard(ctx);
-        } else if cancel || export {
-            self.confirm_discard = false;
+        } else {
             self.pending_exit = false;
-            if export
+            if action == message_dialog::Action::Accept
                 && let Some(path) = rfd::FileDialog::new()
                     .add_filter("RGB palettes", &["pal"])
-                    .set_file_name(format!("{context}-palettes.pal"))
+                    .set_file_name(filename)
                     .save_file()
             {
                 let result = prepare_palette_export(&path)
@@ -509,6 +507,43 @@ mod tests {
         assert!(h.state().error.is_some());
         assert!(h.state().loaded.is_some());
         assert_eq!(fs::read(dir.path().join("Map.2x1.blk")).unwrap(), [0, 0]);
+    }
+
+    #[test]
+    fn palette_exit_warning_names_the_edits_and_requires_a_choice() {
+        for windows in [true, false] {
+            let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+            let ctx = h.ctx.clone();
+            edit_palettes(h.state_mut(), &ctx);
+            dirty(h.state_mut(), dir.path(), "map");
+            h.state_mut().discard_windows_buttons = windows;
+            h.state_mut().request_exit(&ctx);
+            h.run();
+            h.get_by_label("Your palettes have unsaved changes!\nMap.2x1.blk also has unsaved changes.\n\nExport the palettes before exiting?");
+            let export = h.get_by_label("Export palettes").rect();
+            let discard = h.get_by_label("Discard and Exit").rect();
+            let cancel = h.get_by_label("Cancel").rect();
+            assert_eq!(export.top(), cancel.top());
+            assert!(discard.center().x > export.center().x.min(cancel.center().x));
+            assert!(discard.center().x < export.center().x.max(cancel.center().x));
+            assert_eq!(export.left() < cancel.left(), windows);
+            #[cfg(feature = "visual-tests")]
+            if windows {
+                h.remove_cursor();
+                h.run();
+                h.snapshot("palette-exit-warning");
+            }
+            h.key_press(egui::Key::Escape);
+            h.run();
+            assert!(!h.state().pending_exit && !h.state().exit_approved);
+            assert!(h.state().is_modified() && h.state().palette_document().is_modified());
+            h.state_mut().request_exit(&ctx);
+            h.run();
+            h.get_by_label("Discard and Exit").click();
+            h.run();
+            assert!(h.state().exit_approved);
+            assert_eq!(fs::read(dir.path().join("Map.2x1.blk")).unwrap(), [0, 1]);
+        }
     }
 
     #[test]
