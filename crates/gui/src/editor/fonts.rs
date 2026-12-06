@@ -107,6 +107,9 @@ fn prepend(
     data.tweak.coords = egui::epaint::text::VariationCoords::new(
         face.variations().iter().map(|(tag, value)| (tag, *value)),
     );
+    if matches!(role, "Monospace" | MONO_BOLD) && face.family().eq_ignore_ascii_case("Consolas") {
+        data.tweak.y_offset_factor = 0.10;
+    }
     let name = format!("Native {role}");
     definitions.font_data.insert(name.clone(), Arc::new(data));
     let fallback = if role == MONO_BOLD {

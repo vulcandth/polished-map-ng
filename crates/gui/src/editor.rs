@@ -268,7 +268,6 @@ pub struct Editor {
     pending_tileset_reload: bool,
     unloaded_palettes: documents::PaletteDocument,
     monochrome: bool,
-    monochrome_override: bool,
     allow_256: bool,
     pending_palette_load: Option<PathBuf>,
     drag_and_drop: bool,
@@ -337,7 +336,7 @@ impl Editor {
             l.attributed_assets
                 .as_ref()
                 .is_some_and(|a| a.is_modified())
-                || l.document.map().is_modified()
+                || self.application.map_modified(l.document.map())
                 || l.events
                     .as_ref()
                     .is_some_and(|e| e.script().events().is_modified())

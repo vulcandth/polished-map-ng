@@ -275,7 +275,7 @@ impl Editor {
                 |ui| {
                     ui.spacing_mut().interact_size.y = 22.0;
                     crate::editor::widgets::dropdown::combo("tileset-choice")
-                        .height(choice_preview::MENU_HEIGHT)
+                        .height(height - 44.0)
                         .width(combo_width)
                         .truncate()
                         .selected_text(current)
@@ -311,12 +311,15 @@ impl Editor {
                 (190.0, 96.0)
             };
             accept = ui
-                .put(rect(ok, height - 32.0, 80.0, 22.0), egui::Button::new("OK"))
+                .put(
+                    rect(ok, height - 32.0, 80.0, 22.0),
+                    crate::editor::widgets::action_button("OK"),
+                )
                 .clicked();
             cancel = ui
                 .put(
                     rect(no, height - 32.0, 80.0, 22.0),
-                    egui::Button::new("Cancel"),
+                    crate::editor::widgets::action_button("Cancel"),
                 )
                 .clicked();
             if !choosing && !egui::Popup::is_any_open(ctx) {

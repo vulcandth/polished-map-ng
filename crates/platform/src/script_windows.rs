@@ -1,10 +1,10 @@
-//! Windows association and line navigation from master view_event_script.
+//! Dispatch saved event scripts through the Windows file association.
 //! LGPL-3.0-only. All pointers and COM lifetime are confined to this module.
 #![allow(unsafe_code)]
 use crate::ScriptOpenError;
 use std::{
     ffi::{OsStr, OsString},
-    os::windows::ffi::{OsStrExt, OsStringExt},
+    os::windows::ffi::OsStrExt,
     path::Path,
     ptr,
 };
@@ -12,7 +12,7 @@ use windows_sys::Win32::{
     System::Com::{
         COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
     },
-    UI::Shell::{FindExecutableW, ShellExecuteW},
+    UI::Shell::ShellExecuteW,
 };
 
 struct Apartment;
@@ -78,21 +78,6 @@ fn shell_path(path: &Path) -> Result<OsString, ScriptOpenError> {
     Ok(result.into_os_string())
 }
 
-fn editor_arguments(program: &Path, file: &OsStr, line: usize) -> Option<Vec<OsString>> {
-    let name = program.file_name()?.to_str()?.to_ascii_lowercase();
-    let mut location = file.to_owned();
-    location.push(format!(":{line}"));
-    match name.as_str() {
-        "notepad2.exe" | "notepad3.exe" => {
-            Some(vec!["/g".into(), line.to_string().into(), file.to_owned()])
-        }
-        "notepad++.exe" => Some(vec![format!("-n{line}").into(), file.to_owned()]),
-        "code.exe" => Some(vec!["-g".into(), location]),
-        "subl.exe" | "sublime_text.exe" => Some(vec![location]),
-        _ => None,
-    }
-}
-
 fn wide(value: &OsStr) -> Result<Vec<u16>, ScriptOpenError> {
     let mut value: Vec<_> = value.encode_wide().collect();
     if value.contains(&0) || value.len() >= 32767 {
@@ -104,82 +89,29 @@ fn wide(value: &OsStr) -> Result<Vec<u16>, ScriptOpenError> {
     Ok(value)
 }
 
-/// Quote each argument using Windows CRT backslash/quote rules. This is an
-/// executable parameter string, never a cmd.exe/PowerShell command.
-fn parameters(args: &[OsString]) -> Result<Vec<u16>, ScriptOpenError> {
-    let mut result = Vec::new();
-    for (index, arg) in args.iter().enumerate() {
-        if index > 0 {
-            result.push(32);
-        }
-        result.push(34);
-        let mut slashes = 0;
-        for unit in arg.encode_wide() {
-            if unit == 92 {
-                slashes += 1;
-                continue;
-            }
-            result.extend(std::iter::repeat_n(
-                92,
-                slashes * if unit == 34 { 2 } else { 1 },
-            ));
-            slashes = 0;
-            if unit == 34 {
-                result.push(92);
-            }
-            result.push(unit);
-        }
-        result.extend(std::iter::repeat_n(92, slashes * 2));
-        result.push(34);
-    }
-    wide(&OsString::from_wide(&result))
-}
-
-pub(super) fn open(path: &Path, line: Option<usize>) -> Result<(), ScriptOpenError> {
-    let file = shell_path(path)?;
-    let filename = wide(&file)?;
+pub(super) fn open(path: &Path) -> Result<(), ScriptOpenError> {
+    let filename = wide(&shell_path(path)?)?;
+    // Use the default association for ASM. For other extensions selected via
+    // All Files, ask explicitly for an editor to avoid executing a program.
+    let assembly = path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("asm"));
+    let edit_verb = wide(OsStr::new("edit"))?;
+    let verb = if assembly {
+        ptr::null()
+    } else {
+        edit_verb.as_ptr()
+    };
     let _apartment = Apartment::new()?;
-    let mut program = [0u16; 260]; // FindExecutableW requires a MAX_PATH buffer.
-    let executable = if line.is_some() {
-        // SAFETY: filename is NUL-terminated; output is writable MAX_PATH units.
-        // Null directory uses the current directory, as in the original.
-        let result =
-            unsafe { FindExecutableW(filename.as_ptr(), ptr::null(), program.as_mut_ptr()) }
-                as isize;
-        if result > 32 {
-            program
-                .iter()
-                .position(|&unit| unit == 0)
-                .filter(|&n| n > 0)
-                .map(|n| OsString::from_wide(&program[..n]))
-        } else {
-            None
-        }
-    } else {
-        None
-    };
-    let args = executable
-        .as_ref()
-        .zip(line)
-        .and_then(|(program, line)| editor_arguments(Path::new(program), &file, line));
-    let (verb, target, params) = if let (Some(program), Some(args)) = (executable, args) {
-        (
-            wide(OsStr::new("open"))?,
-            wide(&program)?,
-            Some(parameters(&args)?),
-        )
-    } else {
-        (wide(OsStr::new("edit"))?, filename, None)
-    };
     // SAFETY: all strings are bounded, NUL-terminated and live across the call.
     // Null owner is permitted; no borrowed GUI handle crosses to this worker.
     // COM is initialized until the call completes. 1 is SW_SHOWNORMAL.
     let result = unsafe {
         ShellExecuteW(
             ptr::null_mut(),
-            verb.as_ptr(),
-            target.as_ptr(),
-            params.as_ref().map_or(ptr::null(), |p| p.as_ptr()),
+            verb,
+            filename.as_ptr(),
+            ptr::null(),
             ptr::null(),
             1,
         )
@@ -188,7 +120,7 @@ pub(super) fn open(path: &Path, line: Option<usize>) -> Result<(), ScriptOpenErr
         Ok(())
     } else {
         Err(ScriptOpenError::Platform(format!(
-            "Windows could not open the event script (ShellExecute error {result}); check the .asm edit association"
+            "Windows could not open the event script (ShellExecute error {result}); check the file association"
         )))
     }
 }
@@ -196,44 +128,15 @@ pub(super) fn open(path: &Path, line: Option<usize>) -> Result<(), ScriptOpenErr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::ffi::OsStringExt;
     #[test]
-    fn known_editor_lines_and_fallback_match_upstream() {
-        let file = OsStr::new("C:\\maps ü\\Map $ &.asm");
-        for (name, expected) in [
-            ("Notepad2.EXE", vec!["/g", "42", "C:\\maps ü\\Map $ &.asm"]),
-            ("notepad3.exe", vec!["/g", "42", "C:\\maps ü\\Map $ &.asm"]),
-            ("notepad++.exe", vec!["-n42", "C:\\maps ü\\Map $ &.asm"]),
-            ("Code.exe", vec!["-g", "C:\\maps ü\\Map $ &.asm:42"]),
-            ("subl.exe", vec!["C:\\maps ü\\Map $ &.asm:42"]),
-            ("sublime_text.exe", vec!["C:\\maps ü\\Map $ &.asm:42"]),
-        ] {
-            assert_eq!(
-                editor_arguments(&Path::new("C:\\Editors").join(name), file, 42).unwrap(),
-                expected.into_iter().map(OsString::from).collect::<Vec<_>>()
-            );
-        }
-        assert!(editor_arguments(Path::new("notepad.exe"), file, 42).is_none());
-        assert!(editor_arguments(Path::new("evilcode.exe"), file, 42).is_none());
-    }
-    #[test]
-    fn windows_paths_and_argument_quoting_are_lossless() {
+    fn windows_shell_paths_are_lossless_and_bounded() {
         for (source, expected) in [
             (r"\\?\C:\map ü\a.asm", r"C:\map ü\a.asm"),
             (r"\\?\UNC\server\share\a.asm", r"\\server\share\a.asm"),
         ] {
             assert_eq!(shell_path(Path::new(source)).unwrap(), expected);
         }
-        let args = vec![
-            OsString::from(""),
-            OsString::from("a\"b"),
-            OsString::from("C:\\a b\\"),
-            OsString::from("$&;"),
-        ];
-        let encoded = parameters(&args).unwrap();
-        assert_eq!(
-            String::from_utf16(&encoded[..encoded.len() - 1]).unwrap(),
-            "\"\" \"a\\\"b\" \"C:\\a b\\\\\" \"$&;\""
-        );
         assert!(wide(OsStr::new("bad\0file")).is_err());
         assert!(wide(&OsString::from("a".repeat(32767))).is_err());
         let unpaired = OsString::from_wide(&[0xd800]);

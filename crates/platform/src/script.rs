@@ -75,7 +75,7 @@ impl ScriptOpenRequest {
         let path = self.file_path()?;
         #[cfg(windows)]
         {
-            super::script_windows::open(&path, self.line())
+            super::script_windows::open(&path)
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         {

@@ -32,6 +32,15 @@ pub(crate) enum PaletteRef<'a> {
     Attributed(&'a attributed::PaletteDocument),
 }
 impl PaletteRef<'_> {
+    pub fn same_colors(self, other: Self) -> bool {
+        match (self, other) {
+            (Self::Classic(a), Self::Classic(b)) => a.bank() == b.bank(),
+            (Self::Attributed(a), Self::Attributed(b)) => PaletteSet::ALL
+                .into_iter()
+                .all(|set| a.colors(set) == b.colors(set)),
+            _ => false,
+        }
+    }
     pub fn export_monochrome(self, preferred: bool) -> bool {
         match self {
             Self::Classic(doc) => doc.export_monochrome(preferred),

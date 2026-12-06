@@ -131,7 +131,7 @@ white/light/dark/black; Alt+1–8 chooses a palette. Ctrl/Cmd+C/V/X copies a til
 snapshot, pastes it, or swaps with its live source. Delete clears a tile. Drag
 tiles to swap; Ctrl-drag copies. The image buttons and Ctrl/Cmd+Shift+C/V use the
 system image clipboard, with grayscale export and bounded RGB import. OK commits
-the draft and marks the tileset dirty even if unchanged; Cancel discards it.
+the draft when its pixels or attributes changed. Cancel discards it.
 Tile edits have no map undo entries. File → Save Tileset saves PNG/palette files;
 Save also processes the map and blockset. Desktop editors now use separate native
 windows; closing one cancels its draft. Native clipboard transport is implemented;
@@ -230,11 +230,9 @@ View → Show Events and Show Warp IDs control overlays; Events Mode always show
 events. Options → Auto-Load Events controls subsequent opens and is persisted.
 Ctrl/Cmd+Shift+A saves events, Ctrl/Cmd+R reloads, and Ctrl/Cmd+Shift+W unloads.
 Ctrl/Cmd+Shift+3 toggles warp IDs. Data → View Event Script (Ctrl/Cmd+U) opens the
-saved script in an external editor; double-click an event to request its source
-line. Windows supports line navigation with associated Notepad2/3, Notepad++,
-VS Code and Sublime Text, falling back to the file's `edit` association. Linux
-uses `xdg-open`; macOS uses `open`. Those default application openers do not
-receive a line number. Opening a script never saves pending event edits; save
+saved script with the system application associated with .asm files. Double-clicking
+an event opens the same file. The system association controls cursor placement.
+Opening a script never saves pending event edits; save
 first if the external editor should see them. Reload explicitly after editing
 externally. Launcher failures are reported without discarding the current draft.
 In Events Mode, hovering a block shows its 16px event cell and coordinates.

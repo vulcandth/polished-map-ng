@@ -30,6 +30,34 @@ fn small(id: u16) -> Result<u8, String> {
 }
 
 impl Draft {
+    pub fn matches_loaded(&self, loaded: &crate::editor::Loaded) -> bool {
+        match self {
+            Self::Classic { roof, .. } => {
+                let active = loaded.tileset.as_ref().and_then(|doc| {
+                    if *roof {
+                        doc.roof().map(|r| r.roof().tileset())
+                    } else {
+                        Some(doc.tileset())
+                    }
+                });
+                self.classic_model().zip(active).is_some_and(|(a, b)| {
+                    a.tiles() == b.tiles() && a.attributes() == b.attributes()
+                })
+            }
+            Self::AttributedTiles { document, .. } => {
+                loaded.attributed_assets.as_ref().is_some_and(|assets| {
+                    let a = document.model();
+                    let b = assets.tiles.model();
+                    a.tiles() == b.tiles() && a.defined() == b.defined()
+                })
+            }
+            Self::AttributedRoof(d) => loaded
+                .attributed_assets
+                .as_ref()
+                .and_then(|a| a.roof.as_ref())
+                .is_some_and(|r| d.tiles() == r.tiles()),
+        }
+    }
     pub fn is_attributed(&self) -> bool {
         !matches!(self, Self::Classic { .. })
     }

@@ -500,7 +500,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Check the detected size, tileset, roof and Project options when creating or opening a map. The Options menu also contains the following settings. Monochrome, Tile Priority and 256 Tiles apply to classic per-tile palettes; 512 Tiles and the bank-order setting apply to attributed blocksets. Controls for the other format are disabled:",
+        "text": "Check the detected size, tileset, roof and Project options when creating or opening a map. The Options menu also contains the following settings. Tile Priority and 256 Tiles apply to classic tilesets; 512 Tiles and the bank-order setting apply to attributed blocksets. Controls for the other format are disabled:",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -521,7 +521,7 @@
         "link": null
       },
       {
-        "text": " Tileset palettes will not be read or written. This option is necessary for ",
+        "text": " A classic tileset without a palette map automatically uses monochrome, as in ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -537,7 +537,7 @@
         "link": "https://github.com/pret/pokered"
       },
       {
-        "text": "-based projects.",
+        "text": ". Tile Priority is disabled for these tilesets.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1078,7 +1078,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Double-click an event to open the .asm file in the system text editor. If you use Notepad++, Notepad2, Notepad3, Sublime Text, or VS Code on Windows, then it will also open to the specific event's line number. If you edit and save the .asm file, you can reload it in Polished Map NG with Data → Reload Event Script or Ctrl+R.",
+        "text": "Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data → Reload Event Script or Ctrl+R.",
         "bold": false,
         "italic": false,
         "mono": false,

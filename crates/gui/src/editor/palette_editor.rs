@@ -683,10 +683,16 @@ impl Editor {
                 (bx + 94.0, bx)
             };
             accept = ui
-                .put(rect(ok, by, 80.0, 22.0), egui::Button::new("OK"))
+                .put(
+                    rect(ok, by, 80.0, 22.0),
+                    crate::editor::widgets::action_button("OK"),
+                )
                 .clicked();
             cancel = ui
-                .put(rect(no, by, 80.0, 22.0), egui::Button::new("Cancel"))
+                .put(
+                    rect(no, by, 80.0, 22.0),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .clicked();
         });
         #[cfg(test)]
@@ -704,6 +710,9 @@ impl Editor {
             accept = false;
         }
         if accept && !cancel {
+            if self.application.is_ng() && self.palette_document().same_colors(form.draft.view()) {
+                return;
+            }
             form.draft.mark_modified();
             match self.commit_palettes(ctx, form.draft.clone()) {
                 Ok(()) => {

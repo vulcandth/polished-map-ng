@@ -116,14 +116,7 @@ impl Editor {
             });
             let font = egui::FontId::proportional(13.0);
             let text = ui.visuals().text_color();
-            ui.painter().text(
-                area.min + Vec2::new(10.0, 10.0),
-                egui::Align2::LEFT_TOP,
-                "Tileset",
-                font.clone(),
-                text,
-            );
-            ui.painter().text(
+            let brush_bounds = ui.painter().text(
                 area.min + Vec2::new(if expanded { 328.0 } else { 268.0 }, 10.0),
                 egui::Align2::RIGHT_TOP,
                 if brush.label().is_empty() {
@@ -134,6 +127,26 @@ impl Editor {
                 font.clone(),
                 text,
             );
+            if let Some((_, name)) = self.loaded.as_ref().and_then(Loaded::tileset_location) {
+                let heading = format!("Tileset: {name}");
+                let origin = area.min + Vec2::splat(10.0);
+                let bounds = Rect::from_min_max(
+                    origin,
+                    Pos2::new(brush_bounds.left() - 4.0, brush_bounds.bottom()),
+                );
+                let painted = ui
+                    .painter()
+                    .with_clip_rect(bounds.intersect(ui.clip_rect()))
+                    .text(origin, egui::Align2::LEFT_TOP, &heading, font.clone(), text);
+                if painted.right() > bounds.right() {
+                    ui.interact(
+                        bounds,
+                        ui.scope_id().with("tileset-heading"),
+                        Sense::hover(),
+                    )
+                    .on_hover_text(heading);
+                }
+            }
             ui.painter().text(
                 area.min + Vec2::new(if expanded { 337.0 } else { 278.0 }, 10.0),
                 egui::Align2::LEFT_TOP,
@@ -328,14 +341,14 @@ impl Editor {
             accept = ui
                 .put(
                     rect(ok_x + dx, button_y, 80.0, 22.0),
-                    egui::Button::new("OK"),
+                    crate::editor::widgets::action_button("OK"),
                 )
                 .clicked()
                 || ui.input(|i| i.key_pressed(egui::Key::Enter));
             cancel = ui
                 .put(
                     rect(cancel_x + dx, button_y, 80.0, 22.0),
-                    egui::Button::new("Cancel"),
+                    crate::editor::widgets::action_button("Cancel"),
                 )
                 .clicked()
                 || ui.input(|i| i.key_pressed(egui::Key::Escape));

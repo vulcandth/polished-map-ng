@@ -81,7 +81,7 @@ impl Editor {
             }) {
                 self.hex = !self.hex;
             }
-            if (self.allow_priority || self.storage() == documents::Storage::Attributed)
+            if self.can_show_priority()
                 && ctx.input_mut(|i| {
                     i.consume_key(
                         egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,

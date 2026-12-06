@@ -19,7 +19,8 @@ recent maps and native window state.
 | Auto-Load Events, Special Palettes and Roof Colors | On |
 | Resize anchor | Center |
 | Classic: Tile Priority | Off; reading PRIORITY_* palette colors enables it |
-| Classic: Monochrome, 256 Tiles | Off |
+| Classic: 256 Tiles | Off |
+| Classic: monochrome display | Detected from the tileset palette map |
 | Attributed: 512 Tiles | Off; loaded graphics/attributes may enable it |
 | Attributed: $0:80-FF Before $1:80-FF | Off; bank 1 first in the upper half |
 | Show Priority | On; classic controls require Tile Priority |
@@ -37,7 +38,7 @@ Explicit map metadata (such as indoor/night palettes) and special palette import
 still select their applicable sets.
 
 In Polished Map NG, a missing palette map makes only the current document monochrome.
-An explicit Monochrome choice is saved and affects subsequent opens. Fixed master
+NG ignores the old manual override when restoring preferences. Fixed master
 retains upstream's persistent missing-palette fallback. The two tile-control
 groups in Polished Map NG retain their values independently of which format is active.
 

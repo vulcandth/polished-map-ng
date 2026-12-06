@@ -52,6 +52,10 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R10:** Restore the tileset heading, use project-derived monochrome and priority
+  controls, suppress unchanged-edit warnings, update native script dispatch and correct reviewed control spacing,
+  shortcuts and dropdown sizing. [Evidence](compatibility.md#december-follow-up).
+
 - [x] **R9:** Keep the whole open menu path highlighted, guard unexported
   palettes on exit, improve loading diagnostics and resolve reported map,
   warp, graphics and palette editor discrepancies.
@@ -312,6 +316,10 @@ duplicate paths as encountered while keeping both compatibility suites running.
   Windows, retaining exact RGB8 edits and RGB5 controls/export. Parity currently
   targets upstream's Windows native chooser and RGB/hex controls on all OSes.
 - [ ] **I3:** Evaluate separately scoped future proposals after parity:
+  [scrollbar arrows](https://github.com/vulcandth/polished-map-ng/issues/66),
+  [command palette assessment](https://github.com/vulcandth/polished-map-ng/issues/67),
+  [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
+  [384 visible tiles](https://github.com/vulcandth/polished-map-ng/issues/69),
   [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
   [light and dark background adjustments](https://github.com/vulcandth/polished-map-ng/issues/64),
   [Save and Exit for documents](https://github.com/vulcandth/polished-map-ng/issues/65),
@@ -362,7 +370,8 @@ and release acceptance follow the preceding objectives.
   uploaded digests are verified; see [release evidence](releases.md#development-packages)
   and [rebuild instructions](rebuild.md).
 - [ ] **P4 — Acceptance:** Install/run packages and complete release workflows
-  on all targets, with [release obligations](releases.md) satisfied. Signing and
+  on all targets, with [release obligations](releases.md) satisfied. Coordinate
+  [announcements](https://github.com/vulcandth/polished-map-ng/issues/70) at initial release. Signing and
   notarization remain explicitly deferred until credentials are available.
 
 ## Standing constraints

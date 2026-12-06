@@ -56,7 +56,8 @@ block before Open Recent; unbound Alt+1 through Alt+0 open the recent entries.
 The unified Options menu always shows both tile-control groups. The inactive
 group is disabled; both are disabled before opening a map.
 
-- Classic assets: Monochrome, Tile Priority and 256 Tiles. Tile Priority enables
+- Classic assets: Tile Priority and 256 Tiles. Missing palette maps select monochrome
+  automatically and disable priority controls. On color tilesets, Tile Priority enables
   editing priority attributes; View → Show Priority only controls their overlay.
 - Attributed assets: 512 Tiles and `$0:80-FF Before $1:80-FF`. Bank ordering is
   disabled when 512 Tiles is off; priority belongs to each tile occurrence.

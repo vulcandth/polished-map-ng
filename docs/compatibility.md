@@ -15,6 +15,14 @@ Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 
 ### December follow-up
 
+The NG dialog regression accepts unchanged palettes, blocks, tiles and events and
+checks map edits, undo and redo against the saved state in both formats.
+The [NG editing tests](../crates/gui/src/editor/unified_tests.rs) switch from a tileset
+without a palette map to a color tileset and check priority controls and shortcuts.
+Edit Block identifies the active tileset, and Change Tileset uses the available
+preview height for its list. Menu labels share a text column and toolbar shortcuts
+use the host platform’s modifier names. Native display acceptance remains open.
+
 The [menu interaction test](../crates/gui/src/editor/menu_popup/tests.rs)
 checks the painted Palettes row while the pointer is over Day. Map and palette
 diagnostics include the selected dimensions and known declaration or the specific
@@ -81,7 +89,7 @@ Their automated contracts are:
 |---|---|
 | Checkbox corners (#20, #56) | #20 removed stray corner pixels. The follow-up joins the regular edges at each corner. [Silhouette and scaled rendering checks](../crates/gui/src/editor/menu_popup/marks/tests.rs). |
 | Dropdown hit areas (#21) | [Shared full-width rows](../crates/gui/src/editor/widgets/dropdown.rs) retain text padding, selection and disabled behavior; both edges and keyboard activation are checked with a scrollable 40-item list at 1×/1.5×/2×. Existing long-list dialog checks retain bounded height. |
-| Menubar padding (#22) | Eight points per label side, reduced uniformly only to fit narrow windows; [geometry, navigation and minimum-width checks](../crates/gui/src/editor/menu_popup/tests.rs). |
+| Menubar padding (#22, #76) | Six points per label side, reduced uniformly only to fit narrow windows; [geometry, navigation and minimum-width checks](../crates/gui/src/editor/menu_popup/tests.rs). |
 | Help content/spacing (#23–24) | The [restored upstream manual with targeted NG edits](../crates/gui/assets/help/ng-help.html), converted by [help_assets.py](../tools/help_assets.py); [GUI tests](../crates/gui/src/editor/help/tests.rs) cover attribution, current controls, list/rule separation, wrapping, links, scrolling and dismissal. [Preservation checks](../tools/test_help_assets.py) retain original prose, section order and merged controls. Pinned original sources remain verified evidence. |
 | Product name (#25) | Main title, Help, About and macOS bundle display name use Polished Map NG. Executable, app/bundle IDs and preference keys stay unchanged; [preference restart tests](../crates/gui/src/editor/preferences/unified_tests.rs) and [package tests](../tools/test_development_package.py) cover that boundary. |
 | Cherry-tree application icon (#26) | Maintainer-supplied 32/48-pixel single-tree PNGs replace the application artwork in Windows ICO, macOS ICNS, Linux PNG, window fallback and About. [Provenance](../crates/gui/assets/application/NOTICE.md), source/derived hashes and embedded Windows frames are checked without claiming native shell acceptance. |
@@ -335,7 +343,7 @@ remain under the aesthetic deferral, not completed Print pixel parity.
 | Modals | Hidden Windows/macOS ownership/lifetime tests, Xvfb transient ownership, Wayland parent/xdg-dialog protocol; renderer sizing/lease tests | Integrated focus, native chooser, placement and DPI workflows |
 | Opacity | Hidden Win32 calls, Xvfb property roundtrip, Wayland surface/frame/resource probe | GPU/compositor pixel output, unsupported compositor title bars, actual F10/restart behavior everywhere |
 | Clipboard | Independent X11 PNG/BMP owner and Wayland fragmented transfer/lifetime/timeout/codec probes; targeted macOS binding lints for Intel and Apple Silicon | Arbitrary app/compositor interoperability or all native acceptance |
-| Browser/script/color adapters | Injected routing/errors, platform compile and bounded native helpers | Actual associations, every external editor's line navigation or user dialog interaction |
+| Browser/script/color adapters | Injected routing/errors, platform compile and bounded native helpers | Actual associations, cursor placement in associated editors or user dialog interaction |
 
 [Vendor maintenance](../vendor/README.md), [architecture](architecture.md#native-external-file-drop-integration-gate)
 and [CI](../.github/workflows/ci.yml) own patch rationale, limits and exact commands.

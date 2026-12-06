@@ -237,13 +237,13 @@ impl Editor {
             accept = ui
                 .put(
                     rect(ok, choice_preview::BUTTON_Y, 80.0, 22.0),
-                    egui::Button::new("OK"),
+                    crate::editor::widgets::action_button("OK"),
                 )
                 .clicked();
             cancel = ui
                 .put(
                     rect(no, choice_preview::BUTTON_Y, 80.0, 22.0),
-                    egui::Button::new("Cancel"),
+                    crate::editor::widgets::action_button("Cancel"),
                 )
                 .clicked();
             // Enter in the open dropdown selects an item, not the entire form.

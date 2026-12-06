@@ -32,6 +32,14 @@ impl Application {
     pub fn is_ng(self) -> bool {
         self == Self::Ng
     }
+    pub fn map_modified(self, map: &polished_map_core::Map) -> bool {
+        if self.is_ng() {
+            map.differs_from_saved()
+        } else {
+            map.is_modified()
+        }
+    }
+
     pub fn initial_storage(self) -> Storage {
         match self {
             Self::Parity(storage) => storage,
@@ -58,19 +66,23 @@ impl Application {
 }
 
 impl Editor {
-    /// Automatic fallback is document context, not a request to force the next
-    /// project into monochrome. The fixed master launcher keeps its sticky flag.
+    /// NG discovers the active tileset's palette map on every open or replacement.
     pub(super) fn monochrome_preference(&self) -> bool {
-        if self.application.is_ng() {
-            self.monochrome_override
-        } else {
-            self.monochrome
-        }
+        !self.application.is_ng() && self.monochrome
     }
 
-    pub(super) fn set_monochrome_preference(&mut self, enabled: bool) {
-        self.monochrome_override = enabled;
-        self.monochrome = enabled;
+    pub(super) fn supports_classic_priority(&self) -> bool {
+        !self.application.is_ng()
+            || self
+                .loaded
+                .as_ref()
+                .and_then(|map| map.tileset.as_ref())
+                .is_some_and(|tiles| !tiles.monochrome())
+    }
+
+    pub(super) fn can_show_priority(&self) -> bool {
+        self.storage() == Storage::Attributed
+            || (self.allow_priority && self.supports_classic_priority())
     }
 
     /// Derive capabilities from the document, never from a pending open request.

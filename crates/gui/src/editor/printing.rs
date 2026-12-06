@@ -219,7 +219,7 @@ impl Editor {
             let response = ui
                 .put(
                     rect(export_x, 48.0, 80.0, 22.0),
-                    egui::Button::new("Export…"),
+                    crate::editor::widgets::action_button("Export…"),
                 )
                 .on_hover_text("Export (Enter)");
             if form.focus_export {
@@ -230,14 +230,14 @@ impl Editor {
             copy = ui
                 .put(
                     rect(width - 184.0, 48.0, 80.0, 22.0),
-                    egui::Button::new("Copy"),
+                    crate::editor::widgets::action_button("Copy"),
                 )
                 .on_hover_text("Copy (Ctrl+C)")
                 .clicked();
             cancel = ui
                 .put(
                     rect(cancel_x, 48.0, 80.0, 22.0),
-                    egui::Button::new("Cancel"),
+                    crate::editor::widgets::action_button("Cancel"),
                 )
                 .on_hover_text("Cancel (Esc)")
                 .clicked();

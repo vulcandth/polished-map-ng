@@ -17,7 +17,7 @@ pub(super) fn font_definitions() -> egui::FontDefinitions {
         .unwrap()
         .push("Hack".into());
     // Mac menu modifier symbols are absent from the other bundled faces.
-    // Keep this audited OFL font in its own family: ordinary text is unchanged.
+    // Use the dedicated family for shortcut modifiers in both menus and tooltips.
     fonts.font_data.insert(
         "NotoSansSymbols2".into(),
         std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
@@ -222,7 +222,7 @@ impl HelpWindow {
         });
         self.reset_scroll = false;
         if ui
-            .put(ok, egui::Button::new("OK"))
+            .put(ok, crate::editor::widgets::action_button("OK"))
             .on_hover_text("OK (Enter)")
             .clicked()
             || (ui.is_enabled()

@@ -150,6 +150,7 @@ pub struct Map {
     height: u8,
     blocks: Vec<u8>,
     saved: Vec<u8>,
+    saved_size: Option<(u8, u8)>,
     modified: bool,
     past: VecDeque<Vec<u8>>,
     future: VecDeque<Vec<u8>>,
@@ -170,6 +171,7 @@ impl Map {
             vec![0; usize::from(width) * usize::from(height)],
         )?;
         map.modified = true;
+        map.saved_size = None;
         Ok(map)
     }
 
@@ -192,6 +194,7 @@ impl Map {
             width: width as u8,
             height: height as u8,
             saved: blocks.clone(),
+            saved_size: Some((width as u8, height as u8)),
             modified: false,
             blocks,
             past: VecDeque::new(),
@@ -220,9 +223,17 @@ impl Map {
     pub fn is_modified(&self) -> bool {
         self.modified
     }
+    /// Whether dimensions or block IDs differ from the last successful save or open.
+    /// A newly created map has no saved state, even when every block is zero.
+    pub fn differs_from_saved(&self) -> bool {
+        self.modified
+            && (self.saved_size != Some((self.width, self.height)) || self.blocks != self.saved)
+    }
+
     /// Call only after persistence succeeds.
     pub fn mark_saved(&mut self) {
         self.saved.clone_from(&self.blocks);
+        self.saved_size = Some((self.width, self.height));
         self.modified = false;
     }
     /// Whether an earlier pixel snapshot is available in the bounded history.

@@ -24,7 +24,10 @@ default extraction in Downloads does not duplicate long target/version paths.
 Review issues #20–26 authorize bounded interface corrections. Checkbox corners
 use single inset pixels instead of upstream's protruding orthogonal segments;
 the dark fill remains inside the border. Radio marks and source contrast rules
-are unchanged. Menubar padding increases to eight points per side at normal
+are unchanged. Windows opens event scripts through the system’s .asm association. Editor-specific
+line navigation is no longer attempted. NG selects monochrome from the current
+tileset and disables priority controls for monochrome assets.
+Menubar padding uses six points per side at normal
 widths and contracts uniformly in narrow windows. Dropdown rows fill their
 available interactive width while long lists retain separate scrollbars.
 
@@ -111,7 +114,9 @@ malformed-PNG diagnostic text need not match libpng. See
 
 - Undo after saving marks changed data dirty. Upstream's undo/redo callbacks do
   not update the modified flag, potentially allowing edits to be lost on close.
-  The normal sticky dirty flag and no-op-click history entries are retained.
+  Fixed parity launchers retain the sticky dirty flag and no-op-click history entries.
+  NG checks saved dimensions and bytes, including after Undo and Redo. Accepting an
+  unchanged palette, block, tileset, roof or event dialog preserves its prior dirty state.
   Evidence: core `undo_after_saving_must_not_lose_unsaved_changes`.
 - Malformed assembly numbers fail explicitly instead of strtol silently turning
   unknown text into zero. Missing interior/initial operands also fail, rather
@@ -532,10 +537,8 @@ Pinned master `Palette_Map::read_from` sets a global Monochrome flag when a pale
 map is absent and leaves it enabled for later projects. The master parity launcher
 retains that behavior. In the unified editor, the missing-palette fallback belongs
 to the current document: opening Red/Yellow followed by Gold/Crystal restores the
-next project's color palettes automatically. An explicit Monochrome checkbox
-choice still persists across applicable documents and restarts. Attributed data
-continues to use its occurrence palettes. This separates user intent from inferred
-capability as required by the unified application's automatic adaptation.
+next project's color palettes automatically. NG ignores legacy Monochrome preferences,
+including on restart. Attributed data continues to use its occurrence palettes.
 
 ## Unified source capabilities
 

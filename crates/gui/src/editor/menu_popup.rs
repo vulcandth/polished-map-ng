@@ -102,11 +102,6 @@ impl Metrics {
             self.count as f32 * self.row + self.separators as f32 * SEPARATOR_HEIGHT + 1.0
         }
     }
-
-    fn indicator(self) -> f32 {
-        let h = self.row as i32 - 4;
-        (h - 2 * ((h - 14 + 1) / 2)) as f32
-    }
 }
 
 struct Item {
@@ -164,6 +159,37 @@ fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
         }
     }
     (prefix, key.into())
+}
+
+/// Match the modifier text and symbol font used by the corresponding menu entry.
+pub(in crate::editor) trait ShortcutHint {
+    fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response;
+}
+
+impl ShortcutHint for egui::Response {
+    fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response {
+        self.on_hover_ui(|ui| {
+            let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
+            let (modifiers, key) = shortcut_parts(shortcut, mac);
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            let color = ui.visuals().text_color();
+            let text = egui::TextFormat::simple(font.clone(), color);
+            let modifier_font = if mac {
+                egui::FontId::new(font.size, egui::FontFamily::Name("Menu Symbols".into()))
+            } else {
+                font
+            };
+            let mut job = egui::text::LayoutJob::default();
+            job.append(&format!("{title} ("), 0.0, text.clone());
+            job.append(
+                &modifiers,
+                0.0,
+                egui::TextFormat::simple(modifier_font, color),
+            );
+            job.append(&format!("{key})"), 0.0, text);
+            ui.label(job);
+        })
+    }
 }
 
 impl Prepared {
@@ -316,9 +342,9 @@ pub(super) fn bar_padding(ui: &egui::Ui) -> f32 {
                 .x
         })
         .sum();
-    // Eight points per side at normal widths, uniformly reduced only when
+    // Six points per side at normal widths, uniformly reduced only when
     // necessary to keep every menu reachable in the minimum-width window.
-    ((ui.available_width() - text_width - 7.0 * ui.spacing().item_spacing.x) / 16.0).clamp(2.0, 8.0)
+    ((ui.available_width() - text_width - 7.0 * ui.spacing().item_spacing.x) / 16.0).clamp(2.0, 6.0)
 }
 
 pub(super) fn menu_for_storage<R>(
@@ -339,12 +365,12 @@ pub(super) fn options_menu<R>(
     if !unified {
         return menu_for_storage(ui, "Options", storage, contents);
     }
-    let mut items = specs::group("Options")[..3].to_vec();
-    items[2].divider = true;
+    let mut items = specs::group("Options")[1..3].to_vec();
+    items[1].divider = true;
     items.extend_from_slice(
         &specs::group_for_storage("Options", documents::Storage::Attributed)[..2],
     );
-    items[4].divider = true;
+    items[3].divider = true;
     items.extend_from_slice(&specs::group("Options")[3..]);
     menu_with_specs(ui, "Options", &items, contents);
 }
@@ -500,10 +526,8 @@ pub(super) fn row_at(
             );
         }
         let h = m.row - LEADING;
-        let text_x = match item.mark {
-            Mark::Blank | Mark::Submenu => 19.0,
-            _ => m.indicator() + 6.0,
-        };
+        // Align all labels to the same column, independent of mark or font height.
+        let text_x = 19.0;
         let text_y = rect.top() + 1.0 + (h - item.label.size().y) / 2.0;
         painter.galley_with_override_text_color(
             Pos2::new(rect.left() + text_x, text_y),

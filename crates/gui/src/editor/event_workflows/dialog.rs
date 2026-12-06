@@ -175,13 +175,19 @@ impl Editor {
             } else {
                 (210.0, 116.0)
             };
-            let ok = ui.put(rect(ok, ch + 26.0, 80.0, 22.0), egui::Button::new("OK"));
+            let ok = ui.put(
+                rect(ok, ch + 26.0, 80.0, 22.0),
+                crate::editor::widgets::action_button("OK"),
+            );
             if first_frame {
                 ok.request_focus();
             }
             accept |= ok.clicked();
             cancel = ui
-                .put(rect(no, ch + 26.0, 80.0, 22.0), egui::Button::new("Cancel"))
+                .put(
+                    rect(no, ch + 26.0, 80.0, 22.0),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .clicked();
             cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
             if !multiline_focused {
@@ -194,6 +200,16 @@ impl Editor {
         if accept {
             let d = &form.definition;
             if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
+                if self.application.is_ng()
+                    && doc
+                        .script()
+                        .events()
+                        .entries()
+                        .get(form.index)
+                        .is_some_and(|event| event.definition() == d)
+                {
+                    return;
+                }
                 match doc.apply(&[EventCommand::Edit {
                     index: form.index,
                     x: d.x,

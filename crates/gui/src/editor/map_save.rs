@@ -43,7 +43,8 @@ impl Editor {
                 .as_ref()
                 .is_some_and(|a| a.blocks.blockset().is_modified());
         use save_feedback::SaveStep;
-        let map = loaded.document.map().is_modified() || !(tiles || roof || blocks || events);
+        let map = self.application.map_modified(loaded.document.map())
+            || !(tiles || roof || blocks || events);
         for (needed, step) in [
             (tiles, SaveStep::Tileset),
             (roof, SaveStep::Roof),
@@ -67,7 +68,7 @@ impl Editor {
             return;
         }
         if let Some(loaded) = &mut self.loaded {
-            let modified = loaded.document.map().is_modified();
+            let modified = self.application.map_modified(loaded.document.map());
             // master save_map(false): acknowledging an oversized input does
             // not dirty the map. A clean Save Map must not truncate its source.
             if !modified {

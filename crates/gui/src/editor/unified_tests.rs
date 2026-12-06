@@ -626,7 +626,60 @@ fn unified_failed_or_cancelled_open_preserves_active_document_and_history() {
 }
 
 #[test]
-fn unified_monochrome_fallback_does_not_override_next_project_but_user_choice_does() {
+fn unchanged_dialogs_and_undo_preserve_the_saved_state() {
+    let dir = fixture();
+    for (path, storage) in [
+        ("Classic.2x1.classic.blk", Storage::Classic),
+        ("Modern.2x1.modern.ablk", Storage::Attributed),
+    ] {
+        let mut h = editor();
+        open(&mut h, &dir.path().join(path), storage);
+        let ctx = h.ctx.clone();
+        for dialog in ["palette", "block", "tileset", "event"] {
+            match dialog {
+                "palette" => h.state_mut().prepare_palettes(),
+                "block" => h.state_mut().prepare_block(&ctx),
+                "tileset" => h.state_mut().prepare_tileset(),
+                _ => h
+                    .state_mut()
+                    .event_action(event_workflows::EventAction::Options(0), &ctx),
+            }
+            h.run();
+            h.get_by_label("OK").click();
+            h.run();
+            assert!(!h.state().is_modified(), "{dialog}");
+            assert!(!h.state().palette_document().is_modified(), "{dialog}");
+        }
+        h.state_mut().apply(Command::Paint {
+            points: vec![Point { x: 0, y: 0 }],
+            block: 1,
+        });
+        assert!(h.state().is_modified());
+        assert!(
+            h.state_mut()
+                .loaded
+                .as_mut()
+                .unwrap()
+                .document
+                .map_mut()
+                .undo()
+        );
+        assert!(!h.state().is_modified());
+        assert!(
+            h.state_mut()
+                .loaded
+                .as_mut()
+                .unwrap()
+                .document
+                .map_mut()
+                .redo()
+        );
+        assert!(h.state().is_modified());
+    }
+}
+
+#[test]
+fn unified_monochrome_and_priority_follow_each_tileset() {
     let dir = fixture();
     let root = dir.path();
     for (source, target) in [
@@ -644,27 +697,32 @@ fn unified_monochrome_fallback_does_not_override_next_project_but_user_choice_do
     let mut h = editor();
     open(&mut h, &legacy, Storage::Classic);
     assert!(h.state().palette_monochrome());
-    assert!(!h.state().monochrome_preference());
-    open(&mut h, &classic, Storage::Classic);
-    assert!(!h.state().palette_monochrome());
-    h.get_by_label("Options").click();
-    h.run();
-    h.get_by_label("Monochrome").click();
-    h.run();
-    assert!(h.state().palette_monochrome() && h.state().monochrome_preference());
-    open(
-        &mut h,
-        &root.join("Modern.2x1.modern.ablk"),
-        Storage::Attributed,
+    h.state_mut().allow_priority = true;
+    let before = h.state().show_priority;
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::P,
     );
-    assert!(!h.state().palette_monochrome());
-    open(&mut h, &classic, Storage::Classic);
-    assert!(h.state().palette_monochrome());
+    h.run();
+    assert_eq!(before, h.state().show_priority);
+    assert!(
+        h.get_by_label("Show Priority")
+            .accesskit_node()
+            .is_disabled()
+    );
     h.get_by_label("Options").click();
     h.run();
-    h.get_by_label("Monochrome").click();
+    assert!(h.query_by_label("Monochrome").is_none());
+    assert!(
+        h.get_by_label("Tile Priority")
+            .accesskit_node()
+            .is_disabled()
+    );
+    h.key_press(egui::Key::Escape);
     h.run();
-    assert!(!h.state().palette_monochrome() && !h.state().monochrome_preference());
+    open(&mut h, &classic, Storage::Classic);
+    assert!(!h.state().palette_monochrome());
+    assert!(h.state().can_show_priority());
 }
 
 #[test]
@@ -871,7 +929,6 @@ fn unified_options_keep_both_format_groups_and_disable_inapplicable_actions() {
         h.get_by_label("Options").click();
         h.run();
         for (label, family) in [
-            ("Monochrome", Storage::Classic),
             ("Tile Priority", Storage::Classic),
             ("256 Tiles", Storage::Classic),
             ("512 Tiles", Storage::Attributed),

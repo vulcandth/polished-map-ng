@@ -274,7 +274,7 @@ impl Editor {
             );
             let enabled = form.ready();
             client.add_enabled_ui(enabled, |ui| {
-                let response = ui.put(rect(layout.ok), egui::Button::new("OK"));
+                let response = ui.put(rect(layout.ok), crate::editor::widgets::action_button("OK"));
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(
                         egui::Role::Button,
@@ -289,7 +289,10 @@ impl Editor {
                 accept = response.on_hover_text("OK (Enter)").clicked();
             });
             cancel = client
-                .put(rect(layout.cancel), egui::Button::new("Cancel"))
+                .put(
+                    rect(layout.cancel),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .on_hover_text("Cancel (Esc)")
                 .clicked();
             // Keep NG project overrides outside the measured source client.
@@ -391,7 +394,11 @@ impl Editor {
                         }
                     }
                     if form.root != form.choices_root
-                        && ui.button("Reload project options").clicked()
+                        && ui
+                            .add(crate::editor::widgets::action_button(
+                                "Reload project options",
+                            ))
+                            .clicked()
                         && let Err(error) = form.refresh_choices()
                     {
                         self.error = Some(error.to_string());

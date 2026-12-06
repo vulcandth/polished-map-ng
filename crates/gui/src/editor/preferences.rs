@@ -129,7 +129,7 @@ impl Preferences {
         editor.auto_roof_colors = self.auto_roof_colors;
         if editor.application.is_ng() || editor.storage() == documents::Storage::Classic {
             editor.allow_priority = self.allow_priority;
-            editor.set_monochrome_preference(self.monochrome);
+            editor.monochrome = !editor.application.is_ng() && self.monochrome;
             editor.allow_256 = self.allow_256;
         }
         if editor.application.is_ng() || editor.storage() == documents::Storage::Attributed {

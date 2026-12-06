@@ -120,7 +120,7 @@ impl Editor {
                     menu_popup::checkbox(ui, true, &mut self.hex, "Hexadecimal");
                     menu_popup::checkbox(
                         ui,
-                        self.allow_priority || self.storage() == documents::Storage::Attributed,
+                        self.can_show_priority(),
                         &mut self.show_priority,
                         "Show Priority",
                     );
@@ -182,15 +182,15 @@ impl Editor {
                 menu_popup::options_menu(ui, unified, self.storage(), |ui| {
                     if unified || !attributed {
                         let enabled = has_context && !attributed;
-                        if menu_popup::checkbox(ui, enabled, &mut self.monochrome, "Monochrome")
-                            .changed()
+                        if !unified
+                            && menu_popup::checkbox(ui, enabled, &mut self.monochrome, "Monochrome")
+                                .changed()
                         {
-                            self.set_monochrome_preference(self.monochrome);
                             self.request_tile_mode_reload(&ctx);
                         }
                         if menu_popup::checkbox(
                             ui,
-                            enabled,
+                            enabled && self.supports_classic_priority(),
                             &mut self.allow_priority,
                             "Tile Priority",
                         )

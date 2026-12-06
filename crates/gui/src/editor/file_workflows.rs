@@ -169,7 +169,7 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             return "New Map".into();
         };
-        let path = if loaded.document.map().is_modified() {
+        let path = if self.application.map_modified(loaded.document.map()) {
             if !loaded.document.has_backing_file() {
                 return "New Map".into();
             }

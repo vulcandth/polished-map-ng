@@ -43,7 +43,6 @@ impl Default for Editor {
             pending_tileset_reload: false,
             unloaded_palettes: Default::default(),
             monochrome: false,
-            monochrome_override: false,
             allow_256: false,
             drag_and_drop: true,
             pending_palette_load: None,

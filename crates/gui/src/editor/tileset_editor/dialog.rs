@@ -1,5 +1,6 @@
 //! Tile/roof editor presentation and input; editing stays in the owning draft. LGPL-3.0-only.
 use super::*;
+use menu_popup::ShortcutHint;
 
 impl Editor {
     pub(in crate::editor) fn tileset_dialog(&mut self, ctx: &egui::Context) {
@@ -146,7 +147,7 @@ impl Editor {
                     "Paste tile image",
                 ),
             ] {
-                let key = if label == "C" { "C" } else { "V" };
+                let shortcut = if label == "C" { "CS+C" } else { "CS+V" };
                 let icon = if label == "C" {
                     icons::Icon::Copy
                 } else {
@@ -157,7 +158,7 @@ impl Editor {
                         rect(x, toolbar_y, 22.0, 22.0),
                         icons::Button::new(icon, title).size(22.0),
                     )
-                    .on_hover_text(format!("{title} (Ctrl/Cmd+Shift+{key})"));
+                    .shortcut_hint(title, shortcut);
                 if response.clicked() {
                     if label == "C" {
                         if let Err(e) = form.copy_image(ctx) {
@@ -359,10 +360,16 @@ impl Editor {
                 (ok, no, 272.0, 272.0)
             };
             accept = ui
-                .put(rect(ok, ok_y, 80.0, 22.0), egui::Button::new("OK"))
+                .put(
+                    rect(ok, ok_y, 80.0, 22.0),
+                    crate::editor::widgets::action_button("OK"),
+                )
                 .clicked();
             cancel = ui
-                .put(rect(no, no_y, 80.0, 22.0), egui::Button::new("Cancel"))
+                .put(
+                    rect(no, no_y, 80.0, 22.0),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .clicked();
         });
         #[cfg(test)]

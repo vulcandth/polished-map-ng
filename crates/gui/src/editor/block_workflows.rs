@@ -157,6 +157,13 @@ impl Editor {
             });
         match result {
             Ok(images) => {
+                let original = doc.blockset();
+                if self.application.is_ng()
+                    && original.blocks() == draft.blocks()
+                    && original.collisions() == draft.collisions()
+                {
+                    return true;
+                }
                 *doc.blockset_mut() = draft;
                 loaded.graphics = graphics.into();
                 self.textures = images
@@ -207,6 +214,14 @@ impl Editor {
         })();
         match result {
             Ok((draft, graphics, textures)) => {
+                let original = assets.blocks.blockset();
+                if self.application.is_ng()
+                    && original.attributes() == draft.attributes()
+                    && original.offsets().blocks() == draft.offsets().blocks()
+                    && original.offsets().collisions() == draft.offsets().collisions()
+                {
+                    return true;
+                }
                 *assets.blocks.blockset_mut() = draft;
                 loaded.graphics = graphics;
                 self.textures = textures;
@@ -358,10 +373,16 @@ impl Editor {
                 (104.0, 10.0)
             };
             accept = ui
-                .put(rect(ok, 48.0, 80.0, 22.0), egui::Button::new("OK"))
+                .put(
+                    rect(ok, 48.0, 80.0, 22.0),
+                    crate::editor::widgets::action_button("OK"),
+                )
                 .clicked();
             cancel = ui
-                .put(rect(no, 48.0, 80.0, 22.0), egui::Button::new("Cancel"))
+                .put(
+                    rect(no, 48.0, 80.0, 22.0),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .clicked();
             accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
             cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));

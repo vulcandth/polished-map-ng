@@ -159,7 +159,9 @@ impl AboutDialog {
             close = ui
                 .put(
                     translated(layout.ok),
-                    egui::Button::new(egui::RichText::new("OK").size(font_size)),
+                    crate::editor::widgets::action_button(
+                        egui::RichText::new("OK").size(font_size),
+                    ),
                 )
                 .on_hover_text("OK (Enter)")
                 .clicked();

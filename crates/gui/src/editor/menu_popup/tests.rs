@@ -5,7 +5,7 @@ use egui_kittest::{
 };
 
 #[test]
-fn menubar_labels_have_eight_point_side_padding_and_adjacent_menu_navigation() {
+fn menubar_labels_have_six_point_side_padding_and_adjacent_menu_navigation() {
     for dark in [false, true] {
         for scale in [1.0, 1.5, 2.0] {
             let mut h = Harness::builder()
@@ -28,7 +28,7 @@ fn menubar_labels_have_eight_point_side_padding_and_adjacent_menu_navigation() {
                     _ => None,
                 })
                 .unwrap();
-            assert!((file.width() - text_width - 16.0).abs() < 1.0);
+            assert!((file.width() - text_width - 12.0).abs() < 1.0);
             h.get_by_label("File").click();
             h.run();
             assert!(h.query_by_label("Save Map").is_some());
@@ -422,7 +422,7 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
 }
 
 #[test]
-fn original_width_height_and_indicator_vectors() {
+fn original_width_and_height_vectors() {
     let metrics = Metrics::measured(
         &[
             (Vec2::new(100.0, 16.0), false, Vec2::new(29.0, 12.0)),
@@ -435,12 +435,10 @@ fn original_width_height_and_indicator_vectors() {
     assert_eq!(metrics.row, 20.0);
     assert_eq!(metrics.height(), 61.0);
     assert_eq!(metrics.key_width, 20.0);
-    assert_eq!(metrics.indicator(), 14.0);
     let radio = Metrics::measured(&[(Vec2::new(80.0, 15.0), false, Vec2::ZERO)], 100.0);
     assert_eq!(radio.width, 112.0);
     assert_eq!(radio.row, 19.0);
     assert_eq!(radio.height(), 20.0);
-    assert_eq!(radio.indicator(), 13.0);
 }
 
 #[test]

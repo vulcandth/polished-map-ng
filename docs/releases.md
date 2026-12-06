@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 5](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-05) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-05) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 5 review](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-05-review) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-05-review) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -21,8 +21,9 @@ remain in Git history and [GitHub release notes](https://github.com/vulcandth/po
 
 ## Polished Map NG development packaging
 
-The December 5 build uses the standard warning dialog for unexported palettes
-and distinguishes the map rulers from the scrollbar thumbs. See the
+The December 5 review build avoids warnings for unchanged dialogs and maps restored
+by Undo. It adds automatic monochrome handling, platform-specific
+shortcut hints and script opening, and tileset dialog and menu corrections. See the
 [editor regression checks](compatibility.md#december-follow-up).
 
 The November 15 build came from `main` at `7b3fd7a`. It restored the

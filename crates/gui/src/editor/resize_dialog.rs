@@ -134,7 +134,7 @@ impl Editor {
                     form.anchor = anchor;
                 }
             }
-            let ok = ui.put(rect(layout.ok), egui::Button::new("OK"));
+            let ok = ui.put(rect(layout.ok), crate::editor::widgets::action_button("OK"));
             if !form.opened {
                 ok.request_focus();
                 form.opened = true;
@@ -142,7 +142,10 @@ impl Editor {
             ok.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Resize"));
             accept = ok.on_hover_text("OK (Enter)").clicked();
             cancel = ui
-                .put(rect(layout.cancel), egui::Button::new("Cancel"))
+                .put(
+                    rect(layout.cancel),
+                    crate::editor::widgets::action_button("Cancel"),
+                )
                 .on_hover_text("Cancel (Esc)")
                 .clicked();
             accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));

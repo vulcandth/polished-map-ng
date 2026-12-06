@@ -315,6 +315,9 @@ impl Editor {
         let Some(loaded) = &mut self.loaded else {
             return Ok(());
         };
+        if self.application.is_ng() && form.draft.matches_loaded(loaded) {
+            return Ok(());
+        }
         // Upstream accepts the complete draft and marks dirty even without edits.
         let value = form.draft.snapshot(0)?;
         form.draft.set_snapshot(0, value)?;

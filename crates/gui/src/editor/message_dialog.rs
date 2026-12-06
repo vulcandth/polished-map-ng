@@ -244,7 +244,9 @@ fn render(
             let response = ui
                 .put(
                     rect(area),
-                    egui::Button::new(egui::RichText::new(button.label).size(font_size)),
+                    crate::editor::widgets::action_button(
+                        egui::RichText::new(button.label).size(font_size),
+                    ),
                 )
                 .on_hover_text(button.tooltip);
             response
