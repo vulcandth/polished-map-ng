@@ -108,7 +108,9 @@ fn prepend(
         face.variations().iter().map(|(tag, value)| (tag, *value)),
     );
     if matches!(role, "Monospace" | MONO_BOLD) && face.family().eq_ignore_ascii_case("Consolas") {
-        data.tweak.y_offset_factor = 0.10;
+        // At 13 points the unadjusted ink is about 2.5 points above center.
+        // Shift glyphs only, so mixed-font layout and input hitboxes stay intact.
+        data.tweak.y_offset_factor = 0.21;
     }
     let name = format!("Native {role}");
     definitions.font_data.insert(name.clone(), Arc::new(data));
@@ -229,6 +231,23 @@ mod tests {
             });
             assert!(galley.size().x.is_finite() && galley.size().x > 0.0);
             assert!(galley.size().y.is_finite() && galley.size().y > 0.0);
+        }
+        if installed(&h.ctx).consolas {
+            for scale in [1.0, 2.0] {
+                h.set_pixels_per_point(scale);
+                h.run();
+                h.ctx.fonts_mut(|fonts| {
+                    for text in ["ds:", "DEFFDE"] {
+                        let galley = fonts.layout_no_wrap(
+                            text.into(),
+                            egui::FontId::monospace(13.0),
+                            Color32::WHITE,
+                        );
+                        let offset = galley.mesh_bounds.center().y - galley.rect.center().y;
+                        assert!(offset.abs() <= 0.5, "{text} at {scale}×: {offset}pt");
+                    }
+                });
+            }
         }
     }
 }

@@ -22,6 +22,9 @@ without a palette map to a color tileset and check priority controls and shortcu
 Edit Block identifies the active tileset, and Change Tileset uses the available
 preview height for its list. Menu labels share a text column and toolbar shortcuts
 use the host platform’s modifier names. Native display acceptance remains open.
+The [installed-font check](../crates/gui/src/editor/fonts.rs) measures the ink
+in the Windows Consolas `ds:` label and six-digit hex value at 1× and 2×.
+Both centers fall within half a logical point of their line center at 13 points.
 
 The [menu interaction test](../crates/gui/src/editor/menu_popup/tests.rs)
 checks the painted Palettes row while the pointer is over Day. Map and palette
