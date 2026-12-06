@@ -52,6 +52,10 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R12:** Repeat held scrollbar arrows, page through the track, keep stationary event
+  clicks clean and synchronize Priority controls across map formats.
+  [Interaction checks](compatibility.md#december-input-review).
+
 - [x] **R11:** Add [single-step scrollbar arrows](https://github.com/vulcandth/polished-map-ng/issues/66)
   to scrollable editor views. One click moves one row or column and stops at the
   content boundary. [Interaction and DPI evidence](compatibility.md#scrollbar-arrows).

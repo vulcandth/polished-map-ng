@@ -81,8 +81,13 @@ impl Editor {
     }
 
     pub(super) fn can_show_priority(&self) -> bool {
-        self.storage() == Storage::Attributed
-            || (self.allow_priority && self.supports_classic_priority())
+        (!self.application.is_ng() || self.loaded.is_some())
+            && (self.storage() == Storage::Attributed
+                || (self.allow_priority && self.supports_classic_priority()))
+    }
+
+    pub(super) fn priority_visible(&self) -> bool {
+        self.show_priority && (!self.application.is_ng() || self.can_show_priority())
     }
 
     /// Derive capabilities from the document, never from a pending open request.

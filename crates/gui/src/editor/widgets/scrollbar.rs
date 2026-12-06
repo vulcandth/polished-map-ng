@@ -1,6 +1,6 @@
 //! Line buttons for the scrollable editor surfaces that upstream presents with Fl_Scroll.
-//! egui owns scrolling, clipping and the thumb. Only the ends of a visible track
-//! are reserved here, so an arrow press cannot also move the thumb.
+//! egui owns wheel scrolling, clipping and thumb dragging. The ends of each
+//! track move by a line, and the space on either side of the thumb by a page.
 use eframe::egui::{self, Rect, ScrollArea, Ui, Vec2};
 
 #[derive(Clone, Copy)]
@@ -23,7 +23,10 @@ pub(in crate::editor) fn show<R>(
     let available = ui.available_rect_before_wrap();
     let previous = ui.data(|data| data.get_temp::<Layout>(key));
     let mut area = area.id_salt(name);
-    let mut delta = Vec2::ZERO;
+    let page_key = key.with("page-delta");
+    let mut delta = ui
+        .data_mut(|d| d.remove_temp::<Vec2>(page_key))
+        .unwrap_or_default();
     // ScrollArea resolves coupled bar visibility and auto-shrink during layout.
     // Reuse its measured geometry relative to the current origin on the next pass.
     if let Some(layout) = previous.filter(|p| p.available == available.size()) {
@@ -58,6 +61,9 @@ pub(in crate::editor) fn show<R>(
         }
         area = area.scroll_bar_rect(track);
     }
+    if delta != Vec2::ZERO {
+        area = area.animated(false);
+    }
     let output = area.show_viewport(ui, |ui, viewport| {
         let inner = contents(ui, viewport);
         if delta != Vec2::ZERO {
@@ -77,6 +83,26 @@ pub(in crate::editor) fn show<R>(
         offset: output.state.clamped_offset(),
         limit: (output.content_size - output.inner_rect.size()).max(Vec2::ZERO),
     };
+    // Register the troughs after egui's scrollbar so they receive presses
+    // outside the thumb while a drag that starts on the thumb stays with egui.
+    let mut paging = Vec2::ZERO;
+    for (axis, bar) in layout.bars.into_iter().enumerate() {
+        if let Some(bar) = bar
+            && layout.limit[axis] > 0.0
+        {
+            paging[axis] = page_track(
+                ui,
+                key.with(("page", axis)),
+                axis,
+                bar.translate(available.min.to_vec2()),
+                &layout,
+            );
+        }
+    }
+    if paging != Vec2::ZERO {
+        ui.data_mut(|d| d.insert_temp(page_key, paging));
+        ui.ctx().request_repaint();
+    }
     if previous.is_none_or(|p| {
         p.viewport != layout.viewport
             || p.limit != layout.limit
@@ -120,82 +146,82 @@ fn button(ui: &mut Ui, id: egui::Id, rect: Rect, axis: usize, end: bool, enabled
         visuals.fg_stroke.color,
         egui::Stroke::NONE,
     ));
-    response.clicked()
+    repeat_press(&child, &response)
+}
+
+/// Step on press, then repeat while the primary pointer remains over the target.
+/// A keyboard activation or batched press/release produces exactly one step.
+fn repeat_press(ui: &Ui, response: &egui::Response) -> bool {
+    let key = response.id.with("repeat");
+    let previous = ui.data(|d| d.get_temp::<f64>(key));
+    let held = response.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down());
+    if !held || !response.enabled() {
+        ui.data_mut(|d| d.remove::<f64>(key));
+        return previous.is_none() && response.clicked();
+    }
+    let now = ui.input(|i| i.time);
+    if !ui.input(|i| {
+        i.pointer
+            .interact_pos()
+            .is_some_and(|p| response.rect.contains(p))
+    }) {
+        ui.data_mut(|d| d.insert_temp(key, now + 0.5));
+        return false;
+    }
+    let step = previous.is_none_or(|deadline| now >= deadline);
+    let deadline = match previous {
+        None => now + 0.5,
+        Some(_) if step => now + 0.1,
+        Some(deadline) => deadline,
+    };
+    ui.data_mut(|d| d.insert_temp(key, deadline));
+    ui.ctx()
+        .request_repaint_after(std::time::Duration::from_secs_f64(
+            (deadline - now).max(0.0),
+        ));
+    step
+}
+
+fn page_track(ui: &mut Ui, id: egui::Id, axis: usize, track: Rect, layout: &Layout) -> f32 {
+    let page = layout.viewport.size()[axis];
+    let limit = layout.limit[axis];
+    let offset = layout.offset[axis];
+    let length = track.size()[axis];
+    // Match egui's minimum handle size and map content offset to handle travel.
+    let thumb = (length * page / (page + limit)).max(ui.spacing().scroll.handle_min_length);
+    let travel = length - thumb;
+    if travel <= 0.0 {
+        return 0.0;
+    }
+    let start = track.min[axis] + travel * offset / limit;
+    for forward in [false, true] {
+        let mut region = track;
+        if forward {
+            region.min[axis] = start + thumb;
+        } else {
+            region.max[axis] = start;
+        }
+        let response = ui.interact(
+            region,
+            id.with(forward),
+            egui::Sense::CLICK | egui::Sense::DRAG,
+        );
+        if repeat_press(ui, &response)
+            && let Some(pos) = response.interact_pointer_pos()
+            && region.contains(pos)
+        {
+            let target = if ui.input(|i| i.modifiers.shift) {
+                (pos[axis] - track.min[axis] - thumb / 2.0) / travel * limit
+            } else if forward {
+                offset + page
+            } else {
+                offset - page
+            };
+            return target.clamp(0.0, limit) - offset;
+        }
+    }
+    0.0
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use egui_kittest::{Harness, kittest::Queryable};
-
-    #[test]
-    fn arrows_step_on_each_axis_and_stop_at_partial_rows() {
-        for dpi in [1.0, 1.5, 2.0] {
-            let mut h = Harness::builder()
-                .with_size(egui::vec2(320.0, 240.0))
-                .with_pixels_per_point(dpi)
-                .build_ui_state(
-                    |ui, offsets: &mut (Vec2, Vec2)| {
-                        ui.spacing_mut().scroll.floating = false;
-                        ui.spacing_mut().scroll.bar_width = 16.0;
-                        let output = show(ui, ScrollArea::both(), "sheet", 16.0, |ui, _| {
-                            ui.allocate_space(egui::vec2(391.0, 387.0));
-                        });
-                        *offsets = (
-                            output.state.clamped_offset(),
-                            output.content_size - output.inner_rect.size(),
-                        );
-                    },
-                    (Vec2::ZERO, Vec2::ZERO),
-                );
-            h.run();
-            h.get_by_label("Scroll down").click();
-            h.run();
-            assert_eq!(h.state().0, egui::vec2(0.0, 16.0), "dpi={dpi}");
-            h.get_by_label("Scroll right").click();
-            h.run();
-            assert_eq!(h.state().0, Vec2::splat(16.0));
-            h.get_by_label("Scroll left").focus();
-            h.run();
-            h.key_press(egui::Key::Enter);
-            h.run();
-            assert_eq!(h.state().0.x, 0.0);
-            let limit = h.state().1.y;
-            for _ in 0..(limit / 16.0).ceil() as usize + 1 {
-                h.get_by_label("Scroll down").click();
-                h.run();
-            }
-            assert_eq!(h.state().0.y, limit);
-            h.get_by_label("Scroll up").click();
-            h.run();
-            assert_eq!(h.state().0.y, limit - 16.0);
-            h.hover_at(egui::pos2(60.0, 60.0));
-            h.event(egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Unknown,
-                delta: egui::vec2(0.0, 6.0),
-                modifiers: egui::Modifiers::NONE,
-            });
-            h.run();
-            assert!(h.state().0.y < limit - 16.0);
-            let track = h
-                .get_all_by_role(egui::Role::ScrollBar)
-                .map(|bar| bar.rect())
-                .find(|rect| rect.height() > rect.width())
-                .unwrap();
-            let bottom = h.get_by_label("Scroll down").rect();
-            assert_eq!(track.bottom(), bottom.top());
-            let start = egui::pos2(track.center().x, track.bottom() - 30.0);
-            h.hover_at(start);
-            h.run();
-            h.drag_at(start);
-            h.run_steps(2);
-            h.hover_at(track.center_top());
-            h.run_steps(2);
-            h.drop_at(track.center_top());
-            h.run();
-            assert_eq!(h.state().0.y, 0.0, "thumb drag to the top at {dpi}×");
-        }
-    }
-}
+mod tests;

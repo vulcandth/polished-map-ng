@@ -105,7 +105,7 @@ impl Editor {
         if ui
             .add_enabled(
                 self.can_show_priority(),
-                Button::new(Icon::Priority, "Show Priority").selected(self.show_priority),
+                Button::new(Icon::Priority, "Show Priority").selected(self.priority_visible()),
             )
             .shortcut_hint("Show Priority", "CS+P")
             .clicked()

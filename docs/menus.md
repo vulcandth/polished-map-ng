@@ -57,10 +57,11 @@ The unified Options menu always shows both tile-control groups. The inactive
 group is disabled; both are disabled before opening a map.
 
 - Classic assets: Tile Priority and 256 Tiles. Missing palette maps select monochrome
-  automatically and disable priority controls. On color tilesets, Tile Priority enables
-  editing priority attributes; View → Show Priority only controls their overlay.
+  automatically and show priority controls unchecked and disabled. On color tilesets,
+  Tile Priority enables editing priority attributes. View → Show Priority controls their overlay.
 - Attributed assets: 512 Tiles and `$0:80-FF Before $1:80-FF`. Bank ordering is
-  disabled when 512 Tiles is off; priority belongs to each tile occurrence.
+  disabled when 512 Tiles is off. Priority belongs to each tile occurrence, so
+  Tile Priority stays checked and read-only. View → Show Priority toggles the overlay.
 
 Roof Palettes chooses how later roof-color imports interpret their table:
 Custom; Morn + Day, Night; Morn, Day, Night; Morn + Day, Night, Custom; or

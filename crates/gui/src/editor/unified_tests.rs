@@ -723,6 +723,49 @@ fn unified_monochrome_and_priority_follow_each_tileset() {
     open(&mut h, &classic, Storage::Classic);
     assert!(!h.state().palette_monochrome());
     assert!(h.state().can_show_priority());
+    let modern = root.join("Modern.2x1.modern.ablk");
+    // Attributed priority is inherent, even when classic priority was off.
+    h.get_by_label("Options").click();
+    h.run();
+    h.get_by_label("Tile Priority").click();
+    h.run();
+    for (file, storage, capable, editable) in [
+        (&modern, Storage::Attributed, true, false),
+        (&legacy, Storage::Classic, false, false),
+        (&modern, Storage::Attributed, true, false),
+        (&classic, Storage::Classic, true, true),
+    ] {
+        open(&mut h, file, storage);
+        // Classic priority may be opt-in until the project supplies priority tiles.
+        let allowed = capable && (!editable || h.state().allow_priority);
+        let checked = |value| {
+            Some(if value {
+                egui::accesskit::Toggled::True
+            } else {
+                egui::accesskit::Toggled::False
+            })
+        };
+        let button = h.get_by_role_and_label(egui::Role::Button, "Show Priority");
+        assert_eq!(button.accesskit_node().is_disabled(), !allowed);
+        assert_eq!(
+            button.accesskit_node().toggled(),
+            checked(allowed && before)
+        );
+        h.get_by_label("View").click();
+        h.run();
+        let item = h.get_by_role_and_label(egui::Role::CheckBox, "Show Priority");
+        assert_eq!(item.accesskit_node().is_disabled(), !allowed);
+        assert_eq!(item.accesskit_node().toggled(), checked(allowed && before));
+        h.key_press(egui::Key::Escape);
+        h.run();
+        h.get_by_label("Options").click();
+        h.run();
+        let option = h.get_by_label("Tile Priority");
+        assert_eq!(option.accesskit_node().is_disabled(), !editable);
+        assert_eq!(option.accesskit_node().toggled(), checked(allowed));
+        h.key_press(egui::Key::Escape);
+        h.run();
+    }
 }
 
 #[test]

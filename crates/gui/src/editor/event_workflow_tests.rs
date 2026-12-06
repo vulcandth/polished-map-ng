@@ -3,6 +3,48 @@ use super::*;
 use egui_kittest::kittest::Queryable;
 
 #[test]
+fn event_marker_click_and_subcell_drag_leave_script_clean() {
+    let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    let path = dir.path().join("Map.asm");
+    let source = "Header:\r\n\tbg_event  0, 0, SIGN ; original spacing\r\n";
+    std::fs::write(&path, source).unwrap();
+    h.state_mut()
+        .request_event_change(EventChange::Load(path.clone()));
+    h.state_mut().event_ui.mode = true;
+    h.run();
+    let marker = h.get_by_label("Event 0: bg_event").rect();
+    let start = marker.center();
+    h.drag_at(start);
+    h.step();
+    let same_cell = start + Vec2::splat(2.0);
+    h.hover_at(same_cell);
+    h.step();
+    h.drop_at(same_cell);
+    h.run();
+    assert!(!h.state().is_modified());
+    assert_eq!(std::fs::read(&path).unwrap(), source.as_bytes());
+    h.drag_at(start);
+    h.step();
+    let next_cell = start + Vec2::new(marker.width(), 0.0);
+    h.hover_at(next_cell);
+    h.step();
+    h.drop_at(next_cell);
+    h.run();
+    assert!(h.state().is_modified());
+    let events = h
+        .state()
+        .loaded
+        .as_ref()
+        .unwrap()
+        .events
+        .as_ref()
+        .unwrap()
+        .script()
+        .events();
+    assert_eq!(events.entries()[0].definition().x, 1);
+}
+
+#[test]
 fn event_options_measurement_uses_source_word_boundaries_and_integer_threshold() {
     use super::event_workflows::measured_field_lines;
     let width = |s: &str| s.chars().count() as f32;

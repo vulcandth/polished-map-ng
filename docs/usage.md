@@ -21,7 +21,9 @@ Blocks retain per-occurrence palette, bank, X/Y flips and priority. The block
 editor exposes eight palettes and up to 512 raw tiles. Options controls 512 Tiles
 and upper-bank ordering; see [menu differences](menus.md#separate-plusplus-menu-differences).
 Click a scrollbar arrow to move by one tile row in an expanded sheet, or by one
-block on the map and block sidebar. Map steps follow the current zoom.
+block on the map and block sidebar. Map steps follow the current zoom. Hold an
+arrow to repeat. Click the track beside the thumb to move one page, hold to keep
+paging toward the pointer, or Shift-click to jump directly to that position.
 Wheel, scrollbar and middle-button dragging scroll expanded tile lists in both
 the block and tileset editors. Middle dragging pans without selecting or editing
 tiles. Common pixel tools, palette editing, event workflows and save guards are

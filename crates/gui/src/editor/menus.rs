@@ -118,12 +118,17 @@ impl Editor {
                     menu_popup::checkbox(ui, true, &mut self.zoom, "Zoom");
                     menu_popup::checkbox(ui, true, &mut self.ids, "Block IDs");
                     menu_popup::checkbox(ui, true, &mut self.hex, "Hexadecimal");
-                    menu_popup::checkbox(
+                    let mut visible = self.priority_visible();
+                    if menu_popup::checkbox(
                         ui,
                         self.can_show_priority(),
-                        &mut self.show_priority,
+                        &mut visible,
                         "Show Priority",
-                    );
+                    )
+                    .changed()
+                    {
+                        self.show_priority = visible;
+                    }
                     menu_popup::checkbox(ui, true, &mut self.event_ui.game_boy, "Game Boy Screen");
                     menu_popup::checkbox(ui, true, &mut self.event_ui.show, "Show Events");
                     menu_popup::checkbox(ui, true, &mut self.event_ui.warp_ids, "Show Warp IDs");
@@ -188,17 +193,27 @@ impl Editor {
                         {
                             self.request_tile_mode_reload(&ctx);
                         }
+                        // Attributed tiles always support priority. The classic edit
+                        // preference is retained for the next classic color tileset.
+                        let mut allowed = if unified {
+                            self.can_show_priority()
+                        } else {
+                            self.allow_priority
+                        };
                         if menu_popup::checkbox(
                             ui,
                             enabled && self.supports_classic_priority(),
-                            &mut self.allow_priority,
+                            &mut allowed,
                             "Tile Priority",
                         )
                         .changed()
-                            && let Some(tileset) =
-                                self.loaded.as_mut().and_then(|l| l.tileset.as_mut())
                         {
-                            tileset.set_allow_priority(self.allow_priority);
+                            self.allow_priority = allowed;
+                            if let Some(tileset) =
+                                self.loaded.as_mut().and_then(|l| l.tileset.as_mut())
+                            {
+                                tileset.set_allow_priority(allowed);
+                            }
                         }
                         if menu_popup::checkbox(ui, enabled, &mut self.allow_256, "256 Tiles")
                             .changed()

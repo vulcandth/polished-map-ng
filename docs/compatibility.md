@@ -17,11 +17,22 @@ Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 
 The upstream map workspace and expanded block and tileset sheets use FLTK scrollbars.
 NG reserves each end of an overflowing track for a line button when room remains for
-the thumb. The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar.rs)
+the thumb. The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar/tests.rs)
 exercise both axes, partial last rows, keyboard activation, wheel scrolling and
 thumb dragging at 1×, 1.5× and 2×. The [tileset editor test](../crates/gui/src/editor/tileset_editor/attributed_tests.rs)
 clicks both arrows on a 512-tile sheet and checks the offset, selection and pixels.
 Native display acceptance remains with human testers.
+
+### December input review
+
+The [scrollbar input tests](../crates/gui/src/editor/widgets/scrollbar/tests.rs) exercise
+press, hold, release, page steps, Shift-click jumps and horizontal wheel events.
+They inject wheel input at 1× and 2×, so physical tilt-wheel hardware remains a
+native check. The [event canvas test](../crates/gui/src/editor/event_workflow_tests.rs)
+checks that moving within the marker’s cell preserves a clean script and that
+crossing into the next cell marks the move. The [map-switch test](../crates/gui/src/editor/unified_tests.rs)
+reads both the checked and enabled states of the Priority controls after opening
+monochrome, classic color and attributed maps.
 
 ### December follow-up
 

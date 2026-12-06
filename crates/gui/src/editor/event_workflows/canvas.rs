@@ -257,11 +257,13 @@ pub(in crate::editor) fn canvas_events(
             && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
             && ui.input(|i| !i.modifiers.shift || !i.pointer.primary_down())
         {
-            action = Some(EventAction::Move(
-                index,
-                drag_coordinate(pos.x - origin.x, cell, map.map().width()),
-                drag_coordinate(pos.y - origin.y, cell, map.map().height()),
-            ));
+            let x = drag_coordinate(pos.x - origin.x, cell, map.map().width());
+            let y = drag_coordinate(pos.y - origin.y, cell, map.map().height());
+            if let Some(event) = model.entries().get(index)
+                && (x, y) != (event.definition().x, event.definition().y)
+            {
+                action = Some(EventAction::Move(index, x, y));
+            }
         }
         if !ui.input(|i| i.pointer.primary_down()) {
             state.drag = None;

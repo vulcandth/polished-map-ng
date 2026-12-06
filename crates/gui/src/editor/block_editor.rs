@@ -76,7 +76,7 @@ impl Editor {
                     textures,
                     allow_256: loaded.allow_256,
                     priority: std::array::from_fn(|id| graphics.tile_priority(id as u8)),
-                    show_priority: self.show_priority,
+                    show_priority: self.priority_visible(),
                     windows_buttons: cfg!(target_os = "windows"),
                     #[cfg(test)]
                     client_bounds: Rect::NOTHING,

@@ -279,7 +279,7 @@ impl Editor {
         } else {
             return;
         };
-        let show_priority = self.show_priority && !roof && !draft.is_attributed();
+        let show_priority = self.priority_visible() && !roof && !draft.is_attributed();
         self.tileset_form = Some(TilesetForm {
             draft,
             selected: if roof { 6 } else { 0 },

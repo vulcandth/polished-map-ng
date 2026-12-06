@@ -21,7 +21,7 @@ impl Editor {
             self.sidebar_drag = None;
         }
         let priority = self
-            .show_priority
+            .priority_visible()
             .then(|| priority::Textures::get(ui.ctx()));
         let mut scroll = egui::ScrollArea::vertical()
             .auto_shrink([false, false])

@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 5 scrollbar build](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-05-scrollbars) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-05-scrollbars) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 5 input fixes](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-05-input) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-05-input) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 

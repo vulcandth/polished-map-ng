@@ -20,7 +20,7 @@ impl Editor {
             self.event_ui.drag = None;
         }
         let priority = self
-            .show_priority
+            .priority_visible()
             .then(|| priority::Textures::get(ui.ctx()));
         self.ruler_cursor = None;
         self.ruler_scroll = Vec2::ZERO;
