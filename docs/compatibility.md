@@ -13,6 +13,16 @@ Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 
 ## December editor feedback
 
+### Scrollbar arrows
+
+The upstream map workspace and expanded block and tileset sheets use FLTK scrollbars.
+NG reserves each end of an overflowing track for a line button when room remains for
+the thumb. The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar.rs)
+exercise both axes, partial last rows, keyboard activation, wheel scrolling and
+thumb dragging at 1×, 1.5× and 2×. The [tileset editor test](../crates/gui/src/editor/tileset_editor/attributed_tests.rs)
+clicks both arrows on a 512-tile sheet and checks the offset, selection and pixels.
+Native display acceptance remains with human testers.
+
 ### December follow-up
 
 The NG dialog regression accepts unchanged palettes, blocks, tiles and events and

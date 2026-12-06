@@ -24,7 +24,6 @@ impl Editor {
             .show_priority
             .then(|| priority::Textures::get(ui.ctx()));
         let mut scroll = egui::ScrollArea::vertical()
-            .id_salt("blocks")
             .auto_shrink([false, false])
             .scroll_source(egui::scroll_area::ScrollSource {
                 drag: egui::scroll_area::DragScroll::Never,
@@ -54,7 +53,7 @@ impl Editor {
             ui.spacing_mut().scroll.kinetic.rubber_band = false;
             ui.spacing_mut().scroll.kinetic.decay_time = 0.0;
         }
-        let output = scroll.show(ui, |ui| {
+        let output = widgets::scrollbar::show(ui, scroll, "blocks", block_size, |ui, _| {
             let rows = self.textures.len().div_ceil(4);
             let (rect, response) = ui.allocate_exact_size(
                 Vec2::new(block_size * 4.0, block_size * rows as f32),

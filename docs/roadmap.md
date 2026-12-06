@@ -52,6 +52,10 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R11:** Add [single-step scrollbar arrows](https://github.com/vulcandth/polished-map-ng/issues/66)
+  to scrollable editor views. One click moves one row or column and stops at the
+  content boundary. [Interaction and DPI evidence](compatibility.md#scrollbar-arrows).
+
 - [x] **R10:** Restore the tileset heading, use project-derived monochrome and priority
   controls, suppress unchanged-edit warnings, update native script dispatch and correct reviewed control spacing,
   shortcuts and dropdown sizing. [Evidence](compatibility.md#december-follow-up).
@@ -316,7 +320,6 @@ duplicate paths as encountered while keeping both compatibility suites running.
   Windows, retaining exact RGB8 edits and RGB5 controls/export. Parity currently
   targets upstream's Windows native chooser and RGB/hex controls on all OSes.
 - [ ] **I3:** Evaluate separately scoped future proposals after parity:
-  [scrollbar arrows](https://github.com/vulcandth/polished-map-ng/issues/66),
   [command palette assessment](https://github.com/vulcandth/polished-map-ng/issues/67),
   [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
   [384 visible tiles](https://github.com/vulcandth/polished-map-ng/issues/69),

@@ -196,6 +196,20 @@ fn raw_sheet_middle_pan_clamps_without_selecting_swapping_or_editing() {
                 .allow_512 = expanded;
             open(&mut h, false);
             let before = pixels(&h, 0);
+            if expanded {
+                let client = h.state().tileset_form.as_ref().unwrap().client_bounds;
+                for (label, expected) in [("Scroll down", 16.0), ("Scroll up", 0.0)] {
+                    h.get_all_by_label(label)
+                        .find(|node| client.contains(node.rect().center()))
+                        .unwrap()
+                        .click();
+                    h.run();
+                    let form = h.state().tileset_form.as_ref().unwrap();
+                    assert_eq!(form.sheet_scroll.offset(), expected);
+                    assert_eq!(form.selected, 0);
+                    assert_eq!(pixels(&h, 0), before);
+                }
+            }
             let start = h.state().tileset_form.as_ref().unwrap().client_bounds.min
                 + Vec2::new(120.75, 140.75);
             h.hover_at(start);

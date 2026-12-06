@@ -198,13 +198,13 @@ impl HelpWindow {
                 .inner_margin(4.0)
                 .show(ui, |ui| {
                     let mut scroll = egui::ScrollArea::vertical()
-                        .id_salt("help-content")
                         .max_height((body.height() - 8.0).max(0.0))
                         .auto_shrink([false, false]);
                     if self.reset_scroll {
                         scroll = scroll.vertical_scroll_offset(0.0);
                     }
-                    let result = scroll.show(ui, |ui| {
+                    let line = ui.text_style_height(&egui::TextStyle::Body);
+                    let result = widgets::scrollbar::show(ui, scroll, "help-content", line, |ui, _| {
                         ui.style_mut().interaction.selectable_labels = true;
                         if !self.application.is_ng() {
                             ui.label("This compatibility launcher uses a fixed asset format. The main Polished Map NG application supports both formats described below.");

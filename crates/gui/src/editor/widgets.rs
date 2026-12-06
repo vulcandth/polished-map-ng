@@ -7,6 +7,7 @@ pub(super) mod default_value;
 pub(super) mod dropdown;
 pub(super) mod nice_slider;
 pub(super) mod numeric_input;
+pub(super) mod scrollbar;
 
 /// Draw standard text actions with a visible resting edge in either theme.
 pub(super) fn action_button<'a>(label: impl egui::IntoAtoms<'a> + 'a) -> impl egui::Widget + 'a {

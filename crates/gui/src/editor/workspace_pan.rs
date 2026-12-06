@@ -41,7 +41,6 @@ impl SheetScroll {
             true,
         );
         let mut scroll = egui::ScrollArea::vertical()
-            .id_salt(id)
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
             .max_height(ui.max_rect().height())
             .auto_shrink([false, false])
@@ -59,7 +58,8 @@ impl SheetScroll {
                 },
             );
         }
-        let output = scroll.show(ui, |ui| add_contents(ui, pan.handled));
+        let output =
+            widgets::scrollbar::show(ui, scroll, id, 16.0, |ui, _| add_contents(ui, pan.handled));
         self.offset = output.state.clamped_offset().y;
         self.initialized = true;
         output.inner

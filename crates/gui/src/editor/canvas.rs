@@ -49,7 +49,6 @@ impl Editor {
         let mut command = None;
         let mut event_action = None;
         let mut scroll = egui::ScrollArea::both()
-            .id_salt("map")
             .auto_shrink([false, false])
             // At the source minimum window size, zoom/rulers leave less than
             // egui's default 64-point viewport. Keep the bars inside that area.
@@ -105,7 +104,7 @@ impl Editor {
             scroll = scroll.scroll_offset(retained_scroll);
         }
         let viewport_origin = ui.max_rect().min;
-        let output = scroll.show_viewport(ui, |ui, viewport| {
+        let output = widgets::scrollbar::show(ui, scroll, "map", size, |ui, viewport| {
             let extent = Vec2::new(
                 (f32::from(map.width()) + 6.0) * size,
                 (f32::from(map.height()) + 6.0) * size,

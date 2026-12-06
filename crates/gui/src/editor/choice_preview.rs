@@ -190,15 +190,20 @@ impl Preview {
         match &self.result {
             Some(Ok(texture)) => {
                 let size = texture.size_vec2() * if request.roof { 6.0 } else { 2.0 };
-                egui::ScrollArea::both()
-                    .id_salt("graphics-preview-scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
+                let scroll = egui::ScrollArea::both().auto_shrink([false, false]);
+                let tile_size = if request.roof { 48.0 } else { 16.0 };
+                widgets::scrollbar::show(
+                    ui,
+                    scroll,
+                    "graphics-preview-scroll",
+                    tile_size,
+                    |ui, _| {
                         ui.add(
                             egui::Image::new((texture.id(), size))
                                 .alt_text("Selected graphics preview"),
                         );
-                    });
+                    },
+                );
             }
             Some(Err(error)) => {
                 ui.label(format!("Preview unavailable: {error}"));
