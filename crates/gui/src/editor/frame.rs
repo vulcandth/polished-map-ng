@@ -95,7 +95,9 @@ impl Editor {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::W)) {
                 self.request_close_map();
             }
-            if !cfg!(target_os = "macos")
+            // The embedded File menu advertises Alt+F4 on every host.
+            // The native Mac menu alone owns Quit and its key equivalent.
+            if !self.uses_system_menu()
                 && ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::F4))
             {
                 self.request_exit(&ctx);

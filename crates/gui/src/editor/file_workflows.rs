@@ -570,6 +570,22 @@ mod tests {
     }
 
     #[test]
+    fn system_quit_checks_unsaved_palettes_and_allows_cancel() {
+        let mut h = egui_kittest::Harness::builder().build_eframe(|cc| Editor::new_ng(cc));
+        let ctx = h.ctx.clone();
+        edit_palettes(h.state_mut(), &ctx);
+        h.state_mut().system_items(&ctx, Some("File/Exit"), false);
+        assert!(!h.state().pending_exit);
+        h.state_mut().system_items(&ctx, Some("File/Exit"), true);
+        h.run();
+        assert!(h.state().confirm_discard && h.state().pending_exit);
+        h.get_by_label("Cancel").click();
+        h.run();
+        assert!(!h.state().pending_exit && !h.state().exit_approved);
+        assert!(h.state().unexported_palettes().is_some());
+    }
+
+    #[test]
     fn discard_keyboard_buttons_and_exit_commands_follow_source() {
         #[cfg(feature = "visual-tests")]
         let mut snapshots = egui_kittest::SnapshotResults::new();
