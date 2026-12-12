@@ -3,19 +3,13 @@
 use super::*;
 use serde::{Deserialize, Serialize};
 
-const LIMIT: usize = 10;
-const KEYS: [egui::Key; LIMIT] = [
-    egui::Key::Num1,
-    egui::Key::Num2,
-    egui::Key::Num3,
-    egui::Key::Num4,
-    egui::Key::Num5,
-    egui::Key::Num6,
-    egui::Key::Num7,
-    egui::Key::Num8,
-    egui::Key::Num9,
-    egui::Key::Num0,
-];
+const LIMIT: usize = shortcuts::DIGITS.len();
+const KEYS: [egui::Key; LIMIT] = {
+    // The tenth recently opened map is assigned Alt+0.
+    let mut keys = shortcuts::DIGITS;
+    keys.rotate_left(1);
+    keys
+};
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "Vec<StoredPath>", into = "Vec<StoredPath>")]

@@ -22,6 +22,29 @@ pub(super) fn draw_id(
     let z = if zoom { 2.0 } else { 1.0 };
     let position = area.min + Vec2::new(z + 2.0, z);
     let text = id_text(id, hex);
+    outlined_number(
+        painter,
+        position,
+        egui::Align2::LEFT_TOP,
+        &text,
+        Color32::BLACK,
+        if hovered {
+            Color32::YELLOW
+        } else {
+            Color32::WHITE
+        },
+    );
+}
+
+/// Map IDs and hotkey digits use the same four diagonal outline passes.
+pub(super) fn outlined_number(
+    painter: &egui::Painter,
+    position: Pos2,
+    anchor: egui::Align2,
+    text: &str,
+    outline: Color32,
+    color: Color32,
+) {
     // The source uses Courier Bold at 14 in both zoom modes.
     let font = fonts::mono_bold(painter.ctx(), 14.0);
     for delta in [
@@ -30,25 +53,9 @@ pub(super) fn draw_id(
         Vec2::new(1.0, -1.0),
         Vec2::new(1.0, 1.0),
     ] {
-        painter.text(
-            position + delta,
-            egui::Align2::LEFT_TOP,
-            &text,
-            font.clone(),
-            Color32::BLACK,
-        );
+        painter.text(position + delta, anchor, text, font.clone(), outline);
     }
-    painter.text(
-        position,
-        egui::Align2::LEFT_TOP,
-        text,
-        font,
-        if hovered {
-            Color32::YELLOW
-        } else {
-            Color32::WHITE
-        },
-    );
+    painter.text(position, anchor, text, font, color);
 }
 
 #[cfg(test)]

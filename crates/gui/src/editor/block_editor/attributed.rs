@@ -6,10 +6,6 @@ use polished_map_core::attributed::{
     AttributeBlockset, AttributeCommand, BankOrder, TileReference,
 };
 
-const PALETTES: [&str; 8] = [
-    "GRAY", "RED", "GREEN", "WATER", "YELLOW", "BROWN", "ROOF", "TEXT",
-];
-
 #[cfg(test)]
 mod tests;
 
@@ -223,18 +219,7 @@ impl BlockForm {
                 if !modifiers.alt {
                     return true;
                 }
-                let palette = [
-                    egui::Key::Num1,
-                    egui::Key::Num2,
-                    egui::Key::Num3,
-                    egui::Key::Num4,
-                    egui::Key::Num5,
-                    egui::Key::Num6,
-                    egui::Key::Num7,
-                    egui::Key::Num8,
-                ]
-                .iter()
-                .position(|k| k == key);
+                let palette = shortcuts::palette_index(*key);
                 let known =
                     palette.is_some() || matches!(key, egui::Key::X | egui::Key::Y | egui::Key::P);
                 if known && !repeat {
@@ -352,20 +337,12 @@ impl BlockForm {
             .scope_builder(
                 egui::UiBuilder::new().max_rect(rect(293.0 + offset, 176.0, 174.0 - offset, 22.0)),
                 |ui| {
-                    crate::editor::widgets::dropdown::combo("occurrence-palette")
-                        .selected_text(PALETTES[usize::from(occurrence.palette)])
-                        .width(174.0 - offset)
-                        .show_ui(ui, |ui| {
-                            for (i, name) in PALETTES.iter().enumerate() {
-                                crate::editor::widgets::dropdown::value(
-                                    ui,
-                                    &mut occurrence.palette,
-                                    i as u8,
-                                    *name,
-                                );
-                            }
-                        })
-                        .response
+                    widgets::palette::selector(
+                        ui,
+                        "occurrence-palette",
+                        &mut occurrence.palette,
+                        174.0 - offset,
+                    )
                 },
             )
             .inner;

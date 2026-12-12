@@ -248,8 +248,8 @@ impl Editor {
                     self.error = Some(error);
                 }
             }
-            for (i, &hue) in SWATCHES.iter().enumerate() {
-                const STEP: f32 = widgets::SWATCH_SIZE + 6.0;
+            for (i, &hue) in HUES.iter().enumerate() {
+                const STEP: f32 = widgets::palette::SWATCH_SIZE + 6.0;
                 let offset = if form.roof {
                     Vec2::new(10.0 + (i % 2) as f32 * STEP, 100.0 + (i / 2) as f32 * STEP)
                 } else if plus {
@@ -257,7 +257,7 @@ impl Editor {
                 } else {
                     Vec2::new(434.0, 36.0 + i as f32 * STEP)
                 };
-                let response = widgets::color_swatch(
+                let response = widgets::palette::swatch(
                     ui,
                     area.min + offset,
                     colors[usize::from(hue)],
@@ -309,20 +309,7 @@ impl Editor {
                         ui.add_enabled_ui(!form.draft.classic().unwrap().monochrome(), |ui| {
                             ui.horizontal(|ui| {
                                 let label = ui.label("Palette:");
-                                crate::editor::widgets::dropdown::combo("tile-palette")
-                                    .selected_text(PALETTES[usize::from(palette)])
-                                    .width(82.0)
-                                    .show_ui(ui, |ui| {
-                                        for (id, label) in PALETTES.iter().enumerate().take(8) {
-                                            crate::editor::widgets::dropdown::value(
-                                                ui,
-                                                &mut palette,
-                                                id as u8,
-                                                *label,
-                                            );
-                                        }
-                                    })
-                                    .response
+                                widgets::palette::selector(ui, "tile-palette", &mut palette, 82.0)
                                     .labelled_by(label.id);
                             });
                         });

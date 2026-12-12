@@ -11,19 +11,7 @@ mod pixels;
 mod sheet;
 use draft::{Draft, Snapshot};
 
-const PALETTES: [&str; 10] = [
-    "GRAY",
-    "RED",
-    "GREEN",
-    "WATER",
-    "YELLOW",
-    "BROWN",
-    "ROOF",
-    "TEXT",
-    "MONOCHROME",
-    "UNDEFINED",
-];
-const SWATCHES: [u8; 4] = [0, 2, 1, 3];
+use widgets::palette::HUES;
 
 pub(super) struct TilesetForm {
     pub(super) draft: Draft,
@@ -200,19 +188,7 @@ impl TilesetForm {
                         self.apply(TileCommand::Delete {
                             tile: self.selected,
                         })?;
-                    } else if let Some(index) = [
-                        egui::Key::Num1,
-                        egui::Key::Num2,
-                        egui::Key::Num3,
-                        egui::Key::Num4,
-                        egui::Key::Num5,
-                        egui::Key::Num6,
-                        egui::Key::Num7,
-                        egui::Key::Num8,
-                    ]
-                    .iter()
-                    .position(|&k| k == key)
-                    {
+                    } else if let Some(index) = shortcuts::palette_index(key) {
                         if modifiers.alt
                             && self.draft.classic().is_some_and(|d| !d.monochrome())
                             && !self.roof
@@ -222,7 +198,7 @@ impl TilesetForm {
                                 .set_palette(self.selected, index as u8 | priority)?;
                             self.refresh = true;
                         } else if !modifiers.alt && index < 4 {
-                            self.hue = SWATCHES[index];
+                            self.hue = HUES[index];
                         }
                     }
                 }

@@ -2,6 +2,25 @@
 //! Native input may deliver press and release in the same frame. LGPL-3.0-only.
 use crate::editor::egui;
 
+pub(super) const DIGITS: [egui::Key; 10] = [
+    egui::Key::Num0,
+    egui::Key::Num1,
+    egui::Key::Num2,
+    egui::Key::Num3,
+    egui::Key::Num4,
+    egui::Key::Num5,
+    egui::Key::Num6,
+    egui::Key::Num7,
+    egui::Key::Num8,
+    egui::Key::Num9,
+];
+
+/// Palette choices use Alt+1 through Alt+8. The first four unmodified
+/// keys also select paint colors in the tile editors.
+pub(super) fn palette_index(key: egui::Key) -> Option<usize> {
+    DIGITS[1..=8].iter().position(|&digit| digit == key)
+}
+
 /// Accept native clipboard events as well as raw keys from test/other backends.
 /// Call only after the active editor/dialog has claimed keyboard input.
 pub(super) fn consume_copy(input: &mut egui::InputState) -> bool {

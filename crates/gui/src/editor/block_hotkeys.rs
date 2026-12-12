@@ -3,18 +3,7 @@
 //! not the document, undo history, or saved preferences.
 use super::*;
 
-const KEYS: [egui::Key; 10] = [
-    egui::Key::Num0,
-    egui::Key::Num1,
-    egui::Key::Num2,
-    egui::Key::Num3,
-    egui::Key::Num4,
-    egui::Key::Num5,
-    egui::Key::Num6,
-    egui::Key::Num7,
-    egui::Key::Num8,
-    egui::Key::Num9,
-];
+use shortcuts::DIGITS as KEYS;
 
 /// FLTK shortcuts use the unshifted digit. Winit may instead report `!` or
 /// another layout's punctuation as the logical key. Only normalize editor
@@ -132,23 +121,14 @@ fn label_position(area: Rect, id: u8, zoom: bool, ids: bool, hex: bool) -> Pos2 
 
 pub(super) fn draw(painter: &egui::Painter, area: Rect, digit: usize, id: u8, editor: &Editor) {
     let position = label_position(area, id, editor.zoom, editor.ids, editor.hex);
-    let text = digit.to_string();
-    let font = fonts::mono_bold(painter.ctx(), 14.0);
-    for delta in [
-        Vec2::new(-1.0, -1.0),
-        Vec2::new(-1.0, 1.0),
-        Vec2::new(1.0, -1.0),
-        Vec2::new(1.0, 1.0),
-    ] {
-        painter.text(
-            position + delta,
-            egui::Align2::RIGHT_TOP,
-            &text,
-            font.clone(),
-            Color32::WHITE,
-        );
-    }
-    painter.text(position, egui::Align2::RIGHT_TOP, text, font, Color32::RED);
+    map_labels::outlined_number(
+        painter,
+        position,
+        egui::Align2::RIGHT_TOP,
+        &digit.to_string(),
+        Color32::WHITE,
+        Color32::RED,
+    );
 }
 
 #[cfg(test)]

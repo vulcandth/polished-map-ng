@@ -6,18 +6,7 @@ use documents::{PaletteDocument, PaletteRef};
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
 use polished_map_project::{SaveTarget, prepare_palette_export};
 
-const NAMES: [&str; 9] = [
-    "GRAY",
-    "RED",
-    "GREEN",
-    "WATER",
-    "YELLOW",
-    "BROWN",
-    "ROOF",
-    "TEXT",
-    "MONOCHROME",
-];
-const HUES: [u8; 4] = [0, 2, 1, 3];
+use widgets::palette::{HUES, NAMES};
 const SET_NAMES: [&str; 6] = ["Morn", "Day", "Night", "Dark", "Indoor", "Custom"];
 
 pub(super) struct PaletteForm {
@@ -729,7 +718,7 @@ impl Editor {
                     }
                 }
             }
-            let preview = widgets::color_swatch(
+            let preview = widgets::palette::swatch(
                 ui,
                 area.min + Vec2::new(ox + hw + hex_width + 4.0, oy + 78.0),
                 rgb,
