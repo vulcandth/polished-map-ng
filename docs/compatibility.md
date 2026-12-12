@@ -675,13 +675,20 @@ menu for human verification (#27). Help tests check platform-specific
 launch and shortcut text, search in the displayed text, and repeated frames
 at different widths. A fixed scrollbar gutter keeps the line width stable.
 The native window requests its size when opened and remembers the client
-size for reopening. Repeat the recorded Windows case (#96) with Help open,
-resize it, stop moving the window and scroll. Check for alternating line
-breaks or scrollbar motion while idle.
+size for reopening. The intermittent Windows reflow (#96) did not recur
+in Sylvie’s retest. The Help text checks cover both storage models,
+the two printers, the new menu paths and separate palette export.
 
 Print Blockset tests exercise File menu dispatch, cancellation, clipboard
-output, independent map preferences and both storage formats. Core checks
-cover the three layouts, grid, IDs and incomplete sheets through 256 blocks.
+output, independent map preferences and both storage formats. Preference
+tests cover older settings and saved Grid, IDs and layout choices. Dialog
+geometry tests check the radio column at four scales. Core checks cover the
+three layouts, grid, IDs and incomplete sheets through 256 blocks.
+
+[Menu tests](../crates/gui/src/editor/menu_popup/tests.rs) exercise usage
+marks and sidebar placement at minimum size and check popup opacity without
+altering the parent painter. Empty-canvas checks cover both drag settings
+and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and-exports).
 
 ## High-DPI command icons
 

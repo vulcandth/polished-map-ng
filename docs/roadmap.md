@@ -52,6 +52,11 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R16:** Retain and align Print Blockset settings, simplify menus and
+  the empty canvas, check the existing Help, and match icons across scales.
+  [Workflow checks](compatibility.md#help-and-blockset-review) and
+  [icon checks](compatibility.md#high-dpi-command-icons).
+
 - [x] **R15:** Use [Fugue 2×](https://github.com/vulcandth/polished-map-ng/issues/103)
   for matching commands above 100%, preserving Grid contrast in both themes.
   [Rendering checks](compatibility.md#high-dpi-command-icons). Native
@@ -59,9 +64,9 @@ This preparation does not waive native parity or final release acceptance.
 
 - [x] **R14:** Refine menu hit areas, Help layout and platform instructions,
   and Print Blockset. [Regression checks](compatibility.md#help-and-blockset-review).
-- [ ] **R14 verification:** Have a Windows tester repeat the Help resize
-  and scrolling case in [#96](https://github.com/vulcandth/polished-map-ng/issues/96)
-  during U3 and confirm that lines stay put at a fixed width.
+- [x] **R14 verification:** The Windows tester could no longer reproduce
+  [#96](https://github.com/vulcandth/polished-map-ng/issues/96).
+  [Mixed-display acceptance](compatibility.md#help-and-blockset-review) remains with U3.
 
 - [x] **R13:** Implement the approved input, palette, workspace, export,
   Help and macOS changes. [Scope and regression evidence](compatibility.md#editor-and-mac-review).

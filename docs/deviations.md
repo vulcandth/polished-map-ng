@@ -641,7 +641,10 @@ shifted variants of their Edit shortcuts. See [menus](menus.md) and
 
 File → Print Blockset replaces Data → Export Metatileset. The original
 16-column PNG stays the default. Two sidebar layouts and optional grid and
-IDs share the map printer. Help shows the platform's instructions and keeps
+IDs share the map renderer. The two printers remember their own settings,
+including choices made before Cancel. The usage marks are in View and
+sidebar placement is in Options. Empty maps no longer carry a prompt.
+Help shows the platform's instructions and keeps
 Find inside the document. See the [review checks](compatibility.md#help-and-blockset-review).
 
 The maintainer approved higher-resolution Fugue variants before initial
