@@ -22,7 +22,12 @@ fn description_job(color: Color32, font: &egui::FontId) -> egui::text::LayoutJob
         job.append(
             symbol,
             0.0,
-            egui::TextFormat::simple(egui::FontId::monospace(font.size), color),
+            egui::TextFormat {
+                // Consolas has a shorter line box than the Windows UI face.
+                // Centering splits the spare height above and below the code.
+                valign: egui::Align::Center,
+                ..egui::TextFormat::simple(egui::FontId::monospace(font.size), color)
+            },
         );
         rest = after;
     }
@@ -186,6 +191,11 @@ mod tests {
             let font = egui::FontId::proportional(size);
             let job = description_job(Color32::BLACK, &font);
             assert_eq!(job.text, DESCRIPTION);
+            for section in &job.sections {
+                if section.format.font_id.family == egui::FontFamily::Monospace {
+                    assert_eq!(section.format.valign, egui::Align::Center);
+                }
+            }
             assert!(job.sections.iter().all(|s| s.format.font_id.size == size));
             assert!(
                 job.sections
