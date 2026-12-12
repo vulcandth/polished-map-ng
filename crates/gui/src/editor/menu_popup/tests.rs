@@ -694,3 +694,20 @@ fn review_mac_shortcut_ink_centers() {
         h.run();
     }
 }
+
+#[test]
+fn popup_and_submenu_ignore_area_fade_without_affecting_parent() {
+    let mut h = Harness::builder().build_ui(|ui| {
+        ui.set_opacity(0.2);
+        popup_scope(ui, "Options", specs::group("Options"), |menu| {
+            assert_eq!(menu.opacity(), 1.);
+            menu.set_opacity(0.3);
+            popup_scope(menu, "", specs::group("Roof Palettes"), |child| {
+                assert_eq!(child.opacity(), 1.);
+            });
+            assert_eq!(menu.opacity(), 0.3);
+        });
+        assert_eq!(ui.opacity(), 0.2);
+    });
+    h.run();
+}

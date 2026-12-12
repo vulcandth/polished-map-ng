@@ -340,6 +340,9 @@ fn popup_scope<R>(
     contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
     scope(ui, title, specs, |ui| {
+        // egui fades the Area, but command glyphs use their own painter.
+        // Give the background the same opacity from the first visible frame.
+        ui.set_opacity(1.0);
         let m = prepared(ui).metrics;
         let bounds = Rect::from_min_size(
             ui.next_widget_position() - Vec2::splat(1.0),
