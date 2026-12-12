@@ -74,12 +74,21 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
         "classic",
         "attributed",
         "Ctrl+Shift+0-9",
+        "Tools → Change Tileset",
+        "File → Save As",
+        "File → Print Blockset",
+        "Data → Export Palettes",
+        "View → Mark Unused Blocks",
+        "View → Mark Unused Tiles",
+        "Blocks on Right",
+        "Monochrome is detected automatically",
     ] {
         assert!(text.contains(phrase), "missing {phrase}");
     }
     for obsolete in [
         "implemented with C++",
         "Run install.bat",
+        "Workspace →",
         "unified development is in progress",
         "polishedmap-plusplus",
         "PROGRAM_",

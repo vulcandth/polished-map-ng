@@ -570,7 +570,33 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Check the detected size, tileset, roof and Project options when creating or opening a map. The Options menu also contains the following settings. Tile Priority and 256 Tiles apply to classic tilesets; 512 Tiles and the bank-order setting apply to attributed blocksets. Controls for the other format are disabled:",
+        "text": "Check the detected size, tileset, roof and Project options when creating or opening a map. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, flips and priority separately for each use of a tile in a block.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Tools → Change Tileset lets you switch between these formats. If you do, use File → Save As to save the map. Changing tilesets does not convert your tileset files or update map headers.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Monochrome is detected automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. Controls for the other format are disabled:",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -897,7 +923,7 @@
         "link": null
       },
       {
-        "text": " Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold Ctrl and do the same to copy.",
+        "text": " Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold Ctrl and do the same to copy. You can still drop a map file onto the map area when this option is off.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -981,6 +1007,32 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. Canceling partway through leaves earlier saves in place. Use File → Save Map to save just the map.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "View → Transparent requests 75% window opacity where supported. View → Full Screen toggles full screen.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.",
         "bold": false,
         "italic": false,
@@ -994,7 +1046,33 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose 16 blocks per row, four per row like the sidebar, or groups of four that wrap to the right after 16 rows.",
+        "text": "File → Print copies the map as an image or exports a PNG. Choose Grid, IDs, Priority, Events and Warp IDs independently of the View menu.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose 16 blocks per row, four per row like the sidebar, or groups of four that wrap to the right after 16 rows. Print Blockset remembers its layout, Grid and IDs separately from Print, even if you cancel.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{cmd}}+Y to undo and redo map edits. Painting a whole stroke counts as one edit. Changes in the tileset editor are outside the map's undo history.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2138,7 +2216,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.",
+        "text": "Use Data → Export Palettes to save your colors separately from File → Save. You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.",
         "bold": false,
         "italic": false,
         "mono": false,
