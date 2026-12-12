@@ -47,6 +47,16 @@ code and tile clipboard/dialog code have dedicated files. Native startup lives
 with preferences, including the fixed launchers' optional legacy migration.
 The CLI separates argument grammar, command execution and JSON records.
 
+Within [the editor](../crates/gui/src/editor), [dialog_host](../crates/gui/src/editor/dialog_host.rs)
+builds native child windows and manages modal ownership. Help uses the same
+window setup without a modal lease. [Choice dialogs](../crates/gui/src/editor/choice_preview/dialog.rs)
+own selection, preview layout and confirmation for Change Roof and Change
+Tileset. The workflow modules validate and apply replacements.
+[Palette controls](../crates/gui/src/editor/widgets/palette.rs) own color order,
+names, selectors and swatch frames. [Shortcuts](../crates/gui/src/editor/shortcuts.rs)
+maps digit keys to palettes. [Document adapters](../crates/gui/src/editor/documents.rs)
+upload block textures for both storage models.
+
 Project `map_document` owns the map lifecycle; `file_io` owns bounded reads,
 observed destinations and single-file publication; `transaction` owns paired
 staging/rollback; `error` owns shared failures and CLI error codes. Attributed

@@ -1,15 +1,7 @@
 //! Pinned master/plusplus main-window.cpp::change_roof_cb and Roof_Options_Dialog.
 //! LGPL-3.0-only. The reviewed client adds a bounded graphics preview.
 use super::*;
-
-pub(super) struct RoofChoiceForm {
-    names: Vec<String>,
-    selected: usize,
-    pub(super) preview: choice_preview::Preview,
-    pub(super) windows_buttons: bool,
-    #[cfg(test)]
-    pub(super) bounds: Rect,
-}
+use choice_preview::{Choices, Form};
 
 impl Editor {
     pub(super) fn can_change_roof(&self) -> bool {
@@ -41,20 +33,13 @@ impl Editor {
                     .roof_name()
                     .and_then(|r| names.iter().position(|n| n == r))
                     .map_or(0, |i| i + 1);
-                self.roof_choice_form = Some(RoofChoiceForm {
-                    names,
-                    selected,
-                    preview: Default::default(),
-                    windows_buttons: cfg!(target_os = "windows"),
-                    #[cfg(test)]
-                    bounds: Rect::NOTHING,
-                });
+                self.roof_choice_form = Some(Form::new(Choices::Roof(names), selected));
             }
             Err(e) => self.error = Some(e.to_string()),
         }
     }
 
-    fn change_loaded_roof(
+    pub(super) fn change_loaded_roof(
         &mut self,
         ctx: &egui::Context,
         name: Option<&str>,
@@ -106,23 +91,10 @@ impl Editor {
         let graphics = draft
             .graphics(blocks.blockset())
             .map_err(|e| e.to_string())?;
-        let images = (0..graphics.block_count())
-            .map(|id| graphics.render_block(id as u8))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
-        let textures = images
-            .into_iter()
-            .enumerate()
-            .map(|(id, rgb)| {
-                ctx.load_texture(
-                    format!("block-{id}"),
-                    egui::ColorImage::from_rgb([32, 32], &rgb.pixels),
-                    egui::TextureOptions::NEAREST,
-                )
-            })
-            .collect();
+        let graphics = graphics.into();
+        let textures = documents::block_textures(ctx, &graphics)?;
         loaded.tileset = Some(draft);
-        loaded.graphics = graphics.into();
+        loaded.graphics = graphics;
         self.textures = textures;
         self.status = format!("Roof: {}", name.unwrap_or("(none)"));
         Ok(())
@@ -151,118 +123,8 @@ impl Editor {
             }
             return;
         }
-        let Some(mut form) = self.roof_choice_form.take() else {
-            return;
-        };
-        let mut accept = false;
-        let mut cancel = false;
-        let choosing = egui::Popup::is_any_open(ctx);
-        dialog_host::client(ctx, egui::Id::unique("change-roof"), |ui| {
-            dialog_host::heading(ui, "Change Roof");
-            let (area, _) =
-                ui.allocate_exact_size(Vec2::new(280.0, choice_preview::HEIGHT), Sense::hover());
-            #[cfg(test)]
-            {
-                form.bounds = area;
-            }
-            let rect =
-                |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = egui::FontId::proportional(if form.windows_buttons { 12.0 } else { 13.0 });
-            ui.style_mut().override_font_id = Some(font.clone());
-            let width = |s: &str| {
-                ui.painter()
-                    .layout_no_wrap(s.into(), font.clone(), ui.visuals().text_color())
-                    .size()
-                    .x
-                    .ceil()
-            };
-            // text_width(label, pad) in utils.cpp adds two times the padding.
-            let offset = 10.0 + width("Roof:") + 4.0;
-            let combo_width = form
-                .names
-                .iter()
-                .map(|n| width(n))
-                .fold(width("(none)"), f32::max)
-                + 12.0
-                + 22.0;
-            map_options::label(ui, rect(11.0, 10.0, offset - 14.0, 22.0), "Roof:");
-            // Keep long names within the fixed original client width. Full labels
-            // remain available in the dropdown and hover text.
-            let combo_width = combo_width.min(270.0 - offset);
-            let current = form
-                .selected
-                .checked_sub(1)
-                .map_or("(none)", |i| form.names[i].as_str());
-            ui.scope_builder(
-                egui::UiBuilder::new().max_rect(rect(offset, 10.0, combo_width, 22.0)),
-                |ui| {
-                    ui.spacing_mut().interact_size.y = 22.0;
-                    crate::editor::widgets::dropdown::combo("roof-choice")
-                        .height(choice_preview::MENU_HEIGHT)
-                        .width(combo_width)
-                        .truncate()
-                        .selected_text(current)
-                        .show_ui(ui, |ui| {
-                            crate::editor::widgets::dropdown::value(
-                                ui,
-                                &mut form.selected,
-                                0,
-                                "(none)",
-                            );
-                            for (i, name) in form.names.iter().enumerate() {
-                                crate::editor::widgets::dropdown::value(
-                                    ui,
-                                    &mut form.selected,
-                                    i + 1,
-                                    name,
-                                );
-                            }
-                        })
-                        .response
-                        .on_hover_text(current);
-                },
-            );
-            let name = form.selected.checked_sub(1).map(|i| form.names[i].as_str());
-            let preview_area = rect(10.0, 44.0, 260.0, 210.0);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(preview_area), |ui| {
-                ui.set_clip_rect(preview_area.intersect(ui.clip_rect()));
-                form.preview
-                    .show(ui, choice_preview::Request::new(self, name, true));
-            });
-            let (ok, no) = if form.windows_buttons {
-                (96.0, 190.0)
-            } else {
-                (190.0, 96.0)
-            };
-            accept = ui
-                .put(
-                    rect(ok, choice_preview::BUTTON_Y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, choice_preview::BUTTON_Y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
-            // Enter in the open dropdown selects an item, not the entire form.
-            if !choosing && !egui::Popup::is_any_open(ctx) {
-                accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-                cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-            }
-        });
-        if cancel {
-            return;
-        }
-        if accept {
-            let name = form.selected.checked_sub(1).map(|i| form.names[i].as_str());
-            if let Err(e) = self.change_loaded_roof(ctx, name) {
-                self.error = Some(e);
-                self.roof_choice_form = Some(form);
-            }
-        } else {
-            self.roof_choice_form = Some(form);
+        if let Some(form) = self.roof_choice_form.take() {
+            self.roof_choice_form = form.run(ctx, self);
         }
     }
 }
@@ -277,7 +139,7 @@ mod review_tests {
         let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
         h.state_mut().request_roof_change();
         let form = h.state_mut().roof_choice_form.as_mut().unwrap();
-        form.names = (0..200).map(|i| format!("roof{i:03}")).collect();
+        form.choices = Choices::Roof((0..200).map(|i| format!("roof{i:03}")).collect());
         form.selected = 0;
         h.run();
         let bounds = h.state().roof_choice_form.as_ref().unwrap().bounds;

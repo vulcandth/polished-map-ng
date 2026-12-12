@@ -125,6 +125,12 @@ exist from day one; a partial slice is not a completed parity milestone.
 - Keep crate roots navigable and feature responsibilities explicit. Split mixed
   responsibilities, not files merely because they are long. Prefer ordinary
   Rust module paths over path overrides or a second parallel source tree.
+- Before fixing a repeated interaction, check other callers and put the
+  behavior and shared dimensions in their common owner. Use
+  `dialog_host::secondary_window` for child windows, `choice_preview::Form`
+  for roof and tileset changes, and `widgets::palette` for color buttons
+  and palette selectors. Keep per-format rules in the owning adapter. Exercise
+  each affected layout and storage model before updating snapshots.
 - New public APIs need useful rustdoc, checked links and examples where they
   teach usage; explain error conditions and units/invariants. Do not add filler
   comments solely to satisfy a lint. All library roots deny `missing_docs`;

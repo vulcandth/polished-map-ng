@@ -1,16 +1,7 @@
 //! Pinned master/plusplus Main_Window::change_tileset_cb/force_add_sub_metatiles and
 //! Tileset_Options_Dialog. LGPL-3.0-only. Failed replacements preserve the session.
 use super::*;
-use polished_map_project::TilesetChoice;
-
-pub(super) struct TilesetChoiceForm {
-    choices: Vec<TilesetChoice>,
-    selected: usize,
-    pub(super) preview: choice_preview::Preview,
-    pub(super) windows_buttons: bool,
-    #[cfg(test)]
-    pub(super) bounds: Rect,
-}
+use choice_preview::{Choices, Form};
 
 impl Editor {
     pub(super) fn request_tileset_change(&mut self) {
@@ -101,21 +92,18 @@ impl Editor {
         match choices {
             Ok(choices) if !choices.is_empty() => {
                 let selected = choices.iter().position(|c| c.name == name).unwrap_or(0);
-                self.tileset_choice_form = Some(TilesetChoiceForm {
-                    choices,
-                    selected,
-                    preview: Default::default(),
-                    windows_buttons: cfg!(target_os = "windows"),
-                    #[cfg(test)]
-                    bounds: Rect::NOTHING,
-                });
+                self.tileset_choice_form = Some(Form::new(Choices::Tileset(choices), selected));
             }
             Ok(_) => self.error = Some("No tilesets were found in this project".into()),
             Err(e) => self.error = Some(e.to_string()),
         }
     }
 
-    fn change_loaded_tileset(&mut self, ctx: &egui::Context, name: &str) -> Result<(), String> {
+    pub(super) fn change_loaded_tileset(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+    ) -> Result<(), String> {
         if self.application.is_ng() {
             let (root, _) = self
                 .loaded
@@ -188,21 +176,8 @@ impl Editor {
     }
 
     fn finish_tileset_change(&mut self, name: &str) {
-        let count = self.textures.len();
-        self.block_hotkeys.prune(count);
-        self.sidebar_reveal = self.sidebar_reveal.filter(|&id| usize::from(id) < count);
-        if usize::from(self.selected) >= count {
-            self.selected = 0;
-            self.reset_sidebar_scroll = true;
-        }
-        if self
-            .block_clipboard
-            .as_ref()
-            .is_some_and(|c| usize::from(c.id) >= count)
-        {
-            self.block_clipboard = None;
-        }
-        self.status = format!("Tileset: {name} ({count} blocks)");
+        self.reconcile_block_selection();
+        self.status = format!("Tileset: {name} ({} blocks)", self.textures.len());
     }
 
     pub(super) fn tileset_choice_dialog(&mut self, ctx: &egui::Context) {
@@ -233,110 +208,8 @@ impl Editor {
             }
             return;
         }
-        let Some(mut form) = self.tileset_choice_form.take() else {
-            return;
-        };
-        let mut accept = false;
-        let mut cancel = false;
-        let choosing = egui::Popup::is_any_open(ctx);
-        dialog_host::client(ctx, egui::Id::unique("change-tileset"), |ui| {
-            dialog_host::heading(ui, "Change Tileset");
-            // Fit the full selected sheet when the screen permits.
-            let height = form.preview.tileset_client_height(ctx);
-            let (area, _) = ui.allocate_exact_size(Vec2::new(280.0, height), Sense::hover());
-            #[cfg(test)]
-            {
-                form.bounds = area;
-            }
-            let rect =
-                |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = egui::FontId::proportional(if form.windows_buttons { 12.0 } else { 13.0 });
-            ui.style_mut().override_font_id = Some(font.clone());
-            let width = |s: &str| {
-                ui.painter()
-                    .layout_no_wrap(s.into(), font.clone(), ui.visuals().text_color())
-                    .size()
-                    .x
-                    .ceil()
-            };
-            let offset = 10.0 + width("Tileset:") + 4.0;
-            let combo_width = (form
-                .choices
-                .iter()
-                .map(|c| width(&c.label))
-                .fold(0.0, f32::max)
-                + 12.0
-                + 22.0)
-                .min(270.0 - offset);
-            map_options::label(ui, rect(11.0, 10.0, offset - 14.0, 22.0), "Tileset:");
-            let current = &form.choices[form.selected].label;
-            ui.scope_builder(
-                egui::UiBuilder::new().max_rect(rect(offset, 10.0, combo_width, 22.0)),
-                |ui| {
-                    ui.spacing_mut().interact_size.y = 22.0;
-                    crate::editor::widgets::dropdown::combo("tileset-choice")
-                        .height(height - 44.0)
-                        .width(combo_width)
-                        .truncate()
-                        .selected_text(current)
-                        .show_ui(ui, |ui| {
-                            for (i, choice) in form.choices.iter().enumerate() {
-                                crate::editor::widgets::dropdown::value(
-                                    ui,
-                                    &mut form.selected,
-                                    i,
-                                    &choice.label,
-                                );
-                            }
-                        })
-                        .response
-                        .on_hover_text(current);
-                },
-            );
-            let preview_area = rect(10.0, 44.0, 260.0, height - 90.0);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(preview_area), |ui| {
-                ui.set_clip_rect(preview_area.intersect(ui.clip_rect()));
-                form.preview.show(
-                    ui,
-                    choice_preview::Request::new(
-                        self,
-                        Some(&form.choices[form.selected].name),
-                        false,
-                    ),
-                );
-            });
-            let (ok, no) = if form.windows_buttons {
-                (96.0, 190.0)
-            } else {
-                (190.0, 96.0)
-            };
-            accept = ui
-                .put(
-                    rect(ok, height - 32.0, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, height - 32.0, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
-            if !choosing && !egui::Popup::is_any_open(ctx) {
-                accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-                cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-            }
-        });
-        if cancel {
-            return;
-        }
-        if accept {
-            if let Err(e) = self.change_loaded_tileset(ctx, &form.choices[form.selected].name) {
-                self.error = Some(e);
-                self.tileset_choice_form = Some(form);
-            }
-        } else {
-            self.tileset_choice_form = Some(form);
+        if let Some(form) = self.tileset_choice_form.take() {
+            self.tileset_choice_form = form.run(ctx, self);
         }
     }
 }
@@ -350,8 +223,11 @@ mod review_tests {
         let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
         h.state_mut().request_tileset_change();
         let form = h.state_mut().tileset_choice_form.as_mut().unwrap();
-        let original = form.choices[0].clone();
-        form.choices = (0..200)
+        let Choices::Tileset(choices) = &mut form.choices else {
+            unreachable!()
+        };
+        let original = choices[0].clone();
+        *choices = (0..200)
             .map(|i| {
                 let mut choice = original.clone();
                 choice.name = format!("tile{i:03}");

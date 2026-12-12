@@ -151,12 +151,12 @@ impl Editor {
             .map_err(|e| e.to_string())
             .and_then(|()| graphics.replace_blocks(&draft).map_err(|e| e.to_string()))
             .and_then(|()| {
-                (0..graphics.block_count())
-                    .map(|id| graphics.render_block(id as u8).map_err(|e| e.to_string()))
-                    .collect::<Result<Vec<_>, _>>()
+                let graphics = graphics.into();
+                let textures = documents::block_textures(ctx, &graphics)?;
+                Ok((graphics, textures))
             });
         match result {
-            Ok(images) => {
+            Ok((graphics, textures)) => {
                 let original = doc.blockset();
                 if self.application.is_ng()
                     && original.blocks() == draft.blocks()
@@ -165,18 +165,8 @@ impl Editor {
                     return true;
                 }
                 *doc.blockset_mut() = draft;
-                loaded.graphics = graphics.into();
-                self.textures = images
-                    .into_iter()
-                    .enumerate()
-                    .map(|(id, rgb)| {
-                        ctx.load_texture(
-                            format!("block-{id}"),
-                            egui::ColorImage::from_rgb([32, 32], &rgb.pixels),
-                            egui::TextureOptions::NEAREST,
-                        )
-                    })
-                    .collect();
+                loaded.graphics = graphics;
+                self.textures = textures;
                 self.blocks_changed();
                 true
             }
@@ -236,6 +226,13 @@ impl Editor {
     }
 
     fn blocks_changed(&mut self) {
+        self.reconcile_block_selection();
+        self.status = format!("Blockset changed ({} blocks)", self.textures.len());
+    }
+
+    /// Both editing a blockset and replacing its tileset can invalidate
+    /// the selected block, sidebar target, digit bindings and clipboard.
+    pub(super) fn reconcile_block_selection(&mut self) {
         let count = self.textures.len();
         self.block_hotkeys.prune(count);
         self.sidebar_reveal = self.sidebar_reveal.filter(|&id| usize::from(id) < count);
@@ -250,7 +247,6 @@ impl Editor {
         {
             self.block_clipboard = None;
         }
-        self.status = format!("Blockset changed ({count} blocks)");
     }
 
     pub(super) fn prepare_block_count(&mut self) {

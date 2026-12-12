@@ -5,12 +5,11 @@
 use super::*;
 use polished_map_core::Tile;
 
-pub(super) const HEIGHT: f32 = 300.0;
-pub(super) const BUTTON_Y: f32 = 268.0;
-pub(super) const MENU_HEIGHT: f32 = 220.0;
+mod dialog;
+pub(super) use dialog::{Choices, Form};
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct Request {
+struct Request {
     root: PathBuf,
     storage: documents::Storage,
     name: Option<String>,
@@ -19,7 +18,7 @@ pub(super) struct Request {
 }
 
 impl Request {
-    pub(super) fn new(editor: &Editor, name: Option<&str>, roof: bool) -> Option<Self> {
+    fn new(editor: &Editor, name: Option<&str>, roof: bool) -> Option<Self> {
         Some(Self {
             root: editor.loaded.as_ref()?.tileset_location()?.0.to_owned(),
             storage: editor.storage(),
@@ -122,14 +121,14 @@ fn sheet(tiles: &[Tile], roof: bool) -> egui::ColorImage {
 }
 
 #[derive(Default)]
-pub(super) struct Preview {
+struct Preview {
     wanted: Option<Request>,
     worker: Option<(Request, mpsc::Receiver<Result<egui::ColorImage, String>>)>,
     result: Option<Result<egui::TextureHandle, String>>,
 }
 
 impl Preview {
-    pub(super) fn tileset_client_height(&self, ctx: &egui::Context) -> f32 {
+    fn tileset_client_height(&self, ctx: &egui::Context) -> f32 {
         let image_height = self
             .result
             .as_ref()
@@ -144,7 +143,7 @@ impl Preview {
         tileset_client_height(image_height, screen.y)
     }
 
-    pub(super) fn show(&mut self, ui: &mut egui::Ui, request: Option<Request>) {
+    fn show(&mut self, ui: &mut egui::Ui, request: Option<Request>) {
         if self.wanted != request {
             self.wanted = request;
             self.result = None;
