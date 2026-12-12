@@ -39,6 +39,10 @@
 </ul>
 <hr>
 <p>Most functions are available via the menu bar, the toolbar, or shortcut keys.</p>
+<p>To search this manual, choose Help → Find in Help or press Ctrl+F (Command+F on Mac) in the Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.</p>
+<p>On Mac the system menu bar includes About and Quit (Command+Q) in the application menu. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
+<p>View → Workspace → Blocks on Right moves the sidebar to the other side of the map. The two usage options mark blocks absent from the current map and tiles absent from its blockset with orange corners. Scripts and other maps can still use them.</p>
+<p>Data → Export Metatileset saves a PNG of every block in ID order, with 16 blocks per row.</p>
 <p>The sidebar array uses the mouse:</p>
 <ul>
 <li>Left-click to select a block.</li>
@@ -114,6 +118,7 @@
 </ul>
 <p>Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.</p>
 <p>The Copy and Paste buttons, or Ctrl+Shift+C and Ctrl+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)</p>
+<p>When a 512-tile sheet fits the screen height, Edit Tileset shows 24 rows at once. Scroll to reach the remaining tiles.</p>
 <p>For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will set the current tile to use the <i>N</i>th palette. The "<span>Priority (above sprites)</span>" checkbox sets the PRIORITY attribute bit for a tile so it will appear above sprites, including NPCs and the player; this is <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">a feature</a> of projects that support priority in their per-tile palette maps. For attributed assets, the block editor controls each occurrence's palette, flips and priority; choosing a palette in the tileset editor only changes its preview.</p>
 <hr>
 <p>Tilesets can be augmented by roofs. A roof is assumed to take up the nine tiles from $0A to $12. When a roof is loaded, it visibly affects the map and the block editor, but not the tileset editor. Thus you can edit the tileset without the loaded roof overwriting those nine tiles.</p>
@@ -122,12 +127,14 @@
 <hr>
 <p>The colors' exact appearance depends on the current palettes: MORN, DAY, NITE, DARK, INDOOR, or CUSTOM. The default set of palettes' colors is based on pokecrystal, but custom ones will be read from gfx/tilesets/bg_tiles.pal (or tilesets/bg.pal for backwards compatibility with older pokecrystal versions) if it exists.</p>
 <p>When a map <var>MapName</var>.blk or .ablk is opened with the tileset <var>tileset</var>.png, Polished Map NG looks for a special palette file: first <var>MapName</var>.pal, then <var>landmark</var>.pal if the map has a <var>LANDMARK</var>, then <var>tileset</var>.pal. It loads the first one found. This is convenient for maps like Ice Path with custom palettes. This can be disabled via Options&nbsp;→&nbsp;Auto-Load&nbsp;Special&nbsp;Palettes.</p>
+<p>Maps with their own time of day or indoor colors can temporarily change the palette selection. Outdoor maps with automatic colors return to your last manual choice.</p>
 <p>The palette editor window (Ctrl+Shift+L or the toolbar's lightbulb button) has some mouse controls:</p>
 <ul>
 <li>Left-click the palette array to select a color.</li>
 <li>Left-click and drag one color onto another to swap them.</li>
 <li>Hold Ctrl, left-click and drag one color onto another to copy it.</li>
 </ul>
+<p>You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.</p>
 <p>Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.</p>
 <p>You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.</p>
 </body>

@@ -18,12 +18,15 @@ pub(super) fn font_definitions() -> egui::FontDefinitions {
         .push("Hack".into());
     // Mac menu modifier symbols are absent from the other bundled faces.
     // Use the dedicated family for shortcut modifiers in both menus and tooltips.
-    fonts.font_data.insert(
-        "NotoSansSymbols2".into(),
-        std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
-            "../../assets/fonts/NotoSansSymbols2-Regular.ttf"
-        ))),
-    );
+    let mut symbols = egui::FontData::from_static(include_bytes!(
+        "../../assets/fonts/NotoSansSymbols2-Regular.ttf"
+    ));
+    // The dedicated symbol face has a higher ink center than the adjacent
+    // UI capitals. Offset only the modifier ink, in ems, at every scale.
+    symbols.tweak.y_offset_factor = 0.13;
+    fonts
+        .font_data
+        .insert("NotoSansSymbols2".into(), std::sync::Arc::new(symbols));
     fonts.families.insert(
         egui::FontFamily::Name("Menu Symbols".into()),
         vec!["NotoSansSymbols2".into()],
@@ -67,7 +70,9 @@ fn viewport_id() -> egui::ViewportId {
     egui::ViewportId::from_hash_of("help-window")
 }
 
+mod find;
 pub(super) struct HelpWindow {
+    find: find::Find,
     pub(super) application: Application,
     pub(super) storage: documents::Storage,
     pub(super) open: bool,
@@ -83,6 +88,7 @@ pub(super) struct HelpWindow {
 impl Default for HelpWindow {
     fn default() -> Self {
         Self {
+            find: Default::default(),
             application: Application::default(),
             storage: documents::Storage::Classic,
             open: false,
@@ -111,6 +117,11 @@ impl HelpWindow {
         self.open = true;
         self.reposition = true;
         self.reset_scroll = true;
+    }
+
+    pub(super) fn find(&mut self) {
+        self.open();
+        self.find.start();
     }
 
     fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
@@ -182,9 +193,10 @@ impl HelpWindow {
         {
             self.bounds = area;
         }
+        let extra = self.find.bar(ui, area);
         let body = Rect::from_min_size(
-            area.min + Vec2::splat(10.0),
-            (area.size() - Vec2::new(20.0, 52.0)).max(Vec2::ZERO),
+            area.min + Vec2::new(10.0, 10.0 + extra),
+            (area.size() - Vec2::new(20.0, 52.0 + extra)).max(Vec2::ZERO),
         );
         let ok = Rect::from_min_size(
             Pos2::new(area.right() - 90.0, area.bottom() - 32.0),
@@ -210,7 +222,7 @@ impl HelpWindow {
                             ui.label("This compatibility launcher uses a fixed asset format. The main Polished Map NG application supports both formats described below.");
                             ui.add_space(8.0);
                         }
-                        render_document(ui, document());
+                        render_document(ui, document(), &self.find);
                     });
                     #[cfg(test)]
                     {
@@ -221,6 +233,7 @@ impl HelpWindow {
                 });
         });
         self.reset_scroll = false;
+        self.find.jump = false;
         if ui
             .put(ok, crate::editor::widgets::action_button("OK"))
             .on_hover_text("OK (Enter)")
@@ -238,18 +251,18 @@ impl HelpWindow {
     }
 }
 
-fn render_document(ui: &mut egui::Ui, blocks: &[Block]) {
+fn render_document(ui: &mut egui::Ui, blocks: &[Block], find: &find::Find) {
     let mut after_list = false;
-    for block in blocks {
+    for (i, block) in blocks.iter().enumerate() {
         if after_list && !matches!(block.kind, Kind::Bullet) {
             ui.add_space(8.0);
         }
-        render_block(ui, block);
+        render_block(ui, block, i, find);
         after_list = matches!(block.kind, Kind::Bullet);
     }
 }
 
-fn render_block(ui: &mut egui::Ui, block: &Block) {
+fn render_block(ui: &mut egui::Ui, block: &Block, index: usize, find: &find::Find) {
     if matches!(block.kind, Kind::Rule) {
         ui.add_space(8.0);
         ui.separator();
@@ -265,28 +278,45 @@ fn render_block(ui: &mut egui::Ui, block: &Block) {
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
+            let mut offset = 0;
             for span in &block.spans {
-                let size = if matches!(block.kind, Kind::Heading) {
-                    32.0
-                } else if span.small {
-                    14.0
-                } else {
-                    16.0
-                };
-                let mut text = egui::RichText::new(&span.text).size(size);
-                if span.bold || matches!(block.kind, Kind::Heading) {
-                    text = text.strong();
-                }
-                if span.italic {
-                    text = text.italics();
-                }
-                if span.mono {
-                    text = text.monospace();
-                }
-                if let Some(link) = &span.link {
-                    ui.hyperlink_to(text, link);
-                } else {
-                    ui.add(egui::Label::new(text).wrap());
+                let start = offset;
+                offset += span.text.len();
+                for (part, hit) in find.parts(index, start, &span.text) {
+                    let size = if matches!(block.kind, Kind::Heading) {
+                        32.0
+                    } else if span.small {
+                        14.0
+                    } else {
+                        16.0
+                    };
+                    let mut text = egui::RichText::new(part).size(size);
+                    if let Some(current) = hit {
+                        text = text
+                            .background_color(if current {
+                                Color32::from_rgb(255, 166, 56)
+                            } else {
+                                Color32::from_rgb(255, 234, 139)
+                            })
+                            .color(Color32::BLACK);
+                    }
+                    if span.bold || matches!(block.kind, Kind::Heading) {
+                        text = text.strong();
+                    }
+                    if span.italic {
+                        text = text.italics();
+                    }
+                    if span.mono {
+                        text = text.monospace();
+                    }
+                    let response = if let Some(link) = &span.link {
+                        ui.hyperlink_to(text, link)
+                    } else {
+                        ui.add(egui::Label::new(text).wrap())
+                    };
+                    if hit == Some(true) && find.jump {
+                        response.scroll_to_me(Some(egui::Align::Center));
+                    }
                 }
             }
         });

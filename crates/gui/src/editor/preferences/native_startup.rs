@@ -151,6 +151,11 @@ impl NativeStartup {
                 .is_none();
         let mut editor = Editor::new_for_application(cc, self.application);
         editor.native_fonts = Some(fonts::install_native(&cc.egui_ctx));
+        #[cfg(target_os = "macos")]
+        if self.application.is_ng() && !cc.egui_ctx.embed_viewports() {
+            let ctx = cc.egui_ctx.clone();
+            editor.app_menu = polished_map_platform::AppMenu::new(move || ctx.request_repaint());
+        }
         self.apply(&mut editor, cc.storage, &cc.egui_ctx);
         if fresh_theme && editor.preferences_writable {
             editor.detect_startup_theme(&cc.egui_ctx);
@@ -281,6 +286,7 @@ impl Imported {
             event_mode: mode == 1,
             grid: boolean("grid", true)?,
             rulers: boolean("rulers", false)?,
+            sidebar_right: false,
             zoom: boolean("zoom", false)?,
             ids: boolean("ids", false)?,
             hex: boolean("hex", false)?,

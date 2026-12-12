@@ -47,13 +47,26 @@ def write():
     for index in range(len(ICON_SIZES)):
         struct.pack_into('<H', ico, 6 + index * 16 + 4, 1)
     (DEST / 'app.ico').write_bytes(ico)
-    images[1024].save(DEST / 'app.icns', append_images=list(images.values()))
+    # Keep the selection ring visible in the macOS app switcher. Give
+    # each ICNS representation its own transparent inset, including Retina.
+    from PIL import Image
+    mac = {}
+    for size, image in images.items():
+        margin = round(size / 10)
+        side = size - 2 * margin
+        canvas = Image.new('RGBA', (size, size))
+        canvas.paste(image.resize((side, side), Image.Resampling.NEAREST), (margin, margin))
+        mac[size] = canvas
+    mac[1024].save(DEST / 'app.icns', append_images=list(mac.values()))
     # Pillow writes the 16pt Retina (32px) frame but omits native 16px.
     # Insert the PNG alongside the other entries and extend the table of contents.
     icns = (DEST / 'app.icns').read_bytes()
     signature, size, toc, toc_size = struct.unpack_from('>4sI4sI', icns)
     assert signature == b'icns' and size == len(icns) and toc == b'TOC '
-    small = (DEST / SOURCES[16][0]).read_bytes()
+    from io import BytesIO
+    frame = BytesIO()
+    mac[16].save(frame, format='PNG')
+    small = frame.getvalue()
     entry = struct.pack('>4sI', b'icp4', len(small) + 8)
     header = struct.pack('>4sI4sI', signature, size + len(small) + 16, toc, toc_size + 8)
     (DEST / 'app.icns').write_bytes(header + icns[16:8 + toc_size] + entry +
@@ -63,7 +76,10 @@ def write():
     (DEST / 'about.rgba').write_bytes(images[48].tobytes())
     # Check the container writer actually used every supplied frame rather than
     # silently regenerating small representations from its largest image.
-    from PIL import Image
+    with Image.open(DEST / 'app.icns') as icon:
+        for representation in icon.info['sizes']:
+            image = icon.icns.getimage(representation)
+            assert image.convert('RGBA').tobytes() == mac[image.width].tobytes()
     with Image.open(DEST / 'app.ico') as icon:
         assert icon.ico.sizes() == {(s, s) for s in ICON_SIZES}
         for size in ICON_SIZES:

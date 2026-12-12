@@ -36,6 +36,7 @@ struct Preferences {
     event_mode: bool,
     grid: bool,
     rulers: bool,
+    sidebar_right: bool,
     zoom: bool,
     ids: bool,
     hex: bool,
@@ -78,13 +79,16 @@ impl Preferences {
             event_mode: editor.event_ui.mode,
             grid: editor.grid,
             rulers: editor.rulers,
+            sidebar_right: editor.sidebar_right,
             zoom: editor.zoom,
             ids: editor.ids,
             hex: editor.hex,
             game_boy: editor.event_ui.game_boy,
             show_events: editor.event_ui.show,
             show_warp_ids: editor.event_ui.warp_ids,
-            palette_set: editor.palette_document().selected(),
+            palette_set: editor
+                .preferred_palette
+                .unwrap_or_else(|| editor.palette_document().selected()),
             roof_layout: editor.roof_palette_layout,
             auto_events: editor.event_ui.auto_load,
             auto_special_palettes: editor.auto_special_palettes,
@@ -116,6 +120,7 @@ impl Preferences {
         editor.event_ui.mode = self.event_mode;
         editor.grid = self.grid;
         editor.rulers = self.rulers;
+        editor.sidebar_right = self.sidebar_right;
         editor.zoom = self.zoom;
         editor.ids = self.ids;
         editor.hex = self.hex;
@@ -293,6 +298,7 @@ mod tests {
         editor.event_ui.mode = true;
         editor.grid = false;
         editor.rulers = true;
+        editor.sidebar_right = true;
         editor.zoom = true;
         editor.ids = true;
         editor.hex = true;
@@ -350,7 +356,7 @@ mod tests {
             value,
             serde_json::json!({
                 "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
-                "rulers": true, "zoom": true, "ids": true, "hex": true,
+                "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
                 "game_boy": true, "show_events": false, "show_warp_ids": false,
                 "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
                 "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,

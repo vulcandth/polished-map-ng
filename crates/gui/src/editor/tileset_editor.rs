@@ -37,6 +37,7 @@ pub(super) struct TilesetForm {
     sheet_scroll: workspace_pan::SheetScroll,
     drag: Option<u16>,
     drag_press: Option<(u16, Pos2)>,
+    referenced: Option<Box<[bool; 512]>>,
     last_pixel: Option<usize>,
     pixel_primary_down: bool,
     paste_handled: bool,
@@ -294,6 +295,11 @@ impl Editor {
             sheet_scroll: Default::default(),
             drag: None,
             drag_press: None,
+            referenced: if self.unused_tiles && !roof {
+                loaded.referenced_tiles()
+            } else {
+                None
+            },
             last_pixel: None,
             pixel_primary_down: false,
             paste_handled: false,

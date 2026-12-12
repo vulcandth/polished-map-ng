@@ -213,3 +213,30 @@ const DEFAULT_COLORS: [[[[u8; 3]; 4]; 9]; 6] = [
         [[31, 31, 31], [10, 10, 10], [20, 20, 20], [0, 0, 0]],
     ],
 ];
+
+/// Pack RGB8 using the editor's RGB5 truncation policy. Red occupies bits 0–4.
+pub fn pack_rgb555(rgb: [u8; 3]) -> u16 {
+    let [r, g, b] = rgb.map(|c| u16::from(c >> 3));
+    r | g << 5 | b << 10
+}
+
+/// Expand a Game Boy color to RGB8. Bit 15 is reserved and must be zero.
+pub fn unpack_rgb555(word: u16) -> Option<[u8; 3]> {
+    (word < 0x8000).then(|| [0, 5, 10].map(|shift| (((word >> shift) & 31) * 33 / 4) as u8))
+}
+
+#[test]
+fn packed_colors_preserve_every_game_boy_word() {
+    for (value, rgb) in [
+        (31, [255, 0, 0]),
+        (992, [0, 255, 0]),
+        (31744, [0, 0, 255]),
+        (32767, [255; 3]),
+    ] {
+        assert_eq!(unpack_rgb555(value), Some(rgb));
+    }
+    for value in 0..0x8000 {
+        assert_eq!(pack_rgb555(unpack_rgb555(value).unwrap()), value);
+    }
+    assert_eq!(unpack_rgb555(0x8000), None);
+}

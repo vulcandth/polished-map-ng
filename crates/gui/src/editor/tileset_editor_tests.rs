@@ -590,3 +590,25 @@ fn master_batched_pixel_capture_preserves_press_motion_pick_and_release() {
     open(&mut h);
     verify_batched_pixel_capture(&mut h);
 }
+
+#[test]
+fn review_paint_outline_tracks_the_current_pixel_during_capture() {
+    let (_dir, mut h) = fixture(false, false);
+    open(&mut h);
+    let a = h.get_by_label("Pixel 1, 2").rect();
+    let b = h.get_by_label("Pixel 4, 2").rect();
+    h.hover_at(a.center());
+    h.run();
+    h.drag_at(a.center());
+    h.run();
+    h.hover_at(b.center());
+    h.run();
+    let outlined = |cell: Rect| {
+        h.output().shapes.iter().any(|s|
+        matches!(&s.shape,egui::Shape::Mesh(m) if m.vertices.len()==48 && m.calc_bounds()==cell))
+    };
+    assert!(outlined(b));
+    assert!(!outlined(a));
+    h.drop_at(b.center());
+    h.run();
+}

@@ -126,7 +126,12 @@ impl Editor {
         self.pending_palette_warnings.clear();
         let (sender, receiver) = mpsc::channel();
         let ctx = ctx.clone();
-        let palettes = self.palettes_for_open(form.storage);
+        let mut palettes = self.palettes_for_open(form.storage);
+        // Start each destination from the user's choice. A previous map's
+        // automatic Indoor or Custom slot is not a new user preference.
+        if let Some(preferred) = self.preferred_palette {
+            palettes.select(preferred);
+        }
         let settings = map_loading::LoadSettings {
             graphics: MasterGraphicsOptions {
                 dark_theme: self.dark,

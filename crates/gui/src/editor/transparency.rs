@@ -30,12 +30,9 @@ impl Transparency {
         }
     }
 
-    pub(super) fn menu(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
         let mut enabled = self.applied;
-        if menu_popup::checkbox(ui, !self.busy(), &mut enabled, "Transparent")
-            .on_hover_text("Whole-window opacity: 75% (F10). Requires native desktop support.")
-            .changed()
-        {
+        if ui.checkbox(!self.busy(), &mut enabled, "Transparent") {
             self.toggle();
         }
     }

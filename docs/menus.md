@@ -8,19 +8,27 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 | Menu | Commands |
 |---|---|
 | File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Exit |
-| Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
+| Data | Load, Save, View, Reload and Unload Event Script; Export Metatileset; Load/Export Palettes; Load Roof Colors |
 | Edit | Undo, Redo, Copy/Paste/Swap Block |
-| View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Dark Theme, Transparent, Full Screen |
+| View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Workspace, Dark Theme, Transparent, Full Screen |
 | Mode | Blocks, Events, Switch Mode |
 | Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
 | Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Drag and Drop, Overworld Map Size |
-| Help | Help, About |
+| Help | Help, Find in Help, About |
+
+On macOS the desktop editor uses the system menu bar. About and Quit
+(Command+Q) are in the application menu. Command+H hides the application.
+Windows and Linux keep File → Exit (Alt+F4). Commands with a matching toolbar
+icon display that artwork in the menu where the mark column is free.
+
+View → Workspace contains Blocks on Right, Unused Blocks in Map and Unused
+Tiles in Blockset. See [workspace controls](usage.md#workspace-and-exports).
 
 ## Keyboard navigation
 
 Use Ctrl on Windows/Linux and Command on macOS for the shortcuts below unless
 noted otherwise. Text entry and modal dialogs take precedence over main-window
-commands. Alt+letter opens a menu; arrow keys navigate, Enter activates, and
+commands. In the embedded menu bar, Alt+letter opens a menu; arrow keys navigate, Enter activates, and
 Escape closes the current menu or cancels a dialog. A number field consumes
 Enter to commit its value before the dialog can be accepted.
 
@@ -32,8 +40,8 @@ Enter to commit its value before the dialog can be accepted.
 | Copy / Paste / Swap Block | Ctrl/Cmd+C / V / X |
 | Print | Ctrl/Cmd+P |
 | Resize Blockset / Map | Ctrl/Cmd+B / E |
-| Change / Edit Tileset | Ctrl/Cmd+H / T |
-| Change / Edit Roof | Ctrl/Cmd+Shift+H / Ctrl/Cmd+F |
+| Change / Edit Tileset | Ctrl+H / Ctrl+T on Windows and Linux, ⇧⌘T / ⌘T on Mac |
+| Change / Edit Roof | Ctrl+Shift+H / Ctrl+F on Windows and Linux, ⇧⌘F / ⌘F on Mac |
 | Edit Current Palettes | Ctrl/Cmd+Shift+L |
 | Load / Save Event Script | Ctrl/Cmd+A / Shift+A |
 | View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
@@ -91,7 +99,9 @@ Transparent requests 75% opacity; unsupported desktop capabilities produce an
 error and preserve the last accepted setting. Full Screen reflects the native
 window state. Escape does not exit fullscreen or close the main window.
 
-Help opens a resizable nonmodal window. About is modal and retains project and
+Help opens a resizable nonmodal window. Choose Find in Help or press Ctrl/Cmd+F
+in that window. Enter and Shift+Enter cycle through highlighted matches in either
+direction. Escape closes the search bar first. About is modal and retains project and
 asset attribution. Both work before opening a map. Their OK buttons, Enter and
 Escape dismiss them without editing the project.
 

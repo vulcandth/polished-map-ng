@@ -438,6 +438,14 @@ impl Graphics {
     pub fn render_map(&self, map: &Map) -> Result<RgbImage, RasterError> {
         crate::raster::render_map(self, map)
     }
+    /// Render every defined block in ID order, 16 columns wide, with black padding.
+    ///
+    /// # Errors
+    /// Returns the raster error if a block cannot be rendered.
+    pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
+        crate::raster::render_sheet(self, self.block_count())
+    }
+
     /// Compose map pixels and optional overlays using caller-provided text masks.
     ///
     /// # Errors

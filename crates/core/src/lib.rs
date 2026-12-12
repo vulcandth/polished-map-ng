@@ -53,7 +53,9 @@ mod warp_label;
 pub use blockset::{BlockBrush, BlockCommand, Blockset, BlocksetError, CollisionRow};
 pub use events::{Event, EventCommand, EventDefinition, EventError, EventKind, Events};
 pub use map::{Command, Map, MapError, Point, ResizeAnchor};
-pub use palettes::{ColorSlot, PaletteBank, PaletteCommand, PaletteError, PaletteSet};
+pub use palettes::{
+    ColorSlot, PaletteBank, PaletteCommand, PaletteError, PaletteSet, pack_rgb555, unpack_rgb555,
+};
 pub use printing::{PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask};
 pub use priority::PriorityPattern;
 pub use raster::{Graphics, Palette, RasterError, RgbImage, Tile, day_palettes};

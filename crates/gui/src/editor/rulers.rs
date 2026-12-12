@@ -11,7 +11,7 @@ struct Cell {
     highlighted: bool,
 }
 
-fn cells(length: f32, scroll: f32, size: f32, hovered: Option<u16>, blocks: bool) -> Vec<Cell> {
+fn cells(length: f32, scroll: f32, size: f32, hovered: Option<i32>, blocks: bool) -> Vec<Cell> {
     let first = (scroll / size).floor() as i32;
     let mut cells = Vec::new();
     // Pixel rounding may put an unscrolled content origin slightly *after*
@@ -25,7 +25,6 @@ fn cells(length: f32, scroll: f32, size: f32, hovered: Option<u16>, blocks: bool
             coordinate,
             full_tick: coordinate % 2 != 0,
             highlighted: hovered.is_some_and(|hovered| {
-                let hovered = i32::from(hovered);
                 coordinate == hovered || blocks && (coordinate & !1) == (hovered & !1)
             }),
         });
@@ -52,7 +51,7 @@ struct Axis {
     rect: Rect,
     vertical: bool,
     scroll: f32,
-    hovered: Option<u16>,
+    hovered: Option<i32>,
     maximum: i32,
 }
 
@@ -97,14 +96,20 @@ impl Editor {
                 rect: rect(rects.horizontal),
                 vertical: false,
                 scroll: self.ruler_scroll.x,
-                hovered: self.ruler_cursor.map(|c| c.event_x),
+                hovered: self
+                    .ruler_cursor
+                    .map(|c| i32::from(c.event_x))
+                    .or_else(|| self.signed_marker.map(|c| i32::from(c.0))),
                 maximum: maximum(dimensions.map(|d| d.0)),
             },
             Axis {
                 rect: rect(rects.vertical),
                 vertical: true,
                 scroll: self.ruler_scroll.y,
-                hovered: self.ruler_cursor.map(|c| c.event_y),
+                hovered: self
+                    .ruler_cursor
+                    .map(|c| i32::from(c.event_y))
+                    .or_else(|| self.signed_marker.map(|c| i32::from(c.1))),
                 maximum: maximum(dimensions.map(|d| d.1)),
             },
         ] {
@@ -130,7 +135,13 @@ impl Editor {
             let painter = ui
                 .painter()
                 .with_clip_rect(ui.clip_rect().intersect(axis.rect));
-            let cells = cells(length, axis.scroll, size, axis.hovered, !self.event_ui.mode);
+            let cells = cells(
+                length,
+                axis.scroll,
+                size,
+                axis.hovered,
+                !self.event_ui.mode && self.signed_marker.is_none(),
+            );
             let mut mesh = egui::Mesh::default();
             mesh.add_colored_rect(axis.rect, fill);
             mesh.add_colored_rect(transform(0.0, thickness - 1.0, length, 1.0), edge);
@@ -140,7 +151,9 @@ impl Editor {
                     transform(cell.start + size - 1.0, depth, 1.0, thickness - depth),
                     edge,
                 );
-                if cell.coordinate <= axis.maximum && cell.highlighted {
+                if cell.highlighted
+                    && (cell.coordinate <= axis.maximum || self.signed_marker.is_some())
+                {
                     mesh.add_colored_rect(
                         transform(cell.start, 0.0, size - 1.0, thickness - 1.0),
                         foreground,
@@ -148,7 +161,9 @@ impl Editor {
                 }
             }
             painter.add(egui::Shape::mesh(mesh));
-            for cell in cells.iter().filter(|c| c.coordinate <= axis.maximum) {
+            for cell in cells.iter().filter(|c| {
+                c.coordinate <= axis.maximum || c.highlighted && self.signed_marker.is_some()
+            }) {
                 // FL_ALIGN_BOTTOM_RIGHT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP.
                 let mut text_rect = transform(cell.start, 0.0, size, thickness);
                 text_rect.max.x -= 2.0;

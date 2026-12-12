@@ -200,6 +200,13 @@ impl Graphics {
     pub fn render_map(&self, map: &Map) -> Result<RgbImage, RasterError> {
         render_map(self, map)
     }
+    /// Render every defined block in ID order, 16 columns wide, with black padding.
+    ///
+    /// # Errors
+    /// Returns the raster error if a block cannot be rendered.
+    pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
+        crate::raster::render_sheet(self, self.block_count())
+    }
 }
 
 pub(crate) trait BlockRaster {
@@ -225,23 +232,42 @@ pub(crate) fn render_map(source: &impl BlockRaster, map: &Map) -> Result<RgbImag
     let blocks: Vec<_> = (0..256)
         .map(|i| source.render_block(i as u8))
         .collect::<Result<_, _>>()?;
-    let width = usize::from(map.width()) * 32;
-    let height = usize::from(map.height()) * 32;
+    Ok(compose(&blocks, map.blocks(), usize::from(map.width())))
+}
+
+pub(crate) fn render_sheet(
+    source: &impl BlockRaster,
+    count: usize,
+) -> Result<RgbImage, RasterError> {
+    if !(1..=256).contains(&count) {
+        return Err(RasterError::MetatileCount);
+    }
+    let ids: Vec<_> = (0..count).map(|id| id as u8).collect();
+    let blocks = ids
+        .iter()
+        .map(|&id| source.render_block(id))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(compose(&blocks, &ids, 16))
+}
+
+fn compose(blocks: &[RgbImage], ids: &[u8], columns: usize) -> RgbImage {
+    let width = columns * 32;
+    let height = ids.len().div_ceil(columns) * 32;
     let mut pixels = vec![0; width * height * 3];
-    for (i, &id) in map.blocks().iter().enumerate() {
-        let bx = i % usize::from(map.width());
-        let by = i / usize::from(map.width());
+    for (i, &id) in ids.iter().enumerate() {
+        let bx = i % columns;
+        let by = i / columns;
         for y in 0..32 {
             let start = ((by * 32 + y) * width + bx * 32) * 3;
             pixels[start..start + 96]
                 .copy_from_slice(&blocks[usize::from(id)].pixels[y * 96..y * 96 + 96]);
         }
     }
-    Ok(RgbImage {
+    RgbImage {
         width: width as u32,
         height: height as u32,
         pixels,
-    })
+    }
 }
 
 /// Upstream DAY colors, including its exact five-bit expansion (channel * 33 / 4).

@@ -741,3 +741,31 @@ fn plusplus_batched_pixel_capture_preserves_press_motion_pick_and_release() {
         crate::editor::tileset_editor_tests::verify_batched_pixel_capture(&mut h);
     }
 }
+
+#[test]
+fn review_expanded_ng_sheet_uses_24_rows_and_preserves_scroll_access() {
+    let (_dir, mut h) = fixture();
+    h.state_mut().application = Application::Ng;
+    h.state_mut()
+        .loaded
+        .as_mut()
+        .unwrap()
+        .attributed_assets
+        .as_mut()
+        .unwrap()
+        .allow_512 = true;
+    h.set_size(Vec2::new(1366., 768.));
+    open(&mut h, false);
+    let form = h.state().tileset_form.as_ref().unwrap();
+    assert_eq!(form.client_bounds.height(), 432.);
+    wheel(&mut h, -2000.);
+    assert_eq!(
+        h.state()
+            .tileset_form
+            .as_ref()
+            .unwrap()
+            .sheet_scroll
+            .offset(),
+        128.
+    );
+}

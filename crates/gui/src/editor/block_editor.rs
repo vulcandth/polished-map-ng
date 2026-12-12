@@ -87,6 +87,11 @@ impl Editor {
     }
 
     pub(super) fn block_dialog(&mut self, ctx: &egui::Context) {
+        let references = if self.unused_tiles && self.block_form.is_some() {
+            self.loaded.as_ref().and_then(Loaded::referenced_tiles)
+        } else {
+            None
+        };
         let Some(mut form) = self.block_form.take() else {
             return;
         };
@@ -155,7 +160,7 @@ impl Editor {
                 text,
             );
             if expanded {
-                form.occurrence_controls(ui, area, &priority);
+                form.occurrence_controls(ui, area, &priority, references.as_deref());
             } else {
                 for (id, texture) in form.textures.iter().enumerate() {
                     let cell = rect(
@@ -185,6 +190,9 @@ impl Editor {
                             cell,
                             polished_map_core::PriorityPattern::Large,
                         );
+                    }
+                    if references.as_ref().is_some_and(|r| !r[id]) {
+                        usage::flag(ui, cell);
                     }
                     if usize::from(form.selected) == id {
                         selection_border(ui, cell);

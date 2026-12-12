@@ -55,6 +55,13 @@ impl MapGraphics {
             Self::Attributed(g) => g.render_map(map),
         }
     }
+    pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
+        match self {
+            Self::Classic(g) => g.render_metatileset(),
+            Self::Attributed(g) => g.render_metatileset(),
+        }
+    }
+
     pub fn render_print(
         &self,
         map: &Map,

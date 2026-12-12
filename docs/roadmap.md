@@ -52,6 +52,12 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R13:** Implement the approved input, palette, workspace, export,
+  Help and macOS changes. [Scope and regression evidence](compatibility.md#editor-and-mac-review).
+- [ ] **R13 verification:** Collect human reports for native menus, Quit,
+  shortcuts, modifier rendering and icon margins on both Mac architectures
+  during U3. [Mac checks](compatibility.md#editor-and-mac-review).
+
 - [x] **R12:** Repeat held scrollbar arrows, page through the track, keep stationary event
   clicks clean and synchronize Priority controls across map formats.
   [Interaction checks](compatibility.md#december-input-review).
@@ -326,7 +332,6 @@ duplicate paths as encountered while keeping both compatibility suites running.
 - [ ] **I3:** Evaluate separately scoped future proposals after parity:
   [command palette assessment](https://github.com/vulcandth/polished-map-ng/issues/67),
   [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
-  [384 visible tiles](https://github.com/vulcandth/polished-map-ng/issues/69),
   [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
   [light and dark background adjustments](https://github.com/vulcandth/polished-map-ng/issues/64),
   [Save and Exit for documents](https://github.com/vulcandth/polished-map-ng/issues/65),
@@ -334,13 +339,11 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
-  [movable blocks sidebar](https://github.com/vulcandth/polished-map-ng/issues/33),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [update checks](https://github.com/vulcandth/polished-map-ng/issues/34),
   [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10),
   [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35),
   [replacement artwork](https://github.com/vulcandth/polished-map-ng/issues/26),
-  [native macOS menus](https://github.com/vulcandth/polished-map-ng/issues/38),
   [searchable collision choices](https://github.com/vulcandth/polished-map-ng/issues/18),
   [theme-library assessment](https://github.com/vulcandth/polished-map-ng/issues/37)
   and [external popup integration](https://github.com/vulcandth/polished-map-ng/issues/39).

@@ -25,6 +25,7 @@ pub(super) struct PaletteForm {
     monochrome: bool,
     selected: ColorSlot,
     hex: String,
+    packed: String,
     defaults: [[default_value::DefaultValue<u8>; 2]; 3],
     clipboard: Option<(ColorSlot, [u8; 3])>,
     drag: Option<ColorSlot>,
@@ -54,6 +55,7 @@ impl PaletteForm {
             .draft
             .color(self.selected)
             .expect("validated color button");
+        self.packed = format!("{:04X}", polished_map_core::pack_rgb555([r, g, b]));
         self.hex = format!("{r:02X}{g:02X}{b:02X}");
     }
     fn apply(&mut self, command: PaletteCommand) -> Result<(), String> {
@@ -187,6 +189,7 @@ impl Editor {
             monochrome,
             selected,
             hex: String::new(),
+            packed: String::new(),
             defaults: std::array::from_fn(|_| {
                 std::array::from_fn(|_| default_value::DefaultValue::new(0))
             }),
@@ -391,7 +394,9 @@ impl Editor {
                 crate::editor::widgets::dropdown::combo("map-palette-set")
                     .width(dropdown_width)
                     .selected_text(egui::RichText::new(name).font(font))
-                    .show_ui(ui, |ui| self.palette_set_menu(ui, false))
+                    .show_ui(ui, |ui| {
+                        self.palette_set_menu(&mut menu_popup::Menu::Window(ui), false)
+                    })
                     .response
             })
             .inner;
@@ -403,19 +408,22 @@ impl Editor {
         });
         ui.add_space(4.0);
     }
-    pub(super) fn palette_set_menu(&mut self, ui: &mut egui::Ui, source_menu: bool) {
+    pub(super) fn palette_set_menu(&mut self, ui: &mut menu_popup::Menu<'_>, source_menu: bool) {
         let selected = self.palette_document().selected();
         for (set, name) in PaletteSet::ALL.into_iter().zip(SET_NAMES) {
-            let response = if source_menu {
-                menu_popup::radio(ui, selected == set, name)
-            } else {
-                widgets::dropdown::label(ui, selected == set, name)
+            let clicked = match ui {
+                menu_popup::Menu::Window(window) if !source_menu => {
+                    widgets::dropdown::label(window, selected == set, name).clicked()
+                }
+                _ => ui.radio(selected == set, name),
             };
-            if response.clicked() {
+            if clicked {
                 let mut draft = self.palette_document().to_owned();
                 draft.select(set);
                 if let Err(e) = self.commit_palettes(ui.ctx(), draft) {
                     self.error = Some(e);
+                } else if self.application.is_ng() {
+                    self.preferred_palette = Some(set);
                 }
                 ui.close();
             }
@@ -450,12 +458,20 @@ impl Editor {
             let (width, height, ox, oy, ss, bx, by) = if form.monochrome {
                 (
                     107.0 + off,
-                    192.0,
+                    if self.application.is_ng() {
+                        208.0
+                    } else {
+                        192.0
+                    },
                     10.0,
                     44.0,
                     81.0 + off,
                     off - 77.0,
-                    160.0,
+                    if self.application.is_ng() {
+                        176.0
+                    } else {
+                        160.0
+                    },
                 )
             } else {
                 (
@@ -472,6 +488,7 @@ impl Editor {
                 .max(measure("G:", 2.0, font.clone()))
                 .max(measure("B:", 2.0, font.clone()));
             let ww = measure("99", 2.0, font.clone()) + 22.0;
+            let packed_width = measure("Game Boy: $", 3.0, font.clone());
             let hw = measure("Hex: #", 2.0, font.clone());
             let hex_width = measure("AAAAAA", 4.0, egui::FontId::monospace(13.0)).max(measure(
                 "FFFFFF",
@@ -659,6 +676,52 @@ impl Editor {
                     slot: form.selected,
                     value: form.hex.clone(),
                 });
+            }
+            if self.application.is_ng() {
+                ui.painter().text(
+                    area.min + Vec2::new(ox, oy + 115.0),
+                    egui::Align2::LEFT_CENTER,
+                    "Game Boy: $",
+                    font.clone(),
+                    text,
+                );
+                let field = ui.put(
+                    rect(ox + packed_width, oy + 104.0, hex_width, 22.0),
+                    egui::TextEdit::singleline(&mut form.packed)
+                        .align(egui::Align2::LEFT_CENTER)
+                        .font(egui::TextStyle::Monospace)
+                        .char_limit(8),
+                );
+                field.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Packed Game Boy color")
+                });
+                let expected = format!("{:04X}", polished_map_core::pack_rgb555(rgb));
+                let dirty = form.packed != expected;
+                if field.lost_focus() && ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    hex_enter = true;
+                }
+                if dirty
+                    && field.lost_focus()
+                    && command.is_none()
+                    && !ctx.input(|i| i.key_pressed(egui::Key::Escape))
+                {
+                    let digits = form.packed.trim().trim_start_matches('$');
+                    if let Some(rgb) = (digits.len() == 4
+                        && digits.bytes().all(|b| b.is_ascii_hexdigit()))
+                    .then(|| u16::from_str_radix(digits, 16).ok())
+                    .flatten()
+                    .and_then(polished_map_core::unpack_rgb555)
+                    {
+                        command = Some(PaletteCommand::SetRgb {
+                            slot: form.selected,
+                            rgb,
+                        });
+                    } else {
+                        form.packed = expected;
+                        self.error =
+                            Some("Enter a four-digit Game Boy color from $0000 to $7FFF.".into());
+                    }
+                }
             }
             let preview = ui.put(
                 rect(ox + hw + hex_width + 4.0, oy + 78.0, 22.0, 22.0),

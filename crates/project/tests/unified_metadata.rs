@@ -148,3 +148,18 @@ fn unified_save_as_uses_union_roots_and_asm_still_needs_binary_destination() {
     assert_eq!(fs::read(path).unwrap(), [0, 1]);
     assert_eq!(fs::read_to_string(source).unwrap(), "\tdb 0, 1\n");
 }
+
+#[test]
+fn signed_map_header_preserves_landmark_and_time_of_day() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    file(
+        root,
+        "data/maps/maps.asm",
+        "map Cave, TILESET_ROCK, CAVE, SIGN_CAVE, LANDMARK_CAVE, MUSIC, 1, PALETTE_NITE\n",
+    );
+    let path = file(root, "Cave.1x1.ablk", [0]);
+    let metadata = discover_unified_map(&path, Some(root)).unwrap();
+    assert_eq!(metadata.landmark, "landmark_cave");
+    assert_eq!(metadata.palette, "PALETTE_NITE");
+}

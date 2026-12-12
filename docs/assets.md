@@ -73,7 +73,8 @@ Application icons now use the maintainer's two supplied single-tree PNGs
 (November 15), preserving their original 32×32 and 48×48 pixels. The Windows
 ICO, macOS ICNS, Linux launcher PNG, window fallback and About image are generated
 from those images, with Sylvie’s supplied gamma-correct 16×16 PNG used for the
-native 16-pixel Windows and macOS frames. The 64×64 fallback enlarges one 32×32 tree; the previous
+native 16-pixel Windows frame and as the source for the smallest Mac frame.
+The ICNS frames reserve a transparent margin around the tree. The 64×64 fallback enlarges one 32×32 tree; the previous
 upstream 64×64 frame contained four trees and is no longer used by the application.
 The original upstream asset inventory remains unchanged as provenance evidence.
 [Application artwork notice](../crates/gui/assets/application/NOTICE.md) records

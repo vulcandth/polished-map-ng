@@ -263,6 +263,7 @@ impl BlockForm {
         ui: &mut egui::Ui,
         area: Rect,
         overlays: &priority::Textures,
+        referenced: Option<&[bool; 512]>,
     ) {
         let Some(occurrence) = &mut self.occurrence else {
             return;
@@ -304,6 +305,9 @@ impl BlockForm {
                             }
                             let t = occurrence.reference(index, false);
                             occurrence.paint(ui, cell, t.offset(), t.attribute());
+                            if referenced.is_some_and(|r| !r[usize::from(index)]) {
+                                usage::flag(ui, cell);
+                            }
                             let response = ui.interact(
                                 cell,
                                 ui.scope_id().with(("raw-tile", index)),

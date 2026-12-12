@@ -31,9 +31,15 @@ fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
             h.step();
             assert_eq!(h.state().0.x, x);
         }
+        // Cross egui's long-press threshold without generating new pointer events.
+        for step in 1..=15 {
+            h.input_mut().time = Some(at + 0.62 + f64::from(step) * 0.11);
+            h.step();
+            assert_eq!(h.state().0.x, 48.0 + step as f32 * 16.0);
+        }
         h.drop_at(arrow);
         h.run();
-        assert_eq!(h.state().0.x, 48.0);
+        assert_eq!(h.state().0.x, 288.0);
         let bar = h
             .get_all_by_role(egui::Role::ScrollBar)
             .map(|b| b.rect())
@@ -87,7 +93,7 @@ fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
             egui::Modifiers::NONE,
         );
         h.run();
-        assert_eq!(h.state().0, egui::vec2(54.0, y));
+        assert_eq!(h.state().0, egui::vec2(294.0, y));
     }
 }
 

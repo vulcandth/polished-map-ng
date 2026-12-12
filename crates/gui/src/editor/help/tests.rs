@@ -36,7 +36,7 @@ fn rules_and_list_boundaries_have_readable_spacing_even_when_wrapped() {
                 } else {
                     egui::Theme::Light
                 })
-                .build_ui(|ui| render_document(ui, &blocks));
+                .build_ui(|ui| render_document(ui, &blocks, &Default::default()));
             h.run();
             let before = h.get_by_label("Before rule").rect();
             let after = h.get_by_label("After rule").rect();

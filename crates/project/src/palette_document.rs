@@ -112,13 +112,15 @@ impl PaletteDocument {
     /// Callers decide whether to discard pending color edits before invoking this.
     pub fn load(&mut self, path: &Path) -> Result<(), ProjectError> {
         self.load_with_rules(path, crate::discovery::Rules::Master)
+            .map(|_| ())
     }
 
+    // True when this import supplies just the destination Custom slot.
     pub(crate) fn load_with_rules(
         &mut self,
         path: &Path,
         rules: crate::discovery::Rules,
-    ) -> Result<(), ProjectError> {
+    ) -> Result<bool, ProjectError> {
         let source = prepare_target(path)?;
         let raw = read_bounded(path, 4 * 1024 * 1024)?;
         let text = std::str::from_utf8(&raw).map_err(|e| ProjectError::Format {
@@ -143,7 +145,7 @@ impl PaletteDocument {
         self.source = Some(source);
         self.modified = false;
         self.edited_tables = [false; 2];
-        Ok(())
+        Ok(palettes.len() == 8 || palettes.len() == 1 && rules == crate::discovery::Rules::Master)
     }
     /// Fingerprint of this exact RGB8 bank, selection and optional import source.
     /// Exports quantize to RGB5, so reopening need not yield this draft fingerprint.

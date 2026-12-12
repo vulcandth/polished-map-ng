@@ -69,7 +69,9 @@ impl PaletteDocument {
     /// # Errors
     /// Read, UTF-8, RGB parsing, and observation conflicts leave the session intact.
     pub fn load(&mut self, path: &Path) -> Result<(), ProjectError> {
-        self.inner.load_with_rules(path, Rules::PlusPlus)
+        self.inner
+            .load_with_rules(path, Rules::PlusPlus)
+            .map(|_| ())
     }
     /// Overlay a map group’s roof hues without changing dirty state or selection.
     ///

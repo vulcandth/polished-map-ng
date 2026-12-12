@@ -131,7 +131,7 @@ impl Editor {
         }
     }
 
-    pub(super) fn recent_menu(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn recent_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
         let labels: Vec<_> = self
             .recent_maps
             .0
@@ -153,25 +153,13 @@ impl Editor {
             .map(|(i, (label, key))| menu_popup::Spec::recent(label, key, i + 1 == labels.len()))
             .collect();
         specs.push(menu_popup::Spec::recent("Clear Recent", "", false));
-        menu_popup::submenu_with(ui, "Open Recent", &specs, |ui| {
-            let mut chosen = None;
-            for (index, path) in self.recent_maps.0.iter().enumerate() {
-                let response = ui
-                    .push_id(index, |ui| menu_popup::row_at(ui, true, index, None))
-                    .inner;
-                if response.on_hover_text(path.to_string_lossy()).clicked() {
-                    chosen = Some(index);
-                    ui.close();
-                }
-            }
-            if menu_popup::row_at(ui, true, labels.len(), None).clicked() {
+        if let Some(index) = ui.recent(&specs, &self.recent_maps.0) {
+            if index == labels.len() {
                 self.recent_maps.0.clear();
-                ui.close();
-            }
-            if let Some(index) = chosen {
+            } else {
                 self.request_recent(index);
             }
-        });
+        }
     }
 }
 

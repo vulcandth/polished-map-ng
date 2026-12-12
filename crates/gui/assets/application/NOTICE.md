@@ -7,7 +7,8 @@ values are pinned in `tools/application_assets.py`.
 
 `cherry-tree-16.png` is Sylvie’s gamma-correct reduction of the selected tree,
 supplied in [issue #59](https://github.com/vulcandth/polished-map-ng/issues/59).
-The native 16-pixel Windows and Mac frames reproduce her PNG pixels.
+The native 16-pixel Windows frame reproduces her PNG pixels. Mac frames
+use a transparent inset around the tree for the application switcher.
 
 These are supplied artwork, not newly drawn NG code. This selection does not
 establish an independent copyright license or change underlying artwork rights.

@@ -627,3 +627,14 @@ separate post-release proposal (#58).
 - Warp navigation looks up the spelling of an unambiguous sibling map and
   rejects ambiguous matches. Local links use the open map identity. Event
   drags use floor division on both axes, including exact negative boundaries.
+
+## Approved editor additions before initial release
+
+The maintainer moved Help search, scoped usage marks, packed color input,
+command icons, metatileset export, sidebar placement, native Mac menus,
+signed event rulers and the expanded sheet view into R13. These changes
+leave file formats and native acceptance gates intact. NG remembers the
+manual palette independently of a destination's automatic selection.
+The system menu owns Quit and Hide on macOS. The two Change commands use
+shifted variants of their Edit shortcuts. See [menus](menus.md) and
+[review evidence](compatibility.md#editor-and-mac-review).

@@ -107,6 +107,13 @@ Use pinned source measurements, not screenshot estimates: baseline main client
 800×600, menu 21, toolbar 26, toolbar buttons 24×24, master block editor 466×304.
 The original status strip was 23 points; the reviewed NG strip is 26. Map blocks
 are 32 points (64 zoomed); sidebar width is four blocks plus scrollbar width.
+The same layout supplies the left or right sidebar and hit testing. A native
+menu returns its 21 points to the editor. The command definitions in
+[menus.rs](../crates/gui/src/editor/menus.rs) feed either egui or a snapshot
+via [the menu presenter](../crates/gui/src/editor/menu_popup/presenter.rs).
+The [AppKit adapter](../crates/platform/src/app_menu.rs) owns the target and
+queues actions for validation on the next editor frame. Platform callbacks
+never take a mutable editor reference.
 Take event margins from `map-buttons.h`. Measure text, apply DPI once and snap
 physical edges; keep independent geometry/hit-test fixtures.
 

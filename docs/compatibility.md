@@ -639,3 +639,27 @@ regressions. [Release records](releases.md) identify published revisions; the
 [roadmap](roadmap.md) retains completed work and future proposals. `paletteswap`,
 NPC previews, native menus/theme/search and other requested features remain
 unimplemented future work. Mon-palette and game-specific discussion is out of scope.
+
+## Editor and Mac review
+
+The December 11 scope covers #83, #87–93, #3–6, #19, #33, #38, #58 and #69.
+The GUI library tests exercise longer scrollbar holds, captured pixel motion,
+signed event hover, Resize Map, right-side block selection at both zooms,
+stored settings, Help search and wraparound, usage scopes, packed colors,
+24-row scrolling and contact sheets compared to individual block renders in
+both storage formats. The menu tests use the real symbol face at 1× and 2×
+and check shared command state and disabled actions.
+
+The ignored `review_real_palette_warp_destinations` test opens DragonsDenB1F,
+DragonShrine and the den again, then CeladonCity, CeladonUniversity1F and the
+city again in the pinned Polished Crystal fixture. It checks destination
+selection through the common load path. NG reads the extra SIGN_ argument in
+the map header before the landmark and time-of-day fields. The fixture job
+runs this alongside cross-format project checks.
+
+Human checks remain open. On both Mac architectures verify the application
+menu and checkmarks, Command+H, shifted Change shortcuts, focused text edits,
+Quit and Cancel with unsaved maps and palettes, and modifier alignment in both
+themes. Check the tree in Finder, Dock and Command+Tab (#26, #93).
+Repeat warp and recent-map navigation and sustained scrollbar holds on
+native desktops. Headless checks do not establish native acceptance.

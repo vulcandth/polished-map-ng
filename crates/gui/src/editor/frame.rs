@@ -21,7 +21,7 @@ impl Editor {
         }
         self.external_file_drops(&ctx, ui.max_rect());
         let blocked = self.interaction_blocked();
-        if !blocked {
+        if !blocked && !self.uses_system_menu() {
             menu_popup::begin(&ctx);
         }
         if !blocked && !ctx.egui_wants_keyboard_input() {
@@ -95,7 +95,9 @@ impl Editor {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::W)) {
                 self.request_close_map();
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::F4)) {
+            if !cfg!(target_os = "macos")
+                && ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::F4))
+            {
                 self.request_exit(&ctx);
             }
             if ctx.input_mut(|i| {
@@ -109,20 +111,24 @@ impl Editor {
                 self.choose_palettes(&ctx);
             }
             self.block_shortcuts(&ctx);
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::T)) {
+            let command = egui::Modifiers::COMMAND;
+            let shifted = command | egui::Modifiers::SHIFT;
+            let mac = ctx.os() == egui::os::OperatingSystem::Mac;
+            let exact = |mods, key| ctx.input_mut(|i| shortcuts::consume_exact(i, mods, key));
+            if exact(command, egui::Key::E) && self.loaded.is_some() {
+                self.prepare_resize();
+            }
+            if exact(command, egui::Key::T) {
                 self.prepare_tileset();
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
+            if !(self.help_window.open && ctx.embed_viewports()) && exact(command, egui::Key::F) {
                 self.prepare_roof();
             }
-            if ctx.input_mut(|i| {
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::H,
-                )
-            }) {
+            if exact(shifted, if mac { egui::Key::F } else { egui::Key::H }) {
                 self.request_roof_change();
-            } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::H)) {
+            } else if (mac && exact(shifted, egui::Key::T))
+                || (!mac && exact(command, egui::Key::H))
+            {
                 self.request_tileset_change();
             }
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
@@ -154,13 +160,25 @@ impl Editor {
         ui.painter()
             .rect_filled(bounds, 0.0, ui.visuals().panel_fill);
         ui.add_enabled_ui(!blocked, |ui| {
-            let menu =
-                Rect::from_min_size(bounds.min, Vec2::new(bounds.width(), geometry::MENU_HEIGHT));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(menu), |ui| {
-                self.menu_bar(ui);
-            });
+            if !self.uses_system_menu() {
+                let menu = Rect::from_min_size(
+                    bounds.min,
+                    Vec2::new(bounds.width(), geometry::MENU_HEIGHT),
+                );
+                ui.scope_builder(egui::UiBuilder::new().max_rect(menu), |ui| {
+                    self.menu_bar(ui);
+                });
+            }
             let toolbar = Rect::from_min_size(
-                bounds.min + Vec2::new(0.0, geometry::MENU_HEIGHT),
+                bounds.min
+                    + Vec2::new(
+                        0.0,
+                        if self.uses_system_menu() {
+                            0.0
+                        } else {
+                            geometry::MENU_HEIGHT
+                        },
+                    ),
                 Vec2::new(bounds.width(), geometry::TOOLBAR_HEIGHT),
             );
             ui.scope_builder(egui::UiBuilder::new().max_rect(toolbar), |ui| {
@@ -180,7 +198,9 @@ impl Editor {
                 self.zoom,
                 self.rulers,
                 16.0,
-            );
+            )
+            .sidebar_on_right(self.sidebar_right)
+            .system_menu(self.uses_system_menu());
             if self.canvas_zoom != self.zoom {
                 // update_layout repositions sidebar children at its origin;
                 // FLTK derives a zero scroll position from those child bounds.
@@ -215,6 +235,8 @@ impl Editor {
         }
         self.help_window.show(&ctx, !blocked);
         self.dialogs(&ctx);
+        #[cfg(target_os = "macos")]
+        self.sync_app_menu(&ctx);
         self.sync_window_title(&ctx);
     }
 }

@@ -18,10 +18,10 @@ pub(super) const LAYOUTS: [(RoofPaletteLayout, &str); 5] = [
 ];
 
 impl Editor {
-    pub(super) fn roof_palette_menu(&mut self, ui: &mut egui::Ui) {
-        menu_popup::submenu(ui, "Roof Palettes", |ui| {
+    pub(super) fn roof_palette_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
+        ui.child("Roof Palettes", |ui| {
             for (layout, label) in LAYOUTS {
-                if menu_popup::radio(ui, self.roof_palette_layout == layout, label).clicked() {
+                if ui.radio(self.roof_palette_layout == layout, label) {
                     let changed = self.roof_palette_layout != layout;
                     self.roof_palette_layout = layout;
                     ui.close();

@@ -656,3 +656,31 @@ fn recent_labels_keep_literal_ellipsis_and_duplicate_names_have_distinct_rows() 
     assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
         egui::Shape::Text(t) if t.galley.text() == " Town…&.blk         ")));
 }
+
+#[test]
+fn review_mac_shortcut_ink_centers() {
+    for dpi in [1., 2.] {
+        let mut h = Harness::builder()
+            .with_pixels_per_point(dpi)
+            .with_context_setup(|ctx| ctx.set_fonts(help::font_definitions()))
+            .build_ui(|ui| {
+                for size in [12., 13., 14.] {
+                    let center = |s: &str, family| {
+                        let g = ui.painter().layout_no_wrap(
+                            s.into(),
+                            egui::FontId::new(size, family),
+                            Color32::WHITE,
+                        );
+                        g.mesh_bounds.center().y - g.size().y / 2.
+                    };
+                    let reference = center("R", egui::FontFamily::Proportional);
+                    for glyph in ["⇧", "⌘", "⌥", "⇧⌘"] {
+                        let delta = center(glyph, egui::FontFamily::Name("Menu Symbols".into()))
+                            - reference;
+                        assert!(delta.abs() <= 1.5, "{dpi} {size} {glyph} {delta}");
+                    }
+                }
+            });
+        h.run();
+    }
+}

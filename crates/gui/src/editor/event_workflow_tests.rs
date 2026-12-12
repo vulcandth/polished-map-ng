@@ -442,10 +442,12 @@ fn off_map_hover_keeps_topmost_marker_without_an_in_map_cursor_or_guide() {
     assert!(h.state().event_ui.cursor.is_none());
     assert!(h.state().event_ui.screen.is_none());
     assert!(h.state().ruler_cursor.is_none());
+    assert_eq!(h.state().signed_marker, Some((-1, 0)));
     let pos = h.get_by_label("Event 2: bg_event").rect().center();
     h.hover_at(pos);
     h.run();
     assert_eq!(h.state().event_ui.hovered_event, Some(2));
+    assert_eq!(h.state().signed_marker, Some((-2, 0)));
     assert!(h.state().event_ui.cursor.is_none());
     assert!(h.state().event_ui.screen.is_none());
     h.hover_at(Pos2::new(145.0, 48.0)); // visible canvas margin, no event/block

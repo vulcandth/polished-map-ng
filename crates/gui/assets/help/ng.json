@@ -857,6 +857,58 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "To search this manual, choose Help → Find in Help or press Ctrl+F (Command+F on Mac) in the Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "On Mac the system menu bar includes About and Quit (Command+Q) in the application menu. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "View → Workspace → Blocks on Right moves the sidebar to the other side of the map. The two usage options mark blocks absent from the current map and tiles absent from its blockset with orange corners. Scripts and other maps can still use them.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Data → Export Metatileset saves a PNG of every block in ID order, with 16 blocks per row.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "The sidebar array uses the mouse:",
         "bold": false,
         "italic": false,
@@ -1654,6 +1706,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "When a 512-tile sheet fits the screen height, Edit Tileset shows 24 rows at once. Scroll to reach the remaining tiles.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will set the current tile to use the ",
         "bold": false,
         "italic": false,
@@ -1884,6 +1949,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "Maps with their own time of day or indoor colors can temporarily change the palette selection. Outdoor maps with automatic colors return to your last manual choice.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "The palette editor window (Ctrl+Shift+L or the toolbar's lightbulb button) has some mouse controls:",
         "bold": false,
         "italic": false,
@@ -1924,6 +2002,19 @@
     "spans": [
       {
         "text": "Hold Ctrl, left-click and drag one color onto another to copy it.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.",
         "bold": false,
         "italic": false,
         "mono": false,

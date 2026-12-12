@@ -1116,3 +1116,145 @@ fn unified_open_exposes_context_and_keeps_roof_override_transactional() {
         polished_map_project::RoofPaletteLayout::Custom
     );
 }
+
+#[test]
+fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
+    let dir = fixture();
+    let root = dir.path();
+    fs::create_dir_all(root.join("data/maps")).unwrap();
+    fs::create_dir_all(root.join("constants")).unwrap();
+    fs::write(
+        root.join("constants/map_constants.asm"),
+        "\tnewgroup\n\tmap_const MODERN, 2, 1\n\tmap_const CLASSIC, 2, 1\n",
+    )
+    .unwrap();
+    let table = root.join("data/maps/maps.asm");
+    let indoor = root.join("Modern.2x1.modern.ablk");
+    let outdoor = root.join("Classic.2x1.classic.blk");
+    let mut h = editor();
+    h.state_mut().auto_roof_colors = false;
+    for (env, pal, expected) in [
+        ("TOWN", "PALETTE_AUTO", PaletteSet::Day),
+        ("CAVE", "PALETTE_NITE", PaletteSet::Nite),
+    ] {
+        fs::write(&table, format!("map Modern, TILESET_MODERN, INDOOR, LANDMARK_NEXT, MUSIC, FALSE, PALETTE_DAY\nmap Classic, TILESET_CLASSIC, {env}, LANDMARK_TEST, MUSIC, FALSE, {pal}\n")).unwrap();
+        if expected == PaletteSet::Nite {
+            h.state_mut().preferred_palette = Some(PaletteSet::Custom);
+            fs::write(
+                indoor.with_extension("pal"),
+                "\tRGB 1,1,1, 1,1,1, 1,1,1, 1,1,1\n".repeat(8),
+            )
+            .unwrap();
+        }
+        open(&mut h, &indoor, Storage::Attributed);
+        assert_eq!(
+            h.state().palette_document().selected(),
+            if expected == PaletteSet::Day {
+                PaletteSet::Indoor
+            } else {
+                PaletteSet::Custom
+            }
+        );
+        open(&mut h, &outdoor, Storage::Classic);
+        assert_eq!(h.state().palette_document().selected(), expected);
+    }
+}
+
+#[test]
+#[ignore = "requires pinned POLISHED_CRYSTAL_FIXTURE"]
+fn review_real_palette_warp_destinations() {
+    let root = std::path::PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
+    let mut h = editor();
+    for (map, expected) in [
+        ("DragonsDenB1F", PaletteSet::Nite),
+        ("DragonShrine", PaletteSet::Custom),
+        ("DragonsDenB1F", PaletteSet::Nite),
+        ("CeladonCity", PaletteSet::Day),
+        ("CeladonUniversity1F", PaletteSet::Indoor),
+        ("CeladonCity", PaletteSet::Day),
+    ] {
+        open(
+            &mut h,
+            &root.join(format!("maps/{map}.ablk")),
+            Storage::Attributed,
+        );
+        assert_eq!(h.state().palette_document().selected(), expected, "{map}");
+    }
+}
+
+#[test]
+fn review_resize_shortcut_and_right_sidebar_hit_testing() {
+    let dir = fixture();
+    let mut h = editor();
+    open(
+        &mut h,
+        &dir.path().join("Classic.2x1.classic.blk"),
+        Storage::Classic,
+    );
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
+    h.run();
+    assert!(h.state().resize_form.is_some());
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(!h.state().is_modified());
+    h.get_by_label("View").click();
+    h.run();
+    h.get_by_label("Workspace").hover();
+    h.run();
+    h.get_by_label("Blocks on Right").click();
+    h.run();
+    assert!(h.state().sidebar_right);
+    for zoom in [false, true] {
+        h.state_mut().zoom = zoom;
+        h.state_mut().rulers = true;
+        h.run();
+        let layout = geometry::Layout::new(800., 600., zoom, true, 16.).sidebar_on_right(true);
+        assert_eq!(layout.canvas.x, 16.);
+        assert_eq!(layout.canvas.x + layout.canvas.width, layout.sidebar.x);
+        let pos = Pos2::new(
+            layout.sidebar.x + layout.block_size * 1.5,
+            layout.sidebar.y + layout.block_size * 0.5,
+        );
+        h.state_mut().selected = 0;
+        h.hover_at(pos);
+        h.run();
+        h.drag_at(pos);
+        h.run();
+        h.drop_at(pos);
+        h.run();
+        assert_eq!(h.state().selected, 1);
+        assert!(!h.state().is_modified());
+    }
+}
+
+#[test]
+fn review_usage_flags_read_both_storage_models_without_modifying_them() {
+    let dir = fixture();
+    let mut h = editor();
+    for (file, storage) in [
+        ("Classic.2x1.classic.blk", Storage::Classic),
+        ("Modern.2x1.modern.ablk", Storage::Attributed),
+    ] {
+        open(&mut h, &dir.path().join(file), storage);
+        let used = h
+            .state()
+            .loaded
+            .as_ref()
+            .unwrap()
+            .referenced_tiles()
+            .unwrap();
+        assert!(used[0] && used[1]);
+        assert!(!used[2..].iter().any(|&v| v));
+        let ctx = h.ctx.clone();
+        for name in [
+            "Workspace/Unused Blocks in Map",
+            "Workspace/Unused Tiles in Blockset",
+        ] {
+            h.state_mut().system_items(&ctx, Some(name), true);
+        }
+        h.run();
+        assert_eq!(h.state().unused_blocks, storage == Storage::Classic);
+        assert_eq!(h.state().unused_tiles, storage == Storage::Classic);
+        assert!(!h.state().is_modified());
+    }
+}

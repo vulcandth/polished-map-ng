@@ -14,7 +14,8 @@ recent maps and native window state.
 | Grid | On |
 | Rulers, zoom, block IDs, hexadecimal, Game Boy screen | Off |
 | Show Events, Show Warp IDs | On |
-| Selected palette set | Last used; Day on first launch |
+| Blocks on Right | Off (sidebar on the left) |
+| Selected palette set | Last manual choice in NG, Day on first launch |
 | Roof Palettes | Morn + Day, Night |
 | Auto-Load Events, Special Palettes and Roof Colors | On |
 | Resize anchor | Center |
@@ -33,9 +34,10 @@ recent maps and native window state.
 Saved settings override system theme detection. Choosing a theme manually cancels
 any pending startup lookup; later OS theme changes are not followed automatically.
 Theme changes do not select game palettes. Opening a map with automatic palettes
-keeps the last-used set, including across storage formats and normal restarts.
+keeps the last manually chosen set, including across storage formats and normal restarts.
 Explicit map metadata (such as indoor/night palettes) and special palette imports
-still select their applicable sets.
+still select their applicable sets without changing the saved choice.
+The two Workspace usage indicators are temporary and start off.
 
 In Polished Map NG, a missing palette map makes only the current document monochrome.
 NG ignores the old manual override when restoring preferences. Fixed master

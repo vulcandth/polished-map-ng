@@ -23,6 +23,7 @@ impl Editor {
             .priority_visible()
             .then(|| priority::Textures::get(ui.ctx()));
         self.ruler_cursor = None;
+        self.signed_marker = None;
         self.ruler_scroll = Vec2::ZERO;
         self.event_ui.cursor = None;
         self.event_ui.screen = None;
@@ -210,6 +211,9 @@ impl Editor {
                     map.height(),
                     event,
                 );
+                if self.ruler_cursor.is_none() {
+                    self.signed_marker = event;
+                }
                 if self.event_ui.mode {
                     self.event_ui.cursor = self.ruler_cursor;
                     event_workflows::draw_event_cursor(ui, origin, size / 2.0, &mut self.event_ui);

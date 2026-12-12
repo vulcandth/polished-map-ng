@@ -58,6 +58,7 @@ mod toolbar;
 mod transparency;
 mod unified_open;
 mod unified_tileset;
+mod usage;
 mod widgets;
 mod window_title;
 mod workspace_pan;
@@ -234,6 +235,8 @@ pub struct Editor {
     allow_512: bool,
     bank_order: polished_map_core::attributed::BankOrder,
     last_window_title: Option<String>,
+    #[cfg(target_os = "macos")]
+    app_menu: Option<polished_map_platform::AppMenu>,
     native_fonts: Option<std::sync::Arc<polished_map_project::NativeFonts>>,
     about: Option<about::AboutDialog>,
     help_window: help::HelpWindow,
@@ -314,6 +317,11 @@ pub struct Editor {
     stroke: Vec<Point>,
     zoom: bool,
     rulers: bool,
+    sidebar_right: bool,
+    unused_blocks: bool,
+    unused_tiles: bool,
+    signed_marker: Option<(i16, i16)>,
+    preferred_palette: Option<polished_map_core::PaletteSet>,
     ids: bool,
     hex: bool,
     ruler_scroll: Vec2,

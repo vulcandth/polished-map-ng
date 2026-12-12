@@ -316,21 +316,21 @@ impl Editor {
             }
         }
     }
-    pub(super) fn event_data_menu(&mut self, ui: &mut egui::Ui) {
-        if menu_popup::action(ui, self.loaded.is_some(), "Load Event Script…") {
+    pub(super) fn event_data_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
+        if ui.action(self.loaded.is_some(), "Load Event Script…") {
             self.choose_events();
         }
         let enabled = self.loaded.as_ref().is_some_and(|l| l.events.is_some());
-        if menu_popup::action(ui, enabled, "Save Event Script") {
+        if ui.action(enabled, "Save Event Script") {
             self.save_events();
         }
-        if menu_popup::action(ui, enabled, "View Event Script") {
+        if ui.action(enabled, "View Event Script") {
             self.request_event_script(None);
         }
-        if menu_popup::action(ui, enabled, "Reload Event Script") {
+        if ui.action(enabled, "Reload Event Script") {
             self.request_event_change(EventChange::Reload);
         }
-        if menu_popup::action(ui, enabled, "Unload Event Script") {
+        if ui.action(enabled, "Unload Event Script") {
             self.request_event_change(EventChange::Unload);
         }
     }

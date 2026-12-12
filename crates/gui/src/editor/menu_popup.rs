@@ -6,6 +6,8 @@ use super::*;
 use std::sync::Arc;
 
 mod marks;
+mod presenter;
+pub(super) use presenter::Menu;
 mod mnemonics;
 mod specs;
 #[cfg(test)]
@@ -104,7 +106,33 @@ impl Metrics {
     }
 }
 
+fn command_icon(name: &str) -> Option<icons::Icon> {
+    use icons::Icon::*;
+    Some(match name {
+        "New…" => New,
+        "Open…" => Open,
+        "Save" => Save,
+        "Print…" => Print,
+        "Load Event Script…" => LoadEvents,
+        "Reload Event Script" => Reload,
+        "Load Palettes…" => LoadPalettes,
+        "Edit Current Palettes…" => Palettes,
+        "Undo" => Undo,
+        "Redo" => Redo,
+        "Copy Block" => Copy,
+        "Paste Block" => Paste,
+        "Resize Blockset…" => ResizeBlockset,
+        "Resize Map…" => Resize,
+        "Change Tileset…" => ChangeTileset,
+        "Edit Tileset…" => Tileset,
+        "Change Roof…" => ChangeRoof,
+        "Edit Roof…" => Roof,
+        _ => return None,
+    })
+}
+
 struct Item {
+    icon: Option<icons::Icon>,
     name: String,
     mark: Mark,
     divider: bool,
@@ -133,6 +161,11 @@ pub(super) fn test_font_size(ctx: &egui::Context, size: f32) {
 }
 
 fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
+    let shortcut = match (mac, shortcut) {
+        (true, "C+H") => "CS+T",
+        (true, "CS+H") => "CS+F",
+        _ => shortcut,
+    };
     let Some((mods, key)) = shortcut.rsplit_once('+') else {
         return (String::new(), shortcut.into());
     };
@@ -241,6 +274,11 @@ impl Prepared {
                     ),
                 ));
                 Item {
+                    icon: if spec.verbatim {
+                        None
+                    } else {
+                        command_icon(spec.name)
+                    },
                     name: spec.name.into(),
                     mark: spec.mark,
                     divider: spec.divider,
@@ -365,6 +403,10 @@ pub(super) fn options_menu<R>(
     if !unified {
         return menu_for_storage(ui, "Options", storage, contents);
     }
+    menu_with_specs(ui, "Options", &combined_options(), contents);
+}
+
+fn combined_options() -> Vec<Spec<'static>> {
     let mut items = specs::group("Options")[1..3].to_vec();
     items[1].divider = true;
     items.extend_from_slice(
@@ -372,7 +414,7 @@ pub(super) fn options_menu<R>(
     );
     items[3].divider = true;
     items.extend_from_slice(&specs::group("Options")[3..]);
-    menu_with_specs(ui, "Options", &items, contents);
+    items
 }
 
 fn menu_with_specs<R>(
@@ -523,6 +565,17 @@ pub(super) fn row_at(
                 } else {
                     Color32::from_rgb(61, 123, 187)
                 },
+            );
+        }
+        if let Some(icon) = item.icon {
+            icons::paint(
+                ui,
+                Rect::from_center_size(
+                    Pos2::new(rect.left() + 10.0, rect.center().y),
+                    Vec2::splat(16.0),
+                ),
+                icon,
+                ui.is_enabled(),
             );
         }
         let h = m.row - LEADING;

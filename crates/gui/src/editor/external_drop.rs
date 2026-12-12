@@ -14,7 +14,9 @@ impl Editor {
             self.zoom,
             self.rulers,
             16.0,
-        );
+        )
+        .sidebar_on_right(self.sidebar_right)
+        .system_menu(self.uses_system_menu());
         let workspace = Rect::from_min_size(
             bounds.min + Vec2::new(layout.canvas.x, layout.canvas.y),
             Vec2::new(layout.canvas.width, layout.canvas.height),

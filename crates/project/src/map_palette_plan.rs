@@ -33,6 +33,7 @@ enum Step {
 pub struct MapPalettePlan {
     steps: VecDeque<Step>,
     rules: crate::discovery::Rules,
+    prefer_custom: bool,
 }
 
 impl MapPalettePlan {
@@ -109,6 +110,8 @@ impl MapPalettePlan {
             Some(PaletteSet::Indoor)
         } else if matches!(metadata.palette.as_str(), "PALETTE_MORN" | "3") {
             Some(PaletteSet::Morn)
+        } else if unified && matches!(metadata.palette.as_str(), "PALETTE_DAY" | "1") {
+            Some(PaletteSet::Day)
         } else if unified {
             // NG's display theme does not choose the game's time of day.
             // Retain the session selection, including a special-file import.
@@ -139,6 +142,9 @@ impl MapPalettePlan {
         Ok(Self {
             steps,
             rules: doc.rules(),
+            // Fixed launchers preserve Custom across imports. NG only gives
+            // it precedence when the destination supplied its own colors.
+            prefer_custom: !unified,
         })
     }
     /// Whether all import and automatic-selection steps have been processed.
@@ -173,13 +179,14 @@ impl MapPalettePlan {
                 if *missing_ok && !path.try_exists().map_err(|e| ProjectError::io(path, e))? {
                     draft.accept_missing_import();
                 } else {
-                    draft.load_with_rules(path, self.rules).map_err(|error| {
-                        if *missing_ok {
-                            error
-                        } else {
-                            ProjectError::AutomaticSpecialPalette(Box::new(error))
-                        }
-                    })?;
+                    self.prefer_custom |=
+                        draft.load_with_rules(path, self.rules).map_err(|error| {
+                            if *missing_ok {
+                                error
+                            } else {
+                                ProjectError::AutomaticSpecialPalette(Box::new(error))
+                            }
+                        })?;
                 }
             }
             Step::Select {
@@ -187,7 +194,7 @@ impl MapPalettePlan {
                 explicit,
             } => {
                 draft.select(explicit.unwrap_or_else(|| {
-                    if draft.selected() == PaletteSet::Custom {
+                    if self.prefer_custom && draft.selected() == PaletteSet::Custom {
                         PaletteSet::Custom
                     } else {
                         automatic.unwrap_or(draft.selected())

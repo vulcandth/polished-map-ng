@@ -2,6 +2,32 @@
 //! LGPL-3.0-only. GUI, project and core crates retain their unsafe-code prohibition.
 #![deny(missing_docs)]
 
+#[cfg(target_os = "macos")]
+mod app_menu;
+#[cfg(target_os = "macos")]
+pub use app_menu::AppMenu;
+
+/// A menu snapshot from the editor. Submenus own their displayed children.
+#[derive(Default, Debug, PartialEq, Eq)]
+pub struct MenuItem {
+    /// Stable action identity, independent of the item's current position.
+    pub id: String,
+    /// Display label, including any ellipsis.
+    pub title: String,
+    /// Command, Shift and Option symbols followed by the key, or empty.
+    pub shortcut: String,
+    /// Optional 16 by 16 toolbar artwork in row-major RGBA order.
+    pub icon: Option<&'static [u8; 1024]>,
+    /// Whether the active document and modal state allow this command.
+    pub enabled: bool,
+    /// Checked or selected in the current document.
+    pub checked: bool,
+    /// Draw a separator after this item.
+    pub divider: bool,
+    /// Empty for leaf commands.
+    pub children: Vec<Self>,
+}
+
 mod legacy_home;
 mod opacity;
 mod script;

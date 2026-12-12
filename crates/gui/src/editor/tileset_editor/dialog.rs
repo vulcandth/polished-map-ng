@@ -34,10 +34,24 @@ impl Editor {
                 },
             );
             let plus = form.draft.is_attributed();
+            let extra = if self.application.is_ng()
+                && plus
+                && !form.roof
+                && form.draft.visible_count() == 512
+                && ctx.input(|i| {
+                    i.viewport()
+                        .monitor_size
+                        .map_or(i.content_rect().height(), |m| m.y)
+                        >= 512.0
+                }) {
+                128.0
+            } else {
+                0.0
+            };
             let size = if form.roof {
                 Vec2::new(226.0, 228.0)
             } else if plus {
-                Vec2::new(441.0, 304.0)
+                Vec2::new(441.0, 304.0 + extra)
             } else {
                 Vec2::new(466.0, 304.0)
             };
@@ -82,7 +96,7 @@ impl Editor {
                 tile_x
             };
             for frame in [
-                rect(10.0, 36.0, sheet_width, sheet_size),
+                rect(10.0, 36.0, sheet_width, sheet_size + extra),
                 rect(tile_x, 36.0, pixel_frame, pixel_frame),
             ] {
                 ui.painter().rect_stroke(
@@ -172,6 +186,7 @@ impl Editor {
             if let Err(error) = form.tile_sheet(
                 ui,
                 area.min + Vec2::new(11.0, 37.0),
+                256.0 + extra,
                 self.drag_and_drop,
                 &priority,
             ) {
@@ -211,7 +226,7 @@ impl Editor {
                         colors[usize::from(hue)][2],
                     ),
                 );
-                if response.hovered() {
+                if response.contains_pointer() {
                     super::block_editor::selection_border(ui, cell);
                 }
                 // Keyboard/accessibility activation has no native pointer event.
@@ -361,13 +376,13 @@ impl Editor {
             };
             accept = ui
                 .put(
-                    rect(ok, ok_y, 80.0, 22.0),
+                    rect(ok, ok_y + extra, 80.0, 22.0),
                     crate::editor::widgets::action_button("OK"),
                 )
                 .clicked();
             cancel = ui
                 .put(
-                    rect(no, no_y, 80.0, 22.0),
+                    rect(no, no_y + extra, 80.0, 22.0),
                     crate::editor::widgets::action_button("Cancel"),
                 )
                 .clicked();

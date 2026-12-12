@@ -455,3 +455,29 @@ fn palette_geometry(monochrome: bool) {
         if monochrome { 6 } else { 54 }
     );
 }
+
+#[test]
+fn review_packed_color_is_explicit_and_cancelable() {
+    let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    h.state_mut().application = Application::Ng;
+    open(&mut h);
+    hex(&mut h, "037ff9");
+    let field = "Packed Game Boy color";
+    h.get_by_label(field).click();
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(color(&h, 0, 0), [3, 127, 249]);
+    h.get_by_label(field).click();
+    h.run();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    h.run();
+    h.get_by_label(field).type_text("$001F");
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(color(&h, 0, 0), [255, 0, 0]);
+    h.get_by_label("Cancel").click();
+    h.run();
+    assert!(!h.state().is_modified());
+}

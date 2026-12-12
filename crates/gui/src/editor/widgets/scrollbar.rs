@@ -124,7 +124,9 @@ fn button(ui: &mut Ui, id: egui::Id, rect: Rect, axis: usize, end: bool, enabled
     if !enabled {
         child.disable();
     }
-    let response = child.interact(rect, id, egui::Sense::click());
+    // Click-only capture expires at egui's long-press threshold. Keep
+    // the original arrow as the drag owner until physical release.
+    let response = child.interact(rect, id, egui::Sense::click_and_drag());
     let label = [
         ["Scroll left", "Scroll right"],
         ["Scroll up", "Scroll down"],

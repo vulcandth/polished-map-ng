@@ -309,7 +309,7 @@ impl Editor {
         }
     }
 
-    pub(super) fn block_menu(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn block_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
         let available = self
             .loaded
             .as_ref()
@@ -320,7 +320,7 @@ impl Editor {
             ("Paste Block", copied, 1),
             ("Swap Block", copied, 2),
         ] {
-            if menu_popup::action(ui, enabled, label) {
+            if ui.action(enabled, label) {
                 match action {
                     0 => self.copy_block(),
                     1 => self.paste_block(ui.ctx()),

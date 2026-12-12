@@ -192,7 +192,7 @@ fn discover_sources(
     }
     let filename_hint = metadata.tileset_hint.take();
     if let Some(path) = first_file(&root, &["data/maps/maps.asm", "maps/map_headers.asm"]) {
-        read_headers(&path, &mut metadata, false)?;
+        read_headers(&path, &mut metadata, false, unified)?;
     } else if (unified || rules == Rules::Master)
         && let Some(path) = first_file(
             &root,
@@ -202,7 +202,7 @@ fn discover_sources(
             ],
         )
     {
-        read_headers(&path, &mut metadata, true)?;
+        read_headers(&path, &mut metadata, true, unified)?;
     }
     metadata.tileset_hint = filename_hint.or(metadata.tileset_hint);
     let options = if unified {
@@ -413,6 +413,7 @@ fn read_headers(
     path: &Path,
     metadata: &mut MapMetadata,
     individual: bool,
+    unified: bool,
 ) -> Result<(), ProjectError> {
     for line in read_text(path)?.lines() {
         let Some((name, args)) = macro_args(line, false) else {
@@ -457,8 +458,14 @@ fn read_headers(
                 }
             });
             metadata.environment = args.get(2).unwrap_or(&"").to_string();
-            metadata.landmark = args.get(3).unwrap_or(&"").to_ascii_lowercase();
-            metadata.palette = args.get(6).unwrap_or(&"").to_string();
+            // Polished Crystal inserts SIGN_* before the landmark. The
+            // following phone flag is not the time of day. Keep the fixed
+            // launchers' historical seven-argument interpretation intact.
+            let shift = usize::from(
+                unified && name == "map" && args.len() >= 8 && args[3].starts_with("SIGN_"),
+            );
+            metadata.landmark = args.get(3 + shift).unwrap_or(&"").to_ascii_lowercase();
+            metadata.palette = args.get(6 + shift).unwrap_or(&"").to_string();
             metadata.header_source = Some(path.into());
             break;
         }

@@ -10,14 +10,11 @@ pub(super) fn toggle(ctx: &egui::Context) {
     ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!active(ctx)));
 }
 
-pub(super) fn menu(ui: &mut egui::Ui) {
+pub(super) fn menu(ui: &mut crate::editor::menu_popup::Menu<'_>) {
     // Use the reported native state, including OS-initiated transitions and
     // restoration. A second app preference could disagree with eframe's store.
     let mut fullscreen = active(ui.ctx());
-    if crate::editor::menu_popup::checkbox(ui, true, &mut fullscreen, "Full Screen")
-        .on_hover_text("Full Screen (F11)")
-        .changed()
-    {
+    if ui.checkbox(true, &mut fullscreen, "Full Screen") {
         ui.ctx()
             .send_viewport_cmd(egui::ViewportCommand::Fullscreen(fullscreen));
     }

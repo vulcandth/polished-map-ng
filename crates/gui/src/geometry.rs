@@ -50,6 +50,38 @@ pub struct RulerRects {
 }
 
 impl Layout {
+    /// Return the window menu strip to the workspace when AppKit owns the menu.
+    pub(crate) fn system_menu(mut self, native: bool) -> Self {
+        if native {
+            for rect in [&mut self.sidebar, &mut self.canvas] {
+                rect.y -= MENU_HEIGHT;
+                rect.height += MENU_HEIGHT;
+            }
+            if let Some(rulers) = &mut self.rulers {
+                rulers.vertical.y -= MENU_HEIGHT;
+                rulers.vertical.height += MENU_HEIGHT;
+                rulers.horizontal.y -= MENU_HEIGHT;
+                rulers.corner.y -= MENU_HEIGHT;
+            }
+        }
+        self
+    }
+
+    /// Place the picker on the right while preserving the available canvas size.
+    pub(crate) fn sidebar_on_right(mut self, right: bool) -> Self {
+        if right {
+            let width = self.sidebar.width;
+            self.canvas.x -= width;
+            self.sidebar.x = self.canvas.x + self.canvas.width;
+            if let Some(rulers) = &mut self.rulers {
+                rulers.horizontal.x -= width;
+                rulers.vertical.x -= width;
+                rulers.corner.x -= width;
+            }
+        }
+        self
+    }
+
     /// Compute regions from client width/height and scrollbar width in logical points.
     /// Negative remaining body dimensions are clamped to zero.
     pub fn new(width: f32, height: f32, zoom: bool, rulers: bool, scrollbar: f32) -> Self {

@@ -23,6 +23,14 @@ impl Editor {
         let priority = self
             .priority_visible()
             .then(|| priority::Textures::get(ui.ctx()));
+        let mut used = [false; 256];
+        if self.unused_blocks
+            && let Some(loaded) = &self.loaded
+        {
+            for &id in loaded.document.map().blocks() {
+                used[usize::from(id)] = true;
+            }
+        }
         let mut scroll = egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .scroll_source(egui::scroll_area::ScrollSource {
@@ -139,6 +147,9 @@ impl Editor {
                             loaded.graphics.block_priorities(id as u8),
                             self.zoom,
                         );
+                    }
+                    if self.unused_blocks && !used[id] {
+                        usage::flag(ui, cell);
                     }
                     let outlined = id == usize::from(self.selected)
                         || ui.is_enabled()

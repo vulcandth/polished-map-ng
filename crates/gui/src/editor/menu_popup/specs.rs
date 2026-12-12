@@ -52,6 +52,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("View Event Script", Blank, "C+U", false).mnemonic(egui::Key::I),
                     Spec::new("Reload Event Script", Blank, "C+R", false).mnemonic(egui::Key::D),
                     Spec::new("Unload Event Script", Blank, "CS+W", true).mnemonic(egui::Key::U),
+                    Spec::new("Export Metatileset…", Blank, "", true),
                     Spec::new("Load Palettes…", Blank, "C+L", false).mnemonic(egui::Key::P),
                     Spec::new("Export Palettes…", Blank, "", true).mnemonic(egui::Key::L),
                     Spec::new("Load Roof Colors", Blank, "", false).mnemonic(egui::Key::F),
@@ -69,6 +70,15 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                 ]
             }
         }
+        "Workspace" => {
+            const {
+                &[
+                    Spec::new("Blocks on Right", Check, "", true),
+                    Spec::new("Unused Blocks in Map", Check, "", false),
+                    Spec::new("Unused Tiles in Blockset", Check, "", false),
+                ]
+            }
+        }
         "View" => {
             const {
                 &[
@@ -82,6 +92,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Show Events", Check, "CS+V", false).mnemonic(egui::Key::E),
                     Spec::new("Show Warp IDs", Check, "CS+3", true).mnemonic(egui::Key::W),
                     Spec::new("Palettes", Submenu, "", true).mnemonic(egui::Key::L),
+                    Spec::new("Workspace", Submenu, "", false),
                     Spec::new("Dark Theme", Check, "F9", false).mnemonic(egui::Key::T),
                     Spec::new("Transparent", Check, "F10", false).mnemonic(egui::Key::A),
                     Spec::new("Full Screen", Check, "F11", false).mnemonic(egui::Key::S),
@@ -154,6 +165,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
             const {
                 &[
                     Spec::new("Help", Blank, "F1", true).mnemonic(egui::Key::H),
+                    Spec::new("Find in Help…", Blank, "", false),
                     Spec::new("About", Blank, "C+/", false).mnemonic(egui::Key::A),
                 ]
             }

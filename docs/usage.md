@@ -190,11 +190,34 @@ Tools → Resize Blockset (Ctrl/Cmd+B) accepts 1–256 blocks. New definitions/c
 are empty, and shrinking does not rewrite map IDs. These operations have no
 map undo entries. The [roadmap](roadmap.md) tracks remaining native acceptance.
 
+## Workspace and exports
+
+Use View → Workspace → Blocks on Right to move the sidebar. Its position is
+saved on normal exit. The two usage options add orange corners to blocks
+absent from the current map or tiles absent from its entire blockset. Tile
+checks include both banks. Scripts and other maps can still refer to those
+IDs. Check these references before reusing a slot.
+
+In Edit Tileset, expanded 512-tile sheets show 24 rows (384 tiles) on taller
+displays. Smaller screens keep 16 rows. Use the scrollbar for the rest.
+Holding an arrow repeats one step at a time. In the pixel editor the outline
+follows the pointer during a stroke. Hover an off-map event with Rulers on
+to see its signed coordinates where visible.
+
+Data → Export Metatileset saves every block as a PNG contact sheet in ID order,
+16 blocks per row. It uses the current graphics, palettes, roof and tile
+attributes, with black padding at the end of the last row. Map overlays are
+excluded. File → Print still renders the current map.
+
 ## Palette colors
 
 Tools → Edit Current Palettes (Ctrl/Cmd+Shift+L) opens the color or monochrome
 draft. Select a swatch, use the RGB controls (0–31, or 00–1F in hexadecimal
 display mode), or enter a six-digit RGB color and press Enter.
+The Game Boy field accepts a four-digit hexadecimal value from `$0000` to
+`$7FFF`. The low five bits hold red, the next five green and the top five
+blue. Committing a packed value uses five bits per channel. Reading it leaves
+the exact RGB8 color intact.
 Ctrl/Cmd+C/V/X copy, paste, and swap swatches when a text field is not focused.
 OK accepts; Cancel discards. View → Palettes selects any of the six sets.
 Data → Load Palettes (Ctrl/Cmd+L) prompts before replacing edited colors;

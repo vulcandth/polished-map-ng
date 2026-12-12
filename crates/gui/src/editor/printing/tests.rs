@@ -571,3 +571,28 @@ fn escape_retains_pending_copy_until_native_result() {
     assert!(h.state().print_success.is_some());
     assert!(!h.state().is_modified());
 }
+
+#[test]
+fn review_metatileset_has_both_blocks_and_padding_in_both_formats() {
+    for (_dir, mut h) in [
+        crate::editor::tileset_editor_tests::fixture(false, false),
+        crate::editor::attributed_assets::tests::fixture(),
+    ] {
+        h.state_mut().export_metatileset();
+        let job = h.state_mut().print_request.take().unwrap();
+        assert!(job.sheet);
+        let image = job.graphics.render_metatileset().unwrap();
+        assert_eq!((image.width, image.height), (512, 32));
+        for (y, row) in image.pixels.as_chunks::<1536>().0.iter().enumerate() {
+            for id in 0..2 {
+                let reference = job.graphics.render_block(id as u8).unwrap();
+                assert_eq!(
+                    &row[id * 96..(id + 1) * 96],
+                    &reference.pixels[y * 96..(y + 1) * 96]
+                );
+            }
+            assert!(row[192..].iter().all(|&x| x == 0));
+        }
+        assert!(!h.state().is_modified());
+    }
+}

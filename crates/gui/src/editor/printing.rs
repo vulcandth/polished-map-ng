@@ -23,6 +23,7 @@ pub(super) enum Destination {
     Clipboard,
 }
 pub(super) struct PrintJob {
+    sheet: bool,
     filename: std::ffi::OsString,
     fonts: Option<std::sync::Arc<polished_map_project::NativeFonts>>,
     map: Map,
@@ -42,16 +43,21 @@ impl PrintJob {
         self,
         rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
     ) -> Result<PrintOutput, String> {
-        let image = self
-            .graphics
-            .render_print(
-                &self.map,
-                self.events.as_ref(),
-                self.options,
-                self.style,
-                rasterize,
-            )
-            .map_err(|e| e.to_string())?;
+        let image = if self.sheet {
+            self.graphics
+                .render_metatileset()
+                .map_err(|e| e.to_string())?
+        } else {
+            self.graphics
+                .render_print(
+                    &self.map,
+                    self.events.as_ref(),
+                    self.options,
+                    self.style,
+                    rasterize,
+                )
+                .map_err(|e| e.to_string())?
+        };
         match self.destination {
             Destination::File(target) => {
                 write_png_export(&target, &image).map_err(|e| e.to_string())?;
@@ -89,7 +95,7 @@ pub(super) fn run(job: PrintJob) -> Result<PrintOutput, String> {
 #[cfg(not(test))]
 pub(super) fn choose_export(filename: &std::ffi::OsStr) -> Result<Option<PngExportTarget>, String> {
     let Some(path) = rfd::FileDialog::new()
-        .set_title("Print Screenshot")
+        .set_title("Export PNG")
         .add_filter("PNG image", &["png"])
         .set_file_name(filename.to_string_lossy())
         .save_file()
@@ -100,7 +106,7 @@ pub(super) fn choose_export(filename: &std::ffi::OsStr) -> Result<Option<PngExpo
     if target.extension_added()
         && target.exists()
         && rfd::MessageDialog::new()
-            .set_title("Replace screenshot?")
+            .set_title("Replace PNG image?")
             .set_description(format!(
                 "{} already exists. Replace it?",
                 target.path().display()
@@ -134,11 +140,21 @@ impl Editor {
         });
     }
 
+    pub(super) fn export_metatileset(&mut self) {
+        self.queue_print(Destination::ChooseFile);
+        if let Some(job) = &mut self.print_request {
+            job.sheet = true;
+            job.options = Default::default();
+            job.filename = "metatileset.png".into();
+        }
+    }
+
     fn queue_print(&mut self, destination: Destination) {
         let Some(loaded) = &self.loaded else {
             return;
         };
         self.print_request = Some(PrintJob {
+            sheet: false,
             filename: loaded.print_filename(),
             fonts: self.native_fonts.clone(),
             map: loaded.document.map().clone(),

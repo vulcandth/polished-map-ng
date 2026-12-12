@@ -51,6 +51,14 @@ impl TilesetForm {
                 polished_map_core::PriorityPattern::Large,
             );
         }
+        if enabled
+            && self
+                .referenced
+                .as_ref()
+                .is_some_and(|r| !r[usize::from(id)])
+        {
+            usage::flag(ui, cell);
+        }
         if self.selected == id
             || self
                 .drag
@@ -106,14 +114,17 @@ impl TilesetForm {
         &mut self,
         ui: &mut egui::Ui,
         origin: Pos2,
+        viewport_height: f32,
         drag: bool,
         priority: &priority::Textures,
     ) -> Result<(), String> {
         let mut commands = Vec::new();
         if self.draft.is_attributed() && !self.roof {
             ui.scope_builder(
-                egui::UiBuilder::new()
-                    .max_rect(Rect::from_min_size(origin, Vec2::new(271.0, 256.0))),
+                egui::UiBuilder::new().max_rect(Rect::from_min_size(
+                    origin,
+                    Vec2::new(271.0, viewport_height),
+                )),
                 |ui| {
                     let mut scroll = std::mem::take(&mut self.sheet_scroll);
                     scroll.show(

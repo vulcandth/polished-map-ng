@@ -2,294 +2,334 @@
 //! Unported actions/themes/preferences remain listed in docs/compatibility.md.
 use super::*;
 
-fn action(ui: &mut egui::Ui, enabled: bool, name: &str) -> bool {
-    menu_popup::action(ui, enabled, name)
-}
-
 impl Editor {
+    pub(super) fn uses_system_menu(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            self.app_menu.is_some()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub(super) fn system_items(
+        &mut self,
+        ctx: &egui::Context,
+        selection: Option<&str>,
+        enabled: bool,
+    ) -> Vec<polished_map_platform::MenuItem> {
+        let mut items = Vec::new();
+        self.commands(&mut menu_popup::Menu::System {
+            ctx,
+            group: "",
+            specs: &[],
+            items: &mut items,
+            selection,
+            enabled,
+        });
+        items
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(super) fn sync_app_menu(&mut self, ctx: &egui::Context) {
+        if let Some(mut bar) = self.app_menu.take() {
+            let enabled = !self.interaction_blocked()
+                && !ctx.egui_wants_keyboard_input()
+                && ctx.input(|i| i.focused);
+            if let Some(action) = bar.take_action()
+                && enabled
+            {
+                self.system_items(ctx, Some(&action), true);
+                ctx.request_repaint();
+            }
+            bar.sync(self.system_items(ctx, None, enabled && !self.interaction_blocked()));
+            self.app_menu = Some(bar);
+        }
+    }
+
     pub(super) fn menu_bar(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
         let side_padding = menu_popup::bar_padding(ui);
         egui::MenuBar::new()
             .config(menu_popup::config())
             .ui(ui, |ui| {
                 ui.spacing_mut().button_padding.x = side_padding;
-                menu_popup::menu(ui, "File", |ui| {
-                    if action(ui, true, "New…") {
-                        self.choose_new();
-                    }
-                    if action(ui, true, "Open…") {
-                        self.choose_open();
-                    }
-                    self.recent_menu(ui);
-                    let loaded = self.loaded.is_some();
-                    if action(ui, loaded, "Close") {
-                        self.request_close_map();
-                    }
-                    let loaded = self.loaded.is_some();
-                    if action(ui, loaded, "Save") {
-                        self.save();
-                    }
-                    if action(ui, loaded, "Save As…") {
-                        self.save_as();
-                    }
-                    if action(ui, loaded, "Save Map") {
-                        self.save_map();
-                    }
-                    let blocks = self
-                        .loaded
-                        .as_ref()
-                        .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
-                    if action(ui, blocks, "Save Blockset") {
-                        self.save_blockset();
-                    }
-                    let tiles = self
-                        .loaded
-                        .as_ref()
-                        .is_some_and(|l| l.tileset.is_some() || l.attributed_assets.is_some());
-                    if action(ui, tiles, "Save Tileset") {
-                        self.save_tileset();
-                    }
-                    let roof = self
-                        .loaded
-                        .as_ref()
-                        .and_then(|l| l.tileset.as_ref())
-                        .and_then(|t| t.roof())
-                        .is_some();
-                    let roof = roof
-                        || self
-                            .loaded
-                            .as_ref()
-                            .and_then(|l| l.attributed_assets.as_ref())
-                            .is_some_and(|a| a.roof.is_some());
-                    if action(ui, roof, "Save Roof") {
-                        self.save_roof();
-                    }
-                    if action(
-                        ui,
-                        loaded
-                            && self.print_worker.is_none()
-                            && self.print_clipboard.is_none()
-                            && self.print_request.is_none(),
-                        "Print…",
-                    ) {
-                        self.prepare_print();
-                    }
-                    if action(ui, true, "Exit") {
-                        self.request_exit(&ctx);
-                    }
-                });
-                menu_popup::menu(ui, "Data", |ui| {
-                    self.event_data_menu(ui);
-                    if action(ui, true, "Load Palettes…") {
-                        self.choose_palettes(&ctx);
-                    }
-                    if action(ui, true, "Export Palettes…") {
-                        self.export_palettes();
-                    }
-                    if action(ui, self.can_load_roof_colors(), "Load Roof Colors") {
-                        self.request_roof_colors(&ctx);
-                    }
-                });
-                menu_popup::menu(ui, "Edit", |ui| {
-                    let undo = self
-                        .loaded
-                        .as_ref()
-                        .is_some_and(|l| l.document.map().can_undo());
-                    if action(ui, undo, "Undo")
-                        && let Some(loaded) = &mut self.loaded
-                    {
-                        loaded.document.map_mut().undo();
-                    }
-                    let redo = self
-                        .loaded
-                        .as_ref()
-                        .is_some_and(|l| l.document.map().can_redo());
-                    if action(ui, redo, "Redo")
-                        && let Some(loaded) = &mut self.loaded
-                    {
-                        loaded.document.map_mut().redo();
-                    }
-                    self.block_menu(ui);
-                });
-                menu_popup::menu(ui, "View", |ui| {
-                    menu_popup::checkbox(ui, true, &mut self.grid, "Grid");
-                    menu_popup::checkbox(ui, true, &mut self.rulers, "Rulers");
-                    menu_popup::checkbox(ui, true, &mut self.zoom, "Zoom");
-                    menu_popup::checkbox(ui, true, &mut self.ids, "Block IDs");
-                    menu_popup::checkbox(ui, true, &mut self.hex, "Hexadecimal");
-                    let mut visible = self.priority_visible();
-                    if menu_popup::checkbox(
-                        ui,
-                        self.can_show_priority(),
-                        &mut visible,
-                        "Show Priority",
-                    )
-                    .changed()
-                    {
-                        self.show_priority = visible;
-                    }
-                    menu_popup::checkbox(ui, true, &mut self.event_ui.game_boy, "Game Boy Screen");
-                    menu_popup::checkbox(ui, true, &mut self.event_ui.show, "Show Events");
-                    menu_popup::checkbox(ui, true, &mut self.event_ui.warp_ids, "Show Warp IDs");
-                    menu_popup::submenu(ui, "Palettes", |ui| self.palette_set_menu(ui, true));
-                    if menu_popup::checkbox(ui, true, &mut self.dark, "Dark Theme").changed() {
-                        self.apply_theme_choice(&ctx);
-                    }
-                    self.transparency.menu(ui);
-                    super::fullscreen::menu(ui);
-                });
-                menu_popup::menu(ui, "Mode", |ui| {
-                    if menu_popup::radio(ui, !self.event_ui.mode, "Blocks").clicked() {
-                        self.set_event_mode(false);
-                        ui.close();
-                    }
-                    if menu_popup::radio(ui, self.event_ui.mode, "Events").clicked() {
-                        self.set_event_mode(true);
-                        ui.close();
-                    }
-                    if action(ui, true, "Switch Mode") {
-                        self.set_event_mode(!self.event_ui.mode);
-                    }
-                });
-                menu_popup::menu(ui, "Tools", |ui| {
-                    let blocks = self
-                        .loaded
-                        .as_ref()
-                        .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
-                    if action(ui, blocks, "Resize Blockset…") {
-                        self.prepare_block_count();
-                    }
-                    if action(ui, self.loaded.is_some(), "Resize Map…") {
-                        self.prepare_resize();
-                    }
-                    let change = self.has_tileset_assets();
-                    if action(ui, change, "Change Tileset…") {
-                        self.request_tileset_change();
-                    }
-                    let tiles = self.can_edit_tiles();
-                    if action(ui, tiles, "Edit Tileset…") {
-                        self.prepare_tileset();
-                    }
-                    if action(ui, self.can_change_roof(), "Change Roof…") {
-                        self.request_roof_change();
-                    }
-                    if action(ui, self.can_edit_roof(), "Edit Roof…") {
-                        self.prepare_roof();
-                    }
-                    if action(ui, true, "Edit Current Palettes…") {
-                        self.prepare_palettes();
-                    }
-                });
-                let unified = self.application.is_ng();
-                let attributed = self.storage() == documents::Storage::Attributed;
-                let has_context = !unified || self.loaded.is_some();
-                menu_popup::options_menu(ui, unified, self.storage(), |ui| {
-                    if unified || !attributed {
-                        let enabled = has_context && !attributed;
-                        if !unified
-                            && menu_popup::checkbox(ui, enabled, &mut self.monochrome, "Monochrome")
-                                .changed()
-                        {
-                            self.request_tile_mode_reload(&ctx);
-                        }
-                        // Attributed tiles always support priority. The classic edit
-                        // preference is retained for the next classic color tileset.
-                        let mut allowed = if unified {
-                            self.can_show_priority()
-                        } else {
-                            self.allow_priority
-                        };
-                        if menu_popup::checkbox(
-                            ui,
-                            enabled && self.supports_classic_priority(),
-                            &mut allowed,
-                            "Tile Priority",
-                        )
-                        .changed()
-                        {
-                            self.allow_priority = allowed;
-                            if let Some(tileset) =
-                                self.loaded.as_mut().and_then(|l| l.tileset.as_mut())
-                            {
-                                tileset.set_allow_priority(allowed);
-                            }
-                        }
-                        if menu_popup::checkbox(ui, enabled, &mut self.allow_256, "256 Tiles")
-                            .changed()
-                        {
-                            self.request_tile_mode_reload(&ctx);
-                        }
-                    }
-                    if unified || attributed {
-                        if menu_popup::checkbox(
-                            ui,
-                            has_context && attributed,
-                            &mut self.allow_512,
-                            "512 Tiles",
-                        )
-                        .changed()
-                        {
-                            self.request_tile_mode_reload(&ctx);
-                        }
-                        use polished_map_core::attributed::BankOrder;
-                        let mut first = self.bank_order == BankOrder::Bank0First;
-                        if menu_popup::checkbox(
-                            ui,
-                            has_context && attributed && self.allow_512,
-                            &mut first,
-                            "$0:80-FF Before $1:80-FF",
-                        )
-                        .changed()
-                        {
-                            let order = if first {
-                                BankOrder::Bank0First
-                            } else {
-                                BankOrder::Bank1First
-                            };
-                            if let Err(e) = self.change_bank_order(&ctx, order) {
-                                self.error = Some(e);
-                            }
-                        }
-                    }
-                    self.roof_palette_menu(ui);
-                    menu_popup::checkbox(
-                        ui,
-                        true,
-                        &mut self.event_ui.auto_load,
-                        "Auto-Load Events",
-                    );
-                    menu_popup::checkbox(
-                        ui,
-                        true,
-                        &mut self.auto_special_palettes,
-                        "Auto-Load Special Palettes",
-                    );
-                    menu_popup::checkbox(
-                        ui,
-                        true,
-                        &mut self.auto_roof_colors,
-                        "Auto-Load Roof Colors",
-                    );
-                    if menu_popup::checkbox(ui, true, &mut self.drag_and_drop, "Drag and Drop")
-                        .changed()
-                    {
-                        self.sidebar_drag = None;
-                        self.sidebar_drag_press = None;
-                    }
-                    if action(ui, true, "Overworld Map Size…") {
-                        self.prepare_overworld();
-                    }
-                });
-                menu_popup::menu(ui, "Help", |ui| {
-                    if action(ui, true, "Help") {
-                        self.help_window.open();
-                    }
-                    if action(ui, true, "About") {
-                        self.about = Some(Default::default());
-                    }
-                });
+                self.commands(&mut menu_popup::Menu::Window(ui));
             });
+    }
+
+    pub(super) fn commands(&mut self, ui: &mut menu_popup::Menu<'_>) {
+        let ctx = ui.ctx().clone();
+        ui.group("File", |ui| {
+            if ui.action(true, "New…") {
+                self.choose_new();
+            }
+            if ui.action(true, "Open…") {
+                self.choose_open();
+            }
+            self.recent_menu(ui);
+            let loaded = self.loaded.is_some();
+            if ui.action(loaded, "Close") {
+                self.request_close_map();
+            }
+            let loaded = self.loaded.is_some();
+            if ui.action(loaded, "Save") {
+                self.save();
+            }
+            if ui.action(loaded, "Save As…") {
+                self.save_as();
+            }
+            if ui.action(loaded, "Save Map") {
+                self.save_map();
+            }
+            let blocks = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
+            if ui.action(blocks, "Save Blockset") {
+                self.save_blockset();
+            }
+            let tiles = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.tileset.is_some() || l.attributed_assets.is_some());
+            if ui.action(tiles, "Save Tileset") {
+                self.save_tileset();
+            }
+            let roof = self
+                .loaded
+                .as_ref()
+                .and_then(|l| l.tileset.as_ref())
+                .and_then(|t| t.roof())
+                .is_some();
+            let roof = roof
+                || self
+                    .loaded
+                    .as_ref()
+                    .and_then(|l| l.attributed_assets.as_ref())
+                    .is_some_and(|a| a.roof.is_some());
+            if ui.action(roof, "Save Roof") {
+                self.save_roof();
+            }
+            if ui.action(
+                loaded
+                    && self.print_worker.is_none()
+                    && self.print_clipboard.is_none()
+                    && self.print_request.is_none(),
+                "Print…",
+            ) {
+                self.prepare_print();
+            }
+            if ui.action(true, "Exit") {
+                self.request_exit(&ctx);
+            }
+        });
+        ui.group("Data", |ui| {
+            self.event_data_menu(ui);
+            if ui.action(
+                self.loaded
+                    .as_ref()
+                    .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some())
+                    && self.print_worker.is_none()
+                    && self.print_clipboard.is_none()
+                    && self.print_request.is_none(),
+                "Export Metatileset…",
+            ) {
+                self.export_metatileset();
+            }
+            if ui.action(true, "Load Palettes…") {
+                self.choose_palettes(&ctx);
+            }
+            if ui.action(true, "Export Palettes…") {
+                self.export_palettes();
+            }
+            if ui.action(self.can_load_roof_colors(), "Load Roof Colors") {
+                self.request_roof_colors(&ctx);
+            }
+        });
+        ui.group("Edit", |ui| {
+            let undo = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.document.map().can_undo());
+            if ui.action(undo, "Undo")
+                && let Some(loaded) = &mut self.loaded
+            {
+                loaded.document.map_mut().undo();
+            }
+            let redo = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.document.map().can_redo());
+            if ui.action(redo, "Redo")
+                && let Some(loaded) = &mut self.loaded
+            {
+                loaded.document.map_mut().redo();
+            }
+            self.block_menu(ui);
+        });
+        ui.group("View", |ui| {
+            ui.checkbox(true, &mut self.grid, "Grid");
+            ui.checkbox(true, &mut self.rulers, "Rulers");
+            ui.checkbox(true, &mut self.zoom, "Zoom");
+            ui.checkbox(true, &mut self.ids, "Block IDs");
+            ui.checkbox(true, &mut self.hex, "Hexadecimal");
+            let mut visible = self.priority_visible();
+            if ui.checkbox(self.can_show_priority(), &mut visible, "Show Priority") {
+                self.show_priority = visible;
+            }
+            ui.checkbox(true, &mut self.event_ui.game_boy, "Game Boy Screen");
+            ui.checkbox(true, &mut self.event_ui.show, "Show Events");
+            ui.checkbox(true, &mut self.event_ui.warp_ids, "Show Warp IDs");
+            ui.child("Palettes", |ui| self.palette_set_menu(ui, true));
+            ui.child("Workspace", |ui| {
+                ui.checkbox(true, &mut self.sidebar_right, "Blocks on Right");
+                let map_changed = ui.checkbox(
+                    self.loaded.is_some(),
+                    &mut self.unused_blocks,
+                    "Unused Blocks in Map",
+                );
+                let tiles_changed = ui.checkbox(
+                    self.has_tileset_assets(),
+                    &mut self.unused_tiles,
+                    "Unused Tiles in Blockset",
+                );
+                if map_changed || tiles_changed {
+                    self.status = concat!(
+                        "Orange marks show unused IDs in this map or blockset only. ",
+                        "Scripts and other maps may still use them."
+                    )
+                    .into();
+                }
+            });
+            if ui.checkbox(true, &mut self.dark, "Dark Theme") {
+                self.apply_theme_choice(&ctx);
+            }
+            self.transparency.menu(ui);
+            super::fullscreen::menu(ui);
+        });
+        ui.group("Mode", |ui| {
+            if ui.radio(!self.event_ui.mode, "Blocks") {
+                self.set_event_mode(false);
+                ui.close();
+            }
+            if ui.radio(self.event_ui.mode, "Events") {
+                self.set_event_mode(true);
+                ui.close();
+            }
+            if ui.action(true, "Switch Mode") {
+                self.set_event_mode(!self.event_ui.mode);
+            }
+        });
+        ui.group("Tools", |ui| {
+            let blocks = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
+            if ui.action(blocks, "Resize Blockset…") {
+                self.prepare_block_count();
+            }
+            if ui.action(self.loaded.is_some(), "Resize Map…") {
+                self.prepare_resize();
+            }
+            let change = self.has_tileset_assets();
+            if ui.action(change, "Change Tileset…") {
+                self.request_tileset_change();
+            }
+            let tiles = self.can_edit_tiles();
+            if ui.action(tiles, "Edit Tileset…") {
+                self.prepare_tileset();
+            }
+            if ui.action(self.can_change_roof(), "Change Roof…") {
+                self.request_roof_change();
+            }
+            if ui.action(self.can_edit_roof(), "Edit Roof…") {
+                self.prepare_roof();
+            }
+            if ui.action(true, "Edit Current Palettes…") {
+                self.prepare_palettes();
+            }
+        });
+        let unified = self.application.is_ng();
+        let attributed = self.storage() == documents::Storage::Attributed;
+        let has_context = !unified || self.loaded.is_some();
+        ui.options(unified, self.storage(), |ui| {
+            if unified || !attributed {
+                let enabled = has_context && !attributed;
+                if !unified && ui.checkbox(enabled, &mut self.monochrome, "Monochrome") {
+                    self.request_tile_mode_reload(&ctx);
+                }
+                // Attributed tiles always support priority. The classic edit
+                // preference is retained for the next classic color tileset.
+                let mut allowed = if unified {
+                    self.can_show_priority()
+                } else {
+                    self.allow_priority
+                };
+                if ui.checkbox(
+                    enabled && self.supports_classic_priority(),
+                    &mut allowed,
+                    "Tile Priority",
+                ) {
+                    self.allow_priority = allowed;
+                    if let Some(tileset) = self.loaded.as_mut().and_then(|l| l.tileset.as_mut()) {
+                        tileset.set_allow_priority(allowed);
+                    }
+                }
+                if ui.checkbox(enabled, &mut self.allow_256, "256 Tiles") {
+                    self.request_tile_mode_reload(&ctx);
+                }
+            }
+            if unified || attributed {
+                if ui.checkbox(has_context && attributed, &mut self.allow_512, "512 Tiles") {
+                    self.request_tile_mode_reload(&ctx);
+                }
+                use polished_map_core::attributed::BankOrder;
+                let mut first = self.bank_order == BankOrder::Bank0First;
+                if ui.checkbox(
+                    has_context && attributed && self.allow_512,
+                    &mut first,
+                    "$0:80-FF Before $1:80-FF",
+                ) {
+                    let order = if first {
+                        BankOrder::Bank0First
+                    } else {
+                        BankOrder::Bank1First
+                    };
+                    if let Err(e) = self.change_bank_order(&ctx, order) {
+                        self.error = Some(e);
+                    }
+                }
+            }
+            self.roof_palette_menu(ui);
+            ui.checkbox(true, &mut self.event_ui.auto_load, "Auto-Load Events");
+            ui.checkbox(
+                true,
+                &mut self.auto_special_palettes,
+                "Auto-Load Special Palettes",
+            );
+            ui.checkbox(true, &mut self.auto_roof_colors, "Auto-Load Roof Colors");
+            if ui.checkbox(true, &mut self.drag_and_drop, "Drag and Drop") {
+                self.sidebar_drag = None;
+                self.sidebar_drag_press = None;
+            }
+            if ui.action(true, "Overworld Map Size…") {
+                self.prepare_overworld();
+            }
+        });
+        ui.group("Help", |ui| {
+            if ui.action(true, "Help") {
+                self.help_window.open();
+            }
+            if ui.action(true, "Find in Help…") {
+                self.help_window.find();
+            }
+            if ui.action(true, "About") {
+                self.about = Some(Default::default());
+            }
+        });
     }
 }
 
@@ -300,6 +340,41 @@ mod tests {
         Harness,
         kittest::{NodeT, Queryable},
     };
+
+    #[test]
+    fn native_commands_share_checks_shortcuts_and_disabled_guards() {
+        let mut h = Harness::builder().build_eframe(|cc| Editor::new_ng(cc));
+        let ctx = h.ctx.clone();
+        let editor = h.state_mut();
+        let items = editor.system_items(&ctx, Some("Tools/Resize Map…"), true);
+        assert!(editor.resize_form.is_none());
+        assert_eq!(items.len(), 8);
+        let find = |id: &str| {
+            items
+                .iter()
+                .flat_map(|g| &g.children)
+                .find(|i| i.id == id)
+                .unwrap()
+        };
+        assert!(!find("File/Save").enabled);
+        assert!(find("File/Save").icon.is_some());
+        assert!(find("View/Grid").icon.is_none());
+        assert_eq!(find("Tools/Change Tileset…").shortcut, "⇧⌘T");
+        assert_eq!(find("Tools/Change Roof…").shortcut, "⇧⌘F");
+        let initial = editor.grid;
+        assert_eq!(find("View/Grid").checked, initial);
+        editor.system_items(&ctx, Some("View/Grid"), false);
+        assert_eq!(editor.grid, initial);
+        editor.system_items(&ctx, Some("View/Grid"), true);
+        assert_ne!(editor.grid, initial);
+        editor.system_items(&ctx, Some("Palettes/Night"), true);
+        assert_eq!(
+            editor.palette_document().selected(),
+            polished_map_core::PaletteSet::Nite
+        );
+        editor.system_items(&ctx, Some("Help/About"), true);
+        assert!(editor.about.is_some());
+    }
 
     fn open_theme(h: &mut Harness<'_, Editor>) {
         h.get_by_label("View").click();
