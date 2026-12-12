@@ -441,16 +441,15 @@ pub(super) fn assert_review_swatches(h: &Harness<'_, Editor>) {
             (center - cell.center()).length() < 0.01,
             "digit {index}: {center:?} vs {cell:?}"
         );
-        let fill = h
-            .output()
-            .shapes
-            .iter()
-            .find_map(|s| match &s.shape {
-                egui::Shape::Rect(r) if r.rect == cell && r.fill != Color32::TRANSPARENT => Some(r),
-                _ => None,
-            })
-            .expect("painted swatch background");
-        assert_eq!(fill.corner_radius, egui::CornerRadius::ZERO);
+        for (inset, color) in [(0.0, Color32::BLACK), (1.0, Color32::WHITE)] {
+            assert!(
+                h.output().shapes.iter().any(|s| matches!(&s.shape,
+                    egui::Shape::Rect(r) if r.rect == cell.shrink(inset)
+                        && r.fill == color && r.corner_radius == egui::CornerRadius::ZERO
+                )),
+                "missing frame on swatch {index} at inset {inset}"
+            );
+        }
     }
 }
 

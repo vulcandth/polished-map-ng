@@ -1,4 +1,4 @@
-//! Reusable numeric controls; no project discovery, persistence or session mutation.
+//! Reusable editor controls; no project discovery, persistence or session mutation.
 //! Keep interaction state in the control or owning form, not global editor settings.
 
 use eframe::egui;
@@ -25,4 +25,28 @@ pub(super) fn action_button<'a>(label: impl egui::IntoAtoms<'a> + 'a) -> impl eg
         }
         response
     }
+}
+
+/// Shared size and border for the palette preview and numbered paint colors.
+pub(super) const SWATCH_SIZE: f32 = 22.0;
+
+pub(super) fn color_swatch(
+    ui: &mut egui::Ui,
+    origin: egui::Pos2,
+    rgb: [u8; 3],
+    label: &str,
+) -> egui::Response {
+    use egui::Color32;
+    let cell = egui::Rect::from_min_size(origin, egui::Vec2::splat(SWATCH_SIZE));
+    let response = ui.put(cell, egui::Button::new("").frame(false));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    // Keep a contrasting edge even for pure white or black samples.
+    for (inset, color) in [
+        (0.0, Color32::BLACK),
+        (1.0, Color32::WHITE),
+        (2.0, Color32::from_rgb(rgb[0], rgb[1], rgb[2])),
+    ] {
+        ui.painter().rect_filled(cell.shrink(inset), 0.0, color);
+    }
+    response
 }

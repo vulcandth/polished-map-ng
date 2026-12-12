@@ -249,25 +249,19 @@ impl Editor {
                 }
             }
             for (i, &hue) in SWATCHES.iter().enumerate() {
-                let cell = if form.roof {
-                    rect(
-                        10.0 + (i % 2) as f32 * 28.0,
-                        100.0 + (i / 2) as f32 * 28.0,
-                        22.0,
-                        22.0,
-                    )
+                const STEP: f32 = widgets::SWATCH_SIZE + 6.0;
+                let offset = if form.roof {
+                    Vec2::new(10.0 + (i % 2) as f32 * STEP, 100.0 + (i / 2) as f32 * STEP)
                 } else if plus {
-                    rect(293.0 + i as f32 * 28.0, 184.0, 22.0, 22.0)
+                    Vec2::new(293.0 + i as f32 * STEP, 184.0)
                 } else {
-                    rect(434.0, 36.0 + i as f32 * 28.0, 22.0, 22.0)
+                    Vec2::new(434.0, 36.0 + i as f32 * STEP)
                 };
-                let c = colors[usize::from(hue)];
-                let response = ui.put(
-                    cell,
-                    egui::Button::new("")
-                        .min_size(cell.size())
-                        .corner_radius(0)
-                        .fill(Color32::from_rgb(c[0], c[1], c[2])),
+                let response = widgets::color_swatch(
+                    ui,
+                    area.min + offset,
+                    colors[usize::from(hue)],
+                    &format!("Swatch {}", i + 1),
                 );
                 let digit = (i + 1).to_string();
                 let galley = ui.painter().layout_no_wrap(
@@ -298,14 +292,11 @@ impl Editor {
                         Color32::WHITE
                     },
                 );
-                response.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Swatch {}", i + 1))
-                });
                 if response.clicked() {
                     form.hue = hue;
                 }
                 if form.hue == hue {
-                    super::block_editor::selection_border(ui, cell);
+                    super::block_editor::selection_border(ui, response.rect);
                 }
             }
             if !form.roof && !form.draft.is_attributed() {
