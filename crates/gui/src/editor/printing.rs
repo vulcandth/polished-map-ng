@@ -285,15 +285,13 @@ impl Editor {
                 .into_iter()
                 .enumerate()
                 {
-                    if ui
-                        .put(
-                            rect(10., 40. + i as f32 * 24., width - 20., 22.),
-                            egui::RadioButton::new(*layout == value, label),
-                        )
-                        .clicked()
-                    {
-                        *layout = value;
-                    }
+                    let row = rect(15., 40. + i as f32 * 24., width - 30., 22.);
+                    ui.scope_builder(
+                        egui::UiBuilder::new()
+                            .max_rect(row)
+                            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                        |ui| ui.radio_value(layout, value, label),
+                    );
                 }
             }
             let (export_x, cancel_x) = if form.windows_buttons {

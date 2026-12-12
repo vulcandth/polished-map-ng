@@ -658,3 +658,40 @@ fn file_print_blockset_dialog_keeps_map_preferences_and_renders_copy() {
         assert!(!h.state().is_modified());
     }
 }
+
+#[test]
+fn blockset_radio_buttons_share_a_left_edge_across_scales() {
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.state_mut().prepare_blockset_print();
+    for scale in [1., 1.25, 1.5, 2.] {
+        h.set_pixels_per_point(scale);
+        h.run();
+        let area = h.state().print_form.as_ref().unwrap().bounds;
+        for (i, label) in [
+            "16 per row",
+            "4 per row",
+            "4 per row, wrapping after 16 rows",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let choice = h.get_by_label(label);
+            let rect = choice.rect();
+            assert!((rect.left() - area.left() - 15.).abs() <= 1.);
+            assert!((rect.center().y - area.top() - 51. - i as f32 * 24.).abs() <= 1.);
+            assert!(rect.height() <= 22. && rect.right() < area.right());
+            choice.click();
+            h.run();
+            assert_eq!(
+                h.state().print_form.as_ref().unwrap().sheet,
+                Some(
+                    [
+                        BlocksetLayout::Wide,
+                        BlocksetLayout::Sidebar,
+                        BlocksetLayout::Wrapped
+                    ][i]
+                )
+            );
+        }
+    }
+}
