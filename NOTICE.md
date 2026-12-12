@@ -247,7 +247,8 @@ storage and generates disabled appearances. Matching commands use the original
 shadowless Fugue 3.5.6 PNGs at standard density. Higher-resolution variants use
 [Chris Billington’s Fugue 2× artwork](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8)
 under the same CC BY 3.0 terms. NG composes folder overlays and restores
-the two Grid palettes. See the [icon notice](crates/gui/assets/icons/NOTICE.md). The original asset terms are not
+the two Grid palettes. NG doubles selected Polished Map illustrations
+using neighboring source colors for diagonal edges. See the [icon notice](crates/gui/assets/icons/NOTICE.md). The original asset terms are not
 replaced by this code license. See `crates/gui/assets/icons/NOTICE.md`,
 `docs/assets.md` and `LICENSES/CC-BY-3.0.txt`, also applicable to icon-containing
 GUI snapshots. Additional original message/application images and the Windows

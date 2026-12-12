@@ -49,7 +49,9 @@ is included. No upscaling code is imported.
 NG uses the component names in the table above. It combines folders with
 the arrow, double arrowhead or light bulb for Open, Load Events and Load
 Palettes, applies the original two Grid palettes, and computes disabled
-colors. The artwork outside this table keeps its original pixels.
+colors. Above 100%, NG applies the Scale2x neighbor rule to the upstream
+Undo, Redo, Game Boy, Blocks, Events, Change Tileset, Change Roof and Roof
+illustrations. These derivatives retain the source palettes and terms below.
 
 ### Original 16×16 adaptations
 

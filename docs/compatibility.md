@@ -685,11 +685,17 @@ cover the three layouts, grid, IDs and incomplete sheets through 256 blocks.
 
 ## High-DPI command icons
 
-The [2× adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 15 commands.
+The [icon adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 15
+commands with Fugue artwork at 2×.
 The same commands use matching 16×16 Fugue artwork at 100%, except Grid,
 which retains both original palettes. Both scales use a 16-point footprint.
 AppKit gets both resolutions of matching menu images. In egui, the grid
 uses nearest sampling to keep the original line colors at fractional scales.
+
+Eight custom illustrations use the Scale2x neighbor rule above 100%.
+Headless previews at 125%, 150%, 175% and 200% cover both themes. The
+diagonal tests check that the palette stays intact, including dark Blocks.
+Bitmap lettering, priority, plus/minus and collision symbols keep exact edges.
 
 The visual tests compare 1× and 2× output for both button sizes, themes and
 enabled states, including compositing partial alpha. The Grid test checks

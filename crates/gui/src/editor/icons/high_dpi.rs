@@ -1,3 +1,5 @@
+//! Command images for standard and high-density displays.
+//!
 //! Shadowless Fugue 1× and 2× artwork by Yusuke Kamiyamane and Chris Billington,
 //! CC BY 3.0. See assets/icons/NOTICE.md for the pinned inputs and adaptations.
 //! Both egui and AppKit consume these same straight-alpha RGBA pixels.
@@ -13,10 +15,54 @@ impl Icon {
     pub(in crate::editor) fn pixels_2x(self, dark: bool) -> Option<&'static Pixels> {
         static ICONS: OnceLock<Artwork<4096>> = OnceLock::new();
         ICONS
-            .get_or_init(artwork)
-            .get(&(self, dark && self == Self::Grid))
+            .get_or_init(|| {
+                let mut icons = artwork();
+                // Keep bitmap lettering, collision quadrants and straight-edged
+                // symbols on the exact pixel path. Only smooth illustrated icons.
+                for icon in [
+                    Self::Undo,
+                    Self::Redo,
+                    Self::GameBoy,
+                    Self::Blocks,
+                    Self::Events,
+                    Self::ChangeTileset,
+                    Self::ChangeRoof,
+                    Self::Roof,
+                ] {
+                    icons.insert((icon, false), double_sprite(icon.pixels(false)));
+                }
+                icons.insert(
+                    (Self::Blocks, true),
+                    double_sprite(Self::Blocks.pixels(true)),
+                );
+                icons
+            })
+            .get(&(self, dark && matches!(self, Self::Grid | Self::Blocks)))
             .map(Box::as_ref)
     }
+}
+
+/// Double sprite art using the Scale2x neighbor rule. Follow diagonals when
+/// adjacent neighbors agree, without blending the original palette or alpha.
+fn double_sprite(source: &[u8; 1024]) -> Box<Pixels> {
+    let input = source.as_chunks::<4>().0;
+    let mut output = Box::new([0; 4096]);
+    for (i, dest) in output.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = (i % 32, i / 32);
+        let (sx, sy) = (x / 2, y / 2);
+        let left = input[sy * 16 + sx.saturating_sub(1)];
+        let right = input[sy * 16 + (sx + 1).min(15)];
+        let top = input[sy.saturating_sub(1) * 16 + sx];
+        let bottom = input[(sy + 1).min(15) * 16 + sx];
+        let horizontal = if x % 2 == 0 { left } else { right };
+        let vertical = if y % 2 == 0 { top } else { bottom };
+        *dest = if left != right && top != bottom && horizontal == vertical {
+            horizontal
+        } else {
+            input[sy * 16 + sx]
+        };
+    }
+    output
 }
 
 pub(super) fn standard(icon: Icon) -> &'static [u8; 1024] {
@@ -148,7 +194,7 @@ pub(super) fn texture(
     enabled: bool,
 ) -> Option<egui::TextureHandle> {
     let pixels = icon.pixels_2x(dark)?;
-    let id = egui::Id::unique(("fugue-2x", icon, dark, enabled));
+    let id = egui::Id::unique(("command-icon-2x", icon, dark, enabled));
     if let Some(texture) = ctx.data(|data| data.get_temp::<egui::TextureHandle>(id)) {
         return Some(texture);
     }
@@ -161,7 +207,7 @@ pub(super) fn texture(
     }
     let image = egui::ColorImage::from_rgba_unmultiplied([32, 32], &rgba);
     let texture = ctx.load_texture(
-        format!("fugue-{icon:?}"),
+        format!("command-icon-{icon:?}"),
         image,
         if icon == Icon::Grid {
             // Keep one-point strokes opaque even at fractional scale.
@@ -177,6 +223,26 @@ pub(super) fn texture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn illustrated_icons_retain_their_palette_and_smooth_diagonals() {
+        for icon in [Icon::Undo, Icon::Redo, Icon::Blocks, Icon::Events] {
+            for dark in [false, true] {
+                let source = icon.pixels(dark).as_chunks::<4>().0;
+                let large = icon.pixels_2x(dark).unwrap().as_chunks::<4>().0;
+                assert!(large.iter().all(|color| source.contains(color)));
+                assert!(
+                    large
+                        .iter()
+                        .enumerate()
+                        .any(|(i, color)| *color != source[i / 64 * 16 + i % 32 / 2])
+                );
+            }
+        }
+        for icon in [Icon::Ids, Icon::Hex, Icon::WarpIds, Icon::CollisionTopLeft] {
+            assert!(icon.pixels_2x(false).is_none());
+        }
+    }
 
     #[test]
     fn high_dpi_grid_retains_every_opaque_line_and_theme_color() {
