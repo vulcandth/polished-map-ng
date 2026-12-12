@@ -1197,9 +1197,7 @@ fn review_resize_shortcut_and_right_sidebar_hit_testing() {
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(!h.state().is_modified());
-    h.get_by_label("View").click();
-    h.run();
-    h.get_by_label("Workspace").hover();
+    h.get_by_label("Options").click();
     h.run();
     h.get_by_label("Blocks on Right").click();
     h.run();
@@ -1246,10 +1244,7 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
         assert!(used[0] && used[1]);
         assert!(!used[2..].iter().any(|&v| v));
         let ctx = h.ctx.clone();
-        for name in [
-            "Workspace/Unused Blocks in Map",
-            "Workspace/Unused Tiles in Blockset",
-        ] {
+        for name in ["View/Mark Unused Blocks", "View/Mark Unused Tiles"] {
             h.state_mut().system_items(&ctx, Some(name), true);
         }
         h.run();

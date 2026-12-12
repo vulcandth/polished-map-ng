@@ -38,7 +38,7 @@ Theme changes do not select game palettes. Opening a map with automatic palettes
 keeps the last manually chosen set, including across storage formats and normal restarts.
 Explicit map metadata (such as indoor/night palettes) and special palette imports
 still select their applicable sets without changing the saved choice.
-The two Workspace usage indicators are temporary and start off.
+The two Mark Unused options in View are temporary and start off.
 
 In Polished Map NG, a missing palette map makes only the current document monochrome.
 NG ignores the old manual override when restoring preferences. Fixed master

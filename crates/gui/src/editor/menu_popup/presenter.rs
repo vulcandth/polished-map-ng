@@ -139,13 +139,7 @@ impl Menu<'_> {
 
     pub fn checkbox(&mut self, enabled: bool, value: &mut bool, name: &str) -> bool {
         if let Self::Window(ui) = self {
-            let response = checkbox(ui, enabled, value, name);
-            return match name {
-                "Full Screen"=>response.on_hover_text("Full Screen (F11)"),
-                "Transparent"=>response.on_hover_text("Whole-window opacity: 75% (F10). Requires native desktop support."),
-                "Unused Blocks in Map"|"Unused Tiles in Blockset"=>response.on_hover_text("Orange marks exclude script references and other maps. An unused ID may still be needed."),
-                _=>response,
-            }.changed();
+            return checkbox(ui, enabled, value, name).changed();
         }
         let selected = self.record(name, enabled, *value);
         if selected {

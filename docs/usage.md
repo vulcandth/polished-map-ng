@@ -192,9 +192,10 @@ map undo entries. The [roadmap](roadmap.md) tracks remaining native acceptance.
 
 ## Workspace and exports
 
-Use View → Workspace → Blocks on Right to move the sidebar. Its position is
-saved on normal exit. The two usage options add orange corners to blocks
-absent from the current map or tiles absent from its entire blockset. Tile
+Use Options → Blocks on Right to move the sidebar. Its position is
+saved on normal exit. View → Mark Unused Blocks adds orange corners to blocks
+absent from the current map. View → Mark Unused Tiles marks tiles absent from
+the entire blockset. Tile
 checks include both banks. Scripts and other maps can still refer to those
 IDs. Check these references before reusing a slot.
 

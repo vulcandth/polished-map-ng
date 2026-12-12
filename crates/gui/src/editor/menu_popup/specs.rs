@@ -15,6 +15,7 @@ pub(super) fn group_for_storage(
                 Spec::new("Auto-Load Events", Check, "", false).mnemonic(egui::Key::E),
                 Spec::new("Auto-Load Special Palettes", Check, "", false).mnemonic(egui::Key::S),
                 Spec::new("Auto-Load Roof Colors", Check, "", true).mnemonic(egui::Key::R),
+                Spec::new("Blocks on Right", Check, "", false).mnemonic(egui::Key::I),
                 Spec::new("Drag and Drop", Check, "", true).mnemonic(egui::Key::D),
                 Spec::new("Overworld Map Size…", Blank, "", false).mnemonic(egui::Key::O),
             ]
@@ -70,15 +71,6 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                 ]
             }
         }
-        "Workspace" => {
-            const {
-                &[
-                    Spec::new("Blocks on Right", Check, "", true),
-                    Spec::new("Unused Blocks in Map", Check, "", false),
-                    Spec::new("Unused Tiles in Blockset", Check, "", false),
-                ]
-            }
-        }
         "View" => {
             const {
                 &[
@@ -92,7 +84,8 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Show Events", Check, "CS+V", false).mnemonic(egui::Key::E),
                     Spec::new("Show Warp IDs", Check, "CS+3", true).mnemonic(egui::Key::W),
                     Spec::new("Palettes", Submenu, "", true).mnemonic(egui::Key::L),
-                    Spec::new("Workspace", Submenu, "", false),
+                    Spec::new("Mark Unused Blocks", Check, "", false).mnemonic(egui::Key::M),
+                    Spec::new("Mark Unused Tiles", Check, "", true).mnemonic(egui::Key::U),
                     Spec::new("Dark Theme", Check, "F9", false).mnemonic(egui::Key::T),
                     Spec::new("Transparent", Check, "F10", false).mnemonic(egui::Key::A),
                     Spec::new("Full Screen", Check, "F11", false).mnemonic(egui::Key::S),
@@ -145,6 +138,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Auto-Load Special Palettes", Check, "", false)
                         .mnemonic(egui::Key::S),
                     Spec::new("Auto-Load Roof Colors", Check, "", true).mnemonic(egui::Key::R),
+                    Spec::new("Blocks on Right", Check, "", false).mnemonic(egui::Key::I),
                     Spec::new("Drag and Drop", Check, "", true).mnemonic(egui::Key::D),
                     Spec::new("Overworld Map Size…", Blank, "", false).mnemonic(egui::Key::O),
                 ]

@@ -868,6 +868,27 @@
     "kind": "bullet",
     "spans": [
       {
+        "text": "Blocks on Right:",
+        "bold": true,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      },
+      {
+        "text": " Move the sidebar to the right of the map.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "bullet",
+    "spans": [
+      {
         "text": "Drag and Drop:",
         "bold": true,
         "italic": false,
@@ -960,7 +981,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "View → Workspace → Blocks on Right moves the sidebar to the other side of the map. The two usage options mark blocks absent from the current map and tiles absent from its blockset with orange corners. Scripts and other maps can still use them.",
+        "text": "View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.",
         "bold": false,
         "italic": false,
         "mono": false,

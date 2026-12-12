@@ -711,3 +711,34 @@ fn popup_and_submenu_ignore_area_fade_without_affecting_parent() {
     });
     h.run();
 }
+
+#[test]
+fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
+    let (_tmp, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.set_size(Vec2::new(400., 300.));
+    h.run();
+    for (menu, label) in [
+        ("View", "Mark Unused Blocks"),
+        ("View", "Mark Unused Tiles"),
+        ("Options", "Blocks on Right"),
+    ] {
+        h.get_by_label(menu).click();
+        h.run();
+        assert!(h.query_by_label("Workspace").is_none());
+        let entry = h.get_by_label(label);
+        if menu == "View" {
+            assert!(h.get_by_label("Full Screen").rect().bottom() <= 300.);
+        } else {
+            assert_eq!(
+                entry.rect().bottom(),
+                h.get_by_label("Drag and Drop").rect().top()
+            );
+        }
+        entry.click();
+        h.run();
+        h.key_press(egui::Key::Escape);
+        h.run();
+    }
+    assert!(h.state().unused_blocks && h.state().unused_tiles && h.state().sidebar_right);
+    assert!(!h.state().is_modified());
+}

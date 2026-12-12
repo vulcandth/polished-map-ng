@@ -10,10 +10,10 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 | File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Exit |
 | Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
 | Edit | Undo, Redo, Copy/Paste/Swap Block |
-| View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Workspace, Dark Theme, Transparent, Full Screen |
+| View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Mark Unused Blocks, Mark Unused Tiles, Dark Theme, Transparent, Full Screen |
 | Mode | Blocks, Events, Switch Mode |
 | Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
-| Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Drag and Drop, Overworld Map Size |
+| Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size |
 | Help | Help, About |
 
 On macOS the desktop editor uses the system menu bar. About and Quit
@@ -21,8 +21,8 @@ On macOS the desktop editor uses the system menu bar. About and Quit
 Windows and Linux keep File → Exit (Alt+F4). Commands with a matching toolbar
 icon display that artwork in the menu where the mark column is free.
 
-View → Workspace contains Blocks on Right, Unused Blocks in Map and Unused
-Tiles in Blockset. See [workspace controls](usage.md#workspace-and-exports).
+Options → Blocks on Right moves the sidebar. View → Mark Unused Blocks
+and View → Mark Unused Tiles control the orange corner marks. See [workspace controls](usage.md#workspace-and-exports).
 
 ## Keyboard navigation
 

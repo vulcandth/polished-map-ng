@@ -172,26 +172,16 @@ impl Editor {
             ui.checkbox(true, &mut self.event_ui.show, "Show Events");
             ui.checkbox(true, &mut self.event_ui.warp_ids, "Show Warp IDs");
             ui.child("Palettes", |ui| self.palette_set_menu(ui, true));
-            ui.child("Workspace", |ui| {
-                ui.checkbox(true, &mut self.sidebar_right, "Blocks on Right");
-                let map_changed = ui.checkbox(
-                    self.loaded.is_some(),
-                    &mut self.unused_blocks,
-                    "Unused Blocks in Map",
-                );
-                let tiles_changed = ui.checkbox(
-                    self.has_tileset_assets(),
-                    &mut self.unused_tiles,
-                    "Unused Tiles in Blockset",
-                );
-                if map_changed || tiles_changed {
-                    self.status = concat!(
-                        "Orange marks show unused IDs in this map or blockset only. ",
-                        "Scripts and other maps may still use them."
-                    )
-                    .into();
-                }
-            });
+            ui.checkbox(
+                self.loaded.is_some(),
+                &mut self.unused_blocks,
+                "Mark Unused Blocks",
+            );
+            ui.checkbox(
+                self.has_tileset_assets(),
+                &mut self.unused_tiles,
+                "Mark Unused Tiles",
+            );
             if ui.checkbox(true, &mut self.dark, "Dark Theme") {
                 self.apply_theme_choice(&ctx);
             }
@@ -299,6 +289,7 @@ impl Editor {
                 "Auto-Load Special Palettes",
             );
             ui.checkbox(true, &mut self.auto_roof_colors, "Auto-Load Roof Colors");
+            ui.checkbox(true, &mut self.sidebar_right, "Blocks on Right");
             if ui.checkbox(true, &mut self.drag_and_drop, "Drag and Drop") {
                 self.sidebar_drag = None;
                 self.sidebar_drag_press = None;
@@ -345,6 +336,11 @@ mod tests {
         assert!(find("File/Save").icon.is_some());
         assert!(find("File/Save").icon_2x.is_some());
         assert!(find("View/Grid").icon.is_none());
+        assert!(!find("View/Mark Unused Blocks").enabled);
+        assert!(!find("View/Mark Unused Tiles").enabled);
+        assert!(find("View/Mark Unused Tiles").divider);
+        assert!(find("Options/Blocks on Right").enabled);
+        assert!(!find("Options/Blocks on Right").divider);
         assert_eq!(find("Tools/Change Tileset…").shortcut, "⇧⌘T");
         assert_eq!(find("Tools/Change Roof…").shortcut, "⇧⌘F");
         let initial = editor.grid;
