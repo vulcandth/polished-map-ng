@@ -309,12 +309,13 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
         ("TOWN", "PALETTE_AUTO", None),
         ("INDOOR", "PALETTE_AUTO", Some(PaletteSet::Indoor)),
         ("TOWN", "PALETTE_NITE", Some(PaletteSet::Nite)),
+        ("TOWN", "PALETTE_DAY", Some(PaletteSet::Day)),
         ("TOWN", "PALETTE_MORN", Some(PaletteSet::Morn)),
     ] {
         let doc = map(dir.path(), environment, palette);
         for dark_theme in [false, true] {
             for selected in PaletteSet::ALL {
-                for explicit in [None, Some(PaletteSet::Darkness)] {
+                for explicit in [None, Some(PaletteSet::Darkness), Some(PaletteSet::Custom)] {
                     let mut plan = MapPalettePlan::for_unified_map(
                         &doc,
                         "demo",
@@ -330,13 +331,9 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
                     while !plan.is_finished() {
                         plan.advance(&mut colors, false).unwrap();
                     }
-                    let expected = explicit.unwrap_or_else(|| {
-                        if selected == PaletteSet::Custom {
-                            selected
-                        } else {
-                            context.unwrap_or(selected)
-                        }
-                    });
+                    // #88: inherited Custom is a fallback just like Day.
+                    // An explicit request for Custom still beats map metadata.
+                    let expected = explicit.or(context).unwrap_or(selected);
                     assert_eq!(colors.selected(), expected);
                 }
             }

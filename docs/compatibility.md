@@ -95,7 +95,8 @@ remain requirements. Human testers own remaining desktop acceptance.
 ## Palette and packaging review
 
 Polished Map NG's automatic fallback preserves the session palette in both themes
-and storage models; explicit metadata and Custom precedence remain tested in
+and storage models. Destination metadata takes priority over inherited Custom,
+while an explicit choice or a fresh single-set import wins. This is tested in
 `plusplus_palettes` and `unified_sources`. The GUI preference regression covers
 F9, normal restart and a cached storage switch. Existing settings IDs survive the
 main launcher rename. Packaging tests check short archive roots, source/profile
