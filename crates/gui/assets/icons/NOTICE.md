@@ -22,6 +22,8 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 | palettes | light-bulb |
 | print | image-export |
 | reload | arrow-circle |
+| Undo (NG) | arrow-return-180-left |
+| Redo (NG) | arrow-return-000-left |
 | resize | arrow-in-out |
 | rulers | ruler |
 | tileset | puzzle |
@@ -50,7 +52,7 @@ NG uses the component names in the table above. It combines folders with
 the arrow, double arrowhead or light bulb for Open, Load Events and Load
 Palettes, applies the original two Grid palettes, and computes disabled
 colors. Above 100%, NG applies the Scale2x neighbor rule to the upstream
-Undo, Redo, Game Boy, Blocks, Events, Change Tileset, Change Roof and Roof
+Game Boy, Blocks, Events, Change Tileset, Change Roof and Roof
 illustrations. These derivatives retain the source palettes and terms below.
 
 ### Original 16×16 adaptations
@@ -106,7 +108,8 @@ binary and source distributions.
 
 `undo`, `redo`, `show`, `warp`, `gameboy`, `change`, `blocks`, `blocks-dark`,
 `events`, `roof` and `change-roof` reproduce the pinned upstream XPMs unchanged.
-They were selected at the user's explicit direction to use original artwork
+The original Undo and Redo files are retained as historical sources. NG displays
+the full-color Fugue arrows in their place. These upstream XPMs were selected at the user's explicit direction to use original artwork
 with upstream attribution. Their inventory entries record that attribution basis;
 underlying third-party origins are not independently established. The repository
 LGPL grant is retained without asserting that it replaces underlying rights.

@@ -20,8 +20,6 @@ impl Icon {
                 // Keep bitmap lettering, collision quadrants and straight-edged
                 // symbols on the exact pixel path. Only smooth illustrated icons.
                 for icon in [
-                    Self::Undo,
-                    Self::Redo,
                     Self::GameBoy,
                     Self::Blocks,
                     Self::Events,
@@ -113,6 +111,8 @@ fn artwork<const N: usize>() -> Artwork<N> {
         (Icon::Palettes, fugue!("light-bulb")),
         (Icon::Tileset, fugue!("puzzle")),
         (Icon::Reload, fugue!("arrow-circle")),
+        (Icon::Undo, fugue!("arrow-return-180-left")),
+        (Icon::Redo, fugue!("arrow-return-000-left")),
         (Icon::Resize, fugue!("arrow-in-out")),
         (Icon::Copy, fugue!("document-copy")),
         (Icon::Paste, fugue!("clipboard-paste")),
@@ -226,7 +226,7 @@ mod tests {
 
     #[test]
     fn illustrated_icons_retain_their_palette_and_smooth_diagonals() {
-        for icon in [Icon::Undo, Icon::Redo, Icon::Blocks, Icon::Events] {
+        for icon in [Icon::Blocks, Icon::Events] {
             for dark in [false, true] {
                 let source = icon.pixels(dark).as_chunks::<4>().0;
                 let large = icon.pixels_2x(dark).unwrap().as_chunks::<4>().0;

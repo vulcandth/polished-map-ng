@@ -2,6 +2,8 @@
   "upstream_commit": "8b9bdc2b8aac8c865809516c2123af69c498da0b",
   "scope": "All 42 XPM includes in src/icons.h. 41 images are distributed; blank uses geometry only. Hashes use Git blob bytes and declared row-major RGBA8 with zero RGB for transparent pixels. Distribution records distinguish confirmed third-party notices from upstream-only attribution selected by the user.",
   "fugue_1x_sha256": {
+    "arrow-return-000-left.png": "e00b631cb0bdc62b38e3b71c4738ae59bb697536780d635f2f3d1022d1369fa8",
+    "arrow-return-180-left.png": "bf365e1ee4892066c30d612ef2ea5e7f7e51b382bc349791dab7f60cb67dc037",
     "arrow-000-small.png": "884e155ee136ccf1b031914a226885e8ea814e0e3da0ff6c4a1cdafdb8eedf4f",
     "arrow-circle.png": "182c145ce15d7856724492b3e3961a2072714034907a7c83b1b10888b0785016",
     "arrow-in-out.png": "81035e0dabee230fb04b29f70e4b441d6538134d7c5bd95f29cbd17f3a34bc85",
@@ -19,6 +21,8 @@
     "ruler.png": "01ff0ec17ac42aecd82d12136a56f7efbe6ada63de6bb961b9fe356f52f2c30a"
   },
   "fugue_2x_sha256": {
+    "arrow-return-000-left.png": "25937a78f18923b80d8ab5a02d38e8e9d4047b93e725fc42689c7b361fa335f9",
+    "arrow-return-180-left.png": "6640b1b4a112307ecf2dc4b8015a1eb210d8232034d5feb748f57cadd1366bfb",
     "arrow-000-small.png": "0dd39793c664f0d30ade2578725d460eb99642398a1156cd513b63cb72e53947",
     "arrow-circle.png": "1ca7328aa58d134ad9b753902a1ceb381ef49aabe9efcb2532de8afbc832dbd7",
     "arrow-in-out.png": "8bf82e5c9eadfc44b5a524a86dc61d109ba7747401a140490d0f3fb9b4f7c43c",

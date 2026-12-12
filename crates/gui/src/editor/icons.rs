@@ -48,8 +48,6 @@ pub(super) enum Icon {
 impl Icon {
     pub(super) fn pixels(self, dark: bool) -> &'static [u8; 1024] {
         match (self, dark) {
-            (Self::Undo, _) => include_bytes!("../../assets/icons/undo.rgba"),
-            (Self::Redo, _) => include_bytes!("../../assets/icons/redo.rgba"),
             (Self::GameBoy, _) => include_bytes!("../../assets/icons/gameboy.rgba"),
             (Self::ShowEvents, _) => include_bytes!("../../assets/icons/show.rgba"),
             (Self::WarpIds, _) => include_bytes!("../../assets/icons/warp.rgba"),
@@ -65,6 +63,8 @@ impl Icon {
                 | Self::Open
                 | Self::LoadEvents
                 | Self::LoadPalettes
+                | Self::Undo
+                | Self::Redo
                 | Self::Reload
                 | Self::Save
                 | Self::Print
