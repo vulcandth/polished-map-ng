@@ -163,9 +163,114 @@ impl Graphics {
     }
 }
 
+impl Graphics {
+    /// Print every block once. Only the grid and ID flags apply. Unused
+    /// cells in the final row or column group remain black.
+    ///
+    /// # Errors
+    /// Returns a raster error for invalid block data or propagates an ID font error.
+    pub fn print_blockset(
+        &self,
+        layout: BlocksetLayout,
+        options: PrintOptions,
+        style: PrintStyle,
+        rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
+    ) -> Result<RgbImage, PrintError> {
+        render_blockset(self, self.block_count(), layout, options, style, rasterize)
+    }
+}
+
+impl crate::attributed::Graphics {
+    /// Print every block once. Only the grid and ID flags apply. Unused
+    /// cells in the final row or column group remain black.
+    ///
+    /// # Errors
+    /// Returns a raster error for invalid block data or propagates an ID font error.
+    pub fn print_blockset(
+        &self,
+        layout: BlocksetLayout,
+        options: PrintOptions,
+        style: PrintStyle,
+        rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
+    ) -> Result<RgbImage, PrintError> {
+        render_blockset(self, self.block_count(), layout, options, style, rasterize)
+    }
+}
+
+fn render_blockset(
+    source: &impl crate::raster::BlockRaster,
+    count: usize,
+    layout: BlocksetLayout,
+    options: PrintOptions,
+    style: PrintStyle,
+    rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
+) -> Result<RgbImage, PrintError> {
+    render_page(
+        source,
+        Page::Blockset(layout, count),
+        None,
+        PrintOptions {
+            grid: options.grid,
+            ids: options.ids,
+            ..Default::default()
+        },
+        style,
+        rasterize,
+    )
+}
+
+/// Arrangement of 32-pixel blocks on a printed reference sheet.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BlocksetLayout {
+    /// 16 blocks per row, matching the original image export.
+    #[default]
+    Wide,
+    /// Four blocks per row, in the same order as the sidebar.
+    Sidebar,
+    /// Move each successive group of 64 to the right of the preceding group.
+    Wrapped,
+}
+
+impl BlocksetLayout {
+    fn dimensions(self, count: usize) -> [usize; 2] {
+        match self {
+            Self::Wide => [16, count.div_ceil(16)],
+            Self::Sidebar => [4, count.div_ceil(4)],
+            Self::Wrapped => [4 * count.div_ceil(64), count.div_ceil(4).min(16)],
+        }
+    }
+
+    fn cell(self, index: usize) -> [usize; 2] {
+        match self {
+            Self::Wide => [index % 16, index / 16],
+            Self::Sidebar => [index % 4, index / 4],
+            Self::Wrapped => [index / 64 * 4 + index % 4, index % 64 / 4],
+        }
+    }
+}
+
+enum Page<'a> {
+    Map(&'a Map),
+    Blockset(BlocksetLayout, usize),
+}
+
 pub(crate) fn render_print<F>(
     source: &impl crate::raster::BlockRaster,
     map: &Map,
+    events: Option<&Events>,
+    options: PrintOptions,
+    style: PrintStyle,
+    rasterize: F,
+) -> Result<RgbImage, PrintError>
+where
+    F: FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
+{
+    render_page(source, Page::Map(map), events, options, style, rasterize)
+}
+
+fn render_page<F>(
+    source: &impl crate::raster::BlockRaster,
+    page: Page<'_>,
     events: Option<&Events>,
     options: PrintOptions,
     style: PrintStyle,
@@ -174,8 +279,20 @@ pub(crate) fn render_print<F>(
 where
     F: FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
 {
-    let width = usize::from(map.width()) * 32;
-    let height = usize::from(map.height()) * 32;
+    let ([columns, rows], count) = match page {
+        Page::Map(map) => (
+            [usize::from(map.width()), usize::from(map.height())],
+            map.blocks().len(),
+        ),
+        Page::Blockset(layout, count) => {
+            if !(1..=256).contains(&count) {
+                return Err(RasterError::MetatileCount.into());
+            }
+            (layout.dimensions(count), count)
+        }
+    };
+    let width = columns * 32;
+    let height = rows * 32;
     let mut image = RgbImage {
         width: width as u32,
         height: height as u32,
@@ -184,9 +301,13 @@ where
     let mut blocks = BTreeMap::new();
     let mut masks = BTreeMap::new();
     let priority = options.priority.then(|| PriorityPattern::Small.rgba());
-    for (index, &id) in map.blocks().iter().enumerate() {
-        let x = (index % usize::from(map.width()) * 32) as i32;
-        let y = (index / usize::from(map.width()) * 32) as i32;
+    for index in 0..count {
+        let (id, [column, row]) = match page {
+            Page::Map(map) => (map.blocks()[index], [index % columns, index / columns]),
+            Page::Blockset(layout, _) => (index as u8, layout.cell(index)),
+        };
+        let x = (column * 32) as i32;
+        let y = (row * 32) as i32;
         if let std::collections::btree_map::Entry::Vacant(entry) = blocks.entry(id) {
             entry.insert(source.render_block(id)?);
         }
@@ -333,6 +454,76 @@ fn pixel(image: &mut RgbImage, x: i32, y: i32, rgb: [u8; 3], alpha: u8) {
 mod tests {
     use super::*;
     use crate::{EventDefinition, EventKind, Tile};
+
+    #[test]
+    fn blockset_layouts_preserve_id_order_grid_and_unoccupied_cells() {
+        for count in [1, 4, 15, 64, 65, 133, 256] {
+            let graphics = Graphics::new(
+                vec![Tile::new([0; 64]).unwrap()],
+                vec![[[20, 40, 60]; 4]],
+                vec![[0; 16]; count],
+            )
+            .unwrap();
+            for layout in [
+                BlocksetLayout::Wide,
+                BlocksetLayout::Sidebar,
+                BlocksetLayout::Wrapped,
+            ] {
+                let mut labels = Vec::new();
+                let image = graphics
+                    .print_blockset(
+                        layout,
+                        PrintOptions {
+                            grid: true,
+                            ids: true,
+                            ..Default::default()
+                        },
+                        PrintStyle {
+                            grid_rgb: [9; 3],
+                            hexadecimal_ids: true,
+                        },
+                        |_, id| {
+                            labels.push(id.to_owned());
+                            PrintTextMask::new(1, 1, vec![255])
+                        },
+                    )
+                    .unwrap();
+                let cols = match layout {
+                    BlocksetLayout::Wide => 16,
+                    BlocksetLayout::Sidebar => 4,
+                    BlocksetLayout::Wrapped => count.div_ceil(64) * 4,
+                };
+                let rows = if layout == BlocksetLayout::Wrapped {
+                    count.div_ceil(4).min(16)
+                } else {
+                    count.div_ceil(cols)
+                };
+                assert_eq!(
+                    (image.width, image.height),
+                    ((cols * 32) as u32, (rows * 32) as u32)
+                );
+                assert_eq!(
+                    labels,
+                    (0..count).map(|n| format!("{n:02X}")).collect::<Vec<_>>()
+                );
+                for row in 0..rows {
+                    for col in 0..cols {
+                        let id = if layout == BlocksetLayout::Wrapped {
+                            col / 4 * 64 + row * 4 + col % 4
+                        } else {
+                            row * cols + col
+                        };
+                        let pixel = |x: usize, y: usize| {
+                            let i = ((row * 32 + y) * cols * 32 + col * 32 + x) * 3;
+                            &image.pixels[i..i + 3]
+                        };
+                        assert_eq!(pixel(31, 16), if id < count { [9; 3] } else { [0; 3] });
+                        assert_eq!(pixel(3, 1), if id < count { [255; 3] } else { [0; 3] });
+                    }
+                }
+            }
+        }
+    }
 
     fn graphics() -> Graphics {
         Graphics::new(

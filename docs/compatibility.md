@@ -662,5 +662,23 @@ Human checks remain open. On both Mac architectures verify the application
 menu and checkmarks, Command+H, shifted Change shortcuts, focused text edits,
 Quit and Cancel with unsaved maps and palettes, and modifier alignment in both
 themes. Check the tree in Finder, Dock and Command+Tab (#26, #93).
-Repeat warp and recent-map navigation and sustained scrollbar holds on
-native desktops. Headless checks do not establish native acceptance.
+Windows feedback confirms sustained arrow scrolling, warp palette restoration
+and Ctrl+E. Repeat navigation and scrolling on Linux and both Macs. Headless checks do not establish native acceptance.
+
+## Help and blockset review
+
+Menu tests check contiguous top-level hit areas from 100% to 200%
+in 25% steps and navigation at the minimum client size. Toolbar tests check
+control bounds and toggle Rulers across scale changes and back to 100%.
+These simulations leave OS scaling, mixed-monitor moves and the native Mac
+menu for human verification (#27). Help tests check platform-specific
+launch and shortcut text, search in the displayed text, and repeated frames
+at different widths. A fixed scrollbar gutter keeps the line width stable.
+The native window requests its size when opened and remembers the client
+size for reopening. Repeat the recorded Windows case (#96) with Help open,
+resize it, stop moving the window and scroll. Check for alternating line
+breaks or scrollbar motion while idle.
+
+Print Blockset tests exercise File menu dispatch, cancellation, clipboard
+output, independent map preferences and both storage formats. Core checks
+cover the three layouts, grid, IDs and incomplete sheets through 256 blocks.

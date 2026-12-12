@@ -53,17 +53,37 @@ struct Span {
 }
 #[derive(Deserialize)]
 struct Block {
+    #[serde(default)]
+    platforms: Vec<String>,
     kind: Kind,
     spans: Vec<Span>,
 }
 
 fn document() -> &'static [Block] {
     static DOCUMENT: OnceLock<Vec<Block>> = OnceLock::new();
-    DOCUMENT.get_or_init(|| {
-        // Compiled, verified assets, never user-provided JSON.
-        serde_json::from_str(include_str!("../../assets/help/ng.json"))
-            .expect("verified bundled help document")
-    })
+    DOCUMENT.get_or_init(|| document_for(std::env::consts::OS))
+}
+
+/// Select the text once before laying it out or indexing it for Find.
+/// Only explicit command tokens change. Ctrl-drag and Ctrl+digit always
+/// refer to the physical Control key, including on a Mac.
+fn document_for(platform: &str) -> Vec<Block> {
+    let (app, command, alt) = match platform {
+        "windows" => ("polished-map-ng.exe", "Ctrl", "Alt"),
+        "macos" => ("Polished Map NG.app", "Command", "Option"),
+        _ => ("polished-map-ng", "Ctrl", "Alt"),
+    };
+    let mut blocks: Vec<Block> = serde_json::from_str(include_str!("../../assets/help/ng.json"))
+        .expect("verified bundled help document");
+    blocks.retain(|b| b.platforms.is_empty() || b.platforms.iter().any(|p| p == platform));
+    for span in blocks.iter_mut().flat_map(|b| &mut b.spans) {
+        span.text = span
+            .text
+            .replace("{{app}}", app)
+            .replace("{{cmd}}", command)
+            .replace("{{alt}}", alt);
+    }
+    blocks
 }
 
 fn viewport_id() -> egui::ViewportId {
@@ -119,18 +139,15 @@ impl HelpWindow {
         self.reset_scroll = true;
     }
 
-    pub(super) fn find(&mut self) {
-        self.open();
-        self.find.start();
-    }
-
     fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
         let builder = egui::ViewportBuilder::default()
             .with_title(self.title())
-            .with_inner_size(self.native_size)
             .with_resizable(true);
         if self.reposition {
             builder
+                // Let the OS drive live resizing. Reissuing the rounded
+                // size on every frame can fight native resize events.
+                .with_inner_size(self.native_size)
                 .with_position(parent + Vec2::splat(48.0))
                 .with_active(true)
         } else {
@@ -160,7 +177,7 @@ impl HelpWindow {
                 if !enabled {
                     ui.disable();
                 }
-                self.content(ui);
+                self.content(ui, document());
             });
             if enabled {
                 self.open &= open;
@@ -170,10 +187,10 @@ impl HelpWindow {
                 if !enabled {
                     ui.disable();
                 }
-                self.content(ui);
-                // Upstream hides its existing Help window; retain its resized
-                // client size when eframe recreates our closed child viewport.
+                // Remember only the native client size. Laying out wrapped spans
+                // can expand the Ui, which must never resize its own viewport.
                 self.native_size = ui.max_rect().size();
+                self.content(ui, document());
                 if ui.input(|i| i.viewport().close_requested()) {
                     if enabled {
                         self.open = false;
@@ -187,13 +204,13 @@ impl HelpWindow {
         self.reposition = false;
     }
 
-    fn content(&mut self, ui: &mut egui::Ui) {
+    fn content(&mut self, ui: &mut egui::Ui, blocks: &[Block]) {
         let area = ui.max_rect();
         #[cfg(test)]
         {
             self.bounds = area;
         }
-        let extra = self.find.bar(ui, area);
+        let extra = self.find.bar(ui, area, blocks);
         let body = Rect::from_min_size(
             area.min + Vec2::new(10.0, 10.0 + extra),
             (area.size() - Vec2::new(20.0, 52.0 + extra)).max(Vec2::ZERO),
@@ -209,20 +226,26 @@ impl HelpWindow {
                 .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
                 .inner_margin(4.0)
                 .show(ui, |ui| {
+                    // Reserve the scrollbar gutter on the first frame as well
+                    // as during resize. Text wrapping cannot depend on the
+                    // previous frame's content height or scrollbar animation.
+                    ui.spacing_mut().scroll.floating = false;
                     let mut scroll = egui::ScrollArea::vertical()
+                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                         .max_height((body.height() - 8.0).max(0.0))
                         .auto_shrink([false, false]);
                     if self.reset_scroll {
                         scroll = scroll.vertical_scroll_offset(0.0);
                     }
                     let line = ui.text_style_height(&egui::TextStyle::Body);
-                    let result = widgets::scrollbar::show(ui, scroll, "help-content", line, |ui, _| {
+                    let result = widgets::scrollbar::show(ui, scroll, "help-content", line, |ui, viewport| {
+                        ui.set_width(viewport.width());
                         ui.style_mut().interaction.selectable_labels = true;
                         if !self.application.is_ng() {
                             ui.label("This compatibility launcher uses a fixed asset format. The main Polished Map NG application supports both formats described below.");
                             ui.add_space(8.0);
                         }
-                        render_document(ui, document(), &self.find);
+                        render_document(ui, blocks, &self.find);
                     });
                     #[cfg(test)]
                     {

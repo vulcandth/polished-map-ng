@@ -52,6 +52,12 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R14:** Refine menu hit areas, Help layout and platform instructions,
+  and Print Blockset. [Regression checks](compatibility.md#help-and-blockset-review).
+- [ ] **R14 verification:** Have a Windows tester repeat the Help resize
+  and scrolling case in [#96](https://github.com/vulcandth/polished-map-ng/issues/96)
+  during U3 and confirm that lines stay put at a fixed width.
+
 - [x] **R13:** Implement the approved input, palette, workspace, export,
   Help and macOS changes. [Scope and regression evidence](compatibility.md#editor-and-mac-review).
 - [ ] **R13 verification:** Collect human reports for native menus, Quit,
@@ -338,6 +344,8 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [all-domain undo](https://github.com/vulcandth/polished-map-ng/issues/30),
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
+  [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
+  [high-resolution toolbar artwork](https://github.com/vulcandth/polished-map-ng/issues/103),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [update checks](https://github.com/vulcandth/polished-map-ng/issues/34),

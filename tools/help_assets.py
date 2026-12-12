@@ -70,6 +70,11 @@ class Document(HTMLParser):
             if self.block is not None:
                 raise ValueError("Nested display block")
             self.block = {"kind": {"h1": "heading", "p": "paragraph", "li": "bullet"}[tag], "spans": []}
+            if "data-platform" in attrs:
+                targets = attrs["data-platform"].split()
+                if not targets or set(targets) - {"windows", "linux", "macos"}:
+                    raise ValueError("Unknown Help platform")
+                self.block["platforms"] = targets
         elif tag == "hr":
             self.blocks.append({"kind": "rule", "spans": []})
         elif tag == "br":

@@ -6,6 +6,7 @@ fn rules_and_list_boundaries_have_readable_spacing_even_when_wrapped() {
     #[cfg(feature = "visual-tests")]
     let mut snapshots = egui_kittest::SnapshotResults::new();
     let block = |kind, text: &str| Block {
+        platforms: vec![],
         kind,
         spans: vec![Span {
             text: text.into(),
@@ -72,8 +73,7 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
         ".blk and .ablk",
         "classic",
         "attributed",
-        "Alt+X",
-        "Ctrl+Shift+E",
+        "Ctrl+Shift+0-9",
     ] {
         assert!(text.contains(phrase), "missing {phrase}");
     }
@@ -131,6 +131,7 @@ fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     help.reposition = false;
     help.native_size = Vec2::new(820.0, 620.0);
     assert!(help.builder(Pos2::ZERO).position.is_none());
+    assert!(help.builder(Pos2::ZERO).inner_size.is_none());
     help.open();
     assert!(help.reposition && help.reset_scroll);
     assert_eq!(
@@ -141,8 +142,9 @@ fn native_window_builder_uses_source_size_offset_and_reopen_position() {
 
 #[test]
 fn help_geometry_scrolling_links_and_close_without_a_native_window() {
-    // Every launcher uses the same current guide; the generator separately
-    // preserves and verifies the original manuals as provenance evidence.
+    // Use the Windows example from the report for identical screenshots
+    // across hosts. All three guides have independent content checks.
+    let blocks = document_for("windows");
     let mut help = HelpWindow {
         application: Application::Ng,
         ..Default::default()
@@ -152,7 +154,10 @@ fn help_geometry_scrolling_links_and_close_without_a_native_window() {
         .with_size(Vec2::new(700.0, 500.0))
         .with_context_setup(fonts::install_bundled)
         .with_theme(egui::Theme::Light)
-        .build_ui_state(|ui, state: &mut HelpWindow| state.content(ui), help);
+        .build_ui_state(
+            |ui, state: &mut HelpWindow| state.content(ui, &blocks),
+            help,
+        );
     h.run();
     let area = h.state().bounds;
     let ok = h.get_by_label("OK").rect();
@@ -257,4 +262,80 @@ fn menu_f1_and_nonmodal_help_preserve_editor_state_and_modal_guards() {
     h.key_press(egui::Key::F1);
     h.run();
     assert!(h.state().help_window.open);
+}
+
+#[test]
+fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
+    for platform in ["windows", "linux", "macos"] {
+        let blocks = document_for(platform);
+        let text: String = blocks
+            .iter()
+            .flat_map(|b| &b.spans)
+            .map(|s| s.text.as_str())
+            .collect();
+        let mac = platform == "macos";
+        assert!(!text.contains("{{"));
+        assert!(text.contains("Ctrl+0-9"));
+        assert!(text.contains("Hold Ctrl, left-click"));
+        assert!(text.contains(if mac {
+            "Command+Shift+E"
+        } else {
+            "Ctrl+Shift+E"
+        }));
+        assert!(text.contains(if mac { "Option+X" } else { "Alt+X" }));
+        assert!(text.contains(if mac { "Shift+Command+T" } else { "Ctrl+H" }));
+        assert_eq!(text.contains("Command+Q"), mac);
+        assert_eq!(text.contains("Alt+F4"), !mac);
+        assert_eq!(text.contains("File Explorer"), platform == "windows");
+        assert_eq!(text.contains(".exe"), platform == "windows");
+        assert_eq!(text.contains("NG.app"), mac);
+        assert!(blocks[1].spans[0].text.starts_with(if mac {
+            "Press Command+F"
+        } else {
+            "Press Ctrl+F"
+        }));
+    }
+}
+
+#[test]
+fn help_wrap_width_stays_fixed_across_frames_and_resizes() {
+    for scale in [1., 1.25, 1.5, 1.75, 2.] {
+        let mut help = HelpWindow::default();
+        help.open();
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(700., 500.))
+            .with_pixels_per_point(scale)
+            .with_context_setup(fonts::install_bundled)
+            .build_ui_state(
+                |ui, state: &mut HelpWindow| state.content(ui, document()),
+                help,
+            );
+        for width in [701., 397., 820.] {
+            h.set_size(Vec2::new(width, 500.));
+            h.run();
+            let link = |h: &Harness<'_, HelpWindow>| {
+                h.get_by_role_and_label(
+                    egui::Role::Link,
+                    "https://github.com/vulcandth/polished-map-ng",
+                )
+                .rect()
+            };
+            let start = link(&h);
+            for i in 0..8 {
+                h.hover_at(Pos2::new(
+                    if i % 2 == 0 { width - 18. } else { width / 2. },
+                    100.,
+                ));
+                h.step();
+                assert_eq!(link(&h), start);
+            }
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::F);
+            h.run();
+            let with_search = link(&h);
+            assert_eq!(with_search.width(), start.width());
+            h.key_press(egui::Key::Escape);
+            h.run();
+            assert!(h.state().open);
+        }
+    }
 }

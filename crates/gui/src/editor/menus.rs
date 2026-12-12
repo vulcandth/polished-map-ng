@@ -51,11 +51,13 @@ impl Editor {
     }
 
     pub(super) fn menu_bar(&mut self, ui: &mut egui::Ui) {
-        let side_padding = menu_popup::bar_padding(ui);
         egui::MenuBar::new()
             .config(menu_popup::config())
             .ui(ui, |ui| {
-                ui.spacing_mut().button_padding.x = side_padding;
+                // Put all horizontal whitespace inside the clickable title.
+                ui.spacing_mut().item_spacing.x = 0.0;
+                let padding = menu_popup::bar_padding(ui);
+                ui.spacing_mut().button_padding.x = padding;
                 self.commands(&mut menu_popup::Menu::Window(ui));
             });
     }
@@ -113,14 +115,11 @@ impl Editor {
             if ui.action(roof, "Save Roof") {
                 self.save_roof();
             }
-            if ui.action(
-                loaded
-                    && self.print_worker.is_none()
-                    && self.print_clipboard.is_none()
-                    && self.print_request.is_none(),
-                "Print…",
-            ) {
+            if ui.action(loaded && self.print_available(), "Print…") {
                 self.prepare_print();
+            }
+            if ui.action(blocks && self.print_available(), "Print Blockset…") {
+                self.prepare_blockset_print();
             }
             if ui.action(true, "Exit") {
                 self.request_exit(&ctx);
@@ -128,17 +127,6 @@ impl Editor {
         });
         ui.group("Data", |ui| {
             self.event_data_menu(ui);
-            if ui.action(
-                self.loaded
-                    .as_ref()
-                    .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some())
-                    && self.print_worker.is_none()
-                    && self.print_clipboard.is_none()
-                    && self.print_request.is_none(),
-                "Export Metatileset…",
-            ) {
-                self.export_metatileset();
-            }
             if ui.action(true, "Load Palettes…") {
                 self.choose_palettes(&ctx);
             }
@@ -322,9 +310,6 @@ impl Editor {
         ui.group("Help", |ui| {
             if ui.action(true, "Help") {
                 self.help_window.open();
-            }
-            if ui.action(true, "Find in Help…") {
-                self.help_window.find();
             }
             if ui.action(true, "About") {
                 self.about = Some(Default::default());
@@ -560,6 +545,7 @@ mod tests {
                     "Save Tileset",
                     "Save Roof",
                     "Print…",
+                    "Print Blockset…",
                 ][..],
             ),
             (

@@ -6,6 +6,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 struct Renderer {
     inputs: HashMap<ViewportId, RawInput>,
     outputs: HashMap<ViewportId, egui::FullOutput>,
+    sizes: HashMap<ViewportId, Vec2>,
     builders: HashMap<ViewportId, egui::ViewportBuilder>,
     scale: f32,
 }
@@ -18,16 +19,21 @@ fn renderer(ctx: &egui::Context, scale: f32) -> Rc<RefCell<Renderer>> {
     ctx.set_embed_viewports(false);
     egui::Context::set_immediate_viewport_renderer(move |ctx, mut viewport| {
         let id = viewport.ids.this;
-        let (mut input, scale) = {
+        let (mut input, scale, size) = {
             let mut state = copy.borrow_mut();
             state.builders.insert(id, viewport.builder.clone());
-            (state.inputs.remove(&id).unwrap_or_default(), state.scale)
+            // An omitted size leaves a live native viewport at its current size.
+            if let Some(size) = viewport.builder.inner_size {
+                state.sizes.insert(id, size);
+            }
+            (
+                state.inputs.remove(&id).unwrap_or_default(),
+                state.scale,
+                state.sizes[&id],
+            )
         };
         input.viewport_id = id;
-        input.screen_rect = Some(Rect::from_min_size(
-            Pos2::ZERO,
-            viewport.builder.inner_size.unwrap(),
-        ));
+        input.screen_rect = Some(Rect::from_min_size(Pos2::ZERO, size));
         let close = input
             .viewports
             .get(&id)
@@ -37,13 +43,10 @@ fn renderer(ctx: &egui::Context, scale: f32) -> Rc<RefCell<Renderer>> {
             id,
             ViewportInfo {
                 parent: Some(viewport.ids.parent),
-                inner_rect: Some(Rect::from_min_size(
-                    Pos2::new(110.0, 130.0),
-                    viewport.builder.inner_size.unwrap(),
-                )),
+                inner_rect: Some(Rect::from_min_size(Pos2::new(110.0, 130.0), size)),
                 outer_rect: Some(Rect::from_min_size(
                     Pos2::new(100.0, 100.0),
-                    viewport.builder.inner_size.unwrap() + Vec2::new(20.0, 40.0),
+                    size + Vec2::new(20.0, 40.0),
                 )),
                 native_pixels_per_point: Some(scale),
                 events: if close {

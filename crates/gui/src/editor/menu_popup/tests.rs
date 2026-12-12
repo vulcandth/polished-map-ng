@@ -7,7 +7,7 @@ use egui_kittest::{
 #[test]
 fn menubar_labels_have_six_point_side_padding_and_adjacent_menu_navigation() {
     for dark in [false, true] {
-        for scale in [1.0, 1.5, 2.0] {
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
             let mut h = Harness::builder()
                 .with_size(Vec2::new(400.0, 300.0))
                 .with_pixels_per_point(scale)
@@ -19,6 +19,16 @@ fn menubar_labels_have_six_point_side_padding_and_adjacent_menu_navigation() {
                 .build_eframe(|cc| Editor::new_ng(cc));
             h.run();
             let file = h.get_by_label("File").rect();
+            let mut right = file.right();
+            for title in ["Data", "Edit", "View", "Mode", "Tools", "Options", "Help"] {
+                let rect = h.get_by_label(title).rect();
+                assert!(
+                    (rect.left() - right).abs() < 0.01,
+                    "{title}: {} vs {right}",
+                    rect.left()
+                );
+                right = rect.right();
+            }
             let text_width = h
                 .output()
                 .shapes

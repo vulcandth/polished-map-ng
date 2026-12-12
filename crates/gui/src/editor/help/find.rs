@@ -69,7 +69,7 @@ impl Find {
         parts
     }
 
-    pub(super) fn bar(&mut self, ui: &mut egui::Ui, area: Rect) -> f32 {
+    pub(super) fn bar(&mut self, ui: &mut egui::Ui, area: Rect, blocks: &[Block]) -> f32 {
         use egui::{Key, Modifiers};
         if ui.is_enabled()
             && ui.input_mut(|i| shortcuts::consume_exact(i, Modifiers::COMMAND, Key::F))
@@ -106,7 +106,7 @@ impl Find {
                     self.focus = false;
                 }
                 if field.changed() {
-                    self.search(document());
+                    self.search(blocks);
                 }
                 let n = self.hits.len();
                 let previous = ui
@@ -161,11 +161,16 @@ fn search_preserves_span_offsets_and_no_result_state() {
 fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
     use egui_kittest::{Harness, kittest::Queryable};
     let mut help = HelpWindow::default();
-    help.find();
+    help.open();
     let mut h = Harness::builder()
         .with_context_setup(|ctx| ctx.set_fonts(font_definitions()))
         .with_size(Vec2::new(690., 400.))
-        .build_ui_state(|ui, state: &mut HelpWindow| state.content(ui), help);
+        .build_ui_state(
+            |ui, state: &mut HelpWindow| state.content(ui, document()),
+            help,
+        );
+    h.run();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::F);
     h.run();
     h.get_by_label("Find in Help").type_text("palette");
     h.run();

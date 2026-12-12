@@ -16,6 +16,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "Press {{cmd}}+F to find text in this Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "Copyright © 2026 vulcandth and Polished Map NG contributors.",
         "bold": false,
         "italic": false,
@@ -271,7 +284,7 @@
         "link": null
       },
       {
-        "text": " Run polished-map-ng and select the File → Open… menu item.",
+        "text": " Open {{app}} and select the File → Open… menu item.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -292,7 +305,7 @@
         "link": null
       },
       {
-        "text": " Run polished-map-ng and click the Open toolbar button.",
+        "text": " Open {{app}} and click the Open toolbar button.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -313,7 +326,7 @@
         "link": null
       },
       {
-        "text": " Run polished-map-ng and press Ctrl+O.",
+        "text": " Open {{app}} and press {{cmd}}+O.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -334,13 +347,16 @@
         "link": null
       },
       {
-        "text": " On Windows, drag a .blk or .ablk file onto polished-map-ng.exe.",
+        "text": " Drag a .blk or .ablk file onto polished-map-ng.exe.",
         "bold": false,
         "italic": false,
         "mono": false,
         "small": false,
         "link": null
       }
+    ],
+    "platforms": [
+      "windows"
     ]
   },
   {
@@ -376,7 +392,7 @@
         "link": null
       },
       {
-        "text": " Pass the .blk filename as an argument to polished-map-ng:\n",
+        "text": " Pass the .blk filename as an argument to polished-map-ng.exe:\n",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -384,26 +400,80 @@
         "link": null
       },
       {
-        "text": "polished-map-ng pokecrystal/maps/SomeMap.blk",
+        "text": "polished-map-ng.exe pokecrystal/maps/SomeMap.blk",
         "bold": false,
         "italic": false,
         "mono": true,
         "small": true,
         "link": null
       }
+    ],
+    "platforms": [
+      "windows"
     ]
   },
   {
-    "kind": "paragraph",
+    "kind": "bullet",
     "spans": [
       {
-        "text": "The Windows executable is polished-map-ng.exe; on Linux it is polished-map-ng, and on macOS open Polished Map NG.app. For command shortcuts below, use Command instead of Ctrl on macOS; mouse modifiers and the block number-key assignments still use Control.",
+        "text": "Terminal:",
+        "bold": true,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      },
+      {
+        "text": " Pass the filename to the executable:\n",
         "bold": false,
         "italic": false,
         "mono": false,
         "small": false,
         "link": null
+      },
+      {
+        "text": "./polished-map-ng pokecrystal/maps/SomeMap.blk",
+        "bold": false,
+        "italic": false,
+        "mono": true,
+        "small": true,
+        "link": null
       }
+    ],
+    "platforms": [
+      "linux"
+    ]
+  },
+  {
+    "kind": "bullet",
+    "spans": [
+      {
+        "text": "Terminal:",
+        "bold": true,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      },
+      {
+        "text": " Pass the filename to the application executable:\n",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      },
+      {
+        "text": "./Polished\\ Map\\ NG.app/Contents/MacOS/polished-map-ng pokecrystal/maps/SomeMap.blk",
+        "bold": false,
+        "italic": false,
+        "mono": true,
+        "small": true,
+        "link": null
+      }
+    ],
+    "platforms": [
+      "macos"
     ]
   },
   {
@@ -857,26 +927,33 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "To search this manual, choose Help → Find in Help or press Ctrl+F (Command+F on Mac) in the Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.",
+        "text": "Use Ctrl+H to change tilesets and Ctrl+Shift+H to change roofs. File → Exit (Alt+F4) closes the application.",
         "bold": false,
         "italic": false,
         "mono": false,
         "small": false,
         "link": null
       }
+    ],
+    "platforms": [
+      "windows",
+      "linux"
     ]
   },
   {
     "kind": "paragraph",
     "spans": [
       {
-        "text": "On Mac the system menu bar includes About and Quit (Command+Q) in the application menu. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
+        "text": "The application menu contains About and Quit (Command+Q). Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
         "bold": false,
         "italic": false,
         "mono": false,
         "small": false,
         "link": null
       }
+    ],
+    "platforms": [
+      "macos"
     ]
   },
   {
@@ -896,7 +973,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Data → Export Metatileset saves a PNG of every block in ID order, with 16 blocks per row.",
+        "text": "File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose 16 blocks per row, four per row like the sidebar, or groups of four that wrap to the right after 16 rows.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -987,7 +1064,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The map area also uses the mouse, but it depends on the Mode. In Blocks mode (Ctrl+Shift+B or the toolbar's Headbutt tree button):",
+        "text": "The map area also uses the mouse, but it depends on the Mode. In Blocks mode ({{cmd}}+Shift+B or the toolbar's Headbutt tree button):",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1065,7 +1142,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Alt and left-click a block to swap every block of that type and every block of the selected type.",
+        "text": "Hold {{alt}} and left-click a block to swap every block of that type and every block of the selected type.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1078,7 +1155,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "And in Events mode (Ctrl+Shift+E or the toolbar's Kris button):",
+        "text": "And in Events mode ({{cmd}}+Shift+E or the toolbar's Kris button):",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1130,7 +1207,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data → Reload Event Script or Ctrl+R.",
+        "text": "Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data → Reload Event Script or {{cmd}}+R.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1342,7 +1419,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Alt and left-click to place a sequential 2+2 line in a square.",
+        "text": "Hold {{alt}} and left-click to place a sequential 2+2 line in a square.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1355,7 +1432,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Alt+Shift and left-click to place a sequential 4+4+4+4 line in a square.",
+        "text": "Hold {{alt}}+Shift and left-click to place a sequential 4+4+4+4 line in a square.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1368,7 +1445,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl+Alt and left-click to place a sequential 2-2 line in a square, with the rows going backwards.",
+        "text": "Hold Ctrl+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1381,7 +1458,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl+Alt+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.",
+        "text": "Hold Ctrl+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1428,7 +1505,7 @@
         "link": null
       },
       {
-        "text": " Flip the tile horizontally. Alt+X will toggle this.",
+        "text": " Flip the tile horizontally. {{alt}}+X will toggle this.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1449,7 +1526,7 @@
         "link": null
       },
       {
-        "text": " Flip the tile vertically. Alt+Y will toggle this.",
+        "text": " Flip the tile vertically. {{alt}}+Y will toggle this.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1470,7 +1547,7 @@
         "link": null
       },
       {
-        "text": " Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) Alt+P will toggle this.",
+        "text": " Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) {{alt}}+P will toggle this.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1491,7 +1568,7 @@
         "link": null
       },
       {
-        "text": " The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will select the ",
+        "text": " The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1520,7 +1597,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/Alt/Shift, so large symmetrical designs can be placed more easily.",
+        "text": "Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/{{alt}}/Shift, so large symmetrical designs can be placed more easily.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1550,7 +1627,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The tileset editor window (Ctrl+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:",
+        "text": "The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1667,7 +1744,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Alt and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.",
+        "text": "Hold {{alt}} and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1680,7 +1757,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.",
+        "text": "{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1693,7 +1770,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The Copy and Paste buttons, or Ctrl+Shift+C and Ctrl+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)",
+        "text": "The Copy and Paste buttons, or {{cmd}}+Shift+C and {{cmd}}+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1719,7 +1796,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will set the current tile to use the ",
+        "text": "For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will set the current tile to use the ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1810,7 +1887,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The roof editor window (Ctrl+F or the toolbar's green roof button) is similar to the tileset editor. However, it does not support Delete.",
+        "text": "The roof editor window ({{cmd}}+F or the toolbar's green roof button) is similar to the tileset editor. However, it does not support Delete.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1962,7 +2039,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The palette editor window (Ctrl+Shift+L or the toolbar's lightbulb button) has some mouse controls:",
+        "text": "The palette editor window ({{cmd}}+Shift+L or the toolbar's lightbulb button) has some mouse controls:",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2027,7 +2104,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.",
+        "text": "{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.",
         "bold": false,
         "italic": false,
         "mono": false,

@@ -55,10 +55,16 @@ impl MapGraphics {
             Self::Attributed(g) => g.render_map(map),
         }
     }
-    pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
+    pub fn print_blockset(
+        &self,
+        layout: polished_map_core::BlocksetLayout,
+        options: PrintOptions,
+        style: PrintStyle,
+        rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
+    ) -> Result<RgbImage, PrintError> {
         match self {
-            Self::Classic(g) => g.render_metatileset(),
-            Self::Attributed(g) => g.render_metatileset(),
+            Self::Classic(g) => g.print_blockset(layout, options, style, rasterize),
+            Self::Attributed(g) => g.print_blockset(layout, options, style, rasterize),
         }
     }
 

@@ -204,10 +204,18 @@ Holding an arrow repeats one step at a time. In the pixel editor the outline
 follows the pointer during a stroke. Hover an off-map event with Rulers on
 to see its signed coordinates where visible.
 
-Data → Export Metatileset saves every block as a PNG contact sheet in ID order,
-16 blocks per row. It uses the current graphics, palettes, roof and tile
-attributes, with black padding at the end of the last row. Map overlays are
-excluded. File → Print still renders the current map.
+File → Print Blockset copies every block to the clipboard as an image or
+exports a PNG. The sheet uses the current graphics, palettes, roof and tile
+attributes. Empty cells are black. Choose one of three layouts for block IDs
+in ascending order.
+
+- **16 per row** keeps the original export layout.
+- **4 per row** follows the sidebar in a single tall sheet.
+- **4 per row, wrapping after 16 rows** puts blocks 64–127 to the right of
+  blocks 0–63, and so on.
+
+Grid and IDs start off. IDs follow View → Hexadecimal. These choices leave
+File → Print settings for the current map alone.
 
 ## Palette colors
 

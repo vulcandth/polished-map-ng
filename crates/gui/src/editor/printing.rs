@@ -2,7 +2,7 @@
 //! LGPL-3.0-only. Native picker/worker dispatch is separate from headless UI tests.
 use super::*;
 use polished_map_core::{
-    Events, Map, PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask,
+    BlocksetLayout, Events, Map, PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask,
 };
 use polished_map_project::{PngExportTarget, PrintFonts, prepare_png_export, write_png_export};
 
@@ -10,6 +10,7 @@ use polished_map_project::{PngExportTarget, PrintFonts, prepare_png_export, writ
 mod tests;
 
 pub(super) struct PrintForm {
+    sheet: Option<BlocksetLayout>,
     options: PrintOptions,
     windows_buttons: bool,
     focus_export: bool,
@@ -23,7 +24,7 @@ pub(super) enum Destination {
     Clipboard,
 }
 pub(super) struct PrintJob {
-    sheet: bool,
+    sheet: Option<BlocksetLayout>,
     filename: std::ffi::OsString,
     fonts: Option<std::sync::Arc<polished_map_project::NativeFonts>>,
     map: Map,
@@ -43,9 +44,9 @@ impl PrintJob {
         self,
         rasterize: impl FnMut(PrintFont, &str) -> Result<PrintTextMask, PrintError>,
     ) -> Result<PrintOutput, String> {
-        let image = if self.sheet {
+        let image = if let Some(layout) = self.sheet {
             self.graphics
-                .render_metatileset()
+                .print_blockset(layout, self.options, self.style, rasterize)
                 .map_err(|e| e.to_string())?
         } else {
             self.graphics
@@ -122,17 +123,38 @@ pub(super) fn choose_export(filename: &std::ffi::OsStr) -> Result<Option<PngExpo
 }
 
 impl Editor {
+    pub(super) fn print_available(&self) -> bool {
+        self.print_worker.is_none()
+            && self.print_clipboard.is_none()
+            && self.print_request.is_none()
+            && self.print_form.is_none()
+    }
+
     pub(super) fn prepare_print(&mut self) {
-        if self.loaded.is_none()
-            || self.print_worker.is_some()
-            || self.print_clipboard.is_some()
-            || self.print_request.is_some()
-            || self.print_form.is_some()
+        self.open_print_options(None);
+    }
+
+    pub(super) fn prepare_blockset_print(&mut self) {
+        if self
+            .loaded
+            .as_ref()
+            .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some())
         {
+            self.open_print_options(Some(BlocksetLayout::default()));
+        }
+    }
+
+    fn open_print_options(&mut self, sheet: Option<BlocksetLayout>) {
+        if self.loaded.is_none() || !self.print_available() {
             return;
         }
         self.print_form = Some(PrintForm {
-            options: self.print_options,
+            sheet,
+            options: if sheet.is_some() {
+                PrintOptions::default()
+            } else {
+                self.print_options
+            },
             windows_buttons: cfg!(windows),
             focus_export: true,
             #[cfg(test)]
@@ -140,27 +162,23 @@ impl Editor {
         });
     }
 
-    pub(super) fn export_metatileset(&mut self) {
-        self.queue_print(Destination::ChooseFile);
-        if let Some(job) = &mut self.print_request {
-            job.sheet = true;
-            job.options = Default::default();
-            job.filename = "metatileset.png".into();
-        }
-    }
-
-    fn queue_print(&mut self, destination: Destination) {
+    fn queue_print(&mut self, destination: Destination, form: Option<&PrintForm>) {
+        let sheet = form.and_then(|f| f.sheet);
         let Some(loaded) = &self.loaded else {
             return;
         };
         self.print_request = Some(PrintJob {
-            sheet: false,
-            filename: loaded.print_filename(),
+            sheet,
+            filename: if sheet.is_some() {
+                "metatileset.png".into()
+            } else {
+                loaded.print_filename()
+            },
             fonts: self.native_fonts.clone(),
             map: loaded.document.map().clone(),
             graphics: loaded.graphics.clone(),
             events: loaded.events.as_ref().map(|d| d.script().events().clone()),
-            options: self.print_options,
+            options: form.map_or(self.print_options, |f| f.options),
             style: PrintStyle {
                 hexadecimal_ids: self.hex,
                 grid_rgb: [if self.dark { 38 } else { 85 }; 3],
@@ -187,7 +205,15 @@ impl Editor {
             if busy {
                 ui.disable();
             }
-            dialog_host::heading(ui, "Print Options");
+            let blockset = form.sheet.is_some();
+            dialog_host::heading(
+                ui,
+                if blockset {
+                    "Print Blockset"
+                } else {
+                    "Print Options"
+                },
+            );
             let font = egui::TextStyle::Body.resolve(ui.style());
             let measure = |label: &str| {
                 ui.painter()
@@ -200,9 +226,14 @@ impl Editor {
             let heading = measure("Show:") + 8.0;
             let labels = ["Grid", "IDs", "Priority", "Events", "Warp IDs"];
             let widths = labels.map(|label| measure(label) + 4.0 + 22.0);
-            let width =
-                (10.0 + heading + 4.0 + widths.iter().sum::<f32>() + 4.0 * 4.0 + 10.0).max(288.0);
-            let (area, _) = ui.allocate_exact_size(Vec2::new(width, 80.0), Sense::hover());
+            let width = if blockset {
+                (measure("4 per row, wrapping after 16 rows") + 50.0).max(288.0)
+            } else {
+                (10.0 + heading + 4.0 + widths.iter().sum::<f32>() + 4.0 * 4.0 + 10.0).max(288.0)
+            };
+            let button_y = if blockset { 122.0 } else { 48.0 };
+            let (area, _) =
+                ui.allocate_exact_size(Vec2::new(width, button_y + 32.), Sense::hover());
             #[cfg(test)]
             {
                 form.bounds = area;
@@ -214,18 +245,43 @@ impl Editor {
                 egui::Label::new(egui::RichText::new("Show:").font(font.clone())),
             );
             let mut x = 10.0 + heading + 4.0;
-            for ((label, w), value) in labels.into_iter().zip(widths).zip([
-                &mut form.options.grid,
-                &mut form.options.ids,
-                &mut form.options.priority,
-                &mut form.options.events,
-                &mut form.options.warp_ids,
-            ]) {
+            for ((label, w), value) in labels
+                .into_iter()
+                .zip(widths)
+                .zip([
+                    &mut form.options.grid,
+                    &mut form.options.ids,
+                    &mut form.options.priority,
+                    &mut form.options.events,
+                    &mut form.options.warp_ids,
+                ])
+                .take(if blockset { 2 } else { 5 })
+            {
                 ui.put(
                     rect(x, 10.0, w, 22.0),
                     egui::Checkbox::new(value, egui::RichText::new(label).font(font.clone())),
                 );
                 x += w + 4.0;
+            }
+            if let Some(layout) = &mut form.sheet {
+                for (i, (value, label)) in [
+                    (BlocksetLayout::Wide, "16 per row"),
+                    (BlocksetLayout::Sidebar, "4 per row"),
+                    (BlocksetLayout::Wrapped, "4 per row, wrapping after 16 rows"),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    if ui
+                        .put(
+                            rect(10., 40. + i as f32 * 24., width - 20., 22.),
+                            egui::RadioButton::new(*layout == value, label),
+                        )
+                        .clicked()
+                    {
+                        *layout = value;
+                    }
+                }
             }
             let (export_x, cancel_x) = if form.windows_buttons {
                 (width - 278.0, width - 90.0)
@@ -234,7 +290,7 @@ impl Editor {
             };
             let response = ui
                 .put(
-                    rect(export_x, 48.0, 80.0, 22.0),
+                    rect(export_x, button_y, 80.0, 22.0),
                     crate::editor::widgets::action_button("Export…"),
                 )
                 .on_hover_text("Export (Enter)");
@@ -245,14 +301,14 @@ impl Editor {
             export = response.clicked();
             copy = ui
                 .put(
-                    rect(width - 184.0, 48.0, 80.0, 22.0),
+                    rect(width - 184.0, button_y, 80.0, 22.0),
                     crate::editor::widgets::action_button("Copy"),
                 )
                 .on_hover_text("Copy (Ctrl+C)")
                 .clicked();
             cancel = ui
                 .put(
-                    rect(cancel_x, 48.0, 80.0, 22.0),
+                    rect(cancel_x, button_y, 80.0, 22.0),
                     crate::editor::widgets::action_button("Cancel"),
                 )
                 .on_hover_text("Cancel (Esc)")
@@ -266,7 +322,9 @@ impl Editor {
         export &= !busy;
         if cancel || export || copy {
             // The source stores all five values BEFORE checking cancellation.
-            self.print_options = form.options;
+            if form.sheet.is_none() {
+                self.print_options = form.options;
+            }
             if cancel {
                 self.print_request = None;
                 self.print_worker = None;
@@ -274,11 +332,14 @@ impl Editor {
                     egui_winit::image_clipboard::cancel(ctx, egui::ViewportId::ROOT, id);
                 }
             } else {
-                self.queue_print(if copy {
-                    Destination::Clipboard
-                } else {
-                    Destination::ChooseFile
-                });
+                self.queue_print(
+                    if copy {
+                        Destination::Clipboard
+                    } else {
+                        Destination::ChooseFile
+                    },
+                    Some(&form),
+                );
                 // Keep the native surface focused until Wayland has accepted the
                 // asynchronous selection. Closing it first can clear seat focus.
                 if copy {

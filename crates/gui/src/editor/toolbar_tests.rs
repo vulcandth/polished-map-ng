@@ -66,8 +66,8 @@ fn geometry(h: &Harness<'_, Editor>) {
 }
 
 #[test]
-fn complete_toolbar_keeps_source_order_bounds_and_empty_document_guards_at_both_dpi() {
-    for dpi in [1.0, 2.0] {
+fn complete_toolbar_keeps_source_order_bounds_and_empty_document_guards_across_display_scales() {
+    for dpi in [1.0, 1.25, 1.5, 1.75, 2.0] {
         let mut h = Harness::builder()
             .with_size(Vec2::new(1000.0, 400.0))
             .with_pixels_per_point(dpi)
@@ -120,6 +120,24 @@ fn complete_toolbar_keeps_source_order_bounds_and_empty_document_guards_at_both_
                 "{name}"
             );
         }
+    }
+}
+
+#[test]
+fn toolbar_hit_targets_survive_display_scale_changes() {
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.set_size(Vec2::new(1000., 400.));
+    for scale in [1., 1.25, 1.5, 1.75, 2., 1.] {
+        h.set_pixels_per_point(scale);
+        h.run();
+        geometry(&h);
+        let before = h.state().rulers;
+        let grid = h.state().grid;
+        h.get_by_label("Rulers").click();
+        h.run();
+        assert_ne!(h.state().rulers, before);
+        assert_eq!(h.state().grid, grid);
+        assert!(!h.state().is_modified());
     }
 }
 

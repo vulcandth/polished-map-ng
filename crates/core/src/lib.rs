@@ -56,7 +56,9 @@ pub use map::{Command, Map, MapError, Point, ResizeAnchor};
 pub use palettes::{
     ColorSlot, PaletteBank, PaletteCommand, PaletteError, PaletteSet, pack_rgb555, unpack_rgb555,
 };
-pub use printing::{PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask};
+pub use printing::{
+    BlocksetLayout, PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask,
+};
 pub use priority::PriorityPattern;
 pub use raster::{Graphics, Palette, RasterError, RgbImage, Tile, day_palettes};
 pub use roof::Roof;

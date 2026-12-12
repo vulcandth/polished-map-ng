@@ -291,6 +291,13 @@ impl Prepared {
             .collect();
         let mut metrics = Metrics::measured(&measured, text(title.into()).size().x.ceil());
         metrics.separators = specs.iter().filter(|item| item.divider).count();
+        // Leave the title bar reachable on short screens. A popup taller
+        // than the space below it is otherwise moved up over adjacent titles.
+        let available = ui.ctx().content_rect().height() - geometry::MENU_HEIGHT;
+        if metrics.count > 0 && metrics.height() > available {
+            let reduction = ((metrics.height() - available) / metrics.count as f32).ceil();
+            metrics.row -= reduction.min(LEADING).min((metrics.row - 17.0).max(0.0));
+        }
         Self { items, metrics }
     }
 }

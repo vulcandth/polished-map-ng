@@ -27,5 +27,9 @@ attribution and original HTML sources remain intact.
 `ng.json` is its generated display representation. The four original-reference
 JSON files remain source evidence and are not embedded in the application.
 
+NG selects paragraphs marked with `data-platform` and expands `{{app}}`,
+`{{cmd}}` and `{{alt}}` before displaying and searching the guide. Literal
+Control references describe physical keys on every platform.
+
 Run `python3 tools/help_assets.py` to verify the original SHA-256 values and all
 generated documents. `--write` rebuilds them without network access.

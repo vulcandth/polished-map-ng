@@ -638,3 +638,8 @@ manual palette independently of a destination's automatic selection.
 The system menu owns Quit and Hide on macOS. The two Change commands use
 shifted variants of their Edit shortcuts. See [menus](menus.md) and
 [review evidence](compatibility.md#editor-and-mac-review).
+
+File → Print Blockset replaces Data → Export Metatileset. The original
+16-column PNG stays the default. Two sidebar layouts and optional grid and
+IDs share the map printer. Help shows the platform's instructions and keeps
+Find inside the document. See the [review checks](compatibility.md#help-and-blockset-review).

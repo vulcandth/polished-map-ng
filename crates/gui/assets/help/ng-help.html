@@ -4,6 +4,7 @@
 </head>
 <body>
 <h1>Polished Map NG</h1>
+<p>Press {{cmd}}+F to find text in this Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.</p>
 <p>Copyright © 2026 vulcandth and Polished Map NG contributors.</p>
 <p>Based on <a href="https://github.com/Rangi42/polished-map">Polished Map</a>, Copyright © 2021 Rangi and contributors.</p>
 <p>A map and tileset editor for <a href="https://github.com/pret/pokecrystal">pokecrystal</a>, <a href="https://github.com/pret/pokegold">pokegold</a>, <a href="https://github.com/pret/pokeyellow">pokeyellow</a>, <a href="https://github.com/pret/pokered">pokered</a>, and custom projects based on them.</p>
@@ -13,14 +14,15 @@
 <p>Polished Map NG displays and edits .blk and .ablk map files. It supports the following ways to open a file:</p>
 <ul>
 <li><b>Initial:</b> Double-click a .blk or .ablk file if you have associated that extension with Polished Map NG in your operating system. Development packages do not install file associations.</li>
-<li><b>Menu bar:</b> Run polished-map-ng and select the File&nbsp;→&nbsp;Open… menu item.</li>
-<li><b>Toolbar:</b> Run polished-map-ng and click the Open toolbar button.</li>
-<li><b>Keyboard:</b> Run polished-map-ng and press Ctrl+O.</li>
-<li><b>File Explorer:</b> On Windows, drag a .blk or .ablk file onto polished-map-ng.exe.</li>
+<li><b>Menu bar:</b> Open {{app}} and select the File&nbsp;→&nbsp;Open… menu item.</li>
+<li><b>Toolbar:</b> Open {{app}} and click the Open toolbar button.</li>
+<li><b>Keyboard:</b> Open {{app}} and press {{cmd}}+O.</li>
+<li data-platform="windows"><b>File Explorer:</b> Drag a .blk or .ablk file onto polished-map-ng.exe.</li>
 <li><b>GUI:</b> Drag a .blk or .ablk file onto the map area of an open Polished Map NG window.</li>
-<li><b>Command Prompt:</b> Pass the .blk filename as an argument to polished-map-ng:<br><font size="2"><kbd>polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="windows"><b>Command Prompt:</b> Pass the .blk filename as an argument to polished-map-ng.exe:<br><font size="2"><kbd>polished-map-ng.exe&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="linux"><b>Terminal:</b> Pass the filename to the executable:<br><font size="2"><kbd>./polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="macos"><b>Terminal:</b> Pass the filename to the application executable:<br><font size="2"><kbd>./Polished\ Map\ NG.app/Contents/MacOS/polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
 </ul>
-<p>The Windows executable is polished-map-ng.exe; on Linux it is polished-map-ng, and on macOS open Polished Map NG.app. For command shortcuts below, use Command instead of Ctrl on macOS; mouse modifiers and the block number-key assignments still use Control.</p>
 <p>You can include a map's size and tileset in its filename as <var>MapName</var>.<var>WIDTH</var>x<var>HEIGHT</var>.<var>TILESET</var>.blk; for instance, NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.</p>
 <p>Otherwise Polished Map NG will try to guess a map's size and tileset from the assembly code. This can fail if the map and tileset filenames do not exactly correspond to their constants in the code. Then you'll just have to enter the size and tileset yourself.</p>
 <p>Check the detected size, tileset, roof and Project options when creating or opening a map. The Options menu also contains the following settings. Tile Priority and 256 Tiles apply to classic tilesets; 512 Tiles and the bank-order setting apply to attributed blocksets. Controls for the other format are disabled:</p>
@@ -39,10 +41,10 @@
 </ul>
 <hr>
 <p>Most functions are available via the menu bar, the toolbar, or shortcut keys.</p>
-<p>To search this manual, choose Help → Find in Help or press Ctrl+F (Command+F on Mac) in the Help window. Enter and Shift+Enter move between matches. Escape hides the search bar.</p>
-<p>On Mac the system menu bar includes About and Quit (Command+Q) in the application menu. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
+<p data-platform="windows linux">Use Ctrl+H to change tilesets and Ctrl+Shift+H to change roofs. File → Exit (Alt+F4) closes the application.</p>
+<p data-platform="macos">The application menu contains About and Quit (Command+Q). Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
 <p>View → Workspace → Blocks on Right moves the sidebar to the other side of the map. The two usage options mark blocks absent from the current map and tiles absent from its blockset with orange corners. Scripts and other maps can still use them.</p>
-<p>Data → Export Metatileset saves a PNG of every block in ID order, with 16 blocks per row.</p>
+<p>File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose 16 blocks per row, four per row like the sidebar, or groups of four that wrap to the right after 16 rows.</p>
 <p>The sidebar array uses the mouse:</p>
 <ul>
 <li>Left-click to select a block.</li>
@@ -51,21 +53,21 @@
 <li>Right-click to edit a block.</li>
 <li>Middle-click and drag to scroll.</li>
 </ul>
-<p>The map area also uses the mouse, but it depends on the Mode. In Blocks mode (Ctrl+Shift+B or the toolbar's Headbutt tree button):</p>
+<p>The map area also uses the mouse, but it depends on the Mode. In Blocks mode ({{cmd}}+Shift+B or the toolbar's Headbutt tree button):</p>
 <ul>
 <li>Left-click or drag to place the block selected in the sidebar array onto the map.</li>
 <li>Right-click to select a block from the map.</li>
 <li>Middle-click and drag to scroll.</li>
 <li>Hold Shift and left-click a group of blocks to flood-fill it with the selected block.</li>
 <li>Hold Ctrl and left-click a block to replace every block of that type with the selected type.</li>
-<li>Hold Alt and left-click a block to swap every block of that type and every block of the selected type.</li>
+<li>Hold {{alt}} and left-click a block to swap every block of that type and every block of the selected type.</li>
 </ul>
-<p>And in Events mode (Ctrl+Shift+E or the toolbar's Kris button):</p>
+<p>And in Events mode ({{cmd}}+Shift+E or the toolbar's Kris button):</p>
 <ul>
 <li>Hover over an event to see a tooltip with its full definition.</li>
 <li>Left-click and drag an event to move it. You can drag into the three-block margin around a map.</li>
 <li>Right-click to edit an event.</li>
-<li>Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data&nbsp;→&nbsp;Reload&nbsp;Event&nbsp;Script or Ctrl+R.</li>
+<li>Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data&nbsp;→&nbsp;Reload&nbsp;Event&nbsp;Script or {{cmd}}+R.</li>
 <li>Middle-click and drag to scroll.</li>
 <li>Hold Shift and left-click a warp event to open the map it warps to. The map's filename is guessed from the warp event's constant. For example, a warp to UNION_CAVE_B1F will try to open UnionCaveB1F.blk or UnionCaveB1F.ablk, using the current map's extension.</li>
 </ul>
@@ -88,23 +90,23 @@
 <ul>
 <li>Hold Ctrl and left-click to place a contiguous 2x2 square.</li>
 <li>Hold Ctrl+Shift and left-click to place a contiguous 4x4 square.</li>
-<li>Hold Alt and left-click to place a sequential 2+2 line in a square.</li>
-<li>Hold Alt+Shift and left-click to place a sequential 4+4+4+4 line in a square.</li>
-<li>Hold Ctrl+Alt and left-click to place a sequential 2-2 line in a square, with the rows going backwards.</li>
-<li>Hold Ctrl+Alt+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.</li>
+<li>Hold {{alt}} and left-click to place a sequential 2+2 line in a square.</li>
+<li>Hold {{alt}}+Shift and left-click to place a sequential 4+4+4+4 line in a square.</li>
+<li>Hold Ctrl+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.</li>
+<li>Hold Ctrl+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.</li>
 <li>Hold Shift and left-click to place two sequential tiles in a checkerboard 2/2 square.</li>
 </ul>
 <p>For attributed blocksets, when you place tiles, they use the currently selected attributes. The attributes are:</p>
 <ul>
-<li><b>X flip:</b> Flip the tile horizontally. Alt+X will toggle this.</li>
-<li><b>Y flip:</b> Flip the tile vertically. Alt+Y will toggle this.</li>
-<li><b>Priority:</b> Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) Alt+P will toggle this.</li>
-<li><b>Color:</b> The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will select the <i>N</i>th palette.</li>
+<li><b>X flip:</b> Flip the tile horizontally. {{alt}}+X will toggle this.</li>
+<li><b>Y flip:</b> Flip the tile vertically. {{alt}}+Y will toggle this.</li>
+<li><b>Priority:</b> Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) {{alt}}+P will toggle this.</li>
+<li><b>Color:</b> The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the <i>N</i>th palette.</li>
 </ul>
-<p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/Alt/Shift, so large symmetrical designs can be placed more easily.</p>
+<p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/{{alt}}/Shift, so large symmetrical designs can be placed more easily.</p>
 <p>For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported.</p>
 <hr>
-<p>The tileset editor window (Ctrl+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:</p>
+<p>The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:</p>
 <ul>
 <li>Left-click the tileset array to select a tile.</li>
 <li>Left-click and drag one tile onto another to swap them.</li>
@@ -114,28 +116,28 @@
 <li>Right-click inside the pixel area to choose a hue from the tile.</li>
 <li>Hold Shift and left-click a group of pixels to flood-fill it with the selected hue.</li>
 <li>Hold Ctrl and left-click a pixel to replace every pixel of that hue with the selected hue.</li>
-<li>Hold Alt and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.</li>
+<li>Hold {{alt}} and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.</li>
 </ul>
-<p>Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.</p>
-<p>The Copy and Paste buttons, or Ctrl+Shift+C and Ctrl+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)</p>
+<p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.</p>
+<p>The Copy and Paste buttons, or {{cmd}}+Shift+C and {{cmd}}+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)</p>
 <p>When a 512-tile sheet fits the screen height, Edit Tileset shows 24 rows at once. Scroll to reach the remaining tiles.</p>
-<p>For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. Alt+1 through Alt+8 will set the current tile to use the <i>N</i>th palette. The "<span>Priority (above sprites)</span>" checkbox sets the PRIORITY attribute bit for a tile so it will appear above sprites, including NPCs and the player; this is <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">a feature</a> of projects that support priority in their per-tile palette maps. For attributed assets, the block editor controls each occurrence's palette, flips and priority; choosing a palette in the tileset editor only changes its preview.</p>
+<p>For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will set the current tile to use the <i>N</i>th palette. The "<span>Priority (above sprites)</span>" checkbox sets the PRIORITY attribute bit for a tile so it will appear above sprites, including NPCs and the player; this is <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">a feature</a> of projects that support priority in their per-tile palette maps. For attributed assets, the block editor controls each occurrence's palette, flips and priority; choosing a palette in the tileset editor only changes its preview.</p>
 <hr>
 <p>Tilesets can be augmented by roofs. A roof is assumed to take up the nine tiles from $0A to $12. When a roof is loaded, it visibly affects the map and the block editor, but not the tileset editor. Thus you can edit the tileset without the loaded roof overwriting those nine tiles.</p>
 <p>When you open a map, Polished Map NG tries to select its roof from the project's roof and map-group tables. Check the selection and preview in Open options; if it cannot be detected, select the roof yourself. Projects with <a href="https://github.com/pret/pokecrystal/wiki/Hard-coded-logic#tilesets-that-have-per-mapgroup-roofs">hard-coded roof logic</a> may need a manual choice. Choosing a roof does not change the game's map headers.</p>
-<p>The roof editor window (Ctrl+F or the toolbar's green roof button) is similar to the tileset editor. However, it does not support Delete.</p>
+<p>The roof editor window ({{cmd}}+F or the toolbar's green roof button) is similar to the tileset editor. However, it does not support Delete.</p>
 <hr>
 <p>The colors' exact appearance depends on the current palettes: MORN, DAY, NITE, DARK, INDOOR, or CUSTOM. The default set of palettes' colors is based on pokecrystal, but custom ones will be read from gfx/tilesets/bg_tiles.pal (or tilesets/bg.pal for backwards compatibility with older pokecrystal versions) if it exists.</p>
 <p>When a map <var>MapName</var>.blk or .ablk is opened with the tileset <var>tileset</var>.png, Polished Map NG looks for a special palette file: first <var>MapName</var>.pal, then <var>landmark</var>.pal if the map has a <var>LANDMARK</var>, then <var>tileset</var>.pal. It loads the first one found. This is convenient for maps like Ice Path with custom palettes. This can be disabled via Options&nbsp;→&nbsp;Auto-Load&nbsp;Special&nbsp;Palettes.</p>
 <p>Maps with their own time of day or indoor colors can temporarily change the palette selection. Outdoor maps with automatic colors return to your last manual choice.</p>
-<p>The palette editor window (Ctrl+Shift+L or the toolbar's lightbulb button) has some mouse controls:</p>
+<p>The palette editor window ({{cmd}}+Shift+L or the toolbar's lightbulb button) has some mouse controls:</p>
 <ul>
 <li>Left-click the palette array to select a color.</li>
 <li>Left-click and drag one color onto another to swap them.</li>
 <li>Hold Ctrl, left-click and drag one color onto another to copy it.</li>
 </ul>
 <p>You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.</p>
-<p>Ctrl+C, Ctrl+V, and Ctrl+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.</p>
+<p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.</p>
 <p>You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.</p>
 </body>
 </html>

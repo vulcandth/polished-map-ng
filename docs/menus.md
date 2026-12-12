@@ -7,14 +7,14 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 
 | Menu | Commands |
 |---|---|
-| File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Exit |
-| Data | Load, Save, View, Reload and Unload Event Script; Export Metatileset; Load/Export Palettes; Load Roof Colors |
+| File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Exit |
+| Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
 | Edit | Undo, Redo, Copy/Paste/Swap Block |
 | View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Workspace, Dark Theme, Transparent, Full Screen |
 | Mode | Blocks, Events, Switch Mode |
 | Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
 | Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Drag and Drop, Overworld Map Size |
-| Help | Help, Find in Help, About |
+| Help | Help, About |
 
 On macOS the desktop editor uses the system menu bar. About and Quit
 (Command+Q) are in the application menu. Command+H hides the application.
@@ -99,8 +99,8 @@ Transparent requests 75% opacity; unsupported desktop capabilities produce an
 error and preserve the last accepted setting. Full Screen reflects the native
 window state. Escape does not exit fullscreen or close the main window.
 
-Help opens a resizable nonmodal window. Choose Find in Help or press Ctrl/Cmd+F
-in that window. Enter and Shift+Enter cycle through highlighted matches in either
+Help opens a resizable nonmodal window. Press Ctrl/Cmd+F in that
+window to search. Enter and Shift+Enter cycle through highlighted matches in either
 direction. Escape closes the search bar first. About is modal and retains project and
 asset attribution. Both work before opening a map. Their OK buttons, Enter and
 Escape dismiss them without editing the project.

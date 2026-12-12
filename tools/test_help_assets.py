@@ -9,7 +9,13 @@ class HelpAdaptationTests(unittest.TestCase):
         original = Document()
         original.feed(expand((ASSETS / 'master-help.html.inc').read_text(encoding='utf-8'), False))
         current = Document()
-        current.feed((ASSETS / 'ng-help.html').read_text(encoding='utf-8'))
+        # Compare rendered PC shortcuts against the upstream PC manual.
+        template = (ASSETS / 'ng-help.html').read_text(encoding='utf-8')
+        current.feed(template.replace('{{cmd}}', 'Ctrl').replace('{{alt}}', 'Alt')
+                     .replace('{{app}}', 'polished-map-ng.exe'))
+        current.blocks = [dict(kind=block['kind'], spans=block['spans'])
+                          for block in current.blocks
+                          if 'windows' in block.get('platforms', ['windows'])]
         # Most original blocks should survive verbatim. This permits targeted
         # accuracy edits but rejects the previous newly authored replacement.
         self.assertGreaterEqual(sum(block in current.blocks for block in original.blocks),

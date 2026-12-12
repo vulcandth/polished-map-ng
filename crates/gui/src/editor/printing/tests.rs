@@ -36,7 +36,7 @@ fn installed_native_fonts_are_captured_for_the_print_worker() {
         expected_width.max(288.0)
     );
     h.state_mut().print_form = None;
-    h.state_mut().queue_print(Destination::Clipboard);
+    h.state_mut().queue_print(Destination::Clipboard, None);
     let job = h.state_mut().print_request.take().unwrap();
     assert!(std::sync::Arc::ptr_eq(
         job.fonts.as_ref().unwrap(),
@@ -267,7 +267,7 @@ fn copy_and_png_capture_unsaved_map_palettes_events_and_print_flags() {
     };
     h.state_mut().hex = true;
     h.state_mut().dark = true;
-    h.state_mut().queue_print(Destination::Clipboard);
+    h.state_mut().queue_print(Destination::Clipboard, None);
     let job = h.state_mut().print_request.take().unwrap();
     assert_eq!(job.map.blocks(), [1, 1]);
     assert_eq!(
@@ -288,7 +288,8 @@ fn copy_and_png_capture_unsaved_map_palettes_events_and_print_flags() {
         .render_print(&job.map, job.events.as_ref(), job.options, job.style, mask)
         .unwrap();
     let target = prepare_png_export(&dir.path().join("shot")).unwrap();
-    h.state_mut().queue_print(Destination::File(target.clone()));
+    h.state_mut()
+        .queue_print(Destination::File(target.clone()), None);
     let png_job = h.state_mut().print_request.take().unwrap();
     // Changes after capture cannot change the queued output.
     h.state_mut()
@@ -486,7 +487,7 @@ fn picker_cancel_error_and_selected_destination_dispatch() {
     let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
     let ctx = h.ctx.clone();
     for cancel in [true, false] {
-        h.state_mut().queue_print(Destination::ChooseFile);
+        h.state_mut().queue_print(Destination::ChooseFile, None);
         h.state_mut().dispatch_print(
             &ctx,
             |filename| {
@@ -506,7 +507,7 @@ fn picker_cancel_error_and_selected_destination_dispatch() {
     let path = dir.path().join("existing.png");
     fs::write(&path, b"old screenshot").unwrap();
     let target = prepare_png_export(&path).unwrap();
-    h.state_mut().queue_print(Destination::ChooseFile);
+    h.state_mut().queue_print(Destination::ChooseFile, None);
     h.state_mut()
         .dispatch_print(&ctx, |_| Ok(Some(target)), run);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -528,7 +529,7 @@ fn picker_cancel_error_and_selected_destination_dispatch() {
 fn queued_print_retains_the_filename_of_the_document_it_captured() {
     let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
     let ctx = h.ctx.clone();
-    h.state_mut().queue_print(Destination::ChooseFile);
+    h.state_mut().queue_print(Destination::ChooseFile, None);
     h.state_mut().close_map();
     let mut picker_called = false;
     h.state_mut().dispatch_print(
@@ -578,10 +579,18 @@ fn review_metatileset_has_both_blocks_and_padding_in_both_formats() {
         crate::editor::tileset_editor_tests::fixture(false, false),
         crate::editor::attributed_assets::tests::fixture(),
     ] {
-        h.state_mut().export_metatileset();
+        h.state_mut().prepare_blockset_print();
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
         let job = h.state_mut().print_request.take().unwrap();
-        assert!(job.sheet);
-        let image = job.graphics.render_metatileset().unwrap();
+        assert_eq!(job.sheet, Some(BlocksetLayout::Wide));
+        let image = job
+            .graphics
+            .print_blockset(job.sheet.unwrap(), job.options, job.style, |_, _| {
+                panic!("plain sheets need no font")
+            })
+            .unwrap();
         assert_eq!((image.width, image.height), (512, 32));
         for (y, row) in image.pixels.as_chunks::<1536>().0.iter().enumerate() {
             for id in 0..2 {
@@ -593,6 +602,51 @@ fn review_metatileset_has_both_blocks_and_padding_in_both_formats() {
             }
             assert!(row[192..].iter().all(|&x| x == 0));
         }
+        assert!(!h.state().is_modified());
+    }
+}
+
+#[test]
+fn file_print_blockset_dialog_keeps_map_preferences_and_renders_copy() {
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.state_mut().print_options.events = true;
+    let original = h.state().print_options;
+    for cancel in [true, false] {
+        h.get_by_label("File").click();
+        h.run();
+        let print = h
+            .get_by_role_and_label(egui::Role::MenuItem, "Print…")
+            .rect();
+        let sheet = h.get_by_label("Print Blockset…");
+        assert_eq!(print.bottom(), sheet.rect().top());
+        sheet.click();
+        h.run();
+        assert!(
+            h.query_by_role_and_label(egui::Role::CheckBox, "Events")
+                .is_none()
+        );
+        for label in ["Grid", "IDs"] {
+            h.get_by_role_and_label(egui::Role::CheckBox, label).click();
+            h.run();
+        }
+        h.get_by_label("4 per row").click();
+        h.run();
+        if cancel {
+            h.get_by_label("Cancel").click();
+            h.run();
+            assert!(h.state().print_form.is_none() && h.state().print_request.is_none());
+        } else {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::C);
+            h.run();
+            let job = h.state_mut().print_request.take().unwrap();
+            assert!(job.options.grid && job.options.ids && !job.options.events);
+            assert_eq!(job.sheet, Some(BlocksetLayout::Sidebar));
+            let PrintOutput::Copied(image) = job.run_with(mask).unwrap() else {
+                panic!()
+            };
+            assert_eq!(image.size, [128, 32]);
+        }
+        assert_eq!(h.state().print_options, original);
         assert!(!h.state().is_modified());
     }
 }
