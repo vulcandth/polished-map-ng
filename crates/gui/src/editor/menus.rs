@@ -339,6 +339,20 @@ mod tests {
             let command = find(id);
             assert!(command.icon.is_some() && command.icon_2x.is_some(), "{id}");
         }
+        assert!(items.iter().all(|group| group.icon.is_none()));
+        let palettes = items
+            .iter()
+            .find(|g| g.title == "View")
+            .unwrap()
+            .children
+            .iter()
+            .find(|item| item.title == "Palettes")
+            .unwrap();
+        assert!(palettes.icon.is_some() && palettes.icon_2x.is_some());
+        assert!(palettes.children.iter().all(|choice| choice.icon.is_none()));
+        let edit = find("Tools/Edit Current Palettes…");
+        assert!(edit.icon.is_some() && edit.icon_2x.is_some());
+        assert_ne!(palettes.icon, edit.icon);
         assert!(!find("File/Close").enabled);
         assert!(find("View/Grid").icon.is_none());
         assert!(!find("View/Mark Unused Blocks").enabled);

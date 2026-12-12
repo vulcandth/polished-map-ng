@@ -82,13 +82,13 @@ impl AppMenu {
         let app = NSApplication::sharedApplication(mtm);
         let bar = NSMenu::new(mtm);
         self.target.ivars().ids.borrow_mut().clear();
-        let application = branch(&bar, "Polished Map NG");
+        let application = branch(&bar, "Polished Map NG", None);
         let find = |id: &str| items.iter().flat_map(|m| &m.children).find(|i| i.id == id);
         if let Some(about) = find("Help/About") {
             self.command(&application, about, "About Polished Map NG", "");
         }
         application.addItem(&NSMenuItem::separatorItem(mtm));
-        let services = branch(&application, "Services");
+        let services = branch(&application, "Services", None);
         services.setAutoenablesItems(true);
         app.setServicesMenu(Some(&services));
         application.addItem(&NSMenuItem::separatorItem(mtm));
@@ -105,7 +105,7 @@ impl AppMenu {
             self.command(&application, quit, "Quit Polished Map NG", "⌘Q");
         }
         for group in &items {
-            let menu = branch(&bar, &group.title);
+            let menu = branch(&bar, &group.title, None);
             self.populate(&menu, &group.children);
             if group.title == "Help" {
                 app.setHelpMenu(Some(&menu));
@@ -128,7 +128,7 @@ impl AppMenu {
             if item.children.is_empty() {
                 self.command(menu, item, &item.title, &item.shortcut);
             } else {
-                self.populate(&branch(menu, &item.title), &item.children);
+                self.populate(&branch(menu, &item.title, menu_image(item)), &item.children);
             }
         }
     }
@@ -187,7 +187,7 @@ fn bitmap_rep(pixels: &[u8]) -> Option<Retained<NSBitmapImageRep>> {
     Some(bitmap)
 }
 
-fn branch(parent: &NSMenu, title: &str) -> Retained<NSMenu> {
+fn branch(parent: &NSMenu, title: &str, image: Option<Retained<NSImage>>) -> Retained<NSMenu> {
     let mtm = parent.mtm();
     let item = NSMenuItem::new(mtm);
     let title = NSString::from_str(title);
@@ -195,6 +195,9 @@ fn branch(parent: &NSMenu, title: &str) -> Retained<NSMenu> {
     let submenu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &title);
     submenu.setAutoenablesItems(false);
     item.setSubmenu(Some(&submenu));
+    if let Some(image) = image {
+        item.setImage(Some(&image));
+    }
     parent.addItem(&item);
     submenu
 }

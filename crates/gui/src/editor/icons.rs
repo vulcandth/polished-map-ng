@@ -45,6 +45,7 @@ pub(super) enum Icon {
     SwitchMode,
     Close,
     Exit,
+    PaletteSets,
     ChangeRoof,
     Roof,
 }
@@ -80,6 +81,7 @@ impl Icon {
                 | Self::SwitchMode
                 | Self::Close
                 | Self::Exit
+                | Self::PaletteSets
                 | Self::ResizeBlockset
                 | Self::Tileset
                 | Self::Copy
@@ -381,6 +383,7 @@ mod tests {
             Icon::SwitchMode,
             Icon::Close,
             Icon::Exit,
+            Icon::PaletteSets,
             Icon::Roof,
         ];
         let mut rows = Vec::new();

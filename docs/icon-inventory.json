@@ -2,6 +2,8 @@
   "upstream_commit": "8b9bdc2b8aac8c865809516c2123af69c498da0b",
   "scope": "All 42 XPM includes in src/icons.h. 41 images are distributed; blank uses geometry only. Hashes use Git blob bytes and declared row-major RGBA8 with zero RGB for transparent pixels. Distribution records distinguish confirmed third-party notices from upstream-only attribution selected by the user.",
   "fugue_1x_sha256": {
+    "color-swatch.png": "b69d9083ee657128fa0b978ab89cb3c00cc935e7efb0f45ae3c909f200f95736",
+    "color.png": "be66766c6ccd2950bd0f8a3fef1d6e09c4abc6b3d8f7c7a2b9b1ad9a655db3bf",
     "door-open-out.png": "43e2200ed37f7eeae2dfc0f0aaab030b8a120a9e81fe23fd00a6b2499b15b8b2",
     "cross.png": "e83b33568b374d33b721973363730d551310ee1d2ea4bd2edad8e6e8b8f4478c",
     "arrow-switch.png": "5c32ad627725f1ebd9977e4a6e56e9d48a5623f241ab1b2d8a37d7bc331bd035",
@@ -20,12 +22,13 @@
     "folder-open-document.png": "c2aa201dfd439ef0174cf58feabd0114f99874b68eb65b041bb83c333bb9f969",
     "image-export.png": "684c61aa6b4d38ec345f6a3f1852fe4a52e00d28e2c43b85a77c709ac6a03187",
     "light-bulb-small.png": "1329095bc47d33249ad7561768adb445c6139a625981bf7786941068c0bdb810",
-    "light-bulb.png": "c809bf02bdf901d13155d0aa650212aeba0f9f0579ffcd23584eb5fce3f0b69a",
     "magnifier-zoom-in.png": "e8c4876fe819854326e35697bbeefa8dc228ed435335b52a83214782ff8c00cf",
     "puzzle.png": "d1df2d91e7893fba5d553af8799990af89e2547c316f3817adb418abe035006d",
     "ruler.png": "01ff0ec17ac42aecd82d12136a56f7efbe6ada63de6bb961b9fe356f52f2c30a"
   },
   "fugue_2x_sha256": {
+    "color-swatch.png": "671dc0d98881c5f96286a3bf6b9aeb30060ba278990315fca1929e2ee570c4c6",
+    "color.png": "ec7cfd040de4be8c40253be31c5ca08a169b1dd578b5f3b95587665cb0c9e4a5",
     "door-open-out.png": "b4f2949a4c0cba5702cd1e31929f17b0992fdd997e6e4dcd00c44236118fa645",
     "cross.png": "a414317729d0b5494fe93a58a38ebee1984f426942774f1b93a8c14345085899",
     "arrow-switch.png": "068d3c7bf313ab2e19984526cd20a23ad0a5967ca5c6d222b31840cab37180cf",
@@ -45,7 +48,6 @@
     "grid.png": "ea1c616c962c1a2a731b8f268dfd730e4015f22685992403c7fa1923b2aa4230",
     "image-export.png": "da758cf1f3258b91c0b4c211047d3ba6b9190ab783c6cc20dbb69aa241c511db",
     "light-bulb-small.png": "a1bb056cd65da5a9d1ab54ad7659b87ec540565532eb937ea8b18a7d873d072a",
-    "light-bulb.png": "0e224d90e994e423d53c5a89d941147e9ddb44e06b1703c7d0e83c25582d9129",
     "magnifier-zoom-in.png": "bae47ceaf712b337029cb38783e58d69daec259fadffd74a57ca91f9c46df0e8",
     "puzzle.png": "66c0f61532c2d43247bc3d549f3186135ea4a1d03da1f41dbf25ba7557b41f47",
     "ruler.png": "474b81ea14385d6d355520ea32df5a9d73fcd957bd8a44b22b9cf1902dbea274",

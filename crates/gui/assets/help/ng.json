@@ -2138,7 +2138,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The palette editor window ({{cmd}}+Shift+L or the toolbar's lightbulb button) has some mouse controls:",
+        "text": "The palette editor window ({{cmd}}+Shift+L or the toolbar's color swatch button) has some mouse controls:",
         "bold": false,
         "italic": false,
         "mono": false,

@@ -693,14 +693,15 @@ and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and
 
 ## High-DPI command icons
 
-The [icon adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 22
+The [icon adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 23
 commands with Fugue artwork at 2×. Tests compare the Undo and Redo arrows
 and Sylvie’s Resize Blockset ± with their source PNGs at both sizes and in
 both themes.
 The same commands use matching 16×16 Fugue artwork at 100%, except Grid,
 which retains both original palettes. Both scales use a 16-point footprint.
 AppKit gets both resolutions of matching menu images, including Close,
-Quit, Switch Mode and Help. In egui, the grid
+Quit, Switch Mode and Help. View → Palettes uses the color wheel while
+Edit Current Palettes uses a swatch. Palette choices retain their marks. In egui, the grid
 uses nearest sampling to keep the original line colors at fractional scales.
 
 Six custom illustrations use the Scale2x neighbor rule above 100%.

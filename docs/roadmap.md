@@ -54,7 +54,9 @@ This preparation does not waive native parity or final release acceptance.
 
 - [x] **R17:** Use full-color [history arrows](https://github.com/vulcandth/polished-map-ng/issues/112)
   and [Resize Blockset](https://github.com/vulcandth/polished-map-ng/issues/113)
-  artwork at both densities. [Rendering checks](compatibility.md#high-dpi-command-icons).
+  artwork at both densities. Include [menu commands](https://github.com/vulcandth/polished-map-ng/issues/114)
+  and [palette controls](https://github.com/vulcandth/polished-map-ng/issues/115).
+  [Rendering checks](compatibility.md#high-dpi-command-icons).
 
 - [x] **R16:** Remember Print Blockset settings, list the sidebar layout first,
   simplify menus and the empty canvas, check Help and match icon scales.

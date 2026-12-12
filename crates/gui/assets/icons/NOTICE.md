@@ -15,6 +15,7 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 | Switch Mode (NG) | arrow-switch |
 | Close (NG) | cross |
 | Exit (NG) | door-open-out |
+| Palettes (NG) | color |
 | new | document |
 | open | folder-open-document + arrow-000-small |
 | load | blue-folder-open-document + modified arrow-000-small |
@@ -23,7 +24,8 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 | paste | clipboard-paste |
 | save | disk-black |
 | grid, grid-dark | grid |
-| palettes | light-bulb |
+| palettes (original XPM) | light-bulb |
+| Edit Current Palettes (NG) | color-swatch |
 | print | image-export |
 | reload | arrow-circle |
 | Undo (NG) | arrow-return-180-left |

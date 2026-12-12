@@ -70,10 +70,16 @@ impl Menu<'_> {
         else {
             return;
         };
+        // Top-level titles have no parent row. Only submenu rows get artwork.
+        let row = specs.iter().find(|s| s.name == name);
+        let icon = row.and_then(|s| command_icon(s.name));
+        let dark = ctx.theme() == egui::Theme::Dark;
         let mut branch = MenuItem {
+            icon: icon.map(|icon| icon.pixels(dark)),
+            icon_2x: icon.and_then(|icon| icon.pixels_2x(dark)),
             title: name.into(),
             enabled: *enabled,
-            divider: specs.iter().any(|s| s.name == name && s.divider),
+            divider: row.is_some_and(|s| s.divider),
             ..Default::default()
         };
         contents(&mut Menu::System {

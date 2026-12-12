@@ -113,6 +113,7 @@ fn command_icon(name: &str) -> Option<icons::Icon> {
         "Switch Mode" => SwitchMode,
         "Close" => Close,
         "Exit" => Exit,
+        "Palettes" => PaletteSets,
         "New…" => New,
         "Open…" => Open,
         "Save" => Save,
