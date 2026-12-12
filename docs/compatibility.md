@@ -691,6 +691,24 @@ marks and sidebar placement at minimum size and check popup opacity without
 altering the parent painter. Empty-canvas checks cover both drag settings
 and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and-exports).
 
+## Dialog readability
+
+Help fills its own client area before painting the document. Headless tests
+place a contrasting surface underneath and sample the margin and footer
+in both themes. Edit Block, Edit Tileset, Edit Roof, Edit Current Palettes
+and Overworld Map Size use the configured body font for static labels.
+The overworld explanation checks 12- and 13-point text with inline symbols.
+Color and monochrome palette tests sample the grid and both one-point
+borders around the 22-point preview.
+
+On Windows the [window adapter](../vendor/patches/egui-winit-0.37.0.patch)
+sets the dialog theme at creation, before the hidden sizing pass.
+The Windows test checks both theme choices and preserves system defaults
+for the main window. Native verification remains open under U3. On a dark
+Windows desktop, switch NG to Light with F9, open Change Tileset and Edit
+Current Palettes, then repeat in Dark. Check caption text, the close glyph
+and the background on first show and after reopening.
+
 ## High-DPI command icons
 
 The [icon adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 23

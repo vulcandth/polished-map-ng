@@ -52,6 +52,13 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R18:** Match [Help margins](https://github.com/vulcandth/polished-map-ng/issues/116)
+  and [Windows dialog captions](https://github.com/vulcandth/polished-map-ng/issues/120)
+  to the editor theme. Use [platform label sizes](https://github.com/vulcandth/polished-map-ng/issues/117)
+  and distinguish [palette cells](https://github.com/vulcandth/polished-map-ng/issues/118)
+  and the [color preview](https://github.com/vulcandth/polished-map-ng/issues/119).
+  [Automated checks and pending native verification](compatibility.md#dialog-readability).
+
 - [x] **R17:** Use full-color [history arrows](https://github.com/vulcandth/polished-map-ng/issues/112)
   and [Resize Blockset](https://github.com/vulcandth/polished-map-ng/issues/113)
   artwork at both densities. Include [menu commands](https://github.com/vulcandth/polished-map-ng/issues/114)
@@ -361,6 +368,8 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
   [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
+  [selected block in the status bar](https://github.com/vulcandth/polished-map-ng/issues/121),
+  [tileset and roof in the status bar](https://github.com/vulcandth/polished-map-ng/issues/122),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [update checks](https://github.com/vulcandth/polished-map-ng/issues/34),

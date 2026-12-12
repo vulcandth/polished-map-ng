@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 12 command icons](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-icons) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-icons) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 12 dialog readability](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-dialogs) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-dialogs) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -21,7 +21,8 @@ remain in Git history and [GitHub release notes](https://github.com/vulcandth/po
 
 ## Polished Map NG development packaging
 
-See the [icon checks](compatibility.md#high-dpi-command-icons),
+See [dialog readability](compatibility.md#dialog-readability),
+[icon checks](compatibility.md#high-dpi-command-icons),
 [Help and blockset review](compatibility.md#help-and-blockset-review)
 and [Mac checks](compatibility.md#editor-and-mac-review) for automated
 evidence and outstanding human verification.
