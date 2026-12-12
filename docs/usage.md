@@ -210,8 +210,8 @@ exports a PNG. The sheet uses the current graphics, palettes, roof and tile
 attributes. Empty cells are black. Choose one of three layouts for block IDs
 in ascending order.
 
-- **16 per row** keeps the original export layout.
 - **4 per row** follows the sidebar in a single tall sheet.
+- **16 per row** keeps the original export layout and is the default.
 - **4 per row, wrapping after 16 rows** puts blocks 64–127 to the right of
   blocks 0–63, and so on.
 

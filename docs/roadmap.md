@@ -52,8 +52,8 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
-- [x] **R16:** Retain and align Print Blockset settings, simplify menus and
-  the empty canvas, check the existing Help, and match icons across scales.
+- [x] **R16:** Remember Print Blockset settings, list the sidebar layout first,
+  simplify menus and the empty canvas, check Help and match icon scales.
   [Workflow checks](compatibility.md#help-and-blockset-review) and
   [icon checks](compatibility.md#high-dpi-command-icons).
 

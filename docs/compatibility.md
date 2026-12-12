@@ -682,7 +682,8 @@ the two printers, the new menu paths and separate palette export.
 Print Blockset tests exercise File menu dispatch, cancellation, clipboard
 output, independent map preferences and both storage formats. Preference
 tests cover older settings and saved Grid, IDs and layout choices. Dialog
-geometry tests check the radio column at four scales. Core checks cover the
+geometry tests check that the sidebar layout comes first and all three
+choices align at four scales. Core checks cover the
 three layouts, grid, IDs and incomplete sheets through 256 blocks.
 
 [Menu tests](../crates/gui/src/editor/menu_popup/tests.rs) exercise usage

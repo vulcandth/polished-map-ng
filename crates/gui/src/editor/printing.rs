@@ -278,8 +278,8 @@ impl Editor {
             }
             if let Some(layout) = &mut form.sheet {
                 for (i, (value, label)) in [
-                    (BlocksetLayout::Wide, "16 per row"),
                     (BlocksetLayout::Sidebar, "4 per row"),
+                    (BlocksetLayout::Wide, "16 per row"),
                     (BlocksetLayout::Wrapped, "4 per row, wrapping after 16 rows"),
                 ]
                 .into_iter()
