@@ -510,7 +510,12 @@ impl Editor {
                     if form.monochrome { 24.0 } else { 171.0 },
                 ),
                 0.0,
-                ui.visuals().widgets.inactive.bg_fill,
+                if ui.visuals().dark_mode {
+                    ui.visuals().widgets.inactive.bg_fill
+                } else {
+                    // The light control fill vanishes between pale colors.
+                    Color32::from_gray(112)
+                },
             );
             let cells: Vec<_> = (0..if form.monochrome { 1 } else { 8 })
                 .flat_map(|row| {
@@ -593,6 +598,7 @@ impl Editor {
                         r,
                         egui::Button::new("")
                             .sense(Sense::click_and_drag())
+                            .stroke(egui::Stroke::NONE)
                             .fill(Color32::from_rgb(rgb[0], rgb[1], rgb[2]))
                             .corner_radius(0.0),
                     );
