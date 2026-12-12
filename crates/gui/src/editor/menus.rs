@@ -343,6 +343,7 @@ mod tests {
         };
         assert!(!find("File/Save").enabled);
         assert!(find("File/Save").icon.is_some());
+        assert!(find("File/Save").icon_2x.is_some());
         assert!(find("View/Grid").icon.is_none());
         assert_eq!(find("Tools/Change Tileset…").shortcut, "⇧⌘T");
         assert_eq!(find("Tools/Change Roof…").shortcut, "⇧⌘F");

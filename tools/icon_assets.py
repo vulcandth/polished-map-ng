@@ -39,6 +39,15 @@ def main():
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     inventory = json.loads((ROOT / "docs/icon-inventory.json").read_text(encoding="utf8"))
+    fugue = inventory["fugue_2x_sha256"]
+    sources = {p.name: p for p in (ASSETS / "fugue-2x").glob("*.png")}
+    sources["LICENSE-ICONS.md"] = ROOT / "LICENSES/fugue-2x-LICENSE-ICONS.md"
+    if sources.keys() != fugue.keys():
+        raise ValueError("Fugue 2× files must exactly match the reviewed inventory")
+    for name, path in sources.items():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != fugue[name]:
+            raise ValueError(f"Fugue 2× hash mismatch: {name}")
+    print(f"Verified {len(fugue)-1} Fugue 2x icons and their license")
     imported = [item for item in inventory["icons"] if item.get("distribution")]
     expected = {Path(item["file"]).name for item in imported}
     if {p.name for p in ASSETS.glob("*.xpm")} != expected:

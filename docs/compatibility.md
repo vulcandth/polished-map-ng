@@ -682,3 +682,17 @@ breaks or scrollbar motion while idle.
 Print Blockset tests exercise File menu dispatch, cancellation, clipboard
 output, independent map preferences and both storage formats. Core checks
 cover the three layouts, grid, IDs and incomplete sheets through 256 blocks.
+
+## High-DPI command icons
+
+The [2× adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 15 commands.
+The original 16-point footprint, 1× artwork and fallback icons remain intact.
+AppKit gets both resolutions of matching menu images. In egui, the grid
+uses nearest sampling to keep the original line colors at fractional scales.
+
+The visual tests compare 1× and 2× output for both button sizes, themes and
+enabled states, including compositing partial alpha. The Grid test checks
+opaque strokes at 125%, 150%, 175% and 200%. Its 2× pixels match both original
+palettes exactly. See [asset sources](assets.md#higher-resolution-command-icons).
+Moving a live editor between monitors and checking the system menu on Retina
+remain human checks under [#27](https://github.com/vulcandth/polished-map-ng/issues/27).

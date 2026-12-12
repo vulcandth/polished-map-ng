@@ -34,6 +34,21 @@ The original Fugue artwork remains under CC BY 3.0; this project's LGPL license
 does not replace those terms. These assets use none of Fugue's separately
 credited logo/project icons.
 
+### Higher-resolution variants
+
+The 32×32 PNGs in `fugue-2x/` are from [Chris Billington’s shadowless Fugue
+2× set](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8/icons-shadowless-2x).
+These icons retain Yusuke Kamiyamane’s copyright and CC BY 3.0 terms above.
+The [original 2× notice](../../../../LICENSES/fugue-2x-LICENSE-ICONS.md)
+is included. No upscaling code is imported.
+
+NG uses the component names in the table above. It combines folders with
+the arrow, double arrowhead or light bulb for Open, Load Events and Load
+Palettes, applies the original two Grid palettes, and computes disabled
+colors. The artwork outside this table keeps its original pixels.
+
+### Original 16×16 adaptations
+
 The original Fugue artwork was modified by Polished Map: simplified/recolored
 palettes, changed outlines/details, removed shadows and hard transparency.
 Open/Load combine folder/document and arrow components. Load recolors the folder

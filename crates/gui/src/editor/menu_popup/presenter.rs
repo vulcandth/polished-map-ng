@@ -112,14 +112,16 @@ impl Menu<'_> {
         let (mods, key) = shortcut_parts(spec.shortcut, true);
         let enabled = *enabled && available;
         let selected = enabled && *selection == Some(id.as_str());
+        let icon = (*group != "Open Recent")
+            .then(|| command_icon(name))
+            .flatten();
+        let dark = ctx.theme() == egui::Theme::Dark;
         items.push(MenuItem {
             id,
             title: name.into(),
             shortcut: mods + &key,
-            icon: (*group != "Open Recent")
-                .then(|| command_icon(name))
-                .flatten()
-                .map(|icon| icon.pixels(ctx.theme() == egui::Theme::Dark)),
+            icon: icon.map(|icon| icon.pixels(dark)),
+            icon_2x: icon.and_then(|icon| icon.pixels_2x(dark)),
             enabled,
             checked,
             divider: spec.divider,

@@ -6,7 +6,9 @@
 //! Image::make_deimage and FLTK 1.4.5 Fl_Pixmap::{desaturate,color_average}.
 use super::*;
 
-#[derive(Clone, Copy, Debug)]
+mod high_dpi;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Icon {
     New,
     Reload,
@@ -114,8 +116,8 @@ fn disabled(rgb: [u8; 3], background: u8) -> Color32 {
     Color32::from_gray(((gray + u32::from(background)) / 2) as u8)
 }
 
-/// Paint 16 logical pixels centered in the supplied bounds. Mesh quads
-/// avoid antialiasing/filtering individual one-point source pixels.
+/// Paint 16 logical points at either density. Retain the original mesh
+/// at 1× and for artwork without a matching higher-resolution source.
 pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
     if !ui.is_rect_visible(bounds) {
         return;
@@ -130,6 +132,19 @@ pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
         geometry::snap_to_pixel(origin.x, scale),
         geometry::snap_to_pixel(origin.y, scale),
     );
+    // Disabled colors are already transformed. Bypass automatic UI dimming.
+    let painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), ui.clip_rect());
+    if scale > 1.0
+        && let Some(texture) = high_dpi::texture(ui.ctx(), icon, dark, enabled)
+    {
+        painter.image(
+            texture.id(),
+            Rect::from_min_size(origin, Vec2::splat(16.0)),
+            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+            Color32::WHITE,
+        );
+        return;
+    }
     let mut mesh = egui::Mesh::default();
     for (index, pixel) in icon.pixels(dark).as_chunks::<4>().0.iter().enumerate() {
         if pixel[3] == 0 {
@@ -148,9 +163,6 @@ pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
             color,
         );
     }
-    // The source-disabled pixels are already transformed. Avoid egui's second
-    // disabled-Ui color/opacity operation, while retaining layer and clipping.
-    let painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), ui.clip_rect());
     painter.add(egui::Shape::mesh(mesh));
 }
 
@@ -392,11 +404,19 @@ mod tests {
                         for x in 0..size * scale {
                             let (lx, ly, inset) = (x / scale, y / scale, (size - 16) / 2);
                             let mut expected = [128, 64, 160, 255];
+                            let mut tolerance = 0;
                             if (inset..inset + 16).contains(&lx)
                                 && (inset..inset + 16).contains(&ly)
                             {
-                                let index = ((ly - inset) * 16 + lx - inset) as usize * 4;
-                                let pixel = &icon.pixels(dark)[index..index + 4];
+                                let pixel = if scale == 2
+                                    && let Some(large) = icon.pixels_2x(dark)
+                                {
+                                    let i = ((y - inset * 2) * 32 + x - inset * 2) as usize * 4;
+                                    &large[i..i + 4]
+                                } else {
+                                    let i = ((ly - inset) * 16 + lx - inset) as usize * 4;
+                                    &icon.pixels(dark)[i..i + 4]
+                                };
                                 if pixel[3] != 0 {
                                     expected.copy_from_slice(pixel);
                                     if !enabled {
@@ -411,17 +431,30 @@ mod tests {
                                             as u8;
                                         expected = [v, v, v, 255];
                                     }
+                                    if pixel[3] < 255 {
+                                        // Alpha filtering rounds foreground and background separately.
+                                        tolerance = 1;
+                                        let a = u32::from(pixel[3]);
+                                        for (c, bg) in expected.iter_mut().zip([128, 64, 160]) {
+                                            *c = ((u32::from(*c) * a + bg * (255 - a) + 127) / 255)
+                                                as u8;
+                                        }
+                                        expected[3] = 255;
+                                    }
                                 }
                             }
-                            assert_eq!(
-                                image
-                                    .get_pixel(
-                                        (8 + col as u32 * 32) * scale + x,
-                                        (8 + row as u32 * 32) * scale + y
-                                    )
-                                    .0,
-                                expected,
-                                "{icon:?} row {row} scale {scale} pixel ({x},{y})"
+                            let actual = image
+                                .get_pixel(
+                                    (8 + col as u32 * 32) * scale + x,
+                                    (8 + row as u32 * 32) * scale + y,
+                                )
+                                .0;
+                            assert!(
+                                actual
+                                    .iter()
+                                    .zip(expected)
+                                    .all(|(a, b)| a.abs_diff(b) <= tolerance),
+                                "{icon:?} row {row} scale {scale} pixel ({x},{y}): {actual:?} vs {expected:?}"
                             );
                         }
                     }
@@ -429,6 +462,53 @@ mod tests {
             }
             if scale == 1 {
                 h.snapshot("licensed-icon-atlas");
+            }
+        }
+    }
+
+    #[cfg(feature = "visual-tests")]
+    #[test]
+    fn grid_strokes_keep_full_contrast_at_fractional_scales() {
+        for scale in [1.25, 1.5, 1.75, 2.0] {
+            let mut h = Harness::builder()
+                .with_pixels_per_point(scale)
+                .with_size(Vec2::new(24., 48.))
+                .build_ui(|ui| {
+                    for (row, dark) in [false, true].into_iter().enumerate() {
+                        ui.visuals_mut().dark_mode = dark;
+                        let y = row as f32 * 24.;
+                        ui.painter().rect_filled(
+                            Rect::from_min_size(Pos2::new(0., y), Vec2::splat(24.)),
+                            0.,
+                            Color32::from_gray(if dark { 29 } else { 245 }),
+                        );
+                        let bounds = Rect::from_min_size(Pos2::new(0., y), Vec2::splat(24.));
+                        paint(ui, bounds, Icon::Grid, true);
+                    }
+                });
+            h.run();
+            let image = h.render().unwrap();
+            let size = (24. * scale) as u32;
+            for (row, colors) in [
+                [[245, 245, 245, 255], [0, 0, 24, 255], [32, 32, 72, 255]],
+                [
+                    [29, 29, 29, 255],
+                    [232, 232, 255, 255],
+                    [184, 184, 240, 255],
+                ],
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut lines = 0;
+                for y in 0..size {
+                    for x in 0..size {
+                        let pixel = image.get_pixel(x, y + size * row as u32).0;
+                        assert!(colors.contains(&pixel), "scale {scale} pixel {pixel:?}");
+                        lines += usize::from(pixel == colors[1]);
+                    }
+                }
+                assert!(lines > (60. * scale * scale) as usize);
             }
         }
     }

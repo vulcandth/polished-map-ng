@@ -5,8 +5,8 @@
 use super::MenuItem;
 use objc2::{AnyThread, DefinedClass, MainThreadOnly, define_class, msg_send, rc::Retained, sel};
 use objc2_app_kit::{
-    NSApplication, NSBitmapImageRep, NSDeviceRGBColorSpace, NSEventModifierFlags as Flags, NSImage,
-    NSMenu, NSMenuItem,
+    NSApplication, NSBitmapFormat, NSBitmapImageRep, NSDeviceRGBColorSpace,
+    NSEventModifierFlags as Flags, NSImage, NSMenu, NSMenuItem,
 };
 use objc2_foundation::{MainThreadMarker, NSObject, NSString};
 use std::cell::RefCell;
@@ -141,7 +141,7 @@ impl AppMenu {
         drop(ids);
         item.setState(isize::from(command.checked));
         item.setEnabled(command.enabled);
-        if let Some(image) = command.icon.and_then(menu_image) {
+        if let Some(image) = menu_image(command) {
             item.setImage(Some(&image));
         }
         // SAFETY: AppMenu retains the main-thread target, which implements
@@ -151,25 +151,40 @@ impl AppMenu {
     }
 }
 
-fn menu_image(pixels: &[u8; 1024]) -> Option<Retained<NSImage>> {
-    // SAFETY: a null plane array requests owned storage for 16 rows of
-    // 16 interleaved RGBA pixels. The system color space is immutable.
+fn menu_image(command: &MenuItem) -> Option<Retained<NSImage>> {
+    let pixels = command.icon?;
+    let size = objc2_foundation::NSSize::new(16., 16.);
+    let image = NSImage::initWithSize(NSImage::alloc(), size);
+    let small = bitmap_rep(pixels)?;
+    image.addRepresentation(&small);
+    if let Some(large) = command.icon_2x.and_then(|rgba| bitmap_rep(rgba)) {
+        image.addRepresentation(&large);
+    }
+    Some(image)
+}
+
+fn bitmap_rep(pixels: &[u8]) -> Option<Retained<NSBitmapImageRep>> {
+    let side = match pixels.len() {
+        1024 => 16,
+        4096 => 32,
+        _ => return None,
+    };
+    // SAFETY: null planes request owned storage. Each validated square
+    // contains four interleaved bytes per pixel, including straight alpha.
     let bitmap = unsafe {
-        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
-            NSBitmapImageRep::alloc(), std::ptr::null_mut(), 16, 16, 8, 4, true,
-            false, NSDeviceRGBColorSpace, 64, 32,
+        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bitmapFormat_bytesPerRow_bitsPerPixel(
+            NSBitmapImageRep::alloc(), std::ptr::null_mut(), side, side, 8, 4, true,
+            false, NSDeviceRGBColorSpace, NSBitmapFormat::AlphaNonpremultiplied, side * 4, 32,
         )?
     };
     let data = bitmap.bitmapData();
     if data.is_null() {
         return None;
     }
-    // SAFETY: this newly allocated bitmap uniquely owns 16 * 64 bytes.
-    // Toolbar icons use binary alpha, so the visible colors are premultiplied.
+    // SAFETY: the unique bitmap owns exactly side * side * 4 bytes.
     unsafe { std::ptr::copy_nonoverlapping(pixels.as_ptr(), data, pixels.len()) };
-    let image = NSImage::initWithSize(NSImage::alloc(), objc2_foundation::NSSize::new(16., 16.));
-    image.addRepresentation(&bitmap);
-    Some(image)
+    bitmap.setSize(objc2_foundation::NSSize::new(16., 16.));
+    Some(bitmap)
 }
 
 fn branch(parent: &NSMenu, title: &str) -> Retained<NSMenu> {

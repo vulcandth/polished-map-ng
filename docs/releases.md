@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 11 editor review](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-11-editor) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-11-editor) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 11 high-DPI review](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-11-dpi) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-11-dpi) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -21,8 +21,10 @@ remain in Git history and [GitHub release notes](https://github.com/vulcandth/po
 
 ## Polished Map NG development packaging
 
-See the [editor and Mac review](compatibility.md#editor-and-mac-review)
-for the current regression checks and outstanding human verification.
+See the [icon checks](compatibility.md#high-dpi-command-icons),
+[Help and blockset review](compatibility.md#help-and-blockset-review)
+and [Mac checks](compatibility.md#editor-and-mac-review) for automated
+evidence and outstanding human verification.
 
 The November 15 build came from `main` at `7b3fd7a`. It restored the
 original Help with targeted corrections, uses the supplied single-tree icons,

@@ -40,3 +40,9 @@ repository = "https://github.com/fltk/fltk"
 commit = "a9b1113516ffd15fc7602a6d425a317df30f4720"
 version = "1.4.5"
 purpose = "Version specified by master INSTALL.md; popup layout, disabled-image arithmetic and PNG import"
+
+[artwork.fugue_2x]
+repository = "https://github.com/chrisjbillington/fugue-2x-icons"
+commit = "17d919241568d93c506dcbadcd36551a95798ec8"
+directory = "icons-shadowless-2x"
+license = "CC-BY-3.0"

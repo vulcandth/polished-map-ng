@@ -52,6 +52,11 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R15:** Use [Fugue 2×](https://github.com/vulcandth/polished-map-ng/issues/103)
+  for matching commands above 100%, preserving Grid contrast in both themes.
+  [Rendering checks](compatibility.md#high-dpi-command-icons). Native
+  mixed-display verification remains with U3.
+
 - [x] **R14:** Refine menu hit areas, Help layout and platform instructions,
   and Print Blockset. [Regression checks](compatibility.md#help-and-blockset-review).
 - [ ] **R14 verification:** Have a Windows tester repeat the Help resize
@@ -345,7 +350,6 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
   [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
-  [high-resolution toolbar artwork](https://github.com/vulcandth/polished-map-ng/issues/103),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [update checks](https://github.com/vulcandth/polished-map-ng/issues/34),

@@ -54,6 +54,15 @@ reviewed upstream drawing/history records under LGPL-3.0-only, with no identifie
 separate font or external image source. The icon notice owns their introducing
 commits. No standalone font was imported for bitmap lettering.
 
+### Higher-resolution command icons
+
+The [pinned shadowless variants](../upstream.lock.toml) supply 16 PNG
+components for 15 commands. The [icon notice](../crates/gui/assets/icons/NOTICE.md)
+identifies the source, derivative compositions and separate CC BY 3.0 terms.
+`tools/icon_assets.py` checks the committed PNGs and license against SHA-256
+values in the [inventory](icon-inventory.json). The 1× XPM sources and
+application icon are unchanged.
+
 ### Reproduction and display limits
 
 ```text

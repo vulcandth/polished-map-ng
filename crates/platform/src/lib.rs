@@ -18,6 +18,8 @@ pub struct MenuItem {
     pub shortcut: String,
     /// Optional 16 by 16 toolbar artwork in row-major RGBA order.
     pub icon: Option<&'static [u8; 1024]>,
+    /// Optional 32 by 32 straight-alpha RGBA representation of the same 16-point icon.
+    pub icon_2x: Option<&'static [u8; 4096]>,
     /// Whether the active document and modal state allow this command.
     pub enabled: bool,
     /// Checked or selected in the current document.
