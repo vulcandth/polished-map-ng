@@ -79,7 +79,7 @@ impl Editor {
             let pixel_frame = if plus && !form.roof { 138.0 } else { 146.0 };
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = egui::FontId::proportional(13.0);
+            let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
             let heading_x = if form.roof {
                 216.0

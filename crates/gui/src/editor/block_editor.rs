@@ -119,7 +119,7 @@ impl Editor {
                 ctrl: i.modifiers.ctrl,
                 alt: i.modifiers.alt,
             });
-            let font = egui::FontId::proportional(13.0);
+            let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
             let brush_bounds = ui.painter().text(
                 area.min + Vec2::new(if expanded { 328.0 } else { 268.0 }, 10.0),
@@ -253,7 +253,7 @@ impl Editor {
                             area.min + Vec2::new(467.0, 10.0),
                             egui::Align2::RIGHT_TOP,
                             format!("Tile: ${}:{:02X}", u8::from(t.bank1()), t.offset()),
-                            egui::FontId::proportional(13.0),
+                            egui::TextStyle::Body.resolve(ui.style()),
                             text,
                         );
                     }
@@ -289,7 +289,7 @@ impl Editor {
             ];
             match &mut form.collision {
                 Some(CollisionRow::Binary(values)) => {
-                    let font = egui::FontId::proportional(13.0);
+                    let font = egui::TextStyle::Body.resolve(ui.style());
                     let width = ["AA", "FF"]
                         .into_iter()
                         .map(|s| {

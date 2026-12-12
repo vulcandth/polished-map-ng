@@ -445,7 +445,7 @@ impl Editor {
         let mut hex_enter = false;
         let _modal = dialog_host::client(ctx, egui::Id::unique("edit-palettes"), |ui| {
             dialog_host::heading(ui, "Edit Current Palettes");
-            let font = egui::FontId::proportional(13.0);
+            let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
             let measure = |s: &str, pad: f32, font: egui::FontId| {
                 ui.painter().layout_no_wrap(s.into(), font, text).size().x + pad * 2.0

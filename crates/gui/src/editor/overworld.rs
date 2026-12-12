@@ -8,7 +8,7 @@ wOverworldMap, or OverworldMap.\n\n\
 Its default size is 1300 bytes, so every map requires that\n\
 (width + 6) × (height + 6) ≤ 1300.";
 
-fn description_job(color: Color32) -> egui::text::LayoutJob {
+fn description_job(color: Color32, font: &egui::FontId) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::default();
     let mut rest = DESCRIPTION;
     for symbol in [
@@ -18,23 +18,15 @@ fn description_job(color: Color32) -> egui::text::LayoutJob {
         "OverworldMap",
     ] {
         let (before, after) = rest.split_once(symbol).expect("static WRAM description");
-        job.append(
-            before,
-            0.0,
-            egui::TextFormat::simple(egui::FontId::proportional(13.0), color),
-        );
+        job.append(before, 0.0, egui::TextFormat::simple(font.clone(), color));
         job.append(
             symbol,
             0.0,
-            egui::TextFormat::simple(egui::FontId::monospace(13.0), color),
+            egui::TextFormat::simple(egui::FontId::monospace(font.size), color),
         );
         rest = after;
     }
-    job.append(
-        rest,
-        0.0,
-        egui::TextFormat::simple(egui::FontId::proportional(13.0), color),
-    );
+    job.append(rest, 0.0, egui::TextFormat::simple(font.clone(), color));
     job.wrap.max_width = 360.0;
     job
 }
@@ -97,9 +89,9 @@ has at least {bytes} bytes.",
         let (mut accept, mut cancel) = (false, false);
         dialog_host::client(ctx, egui::Id::unique("overworld-map-size"), |ui| {
             dialog_host::heading(ui, "Overworld Map Size");
-            let font = egui::FontId::proportional(13.0);
+            let font = egui::TextStyle::Body.resolve(ui.style());
             let color = ui.visuals().text_color();
-            let measured = ui.painter().layout_job(description_job(color));
+            let measured = ui.painter().layout_job(description_job(color, &font));
             // Option_Dialog::refresh + refresh_content: text metrics, 22px
             // controls, 10px margins and 16px gap before the bottom buttons.
             let description_height = measured.size().y + 22.0 - font.size;
@@ -124,7 +116,7 @@ has at least {bytes} bytes.",
                     );
                 },
             );
-            let label_font = egui::FontId::monospace(13.0);
+            let label_font = egui::FontId::monospace(font.size);
             let label_width = ui
                 .painter()
                 .layout_no_wrap("ds:".into(), label_font.clone(), color)
@@ -187,6 +179,21 @@ mod tests {
     use super::*;
     use egui_kittest::{Harness, kittest::Queryable};
     use std::fs;
+
+    #[test]
+    fn explanation_tracks_the_dialog_font_including_inline_symbols() {
+        for size in [12.0, 13.0] {
+            let font = egui::FontId::proportional(size);
+            let job = description_job(Color32::BLACK, &font);
+            assert_eq!(job.text, DESCRIPTION);
+            assert!(job.sections.iter().all(|s| s.format.font_id.size == size));
+            assert!(
+                job.sections
+                    .iter()
+                    .any(|s| s.format.font_id == egui::FontId::monospace(size))
+            );
+        }
+    }
 
     fn open(h: &mut Harness<'_, Editor>) {
         h.get_by_label("Options").click();

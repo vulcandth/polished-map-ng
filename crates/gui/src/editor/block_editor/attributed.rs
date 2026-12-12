@@ -333,7 +333,7 @@ impl BlockForm {
                 occurrence.scroll = scroll;
             },
         );
-        let font = egui::FontId::proportional(13.0);
+        let font = egui::TextStyle::Body.resolve(ui.style());
         ui.style_mut().override_font_id = Some(font.clone());
         ui.spacing_mut().interact_size.y = 22.0;
         let text = ui.visuals().text_color();
