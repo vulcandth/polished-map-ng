@@ -178,7 +178,10 @@ the preview: OK applies the change, while Cancel preserves the loaded assets.
 
 Right-click and release on the same sidebar block to edit its 4×4 tile
 definition. Left-click paints and right-click picks a tile. Shift/Ctrl/Alt select
-the original eight placement patterns. OK applies the draft; Cancel discards it.
+the original eight placement patterns. Hold a modifier to see the pattern
+in the dialog title while the selected tile ID stays visible. For example,
+Alt shows **Edit Block - Place 2+2**. Release the keys to restore **Edit Block**.
+OK applies the draft and Cancel discards it.
 Block edits have separate dirty state and no map undo, matching upstream.
 File → Save Blockset writes definitions and loaded collisions; Save also writes
 the map. Named collision fields or binary hex spinners follow the project format.

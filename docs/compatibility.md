@@ -691,6 +691,25 @@ marks and sidebar placement at minimum size and check popup opacity without
 altering the parent painter. Empty-canvas checks cover both drag settings
 and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and-exports).
 
+## Shared editor controls
+
+The [native dialog harness](../crates/gui/src/editor/dialog_host/tests.rs)
+checks all seven brush combinations and key release in both storage models.
+The selected tile stays in the client while the native title changes.
+The Help builder test checks Windows caption initialization in both themes.
+The previous Windows report confirmed the light Help interior and identified
+an unreadable title. Check Help on a dark Windows desktop after switching
+NG to Light and again after reopening. Native confirmation remains part of U3.
+
+The [swatch checks](../crates/gui/src/editor/tileset_editor_tests.rs) sample
+both border layers and digit centers in horizontal, vertical and roof layouts.
+At 12 points, the Windows UI and Consolas line boxes measured about 15.94
+and 14.06 points. Centering the inline code splits that difference, raising
+the symbols by one pixel at 100% without shifting standalone inputs.
+The two 200-item choice tests exercise the same dropdown and verify that the
+last item remains selectable without enlarging either dialog. Asset workflow
+tests cover failed previews, selection cleanup and unchanged document state.
+
 ## Dialog readability
 
 Help fills its own client area before painting the document. Headless tests
