@@ -52,6 +52,19 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R20:** Implement [tilemap export](https://github.com/vulcandth/polished-map-ng/issues/13),
+  [multi-domain undo](https://github.com/vulcandth/polished-map-ng/issues/30),
+  [manual updates](https://github.com/vulcandth/polished-map-ng/issues/34),
+  [softer surfaces](https://github.com/vulcandth/polished-map-ng/issues/64),
+  [Save and Exit](https://github.com/vulcandth/polished-map-ng/issues/65),
+  [selected block](https://github.com/vulcandth/polished-map-ng/issues/121) and
+  [asset names](https://github.com/vulcandth/polished-map-ng/issues/122).
+  [Checks and limits](compatibility.md#editor-history-and-distribution-review).
+- [ ] **R20 verification under U3:** Check the [Flatpak](https://github.com/vulcandth/polished-map-ng/issues/17)
+  on X11 and Wayland and compare [macOS menu fonts](https://github.com/vulcandth/polished-map-ng/issues/94)
+  on Big Sur and current macOS. Packaging and font diagnostics are implemented.
+  [Native checks](compatibility.md#editor-history-and-distribution-review).
+
 - [x] **R19:** Correct the [Help caption](https://github.com/vulcandth/polished-map-ng/issues/123),
   [paint swatches](https://github.com/vulcandth/polished-map-ng/issues/124)
   and [inline code alignment](https://github.com/vulcandth/polished-map-ng/issues/125).
@@ -369,18 +382,12 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [command palette assessment](https://github.com/vulcandth/polished-map-ng/issues/67),
   [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
   [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
-  [light and dark background adjustments](https://github.com/vulcandth/polished-map-ng/issues/64),
-  [Save and Exit for documents](https://github.com/vulcandth/polished-map-ng/issues/65),
-  [all-domain undo](https://github.com/vulcandth/polished-map-ng/issues/30),
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
   [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
   [tile editor layout review after mockups](https://github.com/vulcandth/polished-map-ng/issues/128),
-  [selected block in the status bar](https://github.com/vulcandth/polished-map-ng/issues/121),
-  [tileset and roof in the status bar](https://github.com/vulcandth/polished-map-ng/issues/122),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
-  [update checks](https://github.com/vulcandth/polished-map-ng/issues/34),
   [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10),
   [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35),
   [replacement artwork](https://github.com/vulcandth/polished-map-ng/issues/26),

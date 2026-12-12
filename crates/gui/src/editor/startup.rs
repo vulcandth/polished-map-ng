@@ -12,6 +12,7 @@ impl Default for Editor {
             #[cfg(target_os = "macos")]
             app_menu: None,
             native_fonts: None,
+            updates: Default::default(),
             about: None,
             help_window: Default::default(),
             event_ui: event_workflows::EventUi::default(),
@@ -34,6 +35,7 @@ impl Default for Editor {
             overworld_form: None,
             overworld_map_size: 1300,
             overworld_warning: None,
+            history: Default::default(),
             save_ui: Default::default(),
             meta128: false,
             block_form: None,
@@ -182,6 +184,9 @@ impl Editor {
             egui::Theme::Light
         });
         cc.egui_ctx.all_styles_mut(|s| {
+            if application.is_ng() {
+                set_surfaces(&mut s.visuals);
+            }
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);
             s.spacing.button_padding = Vec2::new(4.0, 2.0);
             s.spacing.scroll.bar_width = 16.0;
@@ -196,5 +201,34 @@ impl Editor {
                 .insert(egui::TextStyle::Button, egui::FontId::proportional(13.0));
         });
         editor
+    }
+}
+
+// Window chrome only. Project colors, print pixels and control states are independent.
+fn set_surfaces(v: &mut egui::Visuals) {
+    let (panel, field) = if v.dark_mode {
+        (Color32::from_gray(35), Color32::from_rgb(22, 22, 29))
+    } else {
+        (Color32::from_gray(240), Color32::from_gray(250))
+    };
+    v.panel_fill = panel;
+    v.window_fill = panel;
+    v.extreme_bg_color = field;
+}
+
+#[test]
+fn softened_surfaces_retain_text_and_selection_contrast() {
+    for mut v in [egui::Visuals::light(), egui::Visuals::dark()] {
+        let text = v.text_color();
+        let selection = v.selection;
+        set_surfaces(&mut v);
+        assert_ne!(v.extreme_bg_color, v.panel_fill);
+        assert_eq!(selection, v.selection);
+        assert_eq!(text, v.text_color());
+        for bg in [v.panel_fill, v.extreme_bg_color] {
+            let luminance = |c: Color32| egui::Rgba::from(c).intensity() + 0.05;
+            let (a, b) = (luminance(text), luminance(bg));
+            assert!(a.max(b) / a.min(b) >= 4.5);
+        }
     }
 }

@@ -92,7 +92,7 @@ impl Editor {
         }
         message.push_str("\n\nExport the palettes before exiting?");
         let Some(action) =
-            message_dialog::confirm_palette_exit(ctx, &message, self.discard_windows_buttons)
+            message_dialog::confirm_exit(true, ctx, &message, self.discard_windows_buttons)
         else {
             return;
         };
@@ -139,6 +139,7 @@ impl Editor {
         self.save_ui = Default::default();
         // Upstream colors and selected set are global, outside Tileset::clear.
         self.unloaded_palettes = self.palette_document().to_owned();
+        self.history = Default::default();
         self.loaded = None;
         self.roof_choices_available = false;
         self.textures.clear();
@@ -214,6 +215,27 @@ impl Editor {
             && let Some((storage, mono)) = self.unexported_palettes()
         {
             self.palette_exit_dialog(ctx, storage, mono);
+            return;
+        }
+        if self.application.is_ng() && self.pending_exit {
+            let message = format!(
+                "{} has unsaved changes!\n\nSave all modified files before exiting?",
+                self.modified_filename()
+            );
+            if let Some(action) =
+                message_dialog::confirm_exit(false, ctx, &message, self.discard_windows_buttons)
+            {
+                self.confirm_discard = false;
+                match action {
+                    message_dialog::Action::Discard => self.continue_after_discard(ctx),
+                    message_dialog::Action::Cancel => self.pending_exit = false,
+                    message_dialog::Action::Accept => {
+                        self.pending_exit = false;
+                        self.save();
+                        self.save_ui.exit_after_save = self.save_ui.busy() && self.error.is_none();
+                    }
+                }
+            }
             return;
         }
         let question = if self.pending_exit {
@@ -413,6 +435,153 @@ mod tests {
         h.state_mut().prepare_palettes();
         h.run();
         assert!(h.state().palette_form.is_some());
+    }
+
+    #[test]
+    fn ng_history_preserves_edit_order_and_dirty_domains() {
+        let (dir, mut h) = crate::editor::roof_editor_tests::fixture();
+        let ctx = h.ctx.clone();
+        let editor = h.state_mut();
+        editor.application = Application::Ng;
+        let path = dir.path().join("Map.asm");
+        fs::write(&path, "Map_Events:\n\twarp_event 0, 0, MAP, 1\n").unwrap();
+        editor.loaded.as_mut().unwrap().events = Some(EventDocument::open(&path).unwrap());
+        let event_x = |e: &Editor| {
+            e.loaded
+                .as_ref()
+                .unwrap()
+                .events
+                .as_ref()
+                .unwrap()
+                .script()
+                .events()
+                .entries()[0]
+                .definition()
+                .x
+        };
+        dirty(editor, dir.path(), "map");
+        editor.event_action(event_workflows::EventAction::Move(0, 1, 0), &ctx);
+        editor.apply(Command::Resize {
+            width: 3,
+            height: 1,
+            anchor: ResizeAnchor::TopRight,
+        });
+        assert_eq!(event_x(editor), 3);
+        assert!(editor.apply_block_commands(
+            &ctx,
+            &[BlockCommand::Set {
+                block: 0,
+                tiles: [1; 16]
+            }]
+        ));
+        editor.test_tile_edit(&ctx, false);
+        editor.test_tile_edit(&ctx, true);
+        edit_palettes(editor, &ctx);
+        assert!(editor.palette_document().is_modified());
+        editor.navigate_history(&ctx, false);
+        assert!(!editor.palette_document().is_modified());
+        editor.navigate_history(&ctx, false);
+        assert!(!editor.loaded.as_ref().unwrap().roof_modified());
+        editor.navigate_history(&ctx, false);
+        assert!(
+            !editor
+                .loaded
+                .as_ref()
+                .unwrap()
+                .tileset
+                .as_ref()
+                .unwrap()
+                .tileset()
+                .is_modified()
+        );
+        editor.navigate_history(&ctx, false);
+        assert!(
+            !editor
+                .loaded
+                .as_ref()
+                .unwrap()
+                .blockset
+                .as_ref()
+                .unwrap()
+                .blockset()
+                .is_modified()
+        );
+        editor.navigate_history(&ctx, false);
+        assert_eq!(event_x(editor), 1);
+        assert_eq!(editor.loaded.as_ref().unwrap().document.map().width(), 2);
+        editor.navigate_history(&ctx, false);
+        assert_eq!(event_x(editor), 0);
+        editor.navigate_history(&ctx, false);
+        assert!(!editor.is_modified() && !editor.can_history(false));
+        for _ in 0..7 {
+            editor.navigate_history(&ctx, true);
+        }
+        assert!(editor.is_modified() && editor.palette_document().is_modified());
+        assert_eq!(event_x(editor), 3);
+        editor.navigate_history(&ctx, false);
+        dirty(editor, dir.path(), "map");
+        assert!(!editor.can_history(true));
+        editor.close_map();
+        assert!(!editor.can_history(false));
+    }
+
+    #[test]
+    fn ng_resize_undo_keeps_saved_baseline() {
+        let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
+        let ctx = h.ctx.clone();
+        let editor = h.state_mut();
+        editor.application = Application::Ng;
+        editor.apply(Command::Resize {
+            width: 3,
+            height: 1,
+            anchor: ResizeAnchor::TopLeft,
+        });
+        editor.save_map();
+        assert!(!editor.is_modified());
+        editor.navigate_history(&ctx, false);
+        assert!(editor.is_modified());
+        editor.navigate_history(&ctx, true);
+        assert!(!editor.is_modified());
+    }
+
+    #[test]
+    fn ng_exit_waits_for_all_saved_files_and_stops_on_conflict() {
+        for domains in [&["map"][..], &["blocks"], &["blocks", "map"], &["conflict"]] {
+            let (dir, mut h) = crate::editor::roof_editor_tests::fixture();
+            h.state_mut().application = Application::Ng;
+            let conflict = domains == ["conflict"];
+            for domain in domains {
+                dirty(
+                    h.state_mut(),
+                    dir.path(),
+                    if conflict { "map" } else { domain },
+                );
+            }
+            let ctx = h.ctx.clone();
+            h.state_mut().request_exit(&ctx);
+            h.run();
+            h.get_by_label("Cancel").click();
+            h.run();
+            assert!(h.state().is_modified() && !h.state().pending_exit);
+            if conflict {
+                std::fs::write(h.state().loaded.as_ref().unwrap().document.path(), [42, 42])
+                    .unwrap();
+            }
+            h.state_mut().request_exit(&ctx);
+            h.run();
+            h.get_by_label("Save and Exit").click();
+            h.run();
+            for _ in domains {
+                if conflict {
+                    break;
+                }
+                assert!(!h.state().exit_approved);
+                h.get_by_label("OK").click();
+                h.run();
+            }
+            assert_eq!(h.state().exit_approved, !conflict);
+            assert_eq!(h.state().is_modified(), conflict);
+        }
     }
 
     #[test]

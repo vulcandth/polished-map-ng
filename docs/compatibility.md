@@ -316,7 +316,7 @@ preserved recovery data. See [persistence](../crates/project/tests/persistence.r
 
 GUI tests cover draft acceptance/cancellation, separate dirty domains, palette
 import continuations and save-feedback ordering. Resizing stages events with the
-map; ordinary palette edits/export remain separate from map Save/history. Safety
+map; palette export remains separate from map Save. Safety
 corrections and unsupported malformed cases belong in [deviations](deviations.md).
 These tests do not establish crash-safe filesystem-wide transactions; automatic
 journal discovery/replay remains A2.
@@ -752,3 +752,28 @@ opaque strokes at 125%, 150%, 175% and 200%. Its 2× pixels match both original
 palettes exactly. See [asset sources](assets.md#higher-resolution-command-icons).
 Moving a live editor between monitors and checking the system menu on Retina
 remain human checks under [#27](https://github.com/vulcandth/polished-map-ng/issues/27).
+
+## Editor history and distribution review
+
+The [mixed-action tests](../crates/gui/src/editor/file_workflows.rs) walk a
+classic map through paint, move, resize, blocks, tiles, roof and palette changes
+in both directions. They also exercise the saved dimensions baseline and
+Save and Exit with single and multiple writes and a disk conflict. The
+[attributed case](../crates/gui/src/editor/unified_tests.rs) checks dirty flags
+and replacement on Open. [Tilemap vectors](../crates/core/src/tilemap.rs)
+span both axes, missing blocks, maximum dimensions and interleaved GBC bytes.
+[Release fixtures](../crates/gui/src/editor/updates.rs) cover channel and CPU
+selection, malformed responses, digest verification and existing files.
+
+The light panel is #F0F0F0 with #FAFAFA fields. The dark panel is #232323
+with #16161D fields. Compare the Project options snapshots in both themes.
+The tests check text contrast, selection colors and separate selected and
+hovered IDs. These surface changes leave project RGB data untouched.
+
+Native verification remains open. Compare View, Mode and Tools at matching
+scale on macOS 11 and current macOS. AppKit draws the system menu. The
+installed_native_fonts test logs the native menu face and size plus egui
+layout and ink bounds at 1×, 1.5× and 2× for the fallback. Check the
+[Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
+under home, picker, save/reopen and image clipboard. Confirm the update
+chooser, cancellation and download on each target.

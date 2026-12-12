@@ -84,7 +84,7 @@ pub use error::ProjectError;
 pub use events::{
     EventDocument, EventScript, EventScriptError, event_script_path, resolve_warp_path,
 };
-pub use file_io::{SaveTarget, read_bounded};
+pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
     MapEncoding, ProjectFormat, detect_map_format, detect_tileset_format,

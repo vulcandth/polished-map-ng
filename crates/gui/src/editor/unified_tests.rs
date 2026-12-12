@@ -163,6 +163,36 @@ fn color(h: &mut Harness<'_, Editor>, rgb: [u8; 3]) {
     h.state_mut().commit_palettes(&ctx, palettes).unwrap();
 }
 
+#[test]
+fn ng_history_tracks_attributed_drafts_and_clears_on_reopen() {
+    let mut h = editor();
+    let dir = fixture();
+    let ctx = h.ctx.clone();
+    open(
+        &mut h,
+        &dir.path().join("Modern.2x1.modern.ablk"),
+        Storage::Attributed,
+    );
+    assert!(h.state_mut().apply_block_commands(
+        &ctx,
+        &[polished_map_core::BlockCommand::Copy { from: 0, to: 1 }]
+    ));
+    h.state_mut().test_tile_edit(&ctx, false);
+    color(&mut h, [24, 32, 88]);
+    for _ in 0..3 {
+        h.state_mut().navigate_history(&ctx, false);
+    }
+    assert!(!h.state().palette_document().is_modified());
+    assert!(!h.state().is_modified());
+    assert!(h.state().can_history(true));
+    open(
+        &mut h,
+        &dir.path().join("Classic.2x1.classic.blk"),
+        Storage::Classic,
+    );
+    assert!(!h.state().can_history(true));
+}
+
 fn choose_tileset(h: &mut Harness<'_, Editor>, from: &str, to: &str) {
     h.state_mut().request_tileset_change();
     h.run();

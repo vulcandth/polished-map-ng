@@ -121,6 +121,15 @@ impl Editor {
             if ui.action(blocks && self.print_available(), "Print Blockset…") {
                 self.prepare_blockset_print();
             }
+            if ui.action(blocks, "Export Tilemap…")
+                && let Some(loaded) = &self.loaded
+            {
+                match loaded.export_tilemap() {
+                    Ok(Some(path)) => self.status = format!("Exported {}", path.display()),
+                    Ok(None) => {}
+                    Err(error) => self.error = Some(error),
+                }
+            }
             if ui.action(true, "Exit") {
                 self.request_exit(&ctx);
             }
@@ -138,23 +147,10 @@ impl Editor {
             }
         });
         ui.group("Edit", |ui| {
-            let undo = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.document.map().can_undo());
-            if ui.action(undo, "Undo")
-                && let Some(loaded) = &mut self.loaded
-            {
-                loaded.document.map_mut().undo();
-            }
-            let redo = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.document.map().can_redo());
-            if ui.action(redo, "Redo")
-                && let Some(loaded) = &mut self.loaded
-            {
-                loaded.document.map_mut().redo();
+            for (label, redo) in [("Undo", false), ("Redo", true)] {
+                if ui.action(self.can_history(redo), label) {
+                    self.navigate_history(&ctx, redo);
+                }
             }
             self.block_menu(ui);
         });
@@ -301,6 +297,9 @@ impl Editor {
         ui.group("Help", |ui| {
             if ui.action(true, "Help") {
                 self.help_window.open();
+            }
+            if ui.action(true, "Check for Updates…") {
+                self.updates.check(&ctx);
             }
             if ui.action(true, "About") {
                 self.about = Some(Default::default());
@@ -562,6 +561,7 @@ mod tests {
                     "Save Roof",
                     "Print…",
                     "Print Blockset…",
+                    "Export Tilemap…",
                 ][..],
             ),
             (

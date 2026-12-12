@@ -25,6 +25,7 @@ mod frame;
 mod fullscreen;
 mod graphics_setup;
 mod help;
+mod history;
 mod icons;
 mod map_buttons;
 mod map_labels;
@@ -58,6 +59,7 @@ mod toolbar;
 mod transparency;
 mod unified_open;
 mod unified_tileset;
+mod updates;
 mod usage;
 mod widgets;
 mod window_title;
@@ -238,6 +240,7 @@ pub struct Editor {
     #[cfg(target_os = "macos")]
     app_menu: Option<polished_map_platform::AppMenu>,
     native_fonts: Option<std::sync::Arc<polished_map_project::NativeFonts>>,
+    updates: updates::Updates,
     about: Option<about::AboutDialog>,
     help_window: help::HelpWindow,
     event_ui: event_workflows::EventUi,
@@ -260,6 +263,7 @@ pub struct Editor {
     overworld_form: Option<overworld::OverworldForm>,
     overworld_map_size: u16,
     overworld_warning: Option<String>,
+    history: history::History,
     save_ui: save_feedback::SaveUi,
     meta128: bool,
     block_form: Option<BlockForm>,
@@ -365,9 +369,18 @@ impl Editor {
     fn apply(&mut self, command: Command) {
         if let Some(loaded) = &mut self.loaded {
             if matches!(command, Command::Resize { .. }) {
+                let before = self.application.is_ng().then(|| {
+                    history::Step::Resize(
+                        Box::new(loaded.document.map().clone()),
+                        loaded.events.clone().map(Box::new),
+                    )
+                });
                 match event_workflows::resize_with_events(loaded, &command) {
                     Err(error) => self.error = Some(error),
                     Ok(true) => {
+                        if let Some(step) = before {
+                            self.history.record(step);
+                        }
                         self.reset_canvas_scroll = true;
                         self.initial_canvas_scroll = false;
                     }
@@ -375,8 +388,10 @@ impl Editor {
                 }
                 return;
             }
-            if let Err(error) = loaded.document.map_mut().apply(&command) {
-                self.error = Some(error.to_string());
+            match loaded.document.map_mut().apply(&command) {
+                Ok(_) if self.application.is_ng() => self.history.record(history::Step::Paint),
+                Ok(_) => {}
+                Err(error) => self.error = Some(error.to_string()),
             }
         }
     }

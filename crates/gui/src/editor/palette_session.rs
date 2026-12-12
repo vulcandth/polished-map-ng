@@ -133,6 +133,7 @@ impl Editor {
         if self.application.is_ng() && self.preferred_palette.is_none() {
             self.preferred_palette = Some(self.palette_document().selected());
         }
+        self.history = Default::default();
         self.loaded = Some(loaded);
         self.textures = textures;
         self.selected = 0;

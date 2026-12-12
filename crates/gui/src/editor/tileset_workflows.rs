@@ -176,6 +176,8 @@ impl Editor {
     }
 
     fn finish_tileset_change(&mut self, name: &str) {
+        self.history.blocks_saved();
+        self.history.graphics_changed();
         self.reconcile_block_selection();
         self.status = format!("Tileset: {name} ({} blocks)", self.textures.len());
     }

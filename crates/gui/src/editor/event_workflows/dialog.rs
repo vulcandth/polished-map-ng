@@ -210,6 +210,7 @@ impl Editor {
                 {
                     return;
                 }
+                let before = self.application.is_ng().then(|| Box::new(doc.clone()));
                 match doc.apply(&[EventCommand::Edit {
                     index: form.index,
                     x: d.x,
@@ -217,7 +218,12 @@ impl Editor {
                     prefix: d.prefix.clone(),
                     suffix: d.suffix.clone(),
                 }]) {
-                    Ok(()) => self.status = "Event updated".into(),
+                    Ok(()) => {
+                        if let Some(old) = before {
+                            self.history.record(history::Step::Events(old));
+                        }
+                        self.status = "Event updated".into();
+                    }
                     Err(e) => {
                         self.error = Some(e.to_string());
                         self.event_ui.form = Some(form);

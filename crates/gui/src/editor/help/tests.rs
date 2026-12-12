@@ -77,6 +77,8 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
         "Tools → Change Tileset",
         "File → Save As",
         "File → Print Blockset",
+        "File → Export Tilemap",
+        "Help → Check for Updates",
         "Data → Export Palettes",
         "View → Mark Unused Blocks",
         "View → Mark Unused Tiles",
@@ -124,7 +126,10 @@ fn all_launchers_use_current_help_with_stable_window_identities() {
         } else {
             "Polished Map NG Help"
         };
-        assert_eq!(help.builder(Pos2::ZERO).title.as_deref(), Some(expected));
+        assert_eq!(
+            help.companion().builder(Pos2::ZERO).title.as_deref(),
+            Some(expected)
+        );
     }
 }
 
@@ -140,7 +145,7 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
     ] {
         ctx.set_theme(theme);
         help.open();
-        let attrs = create_winit_window_attributes(&ctx, help.builder(Pos2::ZERO));
+        let attrs = create_winit_window_attributes(&ctx, help.companion().builder(Pos2::ZERO));
         assert_eq!(attrs.preferred_theme, Some(caption));
         assert!(attrs.resizable);
     }
@@ -150,19 +155,19 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
 fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     let mut help = HelpWindow::default();
     help.open();
-    let builder = help.builder(Pos2::new(100.0, 200.0));
+    let builder = help.companion().builder(Pos2::new(100.0, 200.0));
     assert_eq!(builder.inner_size, Some(Vec2::new(700.0, 500.0)));
     assert_eq!(builder.position, Some(Pos2::new(148.0, 248.0)));
     assert_eq!(builder.active, Some(true));
     assert_eq!(builder.resizable, Some(true));
     help.reposition = false;
     help.native_size = Vec2::new(820.0, 620.0);
-    assert!(help.builder(Pos2::ZERO).position.is_none());
-    assert!(help.builder(Pos2::ZERO).inner_size.is_none());
+    assert!(help.companion().builder(Pos2::ZERO).position.is_none());
+    assert!(help.companion().builder(Pos2::ZERO).inner_size.is_none());
     help.open();
     assert!(help.reposition && help.reset_scroll);
     assert_eq!(
-        help.builder(Pos2::ZERO).inner_size,
+        help.companion().builder(Pos2::ZERO).inner_size,
         Some(Vec2::new(820.0, 620.0))
     );
 }

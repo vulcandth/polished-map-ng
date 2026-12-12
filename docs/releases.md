@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 12 editor controls](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-brush) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-brush) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 12 editor history](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-history) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-history) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -20,6 +20,13 @@ remain in Git history and [GitHub release notes](https://github.com/vulcandth/po
 <a id="unified-development-packaging"></a>
 
 ## Polished Map NG development packaging
+
+The binary workflow sets `POLISHED_MAP_DEV_COMMIT` to the packaged revision.
+Help checks published NG development builds on demand using system curl
+and GitHub Releases. Builds without that variable check stable numeric
+version tags only. The optional download checks size and SHA-256 against
+GitHub metadata and refuses to replace an existing file.
+
 
 See [shared editor controls](compatibility.md#shared-editor-controls),
 [dialog readability](compatibility.md#dialog-readability),
@@ -208,3 +215,28 @@ Further work, if warranted by measurement, is a dependency size profile and a
 comparison of size-oriented compiler optimization against render/edit speed.
 Changing renderer, removing backends or deleting font coverage is deferred;
 compatibility takes priority over matching the original executable size.
+
+## Linux Flatpak
+
+NG provides an additional x86-64 development bundle. Install Flatpak and
+configure the Flathub user remote for the Freedesktop 25.08 runtime.
+Verify the matching checksum in the download directory, then run the
+following commands with the downloaded filename.
+
+```sh
+flatpak install --user --bundle ./polished-map-ng-dev-REVISION-linux-x64.flatpak
+flatpak run io.github.vulcandth.PolishedMapNG//development
+```
+
+Install a subsequent bundle the same way. NG publishes the app on GitHub.
+Flathub supplies the runtime only. The app uses Wayland or fallback X11,
+IPC and graphics acceleration, network access for manual update checks,
+and read/write home access for projects whose maps reference sibling files.
+Keep projects outside hidden Flatpak configuration directories.
+
+[Packaging](../tools/flatpak_bundle.py) verifies the Linux archive, stages
+both binaries, license inventory, guides, icon and desktop entry, then
+exports and reimports the bundle. To reproduce, run
+`python3 tools/flatpak_bundle.py .scratch/dist` with the single Linux NG
+archive and its checksum, Python 3.12, Flatpak and OSTree. Use the same
+[matching source and rebuild procedure](rebuild.md) as the tarball.

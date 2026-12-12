@@ -652,3 +652,10 @@ release. Matching commands use full-color shadowless icons at 100% and
 the sharper source above 100% scale.
 The original Grid colors, logical sizes and application icon are unchanged.
 See [high-DPI command icons](compatibility.md#high-dpi-command-icons).
+
+## NG editing history
+
+NG extends the pinned map-only history with document actions and reversible
+resize. Save and Exit reuses ordinary guarded saves. See [history and file
+boundaries](usage.md#undo-save-and-exit). The fixed launchers retain the
+original undo and exit behavior.

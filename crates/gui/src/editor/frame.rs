@@ -9,7 +9,7 @@ impl Editor {
         let ctx = ui.ctx().clone();
         self.poll_workers(&ctx);
         self.poll_event_scripts();
-        self.advance_save();
+        self.poll_save(&ctx);
         if ctx.input(|i| i.viewport().close_requested()) && self.interaction_blocked() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         } else if ctx.input(|i| i.viewport().close_requested())
@@ -149,12 +149,9 @@ impl Editor {
             } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
                 self.save();
             }
-            if let Some(l) = &mut self.loaded {
-                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z)) {
-                    l.document.map_mut().undo();
-                }
-                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Y)) {
-                    l.document.map_mut().redo();
+            for (key, redo) in [(egui::Key::Z, false), (egui::Key::Y, true)] {
+                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key)) {
+                    self.navigate_history(&ctx, redo);
                 }
             }
         }
@@ -235,6 +232,7 @@ impl Editor {
                 block: self.selected,
             });
         }
+        self.updates.show(&ctx, !blocked);
         self.help_window.show(&ctx, !blocked);
         self.dialogs(&ctx);
         #[cfg(target_os = "macos")]

@@ -98,7 +98,9 @@ impl NativeFonts {
         let (ui, mono) = preferences(platform);
         let system_ui = match platform {
             FontPlatform::Windows => message_font.and_then(|name| select(db, &[name], false)),
-            FontPlatform::Mac => generic_face(db, GenericFamily::SystemUi, false),
+            FontPlatform::Mac => message_font
+                .and_then(|name| select(db, &[name], false))
+                .or_else(|| generic_face(db, GenericFamily::SystemUi, false)),
             FontPlatform::Unix => None,
         };
         Self {

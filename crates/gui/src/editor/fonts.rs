@@ -232,6 +232,25 @@ mod tests {
             assert!(galley.size().x.is_finite() && galley.size().x > 0.0);
             assert!(galley.size().y.is_finite() && galley.size().y > 0.0);
         }
+        for scale in [1.0, 1.5, 2.0] {
+            h.set_pixels_per_point(scale);
+            h.run();
+            h.ctx.fonts_mut(|fonts| {
+                for title in ["View", "Mode", "Tools"] {
+                    let label = fonts.layout_no_wrap(
+                        title.into(),
+                        egui::FontId::proportional(size),
+                        Color32::WHITE,
+                    );
+                    eprintln!(
+                        "Menu {title} at {size} pt, {scale}×: layout {:?}, ink {:?}",
+                        label.size(),
+                        label.mesh_bounds
+                    );
+                    assert!(label.size().y <= 24.0);
+                }
+            });
+        }
         if installed(&h.ctx).consolas {
             for scale in [1.0, 2.0] {
                 h.set_pixels_per_point(scale);

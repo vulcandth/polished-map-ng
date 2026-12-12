@@ -26,6 +26,8 @@ eframe.workspace = true
 egui-winit = { version = "=0.37.0", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
 rfd.workspace = true
 arboard.workspace = true
 dark-light = "3.0.0"
@@ -33,7 +35,6 @@ polished-map-platform = { version = "0.1.0", path = "../platform" }
 
 [dev-dependencies]
 egui_kittest.workspace = true
-tempfile.workspace = true
 
 [build-dependencies]
 embed-resource = "3.0.12"

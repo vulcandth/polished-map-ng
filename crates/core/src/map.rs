@@ -236,6 +236,21 @@ impl Map {
         self.saved_size = Some((self.width, self.height));
         self.modified = false;
     }
+    /// Exchange edits and dimension-specific history with a resize checkpoint.
+    /// Each side retains its own saved baseline, even after an intervening save.
+    pub fn swap_edits(&mut self, checkpoint: &mut Self) {
+        use std::mem::swap;
+        swap(&mut self.width, &mut checkpoint.width);
+        swap(&mut self.height, &mut checkpoint.height);
+        swap(&mut self.blocks, &mut checkpoint.blocks);
+        swap(&mut self.past, &mut checkpoint.past);
+        swap(&mut self.future, &mut checkpoint.future);
+        for map in [self, checkpoint] {
+            map.modified =
+                map.saved_size != Some((map.width, map.height)) || map.saved != map.blocks;
+        }
+    }
+
     /// Whether an earlier pixel snapshot is available in the bounded history.
     pub fn can_undo(&self) -> bool {
         !self.past.is_empty()

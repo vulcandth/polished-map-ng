@@ -13,7 +13,7 @@ const SAMPLES: [&str; 5] = [
     "Event: X/Y ($999, $999)",
 ];
 
-fn field_rects(bounds: Rect, text_widths: [f32; 5]) -> [Rect; 5] {
+fn field_rects<const N: usize>(bounds: Rect, text_widths: [f32; N]) -> [Rect; N] {
     // Match the toolbar's one-point vertical inset and retain fixed source
     // field widths; only the final empty spacer absorbs window resize.
     let mut x = bounds.left() + 1.0;
@@ -90,11 +90,63 @@ impl Editor {
             },
             self.status
         );
-        draw(ui, ui.max_rect(), &self.status_fields(), &diagnostic);
+        let fields = self.status_fields();
+        if self.application.is_ng() {
+            let [count, size, id, xy, event] = fields;
+            let block = if self
+                .loaded
+                .as_ref()
+                .is_none_or(|l| usize::from(self.selected) >= l.graphics.block_count())
+            {
+                String::new()
+            } else if self.hex {
+                format!("Block: ${:02X}", self.selected)
+            } else {
+                format!("Block: {}", self.selected)
+            };
+            let mut assets = Vec::new();
+            if let Some(l) = &self.loaded {
+                if let Some((_, name)) = l.tileset_location() {
+                    assets.push(format!("Tileset: {name}"));
+                }
+                if let Some(name) = l.roof_name() {
+                    assets.push(format!("Roof: {name}"));
+                }
+            }
+            let [a, b, c, d, e] = SAMPLES;
+            draw_fields(
+                ui,
+                ui.max_rect(),
+                &[count, size, block, id, xy, event],
+                [
+                    a,
+                    b,
+                    "Block: $FF",
+                    c,
+                    d,
+                    if self.event_ui.mode { e } else { "" },
+                ],
+                &assets,
+                &diagnostic,
+            );
+        } else {
+            draw(ui, ui.max_rect(), &fields, &diagnostic);
+        }
     }
 }
 
 fn draw(ui: &mut egui::Ui, bounds: Rect, fields: &[String; 5], diagnostic: &str) {
+    draw_fields(ui, bounds, fields, SAMPLES, &[], diagnostic);
+}
+
+fn draw_fields<const N: usize>(
+    ui: &mut egui::Ui,
+    bounds: Rect,
+    fields: &[String; N],
+    samples: [&str; N],
+    assets: &[String],
+    diagnostic: &str,
+) {
     let clip = bounds.intersect(ui.clip_rect());
     let painter = ui.painter().with_clip_rect(clip);
     painter.rect_filled(bounds, 0.0, ui.visuals().panel_fill);
@@ -104,7 +156,7 @@ fn draw(ui: &mut egui::Ui, bounds: Rect, fields: &[String; 5], diagnostic: &str)
         13.0
     });
     let color = ui.visuals().text_color();
-    let widths = SAMPLES.map(|sample| {
+    let widths = samples.map(|sample| {
         painter
             .layout_no_wrap(sample.into(), font.clone(), color)
             .size()
@@ -113,6 +165,34 @@ fn draw(ui: &mut egui::Ui, bounds: Rect, fields: &[String; 5], diagnostic: &str)
     let rects = field_rects(bounds, widths);
     ui.interact(bounds, ui.scope_id().with("map-status"), Sense::hover())
         .on_hover_text(diagnostic);
+    let mut right = bounds.right() - 4.0;
+    let left = rects[N - 1].right() + 4.0;
+    for (index, label) in assets.iter().enumerate().rev() {
+        let width = (right - left - index as f32 * 14.0) / (index + 1) as f32;
+        if width < 48.0 {
+            break;
+        }
+        let mut job = egui::text::LayoutJob::simple_singleline(label.clone(), font.clone(), color);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+        let galley = painter.layout_job(job);
+        let pos = Pos2::new(
+            right - galley.size().x,
+            (bounds.center().y - galley.size().y / 2.0).floor(),
+        );
+        let response = ui.interact(
+            Rect::from_min_size(pos, galley.size()),
+            ui.scope_id().with(("status-asset", index)),
+            Sense::hover(),
+        );
+        response
+            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), label));
+        if galley.elided {
+            response.on_hover_text(label);
+        }
+        painter.galley(pos, galley, color);
+        right = pos.x - 14.0;
+    }
+
     for (index, (rect, text)) in rects.into_iter().zip(fields).enumerate() {
         let response = ui.interact(
             rect,
@@ -131,7 +211,7 @@ fn draw(ui: &mut egui::Ui, bounds: Rect, fields: &[String; 5], diagnostic: &str)
             galley,
             color,
         );
-        if index < 4 {
+        if index + 1 < N && !samples[index + 1].is_empty() {
             painter.vline(
                 rect.right() + 0.5,
                 rect.y_range(),

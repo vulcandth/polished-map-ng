@@ -139,65 +139,26 @@ impl HelpWindow {
         self.reset_scroll = true;
     }
 
-    fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
-        let builder = dialog_host::secondary_window(self.title()).with_resizable(true);
-        if self.reposition {
-            builder
-                // Let the OS drive live resizing. Reissuing the rounded
-                // size on every frame can fight native resize events.
-                .with_inner_size(self.native_size)
-                .with_position(parent + Vec2::splat(48.0))
-                .with_active(true)
-        } else {
-            builder
+    fn companion(&self) -> dialog_host::Companion {
+        dialog_host::Companion {
+            title: self.title(),
+            viewport: viewport_id(),
+            embedded_id: egui::Id::unique("embedded-help-window"),
+            size: self.native_size,
+            opening: self.reposition,
         }
     }
-
     pub(super) fn show(&mut self, ctx: &egui::Context, enabled: bool) {
         if !self.open {
             return;
         }
-        let parent = ctx.input(|i| i.viewport().outer_rect.map_or(Pos2::ZERO, |r| r.min));
-        if ctx.embed_viewports() {
-            // Egui's automatic embedded viewport currently omits a close button
-            // and ignores position. Use its ordinary nonmodal Window fallback.
-            let mut open = self.open;
-            let mut window = egui::Window::new(self.title())
-                .id(egui::Id::unique("embedded-help-window"))
-                .open(&mut open)
-                .collapsible(false)
-                .resizable(true)
-                .default_size([700.0, 500.0]);
-            if self.reposition {
-                window = window.current_pos(Pos2::new(48.0, 48.0));
-            }
-            window.show(ctx, |ui| {
-                if !enabled {
-                    ui.disable();
-                }
-                self.content(ui, document());
-            });
-            if enabled {
-                self.open &= open;
-            }
-        } else {
-            ctx.show_viewport_immediate(viewport_id(), self.builder(parent), |ui, _class| {
-                if !enabled {
-                    ui.disable();
-                }
-                // Remember only the native client size. Laying out wrapped spans
-                // can expand the Ui, which must never resize its own viewport.
+        if self.companion().show(ctx, enabled, |ui| {
+            if !ctx.embed_viewports() {
                 self.native_size = ui.max_rect().size();
-                self.content(ui, document());
-                if ui.input(|i| i.viewport().close_requested()) {
-                    if enabled {
-                        self.open = false;
-                    } else {
-                        ui.ctx()
-                            .send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                    }
-                }
-            });
+            }
+            self.content(ui, document());
+        }) {
+            self.open = false;
         }
         self.reposition = false;
     }

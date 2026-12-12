@@ -2823,6 +2823,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "x11rb",
 ]

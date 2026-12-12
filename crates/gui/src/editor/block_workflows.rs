@@ -164,7 +164,10 @@ impl Editor {
                 {
                     return true;
                 }
-                *doc.blockset_mut() = draft;
+                let old = std::mem::replace(doc.blockset_mut(), draft);
+                if self.application.is_ng() {
+                    self.history.record(history::Step::Blocks(Box::new(old)));
+                }
                 loaded.graphics = graphics;
                 self.textures = textures;
                 self.blocks_changed();
@@ -212,7 +215,11 @@ impl Editor {
                 {
                     return true;
                 }
-                *assets.blocks.blockset_mut() = draft;
+                let old = std::mem::replace(assets.blocks.blockset_mut(), draft);
+                if self.application.is_ng() {
+                    self.history
+                        .record(history::Step::Attributes(Box::new(old)));
+                }
                 loaded.graphics = graphics;
                 self.textures = textures;
                 self.blocks_changed();

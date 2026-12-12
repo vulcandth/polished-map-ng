@@ -202,8 +202,24 @@ impl Editor {
         match action {
             EventAction::Move(index, x, y) => {
                 if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
+                    if self.application.is_ng()
+                        && doc
+                            .script()
+                            .events()
+                            .entries()
+                            .get(index)
+                            .is_some_and(|e| (e.definition().x, e.definition().y) == (x, y))
+                    {
+                        return;
+                    }
+                    let before = self.application.is_ng().then(|| Box::new(doc.clone()));
                     match doc.apply(&[EventCommand::Move { index, x, y }]) {
-                        Ok(()) => self.status = format!("Event {index}    X: {x}    Y: {y}"),
+                        Ok(()) => {
+                            if let Some(old) = before {
+                                self.history.record(history::Step::Events(old));
+                            }
+                            self.status = format!("Event {index}    X: {x}    Y: {y}");
+                        }
                         Err(e) => self.error = Some(e.to_string()),
                     }
                 }
@@ -265,6 +281,7 @@ impl Editor {
             EventChange::Load(path) => Some(path),
             EventChange::Reload => loaded.events.as_ref().map(|d| d.source().path().to_owned()),
             EventChange::Unload => {
+                self.history.events_changed();
                 loaded.events = None;
                 self.event_ui.drag = None;
                 self.event_ui.form = None;
@@ -279,6 +296,7 @@ impl Editor {
                 loaded.document.open_events(&path)
             } {
                 Ok(doc) => {
+                    self.history.events_changed();
                     loaded.events = Some(doc);
                     self.event_ui.drag = None;
                     self.event_ui.form = None;
@@ -309,6 +327,7 @@ impl Editor {
             };
             match result {
                 Ok(()) => {
+                    self.history.events_changed();
                     self.status = "Event script saved".into();
                     self.saved_message(name);
                 }

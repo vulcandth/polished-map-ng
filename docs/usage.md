@@ -102,8 +102,7 @@ editing a number keeps the dialog open; use its confirmation button to apply
 the draft. Palette sliders instead stop at their limits and use Left/Right.
 
 Tools → Resize Map supports all nine anchors. Resizing fills new cells with
-block zero and clears undo history,
-matching upstream. Loaded events move by twice the resize anchor's block offset,
+block zero. NG groups resizing and event translation as one undoable edit. Loaded events move by twice the resize anchor's block offset,
 clamped to the original coordinate bounds. Dimension constants and filename
 dimensions must still be updated separately.
 
@@ -136,7 +135,7 @@ snapshot, pastes it, or swaps with its live source. Delete clears a tile. Drag
 tiles to swap; Ctrl-drag copies. The image buttons and Ctrl/Cmd+Shift+C/V use the
 system image clipboard, with grayscale export and bounded RGB import. OK commits
 the draft when its pixels or attributes changed. Cancel discards it.
-Tile edits have no map undo entries. File → Save Tileset saves PNG/palette files;
+File → Save Tileset saves PNG/palette files;
 Save also processes the map and blockset. Desktop editors now use separate native
 windows; closing one cancels its draft. Native clipboard transport is implemented;
 cross-platform clipboard/window/DPI acceptance remains open. See
@@ -147,8 +146,7 @@ It shares pixel gestures and clipboard commands, with the original reversed
 display rows and no palette/delete controls. File → Save Roof writes only its
 24×24 two-bit grayscale PNG. Main Save processes it after the tileset and before
 the blockset, events and map.
-Roof dirty state is independent of base graphics. Accepting a roof draft does
-not add map undo entries. Image paste affects only the selected 8×8 tile;
+Roof dirty state is independent of base graphics. Image paste affects only the selected 8×8 tile;
 larger images are clipped and smaller images retain uncovered pixels.
 
 Tools → Change Roof (Ctrl/Cmd+Shift+H) switches the loaded overlay or removes it
@@ -182,7 +180,7 @@ the original eight placement patterns. Hold a modifier to see the pattern
 in the dialog title while the selected tile ID stays visible. For example,
 Alt shows **Edit Block - Place 2+2**. Release the keys to restore **Edit Block**.
 OK applies the draft and Cancel discards it.
-Block edits have separate dirty state and no map undo, matching upstream.
+Block edits have separate dirty state.
 File → Save Blockset writes definitions and loaded collisions; Save also writes
 the map. Named collision fields or binary hex spinners follow the project format.
 Drag a sidebar block onto another to swap them; Ctrl-drag copies instead.
@@ -190,10 +188,44 @@ Edit → Copy Block stores a snapshot; Paste Block pastes that snapshot, while
 Swap Block swaps with the copied source's current contents. Ctrl/Cmd+C/V/X
 invoke these internal block operations; they do not replace the system clipboard.
 Tools → Resize Blockset (Ctrl/Cmd+B) accepts 1–256 blocks. New definitions/collisions
-are empty, and shrinking does not rewrite map IDs. These operations have no
-map undo entries. The [roadmap](roadmap.md) tracks remaining native acceptance.
+are empty, and shrinking does not rewrite map IDs. The [roadmap](roadmap.md) tracks remaining native acceptance.
+
+## Undo, save and exit
+
+NG remembers up to 100 actions in order. One drag, fill, swap, block command,
+map resize with translated events, event move or field edit, palette import,
+or accepted block, tileset, roof or palette draft is one step. Canceling a
+draft and changing the displayed palette set do not add steps. Another edit
+after Undo clears Redo. Closing or opening a map starts a new history.
+
+Saving the map keeps map history. Saving or replacing assets retires their
+checkpoints. Tiles and roofs share this boundary. Palette export retires
+palette checkpoints. Saving or replacing events retires event edits and
+history across a resize so that events and map dimensions stay together.
+The fixed parity launchers retain map-only undo and clear it on resize.
+
+On exit, resolve unexported palettes first. **Save and Exit** then saves
+modified tiles, roof, blocks, events and map in order. Choose a destination
+for a new map. A canceled chooser or failed write leaves NG open. Earlier
+successful writes remain on disk. **Discard and Exit** abandons all remaining
+changes. **Cancel** returns to editing.
 
 ## Workspace and exports
+
+The status bar shows the selected block before the hovered ID. The right
+side shows the tileset and optional roof as space permits. Hover over a
+shortened name to read it in full.
+
+File → Export Tilemap writes a headerless `.tilemap` for Tilemap Studio.
+Enter four times the map width and height in tiles. Classic projects write
+one tile ID per cell. Attributed projects use GBC tile and attribute pairs
+in that order. Missing block definitions stop the export.
+
+Help → Check for Updates contacts GitHub only on request. Packaged development
+builds look for NG prereleases. Choose **Download** and a new filename to
+save a verified package for your platform. Install it manually. The release
+page is available if system curl or a matching download is unavailable.
+
 
 Use Options → Blocks on Right to move the sidebar. Its position is
 saved on normal exit. View → Mark Unused Blocks adds orange corners to blocks

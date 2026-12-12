@@ -289,6 +289,24 @@ impl Editor {
         });
     }
 
+    #[cfg(test)]
+    pub(super) fn test_tile_edit(&mut self, ctx: &egui::Context, roof: bool) {
+        if roof {
+            self.prepare_roof();
+        } else {
+            self.prepare_tileset();
+        }
+        let mut form = self.tileset_form.take().unwrap();
+        let hue = form.draft.pixels(0)[0] ^ 1;
+        form.apply(TileCommand::Paint {
+            tile: 0,
+            points: vec![Point { x: 0, y: 0 }],
+            hue,
+        })
+        .unwrap();
+        self.accept_tileset(ctx, &mut form).unwrap();
+    }
+
     fn accept_tileset(
         &mut self,
         ctx: &egui::Context,
@@ -357,22 +375,31 @@ impl Editor {
             }
         };
         let textures = documents::block_textures(ctx, &graphics)?;
-        match &form.draft {
-            Draft::Classic { document, .. } => loaded.tileset = Some(document.as_ref().clone()),
+        let previous = match &form.draft {
+            Draft::Classic { document, .. } => history::Step::Classic(Box::new(std::mem::replace(
+                loaded.tileset.as_mut().ok_or("No tileset")?,
+                document.as_ref().clone(),
+            ))),
             Draft::AttributedTiles { document, .. } => {
-                loaded
+                let assets = loaded
                     .attributed_assets
                     .as_mut()
-                    .ok_or("No plusplus assets")?
-                    .tiles = document.as_ref().clone()
+                    .ok_or("No attributed assets")?;
+                history::Step::Tiles(Box::new(std::mem::replace(
+                    &mut assets.tiles,
+                    document.as_ref().clone(),
+                )))
             }
             Draft::AttributedRoof(document) => {
-                loaded
+                let assets = loaded
                     .attributed_assets
                     .as_mut()
-                    .ok_or("No plusplus assets")?
-                    .roof = Some(document.as_ref().clone())
+                    .ok_or("No attributed assets")?;
+                history::Step::Roof(Box::new(assets.roof.replace(document.as_ref().clone())))
             }
+        };
+        if self.application.is_ng() {
+            self.history.record(previous);
         }
         self.textures = textures;
         loaded.graphics = graphics;
@@ -397,6 +424,7 @@ impl Editor {
         };
         if !doc.tileset().is_modified() {
             let name = doc.name().to_owned();
+            self.history.graphics_changed();
             self.saved_message(name);
             return;
         }
@@ -417,6 +445,7 @@ impl Editor {
         {
             Ok(()) => {
                 self.status = "Tileset saved".into();
+                self.history.graphics_changed();
                 self.saved_message(graphics);
                 if let Some(palette) = palette {
                     self.saved_message(palette);
@@ -440,6 +469,7 @@ impl Editor {
         };
         if !roof.roof().tileset().is_modified() {
             let name = roof.name().to_owned();
+            self.history.graphics_changed();
             self.saved_message(name);
             return;
         }
@@ -447,6 +477,7 @@ impl Editor {
         match roof.save() {
             Ok(()) => {
                 self.status = "Roof saved".into();
+                self.history.graphics_changed();
                 self.saved_message(name);
             }
             Err(e) => self.error = Some(e.to_string()),

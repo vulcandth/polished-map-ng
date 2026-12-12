@@ -44,13 +44,23 @@ mod win32;
 pub use win32::ColorPicker;
 
 /// Windows' configured message-box font family, as used by upstream themes.cpp.
-/// Other platforms use the reference's ordered family lists instead.
+/// On macOS use AppKit’s menu-bar family. Other systems use ordered fallbacks.
 pub fn message_font_family() -> Option<String> {
     #[cfg(windows)]
     {
         win32::message_font_family()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let font = objc2_app_kit::NSFont::menuBarFontOfSize(0.0);
+        eprintln!(
+            "AppKit menu bar: {} at {} pt",
+            font.fontName(),
+            font.pointSize()
+        );
+        font.familyName().map(|s| s.to_string())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         None
     }

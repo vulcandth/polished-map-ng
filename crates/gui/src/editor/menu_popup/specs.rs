@@ -41,7 +41,8 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Save Tileset", Blank, "", false).mnemonic(egui::Key::T),
                     Spec::new("Save Roof", Blank, "", true).mnemonic(egui::Key::R),
                     Spec::new("Print…", Blank, "C+P", false).mnemonic(egui::Key::P),
-                    Spec::new("Print Blockset…", Blank, "", true),
+                    Spec::new("Print Blockset…", Blank, "", false),
+                    Spec::new("Export Tilemap…", Blank, "", true),
                     Spec::new("Exit", Blank, "A+F4", false).mnemonic(egui::Key::X),
                 ]
             }
@@ -158,7 +159,8 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
         "Help" => {
             const {
                 &[
-                    Spec::new("Help", Blank, "F1", true).mnemonic(egui::Key::H),
+                    Spec::new("Help", Blank, "F1", false).mnemonic(egui::Key::H),
+                    Spec::new("Check for Updates…", Blank, "", true),
                     Spec::new("About", Blank, "C+/", false).mnemonic(egui::Key::A),
                 ]
             }

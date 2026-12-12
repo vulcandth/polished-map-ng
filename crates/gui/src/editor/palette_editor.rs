@@ -202,6 +202,20 @@ impl Editor {
         palettes: impl Into<PaletteDocument>,
     ) -> Result<(), String> {
         let palettes = palettes.into();
+        let before = (self.application.is_ng()
+            && !self.palette_document().same_colors(palettes.view()))
+        .then(|| Box::new(self.palette_document().to_owned()));
+        self.install_palettes(ctx, palettes)?;
+        if let Some(old) = before {
+            self.history.record(history::Step::Palette(old));
+        }
+        Ok(())
+    }
+    pub(super) fn install_palettes(
+        &mut self,
+        ctx: &egui::Context,
+        palettes: PaletteDocument,
+    ) -> Result<(), String> {
         if !matches!(
             (self.storage(), &palettes),
             (documents::Storage::Classic, PaletteDocument::Classic(_))
@@ -321,6 +335,7 @@ impl Editor {
                 .export(target, mono)
                 .map_err(|e| e.to_string())?;
         }
+        self.history.palettes_saved();
         Ok(())
     }
     pub(super) fn export_palette_target(&mut self, target: &SaveTarget) -> Result<(), String> {

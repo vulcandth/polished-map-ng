@@ -135,3 +135,55 @@ pub fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> 
     }
     Ok(bytes)
 }
+
+/// Observe a raw tilemap destination before confirming an overwrite.
+///
+/// # Errors
+/// Rejects other extensions and inaccessible destinations.
+pub fn prepare_tilemap_export(path: &Path) -> Result<SaveTarget, ProjectError> {
+    let mut path = path.to_owned();
+    if path.extension().is_none() {
+        path.set_extension("tilemap");
+    }
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("tilemap"))
+    {
+        return Err(ProjectError::Format {
+            path,
+            message: "Use a .tilemap destination".into(),
+        });
+    }
+    prepare_target(&path)
+}
+
+/// Write an approved tilemap destination, checking it has not changed.
+///
+/// # Errors
+/// Reports invalid destinations, conflicts and I/O failures.
+pub fn write_tilemap_export(target: &SaveTarget, data: &[u8]) -> Result<(), ProjectError> {
+    if !target
+        .path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("tilemap"))
+    {
+        return Err(ProjectError::Format {
+            path: target.path.clone(),
+            message: "Expected .tilemap".into(),
+        });
+    }
+    persist_bytes(&target.path, target.hash, data)
+}
+
+#[test]
+fn tilemap_export_checks_extension_and_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(prepare_tilemap_export(&dir.path().join("a.blk")).is_err());
+    let target = prepare_tilemap_export(&dir.path().join("a")).unwrap();
+    write_tilemap_export(&target, &[1; 16]).unwrap();
+    assert!(write_tilemap_export(&target, &[2; 16]).is_err());
+    let target = prepare_tilemap_export(target.path()).unwrap();
+    assert!(target.exists());
+    write_tilemap_export(&target, &[3; 16]).unwrap();
+    assert_eq!(fs::read(target.path()).unwrap(), [3; 16]);
+}

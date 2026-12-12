@@ -62,29 +62,17 @@ impl Editor {
             self.prepare_print();
         }
         icons::separator(ui);
-        let undo = self
-            .loaded
-            .as_ref()
-            .is_some_and(|l| l.document.map().can_undo());
-        if ui
-            .add_enabled(undo, Button::new(Icon::Undo, "Undo"))
-            .shortcut_hint("Undo", "C+Z")
-            .clicked()
-            && let Some(loaded) = &mut self.loaded
-        {
-            loaded.document.map_mut().undo();
-        }
-        let redo = self
-            .loaded
-            .as_ref()
-            .is_some_and(|l| l.document.map().can_redo());
-        if ui
-            .add_enabled(redo, Button::new(Icon::Redo, "Redo"))
-            .shortcut_hint("Redo", "C+Y")
-            .clicked()
-            && let Some(loaded) = &mut self.loaded
-        {
-            loaded.document.map_mut().redo();
+        for (icon, label, shortcut, redo) in [
+            (Icon::Undo, "Undo", "C+Z", false),
+            (Icon::Redo, "Redo", "C+Y", true),
+        ] {
+            if ui
+                .add_enabled(self.can_history(redo), Button::new(icon, label))
+                .shortcut_hint(label, shortcut)
+                .clicked()
+            {
+                self.navigate_history(ui.ctx(), redo);
+            }
         }
         icons::separator(ui);
         for (icon, label, (title, shortcut), value) in [

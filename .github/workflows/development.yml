@@ -49,6 +49,7 @@ jobs:
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
+      POLISHED_MAP_DEV_COMMIT: ${{ github.sha }}
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,6 +84,12 @@ jobs:
       - run: cargo build --offline --release --locked --target ${{ matrix.target }} -p polished-map-gui -p polished-map-cli
         working-directory: ${{ env.PACKAGE_ROOT }}
       - run: python tools/development_package.py binary --target ${{ matrix.target }} --output "${{ github.workspace }}/.scratch/dist"
+        working-directory: ${{ env.PACKAGE_ROOT }}
+      - name: Package and re-import Linux Flatpak
+        if: runner.os == 'Linux' && inputs.profile == 'ng'
+        run: |
+          sudo apt-get install -y flatpak ostree
+          python tools/flatpak_bundle.py "${{ github.workspace }}/.scratch/dist"
         working-directory: ${{ env.PACKAGE_ROOT }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

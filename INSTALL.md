@@ -12,7 +12,11 @@ update shortcuts that point to the old executable name. On macOS, new packages c
 Packages extract into a short `polished-map-ng` folder. Windows binary packaging
 checks paths with room for Explorer's extra ZIP-named folder in Downloads.
 
-Linux packages also include `polished-map-ng.desktop` and `polished-map-ng.png`
+Linux users can install the [development Flatpak](docs/releases.md#linux-flatpak)
+or extract the x86-64 archive and run `./polished-map-ng` inside its folder.
+Both include a compiled editor. Install curl for the optional update check.
+
+Linux archives also include `polished-map-ng.desktop` and `polished-map-ng.png`
 for optional launcher integration. Before installing the desktop entry under
 `~/.local/share/applications`, set its `Exec` to the quoted absolute executable
 path followed by `%f`, and its `Icon` to the absolute PNG path. Alternatively,

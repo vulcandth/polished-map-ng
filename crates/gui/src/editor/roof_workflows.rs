@@ -72,6 +72,7 @@ impl Editor {
                 None => graphics.into(),
             };
             let textures = documents::block_textures(ctx, &graphics)?;
+            self.history.graphics_changed();
             assets.roof = roof;
             loaded.graphics = graphics;
             self.textures = textures;
@@ -93,6 +94,7 @@ impl Editor {
             .map_err(|e| e.to_string())?;
         let graphics = graphics.into();
         let textures = documents::block_textures(ctx, &graphics)?;
+        self.history.graphics_changed();
         loaded.tileset = Some(draft);
         loaded.graphics = graphics;
         self.textures = textures;

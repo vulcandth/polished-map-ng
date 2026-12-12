@@ -316,6 +316,7 @@ impl Editor {
         match result {
             Ok(()) => {
                 self.status = "Tileset saved".into();
+                self.history.graphics_changed();
                 self.saved_message(name);
             }
             Err(e) => self.error = Some(e.to_string()),
@@ -343,6 +344,7 @@ impl Editor {
         match result {
             Ok(()) => {
                 self.status = "Roof saved".into();
+                self.history.graphics_changed();
                 self.saved_message(name);
             }
             Err(e) => self.error = Some(e.to_string()),
@@ -376,6 +378,7 @@ impl Editor {
         match result {
             Ok(()) => {
                 self.status = "Blockset saved".into();
+                self.history.blocks_saved();
                 self.saved_message(message);
             }
             Err(e) => self.error = Some(e.to_string()),

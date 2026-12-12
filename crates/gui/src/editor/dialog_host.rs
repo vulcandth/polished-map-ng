@@ -74,6 +74,73 @@ pub(super) fn secondary_window(title: &str) -> egui::ViewportBuilder {
     builder
 }
 
+/// A resizable companion window. Submit size and placement on opening only,
+/// so a native resize never races a size request from the next frame.
+pub(super) struct Companion {
+    pub title: &'static str,
+    pub viewport: egui::ViewportId,
+    pub embedded_id: egui::Id,
+    pub size: Vec2,
+    pub opening: bool,
+}
+
+impl Companion {
+    pub fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
+        let builder = secondary_window(self.title).with_resizable(true);
+        if self.opening {
+            builder
+                .with_inner_size(self.size)
+                .with_position(parent + Vec2::splat(48.0))
+                .with_active(true)
+        } else {
+            builder
+        }
+    }
+
+    /// Return true when an enabled window receives a close request. The
+    /// caller owns its content and may also close it from a button or shortcut.
+    pub fn show(
+        self,
+        ctx: &egui::Context,
+        enabled: bool,
+        mut content: impl FnMut(&mut egui::Ui),
+    ) -> bool {
+        let mut open = true;
+        let mut draw = |ui: &mut egui::Ui| {
+            if !enabled {
+                ui.disable();
+            }
+            content(ui);
+        };
+        if ctx.embed_viewports() {
+            let mut window = egui::Window::new(self.title)
+                .id(self.embedded_id)
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(true)
+                .default_size(self.size);
+            if self.opening {
+                window = window.current_pos(Pos2::new(48.0, 48.0));
+            }
+            window.show(ctx, draw);
+        } else {
+            let parent = ctx.input(|i| i.viewport().outer_rect.map_or(Pos2::ZERO, |r| r.min));
+            ctx.show_viewport_immediate(self.viewport, self.builder(parent), |ui, _| {
+                draw(ui);
+                if ui.input(|i| i.viewport().close_requested()) {
+                    if enabled {
+                        open = false;
+                    } else {
+                        ui.ctx()
+                            .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                    }
+                }
+            });
+        }
+        enabled && !open
+    }
+}
+
 /// Keep the entire form operation inside the viewport callback: pre-render
 /// clipboard shortcuts and post-render Enter/Escape must read the child input.
 pub(super) fn show(

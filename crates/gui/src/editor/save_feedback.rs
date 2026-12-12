@@ -23,11 +23,16 @@ pub(super) struct Message {
 
 #[derive(Default)]
 pub(super) struct SaveUi {
+    pub exit_after_save: bool,
     pub messages: VecDeque<Message>,
     pub steps: VecDeque<SaveStep>,
 }
 
 impl SaveUi {
+    fn stop(&mut self) {
+        self.steps.clear();
+        self.exit_after_save = false;
+    }
     pub fn busy(&self) -> bool {
         !self.messages.is_empty() || !self.steps.is_empty()
     }
@@ -49,6 +54,7 @@ impl Editor {
     }
 
     pub(super) fn blockset_saved_message(&mut self) {
+        self.history.blocks_saved();
         let Some(doc) = self.loaded.as_ref().and_then(|l| l.blockset.as_ref()) else {
             return;
         };
@@ -69,10 +75,21 @@ impl Editor {
         }
     }
 
+    pub(super) fn poll_save(&mut self, ctx: &egui::Context) {
+        self.advance_save();
+        if self.save_ui.exit_after_save && !self.save_ui.busy() && self.overworld_warning.is_none()
+        {
+            self.save_ui.exit_after_save = false;
+            if self.error.is_none() && !self.is_modified() && self.unexported_palettes().is_none() {
+                self.request_exit(ctx);
+            }
+        }
+    }
+
     /// Run exactly one domain, then wait for its feedback before advancing.
     pub(super) fn advance_save(&mut self) {
         if self.error.is_some() {
-            self.save_ui.steps.clear();
+            self.save_ui.stop();
             return;
         }
         if !self.save_ui.messages.is_empty() || self.overworld_warning.is_some() {
@@ -90,7 +107,7 @@ impl Editor {
         }
         // A failed or canceled native Save As must not advance to another domain.
         if self.error.is_some() || self.save_ui.messages.is_empty() {
-            self.save_ui.steps.clear();
+            self.save_ui.stop();
         }
     }
 

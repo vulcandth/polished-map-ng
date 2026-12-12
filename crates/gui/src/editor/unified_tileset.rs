@@ -114,6 +114,7 @@ impl Editor {
         loaded.allow_256 = tileset.as_ref().is_some_and(|t| t.allow_256());
         loaded.document = document;
         loaded.graphics = graphics;
+        self.history.palettes_saved();
         loaded.tileset = tileset;
         loaded.blockset = blockset;
         loaded.attributed_assets = attributed_assets;

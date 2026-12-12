@@ -264,6 +264,20 @@ rectangle coordinates/overlap order, palette/time-of-day interactions and behavi
 for unsupported script expressions. Map and Print must agree without rewriting
 project scripts; verify selected semantics against project/reference outputs.
 
+[Companion windows](../crates/gui/src/editor/dialog_host.rs) handle native
+placement, embedded fallback and close requests for Help and Check for Updates.
+Modal windows use the same secondary builder with their own input guard.
+
+## Editor action history
+
+[History](../crates/gui/src/editor/history.rs) orders committed actions from
+the toolbar, menu and keyboard. Pixel edits use the core map stacks. Resize
+swaps dimensions and stacks together while the live saved baseline stays in
+the core model. Other actions own reversible checkpoints of the affected
+model, taken only at commit. Graphics rebuild before publication. File
+replacement and save boundaries prevent stale document hashes from being
+restored. See [undo coverage](usage.md#undo-save-and-exit).
+
 ## Deferred proposals
 
 The complete feature wishlist belongs to [I1–I3](roadmap.md#5-improvement-and-refactoring--not-started).

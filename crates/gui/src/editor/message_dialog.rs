@@ -123,17 +123,30 @@ pub(super) fn confirm(
 }
 
 /// Palette export and discard are explicit choices. Only Escape has a global shortcut.
-pub(super) fn confirm_palette_exit(
+pub(super) fn confirm_exit(
+    palette: bool,
     ctx: &egui::Context,
     message: &str,
     windows: bool,
 ) -> Option<Action> {
     let mut buttons = [
         Button {
-            label: "Export…",
-            name: "Export palettes",
+            label: if palette {
+                "Export…"
+            } else {
+                "Save and Exit"
+            },
+            name: if palette {
+                "Export palettes"
+            } else {
+                "Save and Exit"
+            },
             action: Action::Accept,
-            tooltip: "Choose a palette file",
+            tooltip: if palette {
+                "Choose a palette file"
+            } else {
+                "Save all modified files and exit"
+            },
         },
         Button {
             label: "Discard and Exit",
@@ -148,7 +161,7 @@ pub(super) fn confirm_palette_exit(
     }
     render(
         ctx,
-        "palette-exit",
+        if palette { "palette-exit" } else { "save-exit" },
         Kind::Warning,
         message,
         if windows { 12.0 } else { 13.0 },

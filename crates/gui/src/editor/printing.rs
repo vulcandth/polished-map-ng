@@ -100,35 +100,73 @@ pub(super) fn run(job: PrintJob) -> Result<PrintOutput, String> {
     })
 }
 
-/// Native save choosers provide their normal overwrite confirmation. If adding
-/// the source's default suffix changes the destination, confirm that file too.
-#[cfg(not(test))]
-pub(super) fn choose_export(filename: &std::ffi::OsStr) -> Result<Option<PngExportTarget>, String> {
-    let Some(path) = rfd::FileDialog::new()
-        .set_title("Export PNG")
-        .add_filter("PNG image", &["png"])
+fn export_file(
+    title: &str,
+    format: &str,
+    extension: &str,
+    filename: &std::ffi::OsStr,
+) -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter(format, &[extension])
         .set_file_name(filename.to_string_lossy())
         .save_file()
-    else {
-        return Ok(None);
-    };
-    let target = prepare_png_export(&path).map_err(|e| e.to_string())?;
-    if target.extension_added()
-        && target.exists()
-        && rfd::MessageDialog::new()
-            .set_title("Replace PNG image?")
-            .set_description(format!(
-                "{} already exists. Replace it?",
-                target.path().display()
-            ))
+}
+
+/// Native choosers confirm the selected file. Confirm again only if the
+/// default extension changes the destination to another existing file.
+fn approved_export(path: &std::path::Path, extension_added: bool, exists: bool) -> bool {
+    !extension_added
+        || !exists
+        || rfd::MessageDialog::new()
+            .set_title("Replace file?")
+            .set_description(format!("{} already exists. Replace it?", path.display()))
             .set_level(rfd::MessageLevel::Warning)
             .set_buttons(rfd::MessageButtons::YesNo)
             .show()
-            != rfd::MessageDialogResult::Yes
-    {
+            == rfd::MessageDialogResult::Yes
+}
+
+#[cfg(not(test))]
+pub(super) fn choose_export(filename: &std::ffi::OsStr) -> Result<Option<PngExportTarget>, String> {
+    let Some(path) = export_file("Export PNG", "PNG image", "png", filename) else {
         return Ok(None);
+    };
+    let target = prepare_png_export(&path).map_err(|e| e.to_string())?;
+    Ok(approved_export(target.path(), target.extension_added(), target.exists()).then_some(target))
+}
+
+impl Loaded {
+    pub(super) fn export_tilemap(&self) -> Result<Option<PathBuf>, String> {
+        let map = self.document.map();
+        let bytes = if let Some(assets) = &self.attributed_assets {
+            map.gbc_tilemap(assets.blocks.blockset())
+        } else {
+            map.tilemap(
+                self.blockset
+                    .as_ref()
+                    .ok_or("No blockset loaded")?
+                    .blockset(),
+            )
+        }
+        .map_err(|e| e.to_string())?;
+        let suggestion = self.document.path().with_extension("tilemap");
+        let Some(path) = export_file(
+            "Export Tilemap",
+            "Tilemap",
+            "tilemap",
+            suggestion.file_name().unwrap_or_default(),
+        ) else {
+            return Ok(None);
+        };
+        let target =
+            polished_map_project::prepare_tilemap_export(&path).map_err(|e| e.to_string())?;
+        if !approved_export(target.path(), path.extension().is_none(), target.exists()) {
+            return Ok(None);
+        }
+        polished_map_project::write_tilemap_export(&target, &bytes).map_err(|e| e.to_string())?;
+        Ok(Some(target.path().to_owned()))
     }
-    Ok(Some(target))
 }
 
 impl Editor {

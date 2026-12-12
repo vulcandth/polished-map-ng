@@ -7,14 +7,14 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 
 | Menu | Commands |
 |---|---|
-| File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Exit |
+| File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Export Tilemap, Exit |
 | Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
 | Edit | Undo, Redo, Copy/Paste/Swap Block |
 | View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Mark Unused Blocks, Mark Unused Tiles, Dark Theme, Transparent, Full Screen |
 | Mode | Blocks, Events, Switch Mode |
 | Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
 | Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size |
-| Help | Help, About |
+| Help | Help, Check for Updates, About |
 
 On macOS the desktop editor uses the system menu bar. About and Quit
 (Command+Q) are in the application menu. Command+H hides the application.

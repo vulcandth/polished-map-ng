@@ -38,6 +38,7 @@ mod events;
 mod map;
 mod palettes;
 mod pixel_edit;
+mod tilemap;
 
 /// Compatibility import for callers using the former branch-named module.
 #[doc(hidden)]

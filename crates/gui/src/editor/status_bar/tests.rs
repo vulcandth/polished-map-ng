@@ -2,6 +2,27 @@ use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
 
 #[test]
+fn ng_shows_selected_block_independently_of_hover_and_names_assets() {
+    let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
+    h.state_mut().application = Application::Ng;
+    h.state_mut().selected = 1;
+    h.state_mut().hex = false;
+    h.hover_at(Pos2::new(248.0, 151.0));
+    h.run();
+    h.get_by_label("Block: 1");
+    h.get_by_label("ID: 0");
+    h.get_by_label("Tileset: demo");
+    h.get_by_label("Roof: demo");
+    h.state_mut().hex = true;
+    h.remove_cursor();
+    h.run();
+    h.get_by_label("Block: $01");
+    h.state_mut().close_map();
+    h.run();
+    assert!(h.query_by_label("Block: $01").is_none());
+}
+
+#[test]
 fn source_fixed_field_widths_insets_and_separators_do_not_reflow() {
     for width in [200.0, 800.0, 1200.0] {
         let fields = field_rects(
