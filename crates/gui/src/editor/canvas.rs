@@ -36,13 +36,6 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             self.canvas_zoom = self.zoom;
             self.canvas_scroll = Vec2::ZERO;
-            ui.centered_and_justified(|ui| {
-                ui.label(if self.drag_and_drop {
-                    "Open a map or drag one here to edit it."
-                } else {
-                    "Open a map to edit it."
-                });
-            });
             return;
         };
         let map = loaded.document.map();

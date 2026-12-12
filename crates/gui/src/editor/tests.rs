@@ -2,7 +2,7 @@ use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
 
 #[test]
-fn empty_map_guidance_follows_drop_preference_in_both_profiles() {
+fn empty_canvas_stays_clear_with_or_without_drop_support() {
     for plus in [false, true] {
         let mut h = Harness::builder().build_eframe(|cc| {
             if plus {
@@ -14,11 +14,13 @@ fn empty_map_guidance_follows_drop_preference_in_both_profiles() {
         for enabled in [true, false, true] {
             h.state_mut().drag_and_drop = enabled;
             h.run();
-            h.get_by_label(if enabled {
-                "Open a map or drag one here to edit it."
-            } else {
-                "Open a map to edit it."
-            });
+            for text in [
+                "Open a map or drag one here to edit it.",
+                "Open a map to edit it.",
+            ] {
+                assert!(h.query_by_label(text).is_none());
+            }
+            assert!(h.query_by_label("Open…").is_some());
         }
     }
 }
