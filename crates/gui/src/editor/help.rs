@@ -206,6 +206,8 @@ impl HelpWindow {
 
     fn content(&mut self, ui: &mut egui::Ui, blocks: &[Block]) {
         let area = ui.max_rect();
+        // Native Help has no enclosing panel to paint the margins or footer.
+        ui.painter().rect_filled(area, 0.0, ui.visuals().panel_fill);
         #[cfg(test)]
         {
             self.bounds = area;

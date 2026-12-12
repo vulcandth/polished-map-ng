@@ -348,3 +348,26 @@ fn help_wrap_width_stays_fixed_across_frames_and_resizes() {
         }
     }
 }
+
+#[cfg(feature = "visual-tests")]
+#[test]
+fn help_paints_native_margins_and_footer_in_both_themes() {
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        let mut help = HelpWindow::default();
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(700.0, 500.0))
+            .with_theme(theme)
+            .with_context_setup(fonts::install_bundled)
+            .build_ui(|ui| {
+                ui.painter()
+                    .rect_filled(ui.max_rect(), 0.0, egui::Color32::RED);
+                help.content(ui, document());
+            });
+        h.run();
+        let panel = h.ctx.global_style().visuals.panel_fill.to_array();
+        let image = h.render().unwrap();
+        for (x, y) in [(12, 45), (250, 470)] {
+            assert_eq!(image.get_pixel(x, y).0, panel);
+        }
+    }
+}
