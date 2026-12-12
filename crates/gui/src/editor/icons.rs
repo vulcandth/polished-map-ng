@@ -41,6 +41,10 @@ pub(super) enum Icon {
     Blocks,
     Events,
     ChangeTileset,
+    Help,
+    SwitchMode,
+    Close,
+    Exit,
     ChangeRoof,
     Roof,
 }
@@ -72,6 +76,10 @@ impl Icon {
                 | Self::Zoom
                 | Self::Palettes
                 | Self::Resize
+                | Self::Help
+                | Self::SwitchMode
+                | Self::Close
+                | Self::Exit
                 | Self::ResizeBlockset
                 | Self::Tileset
                 | Self::Copy
@@ -369,6 +377,10 @@ mod tests {
             Icon::Events,
             Icon::ChangeTileset,
             Icon::ChangeRoof,
+            Icon::Help,
+            Icon::SwitchMode,
+            Icon::Close,
+            Icon::Exit,
             Icon::Roof,
         ];
         let mut rows = Vec::new();

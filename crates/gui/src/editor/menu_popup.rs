@@ -109,6 +109,10 @@ impl Metrics {
 fn command_icon(name: &str) -> Option<icons::Icon> {
     use icons::Icon::*;
     Some(match name {
+        "Help" => Help,
+        "Switch Mode" => SwitchMode,
+        "Close" => Close,
+        "Exit" => Exit,
         "New…" => New,
         "Open…" => Open,
         "Save" => Save,

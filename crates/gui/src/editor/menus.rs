@@ -335,6 +335,11 @@ mod tests {
         assert!(!find("File/Save").enabled);
         assert!(find("File/Save").icon.is_some());
         assert!(find("File/Save").icon_2x.is_some());
+        for id in ["File/Close", "File/Exit", "Mode/Switch Mode", "Help/Help"] {
+            let command = find(id);
+            assert!(command.icon.is_some() && command.icon_2x.is_some(), "{id}");
+        }
+        assert!(!find("File/Close").enabled);
         assert!(find("View/Grid").icon.is_none());
         assert!(!find("View/Mark Unused Blocks").enabled);
         assert!(!find("View/Mark Unused Tiles").enabled);

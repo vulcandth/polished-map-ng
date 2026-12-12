@@ -103,6 +103,10 @@ fn artwork<const N: usize>() -> Artwork<N> {
     }
     let mut icons = Artwork::new();
     for (icon, pixels) in [
+        (Icon::Help, fugue!("question")),
+        (Icon::SwitchMode, fugue!("arrow-switch")),
+        (Icon::Close, fugue!("cross")),
+        (Icon::Exit, fugue!("door-open-out")),
         (Icon::New, fugue!("document")),
         (Icon::Save, fugue!("disk-black")),
         (Icon::Print, fugue!("image-export")),

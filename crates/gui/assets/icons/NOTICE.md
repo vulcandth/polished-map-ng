@@ -11,6 +11,10 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 
 | Included stems | Original Fugue PNG stem |
 |---|---|
+| Help (NG) | question |
+| Switch Mode (NG) | arrow-switch |
+| Close (NG) | cross |
+| Exit (NG) | door-open-out |
 | new | document |
 | open | folder-open-document + arrow-000-small |
 | load | blue-folder-open-document + modified arrow-000-small |
