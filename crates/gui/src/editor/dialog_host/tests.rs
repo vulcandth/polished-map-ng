@@ -606,9 +606,7 @@ fn native_tile_transfers_preserve_batched_gestures_at_both_scales() {
 fn windows_dialog_uses_editor_theme_before_first_show() {
     use egui_winit::{create_winit_window_attributes, winit::window::Theme};
     let ctx = egui::Context::default();
-    let dialog = egui::ViewportBuilder::default()
-        .with_visible(false)
-        .with_window_type(egui::X11WindowType::Dialog);
+    let dialog = secondary_window("Edit Block").with_visible(false);
     for (editor, caption) in [
         (egui::Theme::Dark, Theme::Dark),
         (egui::Theme::Light, Theme::Light),
@@ -625,4 +623,64 @@ fn windows_dialog_uses_editor_theme_before_first_show() {
         create_winit_window_attributes(&ctx, dialog).preferred_theme,
         None
     );
+}
+
+#[test]
+fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
+    for attributed in [false, true] {
+        let (_dir, mut h) = if attributed {
+            crate::editor::attributed_assets::tests::fixture()
+        } else {
+            crate::editor::tileset_editor_tests::fixture(false, false)
+        };
+        let ctx = h.ctx.clone();
+        let mut editor = std::mem::take(h.state_mut());
+        let renderer = renderer(&ctx, 1.0);
+        let id = main_id("block");
+        editor.prepare_block(&ctx);
+        frame(&ctx, &mut editor);
+        let selected = |output: &egui::FullOutput| {
+            output
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text().starts_with("Tile: $") => {
+                        Some(t.galley.text().to_owned())
+                    }
+                    _ => None,
+                })
+                .expect("selected tile number")
+        };
+        let original = selected(&renderer.borrow().outputs[&id]);
+        for mask in (1..8).chain([0]) {
+            let modifiers = egui::Modifiers {
+                shift: mask & 1 != 0,
+                ctrl: mask & 2 != 0,
+                alt: mask & 4 != 0,
+                ..Default::default()
+            };
+            renderer.borrow_mut().inputs.insert(
+                id,
+                RawInput {
+                    events: vec![egui::Event::ModifiersChanged(modifiers)],
+                    ..Default::default()
+                },
+            );
+            renderer.borrow_mut().outputs.clear();
+            frame(&ctx, &mut editor);
+            let expected = [
+                "Edit Block",
+                "Edit Block - Place 2/2",
+                "Edit Block - Place 2x2",
+                "Edit Block - Place 4x4",
+                "Edit Block - Place 2+2",
+                "Edit Block - Place 4+4+4+4",
+                "Edit Block - Place 2-2",
+                "Edit Block - Place 4-4-4-4",
+            ][mask];
+            let state = ctx.data(|d| d.get_temp::<State>(state_key(id))).unwrap();
+            assert_eq!(state.title, expected);
+            assert_eq!(selected(&renderer.borrow().outputs[&id]), original);
+        }
+    }
 }

@@ -128,6 +128,24 @@ fn all_launchers_use_current_help_with_stable_window_identities() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn help_caption_follows_editor_theme_when_opened_or_reopened() {
+    use egui_winit::{create_winit_window_attributes, winit::window::Theme};
+    let ctx = egui::Context::default();
+    let mut help = HelpWindow::default();
+    for (theme, caption) in [
+        (egui::Theme::Light, Theme::Light),
+        (egui::Theme::Dark, Theme::Dark),
+    ] {
+        ctx.set_theme(theme);
+        help.open();
+        let attrs = create_winit_window_attributes(&ctx, help.builder(Pos2::ZERO));
+        assert_eq!(attrs.preferred_theme, Some(caption));
+        assert!(attrs.resizable);
+    }
+}
+
 #[test]
 fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     let mut help = HelpWindow::default();

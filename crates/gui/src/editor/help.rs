@@ -140,9 +140,7 @@ impl HelpWindow {
     }
 
     fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
-        let builder = egui::ViewportBuilder::default()
-            .with_title(self.title())
-            .with_resizable(true);
+        let builder = dialog_host::secondary_window(self.title()).with_resizable(true);
         if self.reposition {
             builder
                 // Let the OS drive live resizing. Reissuing the rounded

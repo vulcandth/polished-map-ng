@@ -100,7 +100,17 @@ impl Editor {
         let priority = priority::Textures::get(ctx);
         form.attribute_shortcuts(ctx);
         dialog_host::client(ctx, egui::Id::unique("edit-block"), |ui| {
-            dialog_host::heading(ui, "Edit Block");
+            let brush = ui.input(|i| BlockBrush {
+                shift: i.modifiers.shift,
+                ctrl: i.modifiers.ctrl,
+                alt: i.modifiers.alt,
+            });
+            let hint = brush.label();
+            if hint.is_empty() {
+                dialog_host::heading(ui, "Edit Block");
+            } else {
+                dialog_host::heading(ui, &format!("Edit Block - {hint}"));
+            }
             let expanded = form.occurrence.is_some();
             let size = if expanded {
                 Vec2::new(477.0, 432.0)
@@ -114,21 +124,12 @@ impl Editor {
             }
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let brush = ui.input(|i| BlockBrush {
-                shift: i.modifiers.shift,
-                ctrl: i.modifiers.ctrl,
-                alt: i.modifiers.alt,
-            });
             let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
-            let brush_bounds = ui.painter().text(
+            let tile_bounds = ui.painter().text(
                 area.min + Vec2::new(if expanded { 328.0 } else { 268.0 }, 10.0),
                 egui::Align2::RIGHT_TOP,
-                if brush.label().is_empty() {
-                    form.tile_label()
-                } else {
-                    brush.label().into()
-                },
+                form.tile_label(),
                 font.clone(),
                 text,
             );
@@ -137,7 +138,7 @@ impl Editor {
                 let origin = area.min + Vec2::splat(10.0);
                 let bounds = Rect::from_min_max(
                     origin,
-                    Pos2::new(brush_bounds.left() - 4.0, brush_bounds.bottom()),
+                    Pos2::new(tile_bounds.left() - 4.0, tile_bounds.bottom()),
                 );
                 let painted = ui
                     .painter()

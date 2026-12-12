@@ -63,6 +63,17 @@ fn centered(parent: Rect, size: Vec2, decoration_offset: Vec2) -> Pos2 {
     parent.center() - size * 0.5 - decoration_offset
 }
 
+/// Common creation path for Help and modal forms. Windows chooses caption
+/// colors before the first frame. Only modal forms request X11 dialog hints.
+pub(super) fn secondary_window(title: &str) -> egui::ViewportBuilder {
+    let builder = egui::ViewportBuilder::default()
+        .with_title(title)
+        .with_icon(artwork::application_icon());
+    #[cfg(windows)]
+    let builder = builder.with_window_type(egui::X11WindowType::Dialog);
+    builder
+}
+
 /// Keep the entire form operation inside the viewport callback: pre-render
 /// clipboard shortcuts and post-render Enter/Escape must read the child input.
 pub(super) fn show(
@@ -83,20 +94,21 @@ pub(super) fn show(
         .data(|d| d.get_temp::<State>(state_key(id)))
         .unwrap_or_default();
     let size = state.size.unwrap_or(Vec2::new(360.0, 200.0));
-    let mut builder = egui::ViewportBuilder::default()
-        .with_title(if state.title.is_empty() {
-            "Polished Map NG"
-        } else {
-            &state.title
-        })
-        .with_icon(artwork::application_icon())
-        .with_inner_size(size)
-        .with_resizable(false)
-        .with_window_type(egui::X11WindowType::Dialog)
-        .with_minimize_button(false)
-        .with_maximize_button(false)
-        .with_taskbar(false)
-        .with_visible(state.size.is_some());
+    let mut builder = secondary_window(if state.title.is_empty() {
+        "Polished Map NG"
+    } else {
+        &state.title
+    })
+    .with_inner_size(size)
+    .with_resizable(false)
+    .with_minimize_button(false)
+    .with_maximize_button(false)
+    .with_taskbar(false)
+    .with_visible(state.size.is_some());
+    #[cfg(not(windows))]
+    {
+        builder = builder.with_window_type(egui::X11WindowType::Dialog);
+    }
     if !state.positioned
         && let Some(parent_rect) = parent_rect
     {
@@ -196,7 +208,7 @@ pub(super) fn clear_error(ctx: &egui::Context) {
 }
 
 pub(super) struct ClientResponse {
-    #[allow(dead_code)] // inspected by geometry tests
+    #[cfg(test)]
     pub response: egui::Response,
     pub any_popup_open: bool,
 }
@@ -208,6 +220,7 @@ pub(super) fn client(
     if !native(ctx) {
         let response = egui::Modal::new(id).show(ctx, content);
         return ClientResponse {
+            #[cfg(test)]
             response: response.response,
             any_popup_open: response.any_popup_open,
         };
@@ -255,6 +268,7 @@ pub(super) fn client(
     let size = ui.min_rect().size().ceil().max(Vec2::splat(1.0));
     ctx.data_mut(|d| d.get_temp_mut_or_default::<State>(key).size = Some(size));
     ClientResponse {
+        #[cfg(test)]
         response: ui.response(),
         any_popup_open,
     }
