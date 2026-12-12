@@ -2513,6 +2513,17 @@ pub fn create_winit_window_attributes(
     #[cfg(target_os = "windows")]
     {
         use winit::platform::windows::WindowAttributesExtWindows as _;
+        // NG measures dialogs while hidden. Initialize their native frame with
+        // the editor theme before first show. A later SetTheme can otherwise
+        // recolor the caption glyphs without updating the cached background.
+        if matches!(_window_type, Some(egui::X11WindowType::Dialog))
+            && egui_ctx.options(|o| o.sync_window_theme)
+        {
+            window_attributes = window_attributes.with_theme(Some(match egui_ctx.theme() {
+                Theme::Light => winit::window::Theme::Light,
+                Theme::Dark => winit::window::Theme::Dark,
+            }));
+        }
         if let Some(enable) = _drag_and_drop {
             window_attributes = window_attributes.with_drag_and_drop(enable);
         }

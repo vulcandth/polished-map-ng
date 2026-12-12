@@ -600,3 +600,29 @@ fn native_tile_transfers_preserve_batched_gestures_at_both_scales() {
         }
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn windows_dialog_uses_editor_theme_before_first_show() {
+    use egui_winit::{create_winit_window_attributes, winit::window::Theme};
+    let ctx = egui::Context::default();
+    let dialog = egui::ViewportBuilder::default()
+        .with_visible(false)
+        .with_window_type(egui::X11WindowType::Dialog);
+    for (editor, caption) in [
+        (egui::Theme::Dark, Theme::Dark),
+        (egui::Theme::Light, Theme::Light),
+    ] {
+        ctx.set_theme(editor);
+        let attrs = create_winit_window_attributes(&ctx, dialog.clone());
+        assert_eq!(attrs.preferred_theme, Some(caption));
+        assert!(!attrs.visible);
+    }
+    let root = create_winit_window_attributes(&ctx, egui::ViewportBuilder::default());
+    assert_eq!(root.preferred_theme, None);
+    ctx.options_mut(|o| o.sync_window_theme = false);
+    assert_eq!(
+        create_winit_window_attributes(&ctx, dialog).preferred_theme,
+        None
+    );
+}

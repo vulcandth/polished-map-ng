@@ -121,6 +121,10 @@ selection. MIME inventories are bounded to 64 names of at most 255 bytes.
 
 ## egui-winit 0.37.0
 
+Additional modification on 2026-12-12, under MIT OR Apache-2.0: initialize
+Windows dialog frames with the editor theme before their hidden sizing pass
+when native theme synchronization is enabled.
+
 Source: <https://github.com/emilk/egui> and the Cargo archive identified in
 [sources.json](sources.json). The archive records VCS revision
 `7c0b40402271e8d40cda69f87cf3c2617c2e4382`; GitHub did not resolve that revision

@@ -1022,7 +1022,25 @@
          self.apply_cursor(window, event_loop, cursor_icon, cursor_image.as_ref());
  
          let allow_ime = ime.is_some();
-@@ -2529,7 +2601,13 @@
+@@ -2441,6 +2513,17 @@
+     #[cfg(target_os = "windows")]
+     {
+         use winit::platform::windows::WindowAttributesExtWindows as _;
++        // NG measures dialogs while hidden. Initialize their native frame with
++        // the editor theme before first show. A later SetTheme can otherwise
++        // recolor the caption glyphs without updating the cached background.
++        if matches!(_window_type, Some(egui::X11WindowType::Dialog))
++            && egui_ctx.options(|o| o.sync_window_theme)
++        {
++            window_attributes = window_attributes.with_theme(Some(match egui_ctx.theme() {
++                Theme::Light => winit::window::Theme::Light,
++                Theme::Dark => winit::window::Theme::Dark,
++            }));
++        }
+         if let Some(enable) = _drag_and_drop {
+             window_attributes = window_attributes.with_drag_and_drop(enable);
+         }
+@@ -2529,7 +2612,13 @@
              let pos = PhysicalPosition::new(pixels_per_point * pos.x, pixels_per_point * pos.y);
              window.set_outer_position(pos);
          }
@@ -1037,7 +1055,7 @@
              set_maximized(window, maximized);
          }
      }
-@@ -2652,6 +2730,8 @@
+@@ -2652,6 +2741,8 @@
          WindowEvent::CloseRequested => "WindowEvent::CloseRequested",
          WindowEvent::Destroyed => "WindowEvent::Destroyed",
          WindowEvent::DroppedFile { .. } => "WindowEvent::DroppedFile",
