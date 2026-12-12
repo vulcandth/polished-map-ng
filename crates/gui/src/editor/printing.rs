@@ -9,6 +9,15 @@ use polished_map_project::{PngExportTarget, PrintFonts, prepare_png_export, writ
 #[cfg(test)]
 mod tests;
 
+/// Block sheets have their own layout and never inherit map overlays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(super) struct BlocksetPrint {
+    pub(super) layout: BlocksetLayout,
+    pub(super) grid: bool,
+    pub(super) ids: bool,
+}
+
 pub(super) struct PrintForm {
     sheet: Option<BlocksetLayout>,
     options: PrintOptions,
@@ -140,7 +149,7 @@ impl Editor {
             .as_ref()
             .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some())
         {
-            self.open_print_options(Some(BlocksetLayout::default()));
+            self.open_print_options(Some(self.blockset_print.layout));
         }
     }
 
@@ -151,7 +160,11 @@ impl Editor {
         self.print_form = Some(PrintForm {
             sheet,
             options: if sheet.is_some() {
-                PrintOptions::default()
+                PrintOptions {
+                    grid: self.blockset_print.grid,
+                    ids: self.blockset_print.ids,
+                    ..Default::default()
+                }
             } else {
                 self.print_options
             },
@@ -322,7 +335,13 @@ impl Editor {
         export &= !busy;
         if cancel || export || copy {
             // The source stores all five values BEFORE checking cancellation.
-            if form.sheet.is_none() {
+            if let Some(layout) = form.sheet {
+                self.blockset_print = BlocksetPrint {
+                    layout,
+                    grid: form.options.grid,
+                    ids: form.options.ids,
+                };
+            } else {
                 self.print_options = form.options;
             }
             if cancel {

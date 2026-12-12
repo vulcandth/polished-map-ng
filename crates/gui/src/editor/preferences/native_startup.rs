@@ -309,6 +309,7 @@ impl Imported {
             show_priority: boolean("priority", true)?,
             resize_anchor: ResizeAnchor::ALL[anchor as usize],
             recent_maps,
+            blockset_print: Default::default(),
             print_options: polished_map_core::PrintOptions {
                 grid: boolean("print-grid", false)?,
                 ids: boolean("print-ids", false)?,

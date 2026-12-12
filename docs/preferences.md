@@ -30,6 +30,7 @@ recent maps and native window state.
 | Overworld Map Size | 1300 bytes; range 1–4096 |
 | Drag and Drop | On; internal block, tile, roof and palette transfers |
 | Print Grid, IDs, Priority, Events, Warp IDs | All off; independent of editor views |
+| Print Blockset | 16 per row, Grid and IDs off. Saved separately from map printing. |
 
 Saved settings override system theme detection. Choosing a theme manually cancels
 any pending startup lookup; later OS theme changes are not followed automatically.

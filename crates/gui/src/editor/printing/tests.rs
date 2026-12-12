@@ -625,13 +625,13 @@ fn file_print_blockset_dialog_keeps_map_preferences_and_renders_copy() {
             h.query_by_role_and_label(egui::Role::CheckBox, "Events")
                 .is_none()
         );
-        for label in ["Grid", "IDs"] {
-            h.get_by_role_and_label(egui::Role::CheckBox, label).click();
-            h.run();
-        }
-        h.get_by_label("4 per row").click();
-        h.run();
         if cancel {
+            for label in ["Grid", "IDs"] {
+                h.get_by_role_and_label(egui::Role::CheckBox, label).click();
+                h.run();
+            }
+            h.get_by_label("4 per row").click();
+            h.run();
             h.get_by_label("Cancel").click();
             h.run();
             assert!(h.state().print_form.is_none() && h.state().print_request.is_none());
@@ -646,6 +646,14 @@ fn file_print_blockset_dialog_keeps_map_preferences_and_renders_copy() {
             };
             assert_eq!(image.size, [128, 32]);
         }
+        assert_eq!(
+            h.state().blockset_print,
+            BlocksetPrint {
+                layout: BlocksetLayout::Sidebar,
+                grid: true,
+                ids: true,
+            }
+        );
         assert_eq!(h.state().print_options, original);
         assert!(!h.state().is_modified());
     }

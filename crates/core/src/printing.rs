@@ -220,7 +220,8 @@ fn render_blockset(
 }
 
 /// Arrangement of 32-pixel blocks on a printed reference sheet.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum BlocksetLayout {
     /// 16 blocks per row, matching the original image export.
     #[default]

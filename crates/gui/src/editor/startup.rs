@@ -26,6 +26,7 @@ impl Default for Editor {
             print_clipboard: None,
             print_form: None,
             print_options: Default::default(),
+            blockset_print: Default::default(),
             print_request: None,
             print_success: None,
             open_form: None,

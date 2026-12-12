@@ -60,6 +60,7 @@ struct Preferences {
     meta128: bool,
     show_priority: bool,
     print_options: polished_map_core::PrintOptions,
+    blockset_print: printing::BlocksetPrint,
     resize_anchor: ResizeAnchor,
     recent_maps: recent_maps::RecentMaps,
 }
@@ -109,6 +110,7 @@ impl Preferences {
             meta128: editor.meta128,
             show_priority: editor.show_priority,
             print_options: editor.print_options,
+            blockset_print: editor.blockset_print,
             resize_anchor: editor.resize_anchor,
             recent_maps: editor.recent_maps.clone(),
         }
@@ -152,6 +154,7 @@ impl Preferences {
         }
         editor.show_priority = self.show_priority;
         editor.print_options = self.print_options;
+        editor.blockset_print = self.blockset_print;
         editor.resize_anchor = self.resize_anchor;
         editor.recent_maps = self.recent_maps;
     }
@@ -313,6 +316,11 @@ mod tests {
         editor.allow_256 = true;
         editor.drag_and_drop = false;
         editor.overworld_map_size = 4096;
+        editor.blockset_print = printing::BlocksetPrint {
+            layout: polished_map_core::BlocksetLayout::Wrapped,
+            grid: false,
+            ids: true,
+        };
         editor.print_options = polished_map_core::PrintOptions {
             grid: true,
             ids: true,
@@ -366,6 +374,7 @@ mod tests {
                 "overworld_map_size": 4096, "meta128": false,
                 "show_priority": false,
                 "print_options": {"grid":true,"ids":true,"priority":true,"events":true,"warp_ids":true},
+                "blockset_print": {"layout":"wrapped","grid":false,"ids":true},
                 "resize_anchor": "bottom_right",
                 "recent_maps": [{"utf8": std::fs::canonicalize(dir.path().join("Map.2x1.blk")).unwrap()}],
             })
@@ -413,6 +422,7 @@ mod tests {
         let restored = restore(&storage);
         let editor = restored.state();
         assert!(editor.hex && editor.grid);
+        assert_eq!(editor.blockset_print, printing::BlocksetPrint::default());
         assert!(!editor.dark && !editor.rulers && !editor.zoom && !editor.ids);
         assert!(!editor.event_ui.mode && !editor.event_ui.game_boy);
         assert!(editor.event_ui.show && editor.event_ui.warp_ids && editor.event_ui.auto_load);

@@ -214,8 +214,9 @@ in ascending order.
 - **4 per row, wrapping after 16 rows** puts blocks 64–127 to the right of
   blocks 0–63, and so on.
 
-Grid and IDs start off. IDs follow View → Hexadecimal. These choices leave
-File → Print settings for the current map alone.
+Grid and IDs start off. IDs follow View → Hexadecimal. Print Blockset remembers
+both checkboxes and the layout, even after Cancel or a restart. File → Print
+keeps its own settings.
 
 ## Palette colors
 

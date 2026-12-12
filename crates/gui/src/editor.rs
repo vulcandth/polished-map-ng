@@ -252,6 +252,7 @@ pub struct Editor {
     print_clipboard: Option<u64>,
     print_form: Option<printing::PrintForm>,
     print_options: polished_map_core::PrintOptions,
+    blockset_print: printing::BlocksetPrint,
     print_request: Option<printing::PrintJob>,
     print_success: Option<String>,
     open_form: Option<OpenForm>,
