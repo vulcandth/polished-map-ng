@@ -645,6 +645,7 @@ IDs share the map printer. Help shows the platform's instructions and keeps
 Find inside the document. See the [review checks](compatibility.md#help-and-blockset-review).
 
 The maintainer approved higher-resolution Fugue variants before initial
-release. Matching command images use the sharper source above 100% scale.
+release. Matching commands use full-color shadowless icons at 100% and
+the sharper source above 100% scale.
 The original Grid colors, logical sizes and application icon are unchanged.
 See [high-DPI command icons](compatibility.md#high-dpi-command-icons).

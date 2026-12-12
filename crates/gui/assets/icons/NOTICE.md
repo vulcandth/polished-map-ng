@@ -34,7 +34,11 @@ The original Fugue artwork remains under CC BY 3.0; this project's LGPL license
 does not replace those terms. These assets use none of Fugue's separately
 credited logo/project icons.
 
-### Higher-resolution variants
+### Full-color variants
+
+The 16×16 PNGs in `fugue-1x/` come unchanged from `icons-shadowless/`
+in [Yusuke Kamiyamane’s Fugue 3.5.6 archive](https://p.yusukekamiyamane.com/icon/downloads/fugue-icons-3.5.6.zip).
+Grid still uses the two Polished Map color variants at 16×16.
 
 The 32×32 PNGs in `fugue-2x/` are from [Chris Billington’s shadowless Fugue
 2× set](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8/icons-shadowless-2x).

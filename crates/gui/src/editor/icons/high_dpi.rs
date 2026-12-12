@@ -1,4 +1,4 @@
-//! Shadowless Fugue 2× artwork by Yusuke Kamiyamane and Chris Billington,
+//! Shadowless Fugue 1× and 2× artwork by Yusuke Kamiyamane and Chris Billington,
 //! CC BY 3.0. See assets/icons/NOTICE.md for the pinned inputs and adaptations.
 //! Both egui and AppKit consume these same straight-alpha RGBA pixels.
 
@@ -7,11 +7,11 @@ use eframe::egui;
 use std::{collections::HashMap, sync::OnceLock};
 
 type Pixels = [u8; 32 * 32 * 4];
-type Artwork = HashMap<(Icon, bool), Box<Pixels>>;
+type Artwork<const N: usize> = HashMap<(Icon, bool), Box<[u8; N]>>;
 
 impl Icon {
     pub(in crate::editor) fn pixels_2x(self, dark: bool) -> Option<&'static Pixels> {
-        static ICONS: OnceLock<Artwork> = OnceLock::new();
+        static ICONS: OnceLock<Artwork<4096>> = OnceLock::new();
         ICONS
             .get_or_init(artwork)
             .get(&(self, dark && self == Self::Grid))
@@ -19,27 +19,44 @@ impl Icon {
     }
 }
 
-fn decode(bytes: &[u8]) -> Box<Pixels> {
+pub(super) fn standard(icon: Icon) -> &'static [u8; 1024] {
+    static ICONS: OnceLock<Artwork<1024>> = OnceLock::new();
+    &ICONS.get_or_init(artwork)[&(icon, false)]
+}
+
+fn decode<const N: usize>(bytes: &[u8]) -> Box<[u8; N]> {
     let image = eframe::icon_data::from_png_bytes(bytes).expect("bundled Fugue PNG");
-    assert_eq!((image.width, image.height), (32, 32));
+    assert_eq!(image.width, image.height);
     image
         .rgba
         .into_boxed_slice()
         .try_into()
-        .expect("32×32 RGBA")
+        .expect("square RGBA at the selected scale")
 }
 
-macro_rules! fugue {
-    ($name:literal) => {
-        decode(include_bytes!(concat!(
-            "../../../assets/icons/fugue-2x/",
-            $name,
-            ".png"
-        )))
+fn artwork<const N: usize>() -> Artwork<N> {
+    let scale = match N {
+        1024 => 1,
+        4096 => 2,
+        _ => unreachable!("only 16 and 32 pixel icons are bundled"),
     };
-}
-
-fn artwork() -> Artwork {
+    macro_rules! fugue {
+        ($name:literal) => {
+            if scale == 1 {
+                decode::<N>(include_bytes!(concat!(
+                    "../../../assets/icons/fugue-1x/",
+                    $name,
+                    ".png"
+                )))
+            } else {
+                decode::<N>(include_bytes!(concat!(
+                    "../../../assets/icons/fugue-2x/",
+                    $name,
+                    ".png"
+                )))
+            }
+        };
+    }
     let mut icons = Artwork::new();
     for (icon, pixels) in [
         (Icon::New, fugue!("document")),
@@ -58,29 +75,36 @@ fn artwork() -> Artwork {
     }
     // The stock lines are translucent black, even on dark backgrounds.
     // Keep the original opaque line and intersection colors in each theme.
-    let grid = fugue!("grid");
-    for dark in [false, true] {
-        let mut lines = grid.clone();
-        let original = Icon::Grid.pixels(dark);
-        for (i, pixel) in lines.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let source = ((i / 64) * 16 + (i % 32) / 2) * 4;
-            if pixel[3] != 0 {
-                pixel.copy_from_slice(&original[source..source + 4]);
+    if scale == 2 {
+        let grid = decode::<N>(include_bytes!("../../../assets/icons/fugue-2x/grid.png"));
+        for dark in [false, true] {
+            let mut lines = grid.clone();
+            let original = Icon::Grid.pixels(dark);
+            for (i, pixel) in lines.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                let source = ((i / 64) * 16 + (i % 32) / 2) * 4;
+                if pixel[3] != 0 {
+                    pixel.copy_from_slice(&original[source..source + 4]);
+                }
             }
+            icons.insert((Icon::Grid, dark), lines);
         }
-        icons.insert((Icon::Grid, dark), lines);
     }
-
-    // Double the source offsets audited by tools/icon_components.py.
+    // Scale the source offsets audited by tools/icon_components.py.
     let mut open = fugue!("folder-open-document");
     let mut palettes = open.clone();
     let mut events = fugue!("blue-folder-open-document");
     let arrow = fugue!("arrow-000-small");
-    overlay(&mut open, &arrow, [8, 6], false);
-    overlay(&mut palettes, &fugue!("light-bulb-small"), [6, 2], false);
+    overlay(&mut open[..], &arrow[..], [4, 3], scale, false);
+    overlay(
+        &mut palettes[..],
+        &fugue!("light-bulb-small")[..],
+        [3, 1],
+        scale,
+        false,
+    );
     // Load Events uses two arrowheads instead of Open's single arrow.
-    for x in [0, 6] {
-        overlay(&mut events, &arrow, [x, 6], true);
+    for x in [0, 3] {
+        overlay(&mut events[..], &arrow[..], [x, 3], scale, true);
     }
     icons.insert((Icon::Open, false), open);
     icons.insert((Icon::LoadEvents, false), events);
@@ -88,15 +112,20 @@ fn artwork() -> Artwork {
     icons
 }
 
-fn overlay(base: &mut Pixels, layer: &Pixels, [dx, dy]: [usize; 2], arrowhead: bool) {
-    for y in 0..32 - dy {
-        for x in 0..32 - dx {
-            let i = (y * 32 + x) * 4;
+fn overlay(base: &mut [u8], layer: &[u8], offset: [usize; 2], scale: usize, arrowhead: bool) {
+    let [dx, dy] = offset.map(|v| v * scale);
+    let side = 16 * scale;
+    for y in 0..side - dy {
+        for x in 0..side - dx {
+            let i = (y * side + x) * 4;
             let alpha = u32::from(layer[i + 3]);
-            if alpha == 0 || (arrowhead && x < 16 + 4usize.saturating_sub(y.abs_diff(15))) {
+            if alpha == 0
+                || (arrowhead
+                    && x < 8 * scale + (2 * scale).saturating_sub(y.abs_diff(8 * scale - 1)))
+            {
                 continue;
             }
-            let j = ((y + dy) * 32 + x + dx) * 4;
+            let j = ((y + dy) * side + x + dx) * 4;
             // Source over, keeping the antialiased edges in straight RGBA.
             let front = alpha * 255;
             let back = u32::from(base[j + 3]) * (255 - alpha);

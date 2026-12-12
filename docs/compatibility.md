@@ -686,7 +686,8 @@ cover the three layouts, grid, IDs and incomplete sheets through 256 blocks.
 ## High-DPI command icons
 
 The [2× adapter](../crates/gui/src/editor/icons/high_dpi.rs) serves 15 commands.
-The original 16-point footprint, 1× artwork and fallback icons remain intact.
+The same commands use matching 16×16 Fugue artwork at 100%, except Grid,
+which retains both original palettes. Both scales use a 16-point footprint.
 AppKit gets both resolutions of matching menu images. In egui, the grid
 uses nearest sampling to keep the original line colors at fractional scales.
 

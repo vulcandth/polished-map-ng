@@ -1,6 +1,23 @@
 {
   "upstream_commit": "8b9bdc2b8aac8c865809516c2123af69c498da0b",
   "scope": "All 42 XPM includes in src/icons.h. 41 images are distributed; blank uses geometry only. Hashes use Git blob bytes and declared row-major RGBA8 with zero RGB for transparent pixels. Distribution records distinguish confirmed third-party notices from upstream-only attribution selected by the user.",
+  "fugue_1x_sha256": {
+    "arrow-000-small.png": "884e155ee136ccf1b031914a226885e8ea814e0e3da0ff6c4a1cdafdb8eedf4f",
+    "arrow-circle.png": "182c145ce15d7856724492b3e3961a2072714034907a7c83b1b10888b0785016",
+    "arrow-in-out.png": "81035e0dabee230fb04b29f70e4b441d6538134d7c5bd95f29cbd17f3a34bc85",
+    "blue-folder-open-document.png": "bf1c98e6dd26faf7a6095863ef15c742fe3c51ac3f4df161a924a81b8be19da8",
+    "clipboard-paste.png": "f5de40da59092487cabe7566f64e44326f2557925d2a474fcef29bcd454481b7",
+    "disk-black.png": "9e4e3cacc4f0315d1f15e31d951b08cec114a8318ba6c9cbe5ad2514bf8df494",
+    "document-copy.png": "550bcd6f86c40b50c1d90e6d79ccb70ab8515b5a5b0e36805232ffda111d88bf",
+    "document.png": "5ea04a3778fc5c22ab402f7753bf1a78209ce83464fbf9cf7523a3cb47b9f4af",
+    "folder-open-document.png": "c2aa201dfd439ef0174cf58feabd0114f99874b68eb65b041bb83c333bb9f969",
+    "image-export.png": "684c61aa6b4d38ec345f6a3f1852fe4a52e00d28e2c43b85a77c709ac6a03187",
+    "light-bulb-small.png": "1329095bc47d33249ad7561768adb445c6139a625981bf7786941068c0bdb810",
+    "light-bulb.png": "c809bf02bdf901d13155d0aa650212aeba0f9f0579ffcd23584eb5fce3f0b69a",
+    "magnifier-zoom-in.png": "e8c4876fe819854326e35697bbeefa8dc228ed435335b52a83214782ff8c00cf",
+    "puzzle.png": "d1df2d91e7893fba5d553af8799990af89e2547c316f3817adb418abe035006d",
+    "ruler.png": "01ff0ec17ac42aecd82d12136a56f7efbe6ada63de6bb961b9fe356f52f2c30a"
+  },
   "fugue_2x_sha256": {
     "arrow-000-small.png": "0dd39793c664f0d30ade2578725d460eb99642398a1156cd513b63cb72e53947",
     "arrow-circle.png": "1ca7328aa58d134ad9b753902a1ceb381ef49aabe9efcb2532de8afbc832dbd7",

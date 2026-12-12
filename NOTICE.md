@@ -243,7 +243,8 @@ Some adapt **Fugue Icons**, copyright © 2013 Yusuke Kamiyamane, under **CC BY 3
 <https://p.yusukekamiyamane.com/> and <https://creativecommons.org/licenses/by/3.0/>.
 Polished Map simplified/recolored that artwork; its adaptations remain attributed
 to Rangi/Polished Map under LGPL-3.0-only. NG preserves source pixels, converts
-storage and generates disabled appearances. Higher-resolution variants use
+storage and generates disabled appearances. Matching commands use the original
+shadowless Fugue 3.5.6 PNGs at standard density. Higher-resolution variants use
 [Chris Billington’s Fugue 2× artwork](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8)
 under the same CC BY 3.0 terms. NG composes folder overlays and restores
 the two Grid palettes. See the [icon notice](crates/gui/assets/icons/NOTICE.md). The original asset terms are not

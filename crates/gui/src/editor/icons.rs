@@ -60,28 +60,31 @@ impl Icon {
             (Self::ChangeRoof, _) => include_bytes!("../../assets/icons/change-roof.rgba"),
             (Self::Roof, _) => include_bytes!("../../assets/icons/roof.rgba"),
 
-            (Self::New, _) => include_bytes!("../../assets/icons/new.rgba"),
-            (Self::Open, _) => include_bytes!("../../assets/icons/open.rgba"),
-            (Self::LoadEvents, _) => include_bytes!("../../assets/icons/load.rgba"),
-            (Self::LoadPalettes, _) => include_bytes!("../../assets/icons/load-palettes.rgba"),
-            (Self::Reload, _) => include_bytes!("../../assets/icons/reload.rgba"),
-            (Self::Save, _) => include_bytes!("../../assets/icons/save.rgba"),
-            (Self::Print, _) => include_bytes!("../../assets/icons/print.rgba"),
+            (
+                Self::New
+                | Self::Open
+                | Self::LoadEvents
+                | Self::LoadPalettes
+                | Self::Reload
+                | Self::Save
+                | Self::Print
+                | Self::Rulers
+                | Self::Zoom
+                | Self::Palettes
+                | Self::Resize
+                | Self::Tileset
+                | Self::Copy
+                | Self::Paste,
+                _,
+            ) => high_dpi::standard(self),
             (Self::Grid, false) => include_bytes!("../../assets/icons/grid.rgba"),
             (Self::Grid, true) => include_bytes!("../../assets/icons/grid-dark.rgba"),
-            (Self::Rulers, _) => include_bytes!("../../assets/icons/rulers.rgba"),
-            (Self::Zoom, _) => include_bytes!("../../assets/icons/zoom.rgba"),
             (Self::Ids, false) => include_bytes!("../../assets/icons/ids.rgba"),
             (Self::Ids, true) => include_bytes!("../../assets/icons/ids-dark.rgba"),
             (Self::Hex, false) => include_bytes!("../../assets/icons/hex.rgba"),
             (Self::Hex, true) => include_bytes!("../../assets/icons/hex-dark.rgba"),
             (Self::Priority, _) => include_bytes!("../../assets/icons/priority.rgba"),
-            (Self::Palettes, _) => include_bytes!("../../assets/icons/palettes.rgba"),
-            (Self::Resize, _) => include_bytes!("../../assets/icons/resize.rgba"),
             (Self::ResizeBlockset, _) => include_bytes!("../../assets/icons/add-sub.rgba"),
-            (Self::Tileset, _) => include_bytes!("../../assets/icons/tileset.rgba"),
-            (Self::Copy, _) => include_bytes!("../../assets/icons/copy.rgba"),
-            (Self::Paste, _) => include_bytes!("../../assets/icons/paste.rgba"),
             (Self::CollisionTopLeft, false) => {
                 include_bytes!("../../assets/icons/coll-top-left.rgba")
             }
@@ -150,17 +153,18 @@ pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
         if pixel[3] == 0 {
             continue;
         }
-        let color = if enabled {
-            Color32::from_rgb(pixel[0], pixel[1], pixel[2])
+        let [r, g, b, a] = *pixel;
+        let rgb = if enabled {
+            [r, g, b]
         } else {
-            disabled([pixel[0], pixel[1], pixel[2]], background)
+            [disabled([r, g, b], background).r(); 3]
         };
         mesh.add_colored_rect(
             Rect::from_min_size(
                 origin + Vec2::new((index % 16) as f32, (index / 16) as f32),
                 Vec2::splat(1.0),
             ),
-            color,
+            Color32::from_rgba_unmultiplied(rgb[0], rgb[1], rgb[2], a),
         );
     }
     painter.add(egui::Shape::mesh(mesh));
