@@ -729,12 +729,16 @@ impl Editor {
                     }
                 }
             }
-            let preview = ui.put(
-                rect(ox + hw + hex_width + 4.0, oy + 78.0, 22.0, 22.0),
-                egui::Button::new("")
-                    .fill(Color32::from_rgb(rgb[0], rgb[1], rgb[2]))
-                    .corner_radius(0.0),
-            );
+            let sample = rect(ox + hw + hex_width + 4.0, oy + 78.0, 22.0, 22.0);
+            let preview = ui.put(sample, egui::Button::new("").frame(false));
+            // Keep a contrasting edge even for pure white or black samples.
+            for (inset, color) in [
+                (0.0, Color32::BLACK),
+                (1.0, Color32::WHITE),
+                (2.0, Color32::from_rgb(rgb[0], rgb[1], rgb[2])),
+            ] {
+                ui.painter().rect_filled(sample.shrink(inset), 0.0, color);
+            }
             preview.widget_info(|| {
                 egui::WidgetInfo::labeled(egui::Role::Button, true, "Color preview")
             });

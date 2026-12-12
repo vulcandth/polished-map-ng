@@ -481,3 +481,58 @@ fn review_packed_color_is_explicit_and_cancelable() {
     h.run();
     assert!(!h.state().is_modified());
 }
+
+#[cfg(feature = "visual-tests")]
+#[test]
+fn palette_separators_and_preview_remain_visible_in_both_themes() {
+    for mono in [false, true] {
+        let (_dir, mut h) = super::tileset_editor_tests::fixture(false, mono);
+        open(&mut h);
+        h.remove_cursor();
+        for dark in [false, true] {
+            h.state_mut().dark = dark;
+            h.ctx.set_theme(if dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            });
+            h.run();
+            let sample = h.get_by_label("Color preview").rect();
+            assert_eq!(sample.size(), Vec2::splat(22.0));
+            let first = h
+                .get_by_label(if mono {
+                    "MONOCHROME color 1"
+                } else {
+                    "GRAY color 1"
+                })
+                .rect();
+            let image = h.render().unwrap();
+            // Label metrics give fractional origins. Sample the same pixel
+            // boundaries that egui snaps the filled rectangles to.
+            let pixel = |x: f32, y: f32| image.get_pixel(x.round() as u32, y.round() as u32).0;
+            let divider = if dark {
+                h.ctx.global_style().visuals.widgets.inactive.bg_fill
+            } else {
+                Color32::from_gray(112)
+            };
+            assert_eq!(pixel(first.right(), first.center().y), divider.to_array());
+            if !mono {
+                assert_eq!(pixel(first.center().x, first.bottom()), divider.to_array());
+            }
+            let [r, g, b] = color(&h, if mono { 8 } else { 0 }, 0);
+            for (inset, expected) in [
+                (0.0, Color32::BLACK),
+                (1.0, Color32::WHITE),
+                (2.0, Color32::from_rgb(r, g, b)),
+            ] {
+                let edge = sample.shrink(inset);
+                for x in [edge.left(), edge.right() - 1.0] {
+                    assert_eq!(pixel(x, edge.center().y), expected.to_array());
+                }
+                for y in [edge.top(), edge.bottom() - 1.0] {
+                    assert_eq!(pixel(edge.center().x, y), expected.to_array());
+                }
+            }
+        }
+    }
+}
