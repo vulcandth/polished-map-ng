@@ -52,6 +52,10 @@ format semantics.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R17:** Use full-color [history arrows](https://github.com/vulcandth/polished-map-ng/issues/112)
+  and [Resize Blockset](https://github.com/vulcandth/polished-map-ng/issues/113)
+  artwork at both densities. [Rendering checks](compatibility.md#high-dpi-command-icons).
+
 - [x] **R16:** Remember Print Blockset settings, list the sidebar layout first,
   simplify menus and the empty canvas, check Help and match icon scales.
   [Workflow checks](compatibility.md#help-and-blockset-review) and

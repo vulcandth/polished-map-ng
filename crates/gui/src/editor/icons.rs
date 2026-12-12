@@ -72,6 +72,7 @@ impl Icon {
                 | Self::Zoom
                 | Self::Palettes
                 | Self::Resize
+                | Self::ResizeBlockset
                 | Self::Tileset
                 | Self::Copy
                 | Self::Paste,
@@ -84,7 +85,6 @@ impl Icon {
             (Self::Hex, false) => include_bytes!("../../assets/icons/hex.rgba"),
             (Self::Hex, true) => include_bytes!("../../assets/icons/hex-dark.rgba"),
             (Self::Priority, _) => include_bytes!("../../assets/icons/priority.rgba"),
-            (Self::ResizeBlockset, _) => include_bytes!("../../assets/icons/add-sub.rgba"),
             (Self::CollisionTopLeft, false) => {
                 include_bytes!("../../assets/icons/coll-top-left.rgba")
             }

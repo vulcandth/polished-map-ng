@@ -62,6 +62,8 @@ identifies the source, derivative compositions and separate CC BY 3.0 terms.
 `tools/icon_assets.py` checks the committed PNGs and license against SHA-256
 values in the [inventory](icon-inventory.json). At standard scale 16 commands use
 17 shadowless 16×16 components from the verified creator archive above.
+The additional `resize-blockset.png` at each scale is Sylvie’s supplied
+blue ± adaptation, preserved byte for byte and verified by the same inventory.
 Grid retains the original XPM colors. All XPM sources and the application
 icon are unchanged.
 

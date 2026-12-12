@@ -114,6 +114,7 @@ fn artwork<const N: usize>() -> Artwork<N> {
         (Icon::Undo, fugue!("arrow-return-180-left")),
         (Icon::Redo, fugue!("arrow-return-000-left")),
         (Icon::Resize, fugue!("arrow-in-out")),
+        (Icon::ResizeBlockset, fugue!("resize-blockset")),
         (Icon::Copy, fugue!("document-copy")),
         (Icon::Paste, fugue!("clipboard-paste")),
     ] {
@@ -223,6 +224,39 @@ pub(super) fn texture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_and_blockset_commands_use_their_own_art_at_both_sizes() {
+        for (icon, small, large) in [
+            (
+                Icon::Undo,
+                include_bytes!("../../../assets/icons/fugue-1x/arrow-return-180-left.png")
+                    .as_slice(),
+                include_bytes!("../../../assets/icons/fugue-2x/arrow-return-180-left.png")
+                    .as_slice(),
+            ),
+            (
+                Icon::Redo,
+                include_bytes!("../../../assets/icons/fugue-1x/arrow-return-000-left.png")
+                    .as_slice(),
+                include_bytes!("../../../assets/icons/fugue-2x/arrow-return-000-left.png")
+                    .as_slice(),
+            ),
+            (
+                Icon::ResizeBlockset,
+                include_bytes!("../../../assets/icons/fugue-1x/resize-blockset.png").as_slice(),
+                include_bytes!("../../../assets/icons/fugue-2x/resize-blockset.png").as_slice(),
+            ),
+        ] {
+            for dark in [false, true] {
+                assert_eq!(icon.pixels(dark), decode::<1024>(small).as_ref());
+                assert_eq!(
+                    icon.pixels_2x(dark).unwrap(),
+                    decode::<4096>(large).as_ref()
+                );
+            }
+        }
+    }
 
     #[test]
     fn illustrated_icons_retain_their_palette_and_smooth_diagonals() {

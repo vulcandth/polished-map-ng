@@ -25,6 +25,7 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 | Undo (NG) | arrow-return-180-left |
 | Redo (NG) | arrow-return-000-left |
 | resize | arrow-in-out |
+| resize-blockset (NG) | plus, adapted by Sylvie (Rangi42) |
 | rulers | ruler |
 | tileset | puzzle |
 | zoom | magnifier-zoom-in |
@@ -38,15 +39,23 @@ credited logo/project icons.
 
 ### Full-color variants
 
-The 16×16 PNGs in `fugue-1x/` come unchanged from `icons-shadowless/`
+Except for `resize-blockset.png`, the 16×16 PNGs in `fugue-1x/` come
+unchanged from `icons-shadowless/`
 in [Yusuke Kamiyamane’s Fugue 3.5.6 archive](https://p.yusukekamiyamane.com/icon/downloads/fugue-icons-3.5.6.zip).
 Grid still uses the two Polished Map color variants at 16×16.
 
-The 32×32 PNGs in `fugue-2x/` are from [Chris Billington’s shadowless Fugue
+With the same exception, the 32×32 PNGs in `fugue-2x/` are from
+[Chris Billington’s shadowless Fugue
 2× set](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8/icons-shadowless-2x).
 These icons retain Yusuke Kamiyamane’s copyright and CC BY 3.0 terms above.
 The [original 2× notice](../../../../LICENSES/fugue-2x-LICENSE-ICONS.md)
 is included. No upscaling code is imported.
+
+Sylvie (Rangi42) supplied both sizes of `resize-blockset.png` for NG on
+December 12, 2026. She adapted Fugue’s plus symbol in blue and added the
+minus bar. NG uses her 16×16 and 32×32 PNGs unchanged. The underlying
+Fugue artwork retains its CC BY 3.0 terms. The original Polished Map
+`add-sub` XPM remains in the source inventory.
 
 NG uses the component names in the table above. It combines folders with
 the arrow, double arrowhead or light bulb for Open, Load Events and Load
@@ -109,7 +118,8 @@ binary and source distributions.
 `undo`, `redo`, `show`, `warp`, `gameboy`, `change`, `blocks`, `blocks-dark`,
 `events`, `roof` and `change-roof` reproduce the pinned upstream XPMs unchanged.
 The original Undo and Redo files are retained as historical sources. NG displays
-the full-color Fugue arrows in their place. These upstream XPMs were selected at the user's explicit direction to use original artwork
+the full-color Fugue arrows in their place. These upstream XPMs were selected
+at the user's explicit direction to use original artwork
 with upstream attribution. Their inventory entries record that attribution basis;
 underlying third-party origins are not independently established. The repository
 LGPL grant is retained without asserting that it replaces underlying rights.
