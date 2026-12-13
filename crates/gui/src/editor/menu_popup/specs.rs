@@ -159,8 +159,8 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
         "Help" => {
             const {
                 &[
-                    Spec::new("Help", Blank, "F1", false).mnemonic(egui::Key::H),
-                    Spec::new("Check for Updates…", Blank, "", true),
+                    Spec::new("Help", Blank, "F1", true).mnemonic(egui::Key::H),
+                    Spec::new("Check for Updates…", Blank, "", false),
                     Spec::new("About", Blank, "C+/", false).mnemonic(egui::Key::A),
                 ]
             }

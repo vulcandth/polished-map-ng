@@ -271,7 +271,7 @@ impl Updates {
             title: TITLE,
             viewport: egui::ViewportId::from_hash_of("updates"),
             embedded_id: egui::Id::unique("embedded-updates"),
-            size: Vec2::new(420.0, 170.0),
+            size: Vec2::new(356.0, 128.0),
             opening: std::mem::take(&mut self.opening),
         };
         if window.show(ctx, enabled, |ui| {
@@ -286,43 +286,81 @@ impl Updates {
     }
 
     fn content(&mut self, ui: &mut egui::Ui, enabled: bool) {
-        ui.label(match COMMIT {
-            Some(sha) => format!(
-                "Installed development build  {}",
-                sha.chars().take(8).collect::<String>()
-            ),
-            None => format!("Installed version  {VERSION} (stable channel)"),
-        });
+        let installed = COMMIT.map_or_else(
+            || format!("{VERSION} (stable)"),
+            |sha| format!("{} (development)", sha.chars().take(8).collect::<String>()),
+        );
         let mut download = None;
         let mut retry = false;
-        let mut link = RELEASES.to_owned();
-        match &self.report {
-            Some(Ok(report)) => {
-                ui.label(format!("Latest release  {}", report.tag));
-                ui.label(&report.text);
-                link = format!("{RELEASES}/tag/{}", report.tag);
-                if let Some(asset) = &report.download
-                    && ui.button("Download…").on_hover_text(&asset.name).clicked()
-                {
-                    download = Some((report.tag.clone(), asset.clone()));
-                }
-            }
-            Some(Err(error)) => {
-                ui.label(error);
-                retry = ui.button("Retry").clicked();
-            }
-            None => {
-                ui.label(self.progress);
-            }
+        let mut close = false;
+        let result = self.report.as_ref();
+        let report = result.and_then(|r| r.as_ref().ok());
+        let asset = report.and_then(|r| r.download.as_ref());
+        let link = report.map_or_else(
+            || RELEASES.to_owned(),
+            |r| format!("{RELEASES}/tag/{}", r.tag),
+        );
+        let latest = report.map_or("—", |r| r.tag.as_str());
+        let message = match result {
+            Some(Ok(r)) => r.text.as_str(),
+            Some(Err(error)) => error,
+            None => self.progress,
+        };
+        ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
+        let label_width = ui
+            .painter()
+            .layout_no_wrap(
+                "Installed".into(),
+                egui::TextStyle::Body.resolve(ui.style()),
+                ui.visuals().text_color(),
+            )
+            .size()
+            .x
+            .ceil();
+        let width = ui.available_width().max(310.0);
+        ui.set_min_width(width);
+        // Keep the two values aligned even when a development tag is very long.
+        for (label, value) in [("Installed", installed.as_str()), ("Latest", latest)] {
+            ui.horizontal(|ui| {
+                ui.add_sized([label_width, 18.0], egui::Label::new(label));
+                let response = ui.add(egui::Label::new(value).truncate().selectable(true));
+                response.on_hover_text(value);
+            });
         }
+        ui.add(egui::Label::new(egui::RichText::new(message).strong()).truncate())
+            .on_hover_text(message);
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.hyperlink_to("Open release page", link);
-            if ui.button("Close").clicked()
-                || (enabled && ui.input(|i| i.key_pressed(egui::Key::Escape)))
-            {
-                self.open = false;
-            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let mut action = |label: &str| {
+                    let width = widgets::action_width(
+                        ui.painter()
+                            .layout_no_wrap(
+                                label.into(),
+                                egui::TextStyle::Button.resolve(ui.style()),
+                                ui.visuals().text_color(),
+                            )
+                            .size()
+                            .x,
+                    );
+                    ui.add_sized([width, 22.0], widgets::action_button(label))
+                };
+                close = action("Close").clicked();
+                if let Some(asset) = asset {
+                    if action("Download…").on_hover_text(&asset.name).clicked()
+                        && let Some(report) = report
+                    {
+                        download = Some((report.tag.clone(), asset.clone()));
+                    }
+                } else if matches!(result, Some(Err(_))) {
+                    retry = action("Retry").clicked();
+                }
+            });
         });
+        if close || (enabled && ui.input(|i| i.key_pressed(egui::Key::Escape))) {
+            self.open = false;
+        }
         if retry {
             self.check(ui.ctx());
         }
@@ -356,6 +394,40 @@ impl Updates {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_window_fits_long_tags_and_all_actions() {
+        use egui_kittest::{Harness, kittest::Queryable};
+        for (report, button) in [
+            (
+                Ok(Report {
+                    tag: "dev-release-".repeat(12),
+                    text: "A new build is available.".into(),
+                    download: Some(Asset {
+                        name: "build.zip".into(),
+                        size: 12,
+                        digest: None,
+                    }),
+                }),
+                "Download…",
+            ),
+            (Err("Could not reach GitHub.".into()), "Retry"),
+        ] {
+            let mut state = Updates {
+                report: Some(report),
+                ..Default::default()
+            };
+            let mut h = Harness::builder()
+                .with_size(Vec2::new(356.0, 128.0))
+                .build_ui(|ui| state.content(ui, true));
+            h.run();
+            let close = h.get_by_label("Close").rect();
+            let link = h.get_by_label("Open release page").rect();
+            let other = h.get_by_label(button).rect();
+            assert!(link.right() < other.left() && other.right() < close.left());
+            assert!(close.right() <= 356.0 && close.bottom() <= 128.0 && close.width() >= 79.0);
+        }
+    }
 
     #[test]
     fn release_selection_is_channel_and_cpu_specific() {
