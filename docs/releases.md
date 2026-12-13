@@ -8,7 +8,7 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 | Application | Current published build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 12 editor history](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-history) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-history) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 12 editor controls](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-controls) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-controls) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -61,9 +61,8 @@ build hosts. This does not close either launcher's native parity gates.
 ## Creating a development package
 
 The [manual workflow](../.github/workflows/development.yml) creates complete source
-and builds all four targets **offline from that archive**. It defaults to `ng`;
-explicit `master` and `plusplus` profiles remain supported. The branch name does
-not select a profile. Source and binaries must agree on profile and exact commit.
+and builds all four targets **offline from that archive**. It builds a single
+NG application and CLI. Historical packages above remain available for reference.
 BUILD-INFO records toolchain, build host, target, source archive and signing status.
 Run the [rebuild/packaging commands](rebuild.md) from a clean, committed checkout.
 
@@ -97,8 +96,7 @@ dependency sources, patch records, development tools and rebuild instructions.
 It also retains the specifically authorized README screenshot with attribution.
 That is not authorization to bundle game-project fixtures.
 
-Packaging from Git rejects a dirty working tree; fresh packages default to the
-unified profile. Binary packages built from the source archive inherit its
+Packaging from Git rejects a dirty working tree. Fresh packages always use NG. Binary packages built from the source archive inherit its
 commit/profile. Source repackaging from an extracted archive is rejected so a
 containing Git checkout cannot silently supply unrelated source. Mac bundle
 versions come from the workspace manifest. The
