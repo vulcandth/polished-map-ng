@@ -3,6 +3,43 @@ use super::*;
 use egui_kittest::kittest::Queryable;
 
 #[test]
+fn one_drag_is_one_event_edit_and_returning_home_keeps_redo() {
+    let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    h.state_mut().application = Application::Ng;
+    let path = dir.path().join("Map.asm");
+    std::fs::write(&path, "\tbg_event 0, 0, SIGN\n").unwrap();
+    h.state_mut().request_event_change(EventChange::Load(path));
+    h.state_mut().event_ui.mode = true;
+    h.run();
+    let marker = h.get_by_label("Event 0: bg_event").rect();
+    let start = marker.center();
+    let end = start + Vec2::new(3.0 * marker.width(), 0.0);
+    for target in [end, start] {
+        h.drag_at(start);
+        h.run();
+        for offset in 1..=3 {
+            let pos = start + Vec2::new(offset as f32 * marker.width(), 0.0);
+            h.hover_at(pos);
+            h.run();
+            assert_eq!(h.get_by_label("Event 0: bg_event").rect().center(), pos);
+            assert!(!h.state().is_modified());
+        }
+        h.drop_at(target);
+        h.run();
+        if target == end {
+            assert!(h.state().is_modified());
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+            h.run();
+        }
+        assert!(!h.state().is_modified() && !h.state().can_history(false));
+        assert_eq!(h.get_by_label("Event 0: bg_event").rect().center(), start);
+    }
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    h.run();
+    assert_eq!(h.get_by_label("Event 0: bg_event").rect().center(), end);
+}
+
+#[test]
 fn event_marker_click_and_subcell_drag_leave_script_clean() {
     let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     let path = dir.path().join("Map.asm");

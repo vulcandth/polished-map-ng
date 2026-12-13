@@ -167,9 +167,33 @@ pub(in crate::editor) fn canvas_events(
                 .rposition(|event| rect(event.definition()).contains(pos));
         }
     }
+    // Move only the marker while captured. One release produces one validated
+    // edit, even when many cells and several rendered frames separate the ends.
+    let preview = state.drag.and_then(|index| {
+        if !state.mode || !interact || !ui.is_enabled() {
+            return None;
+        }
+        ui.input(|i| {
+            if i.modifiers.shift && i.pointer.primary_down() {
+                return None;
+            }
+            let pos = i.pointer.interact_pos()?;
+            Some((
+                index,
+                drag_coordinate(pos.x - origin.x, cell, map.map().width()),
+                drag_coordinate(pos.y - origin.y, cell, map.map().height()),
+            ))
+        })
+    });
     for (index, event) in model.entries().iter().enumerate() {
         let d = event.definition();
-        let area = rect(d);
+        let area = match preview {
+            Some((moving, x, y)) if moving == index => Rect::from_min_size(
+                origin + Vec2::new(f32::from(x), f32::from(y)) * cell,
+                Vec2::splat(cell),
+            ),
+            _ => rect(d),
+        };
         if !ui.is_rect_visible(area) {
             continue;
         }
@@ -248,25 +272,15 @@ pub(in crate::editor) fn canvas_events(
             response.on_hover_text(event.text());
         }
     }
-    if state.mode
-        && interact
-        && ui.is_enabled()
-        && let Some(index) = state.drag
-    {
+    if !ui.input(|i| i.pointer.primary_down()) {
+        state.drag = None;
         if action.is_none()
-            && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
-            && ui.input(|i| !i.modifiers.shift || !i.pointer.primary_down())
+            && ui.input(|i| i.pointer.primary_released())
+            && let Some((index, x, y)) = preview
+            && let Some(event) = model.entries().get(index)
+            && (x, y) != (event.definition().x, event.definition().y)
         {
-            let x = drag_coordinate(pos.x - origin.x, cell, map.map().width());
-            let y = drag_coordinate(pos.y - origin.y, cell, map.map().height());
-            if let Some(event) = model.entries().get(index)
-                && (x, y) != (event.definition().x, event.definition().y)
-            {
-                action = Some(EventAction::Move(index, x, y));
-            }
-        }
-        if !ui.input(|i| i.pointer.primary_down()) {
-            state.drag = None;
+            action = Some(EventAction::Move(index, x, y));
         }
     }
     action
