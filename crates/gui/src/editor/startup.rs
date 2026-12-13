@@ -183,6 +183,7 @@ impl Editor {
         } else {
             egui::Theme::Light
         });
+        widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.all_styles_mut(|s| {
             if application.is_ng() {
                 set_surfaces(&mut s.visuals);

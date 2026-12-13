@@ -308,7 +308,11 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
             let visuals = ui.style().interact(&button);
             ui.painter().rect(
                 rect,
-                visuals.corner_radius,
+                egui::CornerRadius {
+                    ne: if up { super::FIELD_RADIUS } else { 0 },
+                    se: if up { 0 } else { super::FIELD_RADIUS },
+                    ..egui::CornerRadius::ZERO
+                },
                 visuals.bg_fill,
                 visuals.bg_stroke,
                 egui::StrokeKind::Inside,

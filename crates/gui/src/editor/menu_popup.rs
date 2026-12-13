@@ -615,14 +615,7 @@ pub(super) fn row_at(
             painter.galley_with_override_text_color(Pos2::new(split, text_y), item.key.clone(), fg);
         }
         if let Some(selected) = selected {
-            marks::paint(
-                &painter,
-                rect.min,
-                m.row,
-                dark,
-                item.mark == Mark::Radio,
-                selected,
-            );
+            marks::paint(ui, rect, item.mark == Mark::Radio, selected);
         }
         if item.mark == Mark::Submenu {
             let sz = (((h as i32 - 2) & -2) + 1).min(13) as f32;
