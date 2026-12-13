@@ -200,17 +200,16 @@ impl Editor {
         if accept {
             let d = &form.definition;
             if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
-                if self.application.is_ng()
-                    && doc
-                        .script()
-                        .events()
-                        .entries()
-                        .get(form.index)
-                        .is_some_and(|event| event.definition() == d)
+                if doc
+                    .script()
+                    .events()
+                    .entries()
+                    .get(form.index)
+                    .is_some_and(|event| event.definition() == d)
                 {
                     return;
                 }
-                let before = self.application.is_ng().then(|| Box::new(doc.clone()));
+                let before = Box::new(doc.clone());
                 match doc.apply(&[EventCommand::Edit {
                     index: form.index,
                     x: d.x,
@@ -219,9 +218,7 @@ impl Editor {
                     suffix: d.suffix.clone(),
                 }]) {
                     Ok(()) => {
-                        if let Some(old) = before {
-                            self.history.record(history::Step::Events(old));
-                        }
+                        self.history.record(history::Step::Events(before));
                         self.status = "Event updated".into();
                     }
                     Err(e) => {

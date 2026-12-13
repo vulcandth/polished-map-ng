@@ -102,7 +102,7 @@ impl Editor {
             return;
         }
         if let Some(mut about) = self.about.take() {
-            if !about.show(ctx, self.application) {
+            if !about.show(ctx) {
                 self.about = Some(about);
             }
             return;

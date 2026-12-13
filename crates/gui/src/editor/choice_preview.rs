@@ -1,5 +1,5 @@
 //! Read-only graphics previews for the reviewed Change Roof/Tileset dialogs.
-//! Uses the same profile discovery/codecs as acceptance; no document is replaced
+//! Uses the same asset discovery and codecs as acceptance; no document is replaced
 //! until OK. A single worker and latest-selection check bound work and prevent
 //! a slow earlier selection from painting over the current choice.
 use super::*;
@@ -14,7 +14,6 @@ struct Request {
     storage: documents::Storage,
     name: Option<String>,
     roof: bool,
-    unified: bool,
 }
 
 impl Request {
@@ -24,7 +23,6 @@ impl Request {
             storage: editor.storage(),
             name: name.map(str::to_owned),
             roof,
-            unified: editor.application.is_ng(),
         })
     }
 
@@ -34,7 +32,7 @@ impl Request {
 
     fn read(&self) -> Result<egui::ColorImage, polished_map_project::ProjectError> {
         let name = self.name.as_deref().expect("named preview request");
-        let storage = if self.unified && !self.roof {
+        let storage = if !self.roof {
             polished_map_project::detect_tileset_format(&self.root, name)
                 .map_err(|e| polished_map_project::ProjectError::Format {
                     path: self.root.join(name),
@@ -46,54 +44,47 @@ impl Request {
         };
         let tiles = match (storage, self.roof) {
             (documents::Storage::Classic, true) => {
-                let open = if self.unified {
-                    polished_map_project::RoofDocument::open_unified_in_project
-                } else {
-                    polished_map_project::RoofDocument::open_in_project_with_png_platform
-                };
-                open(&self.root, name, [0; 9], Default::default())?
-                    .roof()
-                    .tileset()
-                    .tiles()
-                    .to_vec()
-            }
-            (documents::Storage::Attributed, true) => {
-                let open = if self.unified {
-                    polished_map_project::attributed::RoofDocument::open_unified_in_project
-                } else {
-                    polished_map_project::attributed::RoofDocument::open_in_project
-                };
-                open(&self.root, name, Default::default())?.tiles().to_vec()
-            }
-            (documents::Storage::Classic, false) => {
-                let open = if self.unified {
-                    MasterTilesetDocument::open_unified_in_project
-                } else {
-                    MasterTilesetDocument::open_in_project
-                };
-                open(
+                polished_map_project::RoofDocument::open_unified_in_project(
                     &self.root,
                     name,
-                    &MasterGraphicsOptions {
-                        monochrome: true,
-                        allow_256: true,
-                        ..Default::default()
-                    },
+                    [0; 9],
+                    Default::default(),
                 )?
+                .roof()
                 .tileset()
                 .tiles()
                 .to_vec()
             }
+            (documents::Storage::Attributed, true) => {
+                polished_map_project::attributed::RoofDocument::open_unified_in_project(
+                    &self.root,
+                    name,
+                    Default::default(),
+                )?
+                .tiles()
+                .to_vec()
+            }
+            (documents::Storage::Classic, false) => MasterTilesetDocument::open_unified_in_project(
+                &self.root,
+                name,
+                &MasterGraphicsOptions {
+                    monochrome: true,
+                    allow_256: true,
+                    ..Default::default()
+                },
+            )?
+            .tileset()
+            .tiles()
+            .to_vec(),
             (documents::Storage::Attributed, false) => {
-                let open = if self.unified {
-                    polished_map_project::attributed::TilesetDocument::open_unified_in_project
-                } else {
-                    polished_map_project::attributed::TilesetDocument::open_in_project
-                };
-                open(&self.root, name, Default::default())?
-                    .model()
-                    .tiles()
-                    .to_vec()
+                polished_map_project::attributed::TilesetDocument::open_unified_in_project(
+                    &self.root,
+                    name,
+                    Default::default(),
+                )?
+                .model()
+                .tiles()
+                .to_vec()
             }
         };
         Ok(sheet(&tiles, self.roof))
@@ -300,7 +291,6 @@ mod tests {
     #[test]
     fn late_preview_cannot_replace_the_current_selection() {
         let old = Request {
-            unified: false,
             root: PathBuf::new(),
             storage: documents::Storage::Classic,
             name: Some("old".into()),

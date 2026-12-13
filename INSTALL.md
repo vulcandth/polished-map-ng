@@ -59,16 +59,7 @@ cargo run -p polished-map-gui --bin polished-map-ng --locked --
 cargo run -p polished-map-cli --locked -- --help
 ```
 
-To launch either separate parity editor:
-
-```text
-cargo run -p polished-map-gui --bin polished-map-gui --locked --
-cargo run -p polished-map-gui --bin polished-map-plusplus --locked --
-```
-
-Both parity launchers accept an optional map path after `--`, retain separate
-settings and stay fixed to their respective formats. Their parity acceptance is
-still in progress; master and plusplus tester packages are published separately.
+Pass an optional map path after `--` to open it at startup.
 
 The Polished Map NG application detects storage from the map and selected tileset, uses
 its own settings, and has no mode selector. Published packages include the

@@ -30,9 +30,8 @@ GUI/platform campaigns without a new request. Existing evidence does not waive
 master M3–M7, plusplus PP3/PP4 or platform P1/P4 acceptance.
 
 Remaining M4 aesthetics and original-font matching are **deferred** under the
-[approved exception](deviations.md#remaining-m4-aesthetics-deferred). Keep the
-separate parity launchers and refactor shared code as needed without changing
-format semantics.
+[approved exception](deviations.md#remaining-m4-aesthetics-deferred). Preserve both
+storage models in the single NG application.
 
 ## Foundation — bootstrap complete
 
@@ -51,6 +50,11 @@ format semantics.
 
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
+
+- [x] **R21:** Group event drags into one undo step, size warning actions to their
+  labels, compact the update window, align menu and form controls and retire
+  the fixed launchers from `main`. [Review and automated evidence](compatibility.md#editor-controls-and-launcher-review).
+  Native verification remains with U3.
 
 - [x] **R20:** Implement [tilemap export](https://github.com/vulcandth/polished-map-ng/issues/13),
   [multi-domain undo](https://github.com/vulcandth/polished-map-ng/issues/30),
@@ -283,8 +287,7 @@ Evidence and limitations: [coverage matrix](compatibility.md#current-coverage-ma
 
 ## 2. Plusplus parity — in progress
 
-Master regressions remain mandatory. Fixed parity launchers keep their own
-formats; automatic adaptation belongs to the unified application.
+Master regressions remain mandatory. Both formats use the NG application.
 
 - [x] **PP1:** Source differences and the contemporary Polished Crystal fixture
   are pinned and audited. [Source audit](compatibility.md#plusplus-source-audit),
@@ -310,8 +313,7 @@ formats; automatic adaptation belongs to the unified application.
 
 ## 3. Unified editor — in progress
 
-Authorized on November 7 before native parity acceptance; retain both parity
-launchers. No mode selector and no silent format conversion. See the
+Authorized on November 7 before native parity acceptance. NG now ships alone. No mode selector and no silent format conversion. See the
 [sequencing decision](deviations.md#unified-work-before-native-parity-acceptance).
 
 - [x] **U1:** Storage/capability detection, combined events/metadata/asset paths
@@ -319,7 +321,7 @@ launchers. No mode selector and no silent format conversion. See the
   conflicting-context errors. [Detection evidence](compatibility.md#unified-format-detection-and-upstream-drift).
 - [x] **U2:** One adapting application with stable identity/settings, separate
   palette sessions, guarded loading and cross-storage Change Tileset/Save As;
-  both parity launchers retained. Four-target tester packages are published.
+  historical launchers preserved on their branches. Four-target tester packages are published.
   [Workflow evidence](compatibility.md#unified-opennew-and-session-transitions),
   [save context](compatibility.md#unified-opennew-and-session-transitions).
 - [x] **U4:** November 8–9 macOS startup/Print, format options, context and

@@ -1,6 +1,6 @@
 # Menus and shortcuts
 
-The Polished Map NG editor and both parity launchers use **File, Data, Edit, View,
+Polished Map NG uses **File, Data, Edit, View,
 Mode, Tools, Options, Help**. Commands are disabled when their required document
 or asset is unavailable. See the [editing guide](usage.md) for workflows and
 [preferences](preferences.md) for defaults and persistence.
@@ -87,12 +87,6 @@ using the normal Open options and unsaved-change guard.
 
 Overworld Map Size sets the post-save warning threshold, not the map dimensions
 or the game's actual capacity. See [saving](usage.md#saving).
-
-## Separate plusplus menu differences
-
-The fixed master launcher shows only classic tile options; fixed plusplus shows
-only attributed options. Neither switches formats automatically. All launchers
-use the current NG Help guide; fixed launchers identify their format restriction.
 
 ## Window and help commands
 

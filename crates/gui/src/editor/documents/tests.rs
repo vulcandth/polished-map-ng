@@ -53,7 +53,7 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     let mut h = Harness::builder()
         .with_size(crate::editor::egui::vec2(800.0, 600.0))
         .with_theme(crate::editor::egui::Theme::Light)
-        .build_eframe(|cc| Editor::new_plusplus(cc));
+        .build_eframe(|cc| Editor::with_attributed_palettes(cc));
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Ok(loaded)).unwrap();
     h.state_mut().loading = Some(rx);
@@ -144,7 +144,7 @@ fn plusplus_map_gui_keeps_history_save_formats_conflicts_and_print_names() {
 fn all_plusplus_events_use_shared_options_and_save_reload_without_changing_catalog() {
     let (dir, mut h) = fixture();
     let path = dir.path().join("Map.asm");
-    let untouched = "Header:\r\n\twarp 1, 2, 1, MASTER_ONLY\r\n\tdb 99\r\n";
+    let untouched = "Header:\r\n\tunknown_macro 1, 2, 1, OTHER\r\n\tdb 99\r\n";
     let mut source = untouched.to_owned();
     for kind in EVENT_KINDS {
         source.push_str(&format!(
@@ -332,8 +332,7 @@ fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
         if !root {
             fs::remove_file(dir.path().join("maps/Map.asm")).unwrap();
         }
-        let (events, warning) =
-            crate::editor::event_workflows::auto_load_events(document, true, false);
+        let (events, warning) = crate::editor::event_workflows::auto_load_events(document, true);
         assert!(warning.is_none());
         assert_eq!(
             events.unwrap().script().events().entries()[0]
@@ -343,7 +342,7 @@ fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
         );
     }
     assert!(
-        crate::editor::event_workflows::auto_load_events(document, false, false)
+        crate::editor::event_workflows::auto_load_events(document, false)
             .0
             .is_none()
     );
@@ -360,7 +359,7 @@ fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
         .unwrap()
         .into();
     assert!(
-        crate::editor::event_workflows::auto_load_events(&new, true, false)
+        crate::editor::event_workflows::auto_load_events(&new, true)
             .0
             .is_none()
     );
@@ -371,9 +370,10 @@ fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
     .unwrap()
     .into();
     let events = classic.auto_load_events().unwrap().unwrap();
-    assert!(
-        events.script().events().entries().is_empty(),
-        "master must not adopt plusplus macros"
+    assert_eq!(
+        events.script().events().entries().len(),
+        1,
+        "NG recognizes both event catalogs"
     );
 }
 

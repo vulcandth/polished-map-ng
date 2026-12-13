@@ -10,8 +10,8 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from development_package import (PROFILES, archive_tree, common, copy_gui, notices,
-                                 package_profile, package_revision, package_stem, select_packages,
+from development_package import (archive_tree, common, copy_gui, notices,
+                                 package_revision, package_stem, select_packages,
                                  source_commit, supplemental_notices, verify_windows_paths)
 from package_docs import LINK, USER_DOCS, rewrite_links
 
@@ -19,31 +19,8 @@ COMMIT = "1234567890abcdef1234567890abcdef12345678"
 
 
 class DevelopmentArchiveTests(unittest.TestCase):
-    def test_profile_inheritance_and_source_binary_mismatch(self):
-        self.assertEqual(package_profile(None, {}), "ng")
-        self.assertEqual(package_profile("unified", {}), "ng")
-        self.assertEqual(package_profile(None, {"profile": "unified"}), "ng")
-        self.assertEqual(package_profile(None, {"commit": "old"}), "master")
-        for profile in PROFILES:
-            self.assertEqual(package_profile(profile, {}), profile)
-            self.assertEqual(package_profile(None, {"profile": profile}), profile)
-            for other in PROFILES:
-                if other != profile:
-                    with self.assertRaisesRegex(ValueError, "must match"):
-                        package_profile(other, {"profile": profile})
-        with self.assertRaisesRegex(ValueError, "Unknown source profile"):
-            package_profile(None, {"profile": "unknown"})
-        with self.assertRaisesRegex(ValueError, "Unknown requested profile"):
-            package_profile("unknown", {})
-
-    def test_archive_names_distinguish_all_launchers_at_the_same_commit(self):
-        commit = "1234567890abcdef"
-        names = {package_stem(commit, profile) for profile in PROFILES}
-        self.assertEqual(names, {
-            "polished-map-ng-master-dev-12345678",
-            "polished-map-ng-plusplus-dev-12345678",
-            "polished-map-ng-dev-12345678",
-        })
+    def test_archive_names_use_short_revision(self):
+        self.assertEqual(package_stem(COMMIT), "polished-map-ng-dev-12345678")
 
     def test_short_windows_paths_include_explorer_outer_folder(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -53,7 +30,7 @@ class DevelopmentArchiveTests(unittest.TestCase):
                             "ff54a35edf9ee9665b15a964f5a879f1176c455b/Cargo.toml.orig")
             path.parent.mkdir(parents=True)
             path.write_bytes(b"license")
-            name = package_stem(COMMIT, "ng") + "-windows-x64"
+            name = package_stem(COMMIT) + "-windows-x64"
             verify_windows_paths(stage, name)
             archive = archive_tree(root, root, stage.name, "zip", name)
             with zipfile.ZipFile(archive) as data:
@@ -62,7 +39,7 @@ class DevelopmentArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "too long"):
                 verify_windows_paths(stage, name + "x" * 100)
 
-    def test_launchers_and_mac_bundle_identities_are_separate(self):
+    def test_launcher_and_mac_bundle_keep_ng_identity(self):
         for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu",
                        "aarch64-apple-darwin", "x86_64-apple-darwin"]:
             with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
@@ -71,79 +48,66 @@ class DevelopmentArchiveTests(unittest.TestCase):
                 binaries.mkdir()
                 destination.mkdir()
                 suffix = ".exe" if "windows" in target else ""
-                for executable, _, _ in PROFILES.values():
-                    source = binaries / (executable + suffix)
-                    source.write_bytes(executable.encode("utf-8"))
-                    source.chmod(0o755)
-                identities = set()
-                for profile, executable, display in [
-                    ("master", "polished-map-gui", "Polished Map NG"),
-                    ("plusplus", "polished-map-plusplus", "Polished Map NG++"),
-                    ("ng", "polished-map-ng", "Polished Map NG"),
-                ]:
-                    # Each release profile has its own archive. The main and
-                    # historical classic apps now share a display name only.
-                    profile_destination = destination / profile
-                    profile_destination.mkdir()
-                    bundle = copy_gui(profile_destination, binaries, target, profile, "1.2.3")
-                    output = profile_destination / (executable + suffix)
-                    if "apple" in target:
-                        self.assertEqual(bundle.name, display + ".app")
-                        with (bundle / "Contents/Info.plist").open("rb") as file:
-                            plist = plistlib.load(file)
-                        self.assertEqual(plist["CFBundleExecutable"], executable)
-                        self.assertEqual(plist["CFBundleDisplayName"], display)
-                        self.assertEqual(plist["CFBundleVersion"], "1.2.3")
-                        self.assertEqual(plist["CFBundleShortVersionString"], "1.2.3")
-                        self.assertEqual(plist["CFBundleIconFile"], "app.icns")
-                        self.assertEqual((bundle / "Contents/Resources/app.icns").read_bytes(),
-                                         Path("crates/gui/assets/application/app.icns").read_bytes())
-                        self.assertNotIn(plist["CFBundleIdentifier"], identities)
-                        identities.add(plist["CFBundleIdentifier"])
-                        output = bundle / "Contents/MacOS" / executable
-                    else:
-                        self.assertIsNone(bundle)
-                        if "linux" in target:
-                            desktop = (profile_destination / "polished-map-ng.desktop").read_text(encoding="utf-8")
-                            self.assertIn(f"Name={display}\n", desktop)
-                            self.assertIn(f"Exec={executable} %f\n", desktop)
-                            self.assertEqual((profile_destination / "polished-map-ng.png").read_bytes(),
-                                             Path("crates/gui/assets/application/app.png").read_bytes())
-                    source = binaries / (executable + suffix)
-                    self.assertEqual(output.read_bytes(), source.read_bytes())
-                    self.assertEqual(output.stat().st_mode, source.stat().st_mode)
+                executable, display = "polished-map-ng", "Polished Map NG"
+                source = binaries / (executable + suffix)
+                source.write_bytes(executable.encode("utf-8"))
+                source.chmod(0o755)
+                bundle = copy_gui(destination, binaries, target, "1.2.3")
+                output = destination / (executable + suffix)
+                if "apple" in target:
+                    self.assertEqual(bundle.name, display + ".app")
+                    with (bundle / "Contents/Info.plist").open("rb") as file:
+                        plist = plistlib.load(file)
+                    self.assertEqual(plist["CFBundleExecutable"], executable)
+                    self.assertEqual(plist["CFBundleDisplayName"], display)
+                    self.assertEqual(plist["CFBundleVersion"], "1.2.3")
+                    self.assertEqual(plist["CFBundleShortVersionString"], "1.2.3")
+                    self.assertEqual(plist["CFBundleIconFile"], "app.icns")
+                    self.assertEqual((bundle / "Contents/Resources/app.icns").read_bytes(),
+                                     Path("crates/gui/assets/application/app.icns").read_bytes())
+                    self.assertEqual(plist["CFBundleIdentifier"], "io.github.vulcandth.polished-map-ng.unified")
+                    output = bundle / "Contents/MacOS" / executable
+                else:
+                    self.assertIsNone(bundle)
+                    if "linux" in target:
+                        desktop = (destination / "polished-map-ng.desktop").read_text(encoding="utf-8")
+                        self.assertIn(f"Name={display}\n", desktop)
+                        self.assertIn(f"Exec={executable} %f\n", desktop)
+                        self.assertEqual((destination / "polished-map-ng.png").read_bytes(),
+                                         Path("crates/gui/assets/application/app.png").read_bytes())
+                source = binaries / (executable + suffix)
+                self.assertEqual(output.read_bytes(), source.read_bytes())
+                self.assertEqual(output.stat().st_mode, source.stat().st_mode)
 
     def test_missing_launcher_never_substitutes_master(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "polished-map-gui").write_bytes(b"master")
-            for profile in ["plusplus", "ng"]:
-                with self.assertRaises(FileNotFoundError):
-                    copy_gui(root, root, "x86_64-unknown-linux-gnu", profile, "1.2.3")
+            with self.assertRaises(FileNotFoundError):
+                copy_gui(root, root, "x86_64-unknown-linux-gnu", "1.2.3")
 
     def test_binary_tester_entry_points_preserve_offline_guide_links(self):
-        for profile, guide in [("master", "testing.md"), ("plusplus", "testing-plusplus.md"),
-                               ("ng", "testing-unified.md")]:
-            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as temporary:
-                destination = Path(temporary)
-                common(destination, {"development": True, "profile": profile, "commit": COMMIT})
-                entry = (destination / "TESTING.md").read_text(encoding="utf-8")
-                self.assertIn(f"](docs/{guide})", entry)
-                self.assertEqual(sorted(p.name for p in (destination / "docs").iterdir()),
-                                 sorted(USER_DOCS))
-                self.assertTrue((destination / "REBUILD.md").is_file())
-                for missing in ["docs/roadmap.md", "docs/compatibility.md", "docs/images",
-                                "crates/gui/src", "Cargo.lock", "tools", "target"]:
-                    self.assertFalse((destination / missing).exists(), missing)
-                for document in destination.rglob("*.md"):
-                    for match in LINK.finditer(document.read_text(encoding="utf-8")):
-                        target = (match["url"] or match["ref_url"]).strip("<>")
-                        url = urlsplit(target)
-                        if not url.scheme and not url.netloc and url.path:
-                            self.assertTrue((document.parent / unquote(url.path)).exists(),
-                                            f"{document.relative_to(destination)}: {target}")
-                text = (destination / "docs/usage.md").read_text(encoding="utf-8")
-                self.assertIn(f"/blob/{COMMIT}/docs/roadmap.md", text)
+        guide = "testing-unified.md"
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            common(destination, {"development": True, "profile": "ng", "commit": COMMIT})
+            entry = (destination / "TESTING.md").read_text(encoding="utf-8")
+            self.assertIn(f"](docs/{guide})", entry)
+            self.assertEqual(sorted(p.name for p in (destination / "docs").iterdir()),
+                             sorted(USER_DOCS))
+            self.assertTrue((destination / "REBUILD.md").is_file())
+            for missing in ["docs/roadmap.md", "docs/compatibility.md", "docs/images",
+                            "crates/gui/src", "Cargo.lock", "tools", "target"]:
+                self.assertFalse((destination / missing).exists(), missing)
+            for document in destination.rglob("*.md"):
+                for match in LINK.finditer(document.read_text(encoding="utf-8")):
+                    target = (match["url"] or match["ref_url"]).strip("<>")
+                    url = urlsplit(target)
+                    if not url.scheme and not url.netloc and url.path:
+                        self.assertTrue((document.parent / unquote(url.path)).exists(),
+                                        f"{document.relative_to(destination)}: {target}")
+            text = (destination / "docs/usage.md").read_text(encoding="utf-8")
+            self.assertIn(f"/blob/{COMMIT}/docs/roadmap.md", text)
 
     def test_binary_assets_keep_notices_without_loose_runtime_files(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -133,13 +133,8 @@ fn toolbar_palette_sets_share_menu_state_and_preserve_edits_and_history() {
         points: vec![Point { x: 0, y: 0 }],
         block: 1,
     });
-    h.state_mut()
-        .loaded
-        .as_mut()
-        .unwrap()
-        .document
-        .map_mut()
-        .undo();
+    let ctx = h.ctx.clone();
+    h.state_mut().navigate_history(&ctx, false);
     h.run();
     let palette_hash = h.state().palette_document().content_hash();
     let palette_colors = h.state().palette_document().color_snapshot();
@@ -347,9 +342,14 @@ fn palette_draft_accept_cancel_export_and_load_preserve_map_and_tile_state() {
     h.get_by_label("OK").click();
     h.run();
     assert!(
-        h.state().palette_document().is_modified(),
-        "unchanged acceptance marks palettes edited"
+        !h.state().palette_document().is_modified(),
+        "unchanged acceptance stays clean"
     );
+    open(&mut h);
+    hex(&mut h, "123456");
+    h.get_by_label("OK").click();
+    h.run();
+    assert!(h.state().palette_document().is_modified());
     let ctx = h.ctx.clone();
     h.state_mut()
         .request_palette_load(&ctx, target.path().into());
@@ -430,7 +430,7 @@ fn palette_geometry(monochrome: bool) {
             Vec2::new(0.0, 147.0)
         );
     }
-    assert!(h.state().palette_form.as_ref().unwrap().bounds.height() < 245.0);
+    assert!(h.state().palette_form.as_ref().unwrap().bounds.height() < 270.0);
     #[cfg(feature = "visual-tests")]
     for windows in [true, false] {
         h.state_mut().palette_form.as_mut().unwrap().windows_buttons = windows;
@@ -459,7 +459,6 @@ fn palette_geometry(monochrome: bool) {
 #[test]
 fn review_packed_color_is_explicit_and_cancelable() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
-    h.state_mut().application = Application::Ng;
     open(&mut h);
     hex(&mut h, "037ff9");
     let field = "Packed Game Boy color";

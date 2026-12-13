@@ -315,7 +315,7 @@ impl Editor {
         let Some(loaded) = &mut self.loaded else {
             return Ok(());
         };
-        if self.application.is_ng() && form.draft.matches_loaded(loaded) {
+        if form.draft.matches_loaded(loaded) {
             return Ok(());
         }
         // Upstream accepts the complete draft and marks dirty even without edits.
@@ -326,11 +326,8 @@ impl Editor {
         } else {
             documents::Storage::Classic
         };
-        if loaded.document.storage() != storage
-            || loaded.graphics.storage() != storage
-            || !self.application.accepts(storage)
-        {
-            return Err("Tile draft belongs to another editor profile".into());
+        if loaded.document.storage() != storage || loaded.graphics.storage() != storage {
+            return Err("Tile draft belongs to a different storage model".into());
         }
         let graphics: MapGraphics = match &form.draft {
             Draft::Classic { document, .. } => document
@@ -398,9 +395,7 @@ impl Editor {
                 history::Step::Roof(Box::new(assets.roof.replace(document.as_ref().clone())))
             }
         };
-        if self.application.is_ng() {
-            self.history.record(previous);
-        }
+        self.history.record(previous);
         self.textures = textures;
         loaded.graphics = graphics;
         self.status = if form.roof {

@@ -82,13 +82,7 @@ impl Editor {
         let Some((root, name)) = self.loaded.as_ref().and_then(|l| l.tileset_location()) else {
             return;
         };
-        let choices = if self.application.is_ng() {
-            polished_map_project::unified_tileset_choices(root)
-        } else {
-            self.storage()
-                .tileset_options(root, None)
-                .map(|options| options.choices().to_vec())
-        };
+        let choices = polished_map_project::unified_tileset_choices(root);
         match choices {
             Ok(choices) if !choices.is_empty() => {
                 let selected = choices.iter().position(|c| c.name == name).unwrap_or(0);
@@ -104,24 +98,21 @@ impl Editor {
         ctx: &egui::Context,
         name: &str,
     ) -> Result<(), String> {
-        if self.application.is_ng() {
-            let (root, _) = self
-                .loaded
-                .as_ref()
-                .and_then(|l| l.tileset_location())
-                .ok_or("No tileset is loaded")?;
-            let storage = polished_map_project::detect_tileset_format(root, name)
-                .map_err(|e| e.to_string())?
-                .into();
-            if storage != self.storage() {
-                self.change_storage_tileset(ctx, name, storage)?;
-                self.finish_tileset_change(name);
-                self.status
-                    .push_str(" — Save As required for the new map context");
-                return Ok(());
-            }
+        let (root, _) = self
+            .loaded
+            .as_ref()
+            .and_then(|l| l.tileset_location())
+            .ok_or("No tileset is loaded")?;
+        let storage = polished_map_project::detect_tileset_format(root, name)
+            .map_err(|e| e.to_string())?
+            .into();
+        if storage != self.storage() {
+            self.change_storage_tileset(ctx, name, storage)?;
+            self.finish_tileset_change(name);
+            self.status
+                .push_str(" — Save As required for the new map context");
+            return Ok(());
         }
-        let monochrome = self.monochrome_preference();
         let loaded = self.loaded.as_mut().ok_or("No map is loaded")?;
         if let Some(previous) = &loaded.attributed_assets {
             let assets = previous
@@ -129,12 +120,10 @@ impl Editor {
                 .map_err(|e| e.to_string())?;
             let graphics = assets.graphics(&assets.palettes);
             let textures = documents::block_textures(ctx, &graphics)?;
-            if self.application.is_ng() {
-                loaded
-                    .document
-                    .select_tileset(name)
-                    .map_err(|e| e.to_string())?;
-            }
+            loaded
+                .document
+                .select_tileset(name)
+                .map_err(|e| e.to_string())?;
             self.allow_512 = assets.allow_512;
             loaded.attributed_assets = Some(assets);
             loaded.graphics = graphics;
@@ -147,7 +136,7 @@ impl Editor {
             .prepare_replacement_in_mode(
                 name,
                 polished_map_project::MasterTileMode {
-                    monochrome,
+                    monochrome: false,
                     allow_256: self.allow_256,
                 },
             )
@@ -157,12 +146,10 @@ impl Editor {
             .map_err(|e| e.to_string())?
             .into();
         let textures = documents::block_textures(ctx, &graphics)?;
-        if self.application.is_ng() {
-            loaded
-                .document
-                .select_tileset(name)
-                .map_err(|e| e.to_string())?;
-        }
+        loaded
+            .document
+            .select_tileset(name)
+            .map_err(|e| e.to_string())?;
         // Preserve all map IDs/history, even when some IDs no longer have definitions.
         self.allow_priority = tileset.allow_priority();
         self.monochrome = tileset.monochrome();

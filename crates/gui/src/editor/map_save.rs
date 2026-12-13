@@ -43,8 +43,8 @@ impl Editor {
                 .as_ref()
                 .is_some_and(|a| a.blocks.blockset().is_modified());
         use save_feedback::SaveStep;
-        let map = self.application.map_modified(loaded.document.map())
-            || !(tiles || roof || blocks || events);
+        let map =
+            loaded.document.map().differs_from_saved() || !(tiles || roof || blocks || events);
         for (needed, step) in [
             (tiles, SaveStep::Tileset),
             (roof, SaveStep::Roof),
@@ -68,7 +68,7 @@ impl Editor {
             return;
         }
         if let Some(loaded) = &mut self.loaded {
-            let modified = self.application.map_modified(loaded.document.map());
+            let modified = loaded.document.map().differs_from_saved();
             // master save_map(false): acknowledging an oversized input does
             // not dirty the map. A clean Save Map must not truncate its source.
             if !modified {
@@ -167,9 +167,7 @@ impl Editor {
             return;
         };
         let source = loaded.document.path();
-        let name = loaded
-            .document
-            .save_path_suggestion(self.application.is_ng());
+        let name = loaded.document.save_path_suggestion();
         let path = rfd::FileDialog::new()
             .add_filter("Map blocks", loaded.document.save_extensions())
             .set_directory(source.parent().unwrap_or(source))

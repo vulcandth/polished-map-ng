@@ -36,42 +36,6 @@ pub(super) enum Storage {
     Attributed,
 }
 impl Storage {
-    pub fn discover_map(
-        self,
-        path: &Path,
-        root: Option<&Path>,
-    ) -> Result<MapMetadata, ProjectError> {
-        match self {
-            Self::Classic => polished_map_project::discover_map(path, root),
-            Self::Attributed => attributed::discover_map(path, root),
-        }
-    }
-    pub fn tileset_options(
-        self,
-        root: &Path,
-        hint: Option<&str>,
-    ) -> Result<polished_map_project::TilesetOptions, ProjectError> {
-        match self {
-            Self::Classic => polished_map_project::tileset_options(root, hint),
-            Self::Attributed => attributed::tileset_options(root, hint),
-        }
-    }
-    pub fn list_roofs(self, root: &Path) -> Result<Vec<String>, ProjectError> {
-        match self {
-            Self::Classic => polished_map_project::list_roofs(root),
-            Self::Attributed => attributed::list_roofs(root),
-        }
-    }
-    pub fn inspect_map_sizes(
-        self,
-        path: &Path,
-        preferred: Option<(u16, u16)>,
-    ) -> Result<polished_map_project::MapSizeOptions, ProjectError> {
-        match self {
-            Self::Classic => polished_map_project::inspect_map_sizes(path, preferred),
-            Self::Attributed => attributed::inspect_map_sizes(path, preferred),
-        }
-    }
     pub fn extension(self) -> &'static str {
         match self {
             Self::Classic => "blk",
@@ -123,9 +87,9 @@ impl From<attributed::MapDocument> for MapDocument {
 }
 
 impl MapDocument {
-    // Keep the fixed launchers' save_as_cb naming. Unified context transitions
+    // Cross-format changes
     // need current hints: changing only .blk to .ablk would retain stale assets.
-    pub fn save_path_suggestion(&self, unified: bool) -> PathBuf {
+    pub fn save_path_suggestion(&self) -> PathBuf {
         let source = self.path();
         let suggested = if matches!(self, Self::Attributed(_))
             && !self.needs_save_as()
@@ -138,7 +102,7 @@ impl MapDocument {
         } else {
             source.with_extension(self.default_extension())
         };
-        if unified && self.needs_save_as() {
+        if self.needs_save_as() {
             polished_map_project::map_path_with_context(
                 &suggested,
                 (self.map().width(), self.map().height()),
@@ -243,30 +207,13 @@ impl MapDocument {
         self.save_extensions()[0]
     }
     pub fn open_events(&self, path: &Path) -> Result<EventDocument, ProjectError> {
-        match self {
-            Self::Classic(_) => EventDocument::open(path),
-            Self::Attributed(_) => attributed::EventDocument::open(path).map(Into::into),
-        }
-    }
-    pub fn open_unified_events(&self, path: &Path) -> Result<EventDocument, ProjectError> {
         EventDocument::open_unified(path)
     }
     pub fn auto_load_events(&self) -> Result<Option<EventDocument>, ProjectError> {
-        self.auto_load_event_catalog(false)
-    }
-    pub fn auto_load_unified_events(&self) -> Result<Option<EventDocument>, ProjectError> {
-        self.auto_load_event_catalog(true)
-    }
-    fn auto_load_event_catalog(
-        &self,
-        unified: bool,
-    ) -> Result<Option<EventDocument>, ProjectError> {
         if !self.has_backing_file() {
             return Ok(None);
         }
-        if !unified && let Self::Attributed(d) = self {
-            return attributed::EventDocument::open_for_map(d).map(|d| d.map(Into::into));
-        }
+
         let discovered = self
             .metadata()
             .root
@@ -276,11 +223,7 @@ impl MapDocument {
         let path = discovered
             .filter(|p| p.is_file())
             .unwrap_or_else(|| self.path().with_extension("asm"));
-        let opened = if unified {
-            self.open_unified_events(&path)
-        } else {
-            self.open_events(&path)
-        };
+        let opened = self.open_events(&path);
         match opened {
             Ok(document) => Ok(Some(document)),
             Err(ProjectError::Io { source, .. })

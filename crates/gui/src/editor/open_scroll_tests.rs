@@ -18,6 +18,7 @@ fn options(h: &mut Harness<'_, Editor>, root: &Path, width: u8, height: u8, new:
     let form = h.state_mut().open_form.as_mut().unwrap();
     form.root = root.to_string_lossy().into_owned();
     form.tileset = "demo".into();
+    form.resolve_storage();
     form.width = u16::from(width);
     form.height = u16::from(height);
     h.run();
@@ -197,6 +198,11 @@ fn opening_repositions_once_and_failed_or_canceled_options_preserve_the_old_view
     );
     h.get_by_label("OK").click();
     h.run();
+    if h.state().open_form.is_some() {
+        h.get_by_label("Cancel").click();
+        h.run();
+    }
+    fs::remove_file(dir.path().join("gfx/tilesets/broken.2bpp")).unwrap();
     options(&mut h, dir.path(), 15, 12, false);
     accept(&mut h, false);
     assert_eq!(h.state().canvas_scroll, Vec2::new(16.0, 32.0));

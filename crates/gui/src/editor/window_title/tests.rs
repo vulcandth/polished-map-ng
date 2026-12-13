@@ -41,7 +41,7 @@ fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
     // Match the runtime's tofu policy; this test checks names/commands, not glyphs.
     h.ctx
         .set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
-    let original = format!("{WINDOW_TITLE} - Map.2x1.blk");
+    let original = format!("Map.2x1.blk - {WINDOW_TITLE}");
     assert_eq!(
         h.state().last_window_title.as_deref(),
         Some(original.as_str())
@@ -73,7 +73,7 @@ fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
     h.state_mut().save_as_path(saved);
     h.step();
     assert!(h.state().error.is_none());
-    let renamed = format!("{WINDOW_TITLE} - é & 新地图.blk");
+    let renamed = format!("é & 新地图.blk - {WINDOW_TITLE}");
     assert_eq!(titles(&h), std::slice::from_ref(&renamed));
     assert_eq!(fs::read(dir.path().join("é & 新地图.blk")).unwrap(), [1, 1]);
     h.step();
@@ -124,7 +124,15 @@ fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
             "pending work must not rename the loaded map"
         );
         let commands = finish_load(&mut h);
-        let expected = format!("{WINDOW_TITLE} - {expected}");
+        let expected = format!(
+            "{expected} [{}] - {WINDOW_TITLE}",
+            if new_map || !valid {
+                dir.path().canonicalize().unwrap()
+            } else {
+                dir.path().to_owned()
+            }
+            .display()
+        );
         assert_eq!(h.state().window_title(), expected);
         assert_eq!(commands, if valid { vec![expected] } else { vec![] });
         assert_eq!(h.state().error.is_none(), valid);
@@ -135,7 +143,7 @@ fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
     h.get_by_label("Cancel").click();
     h.step();
     assert!(titles(&h).is_empty());
-    assert!(h.state().window_title().ends_with("Opened.2x1.BLK"));
+    assert!(h.state().window_title().starts_with("Opened.2x1.BLK"));
 }
 
 #[test]
@@ -151,7 +159,7 @@ fn chosen_name_and_original_png_suffix_rules_survive_path_canonicalization() {
     ] {
         h.state_mut().loaded.as_mut().unwrap().recent_path = Some(dir.path().join(name));
         h.step();
-        assert_eq!(titles(&h), [format!("{WINDOW_TITLE} - {name}")]);
+        assert_eq!(titles(&h), [format!("{name} - {WINDOW_TITLE}")]);
         let loaded = h.state().loaded.as_ref().unwrap();
         assert_eq!(loaded.print_filename(), OsStr::new(png));
         assert!(
@@ -162,7 +170,13 @@ fn chosen_name_and_original_png_suffix_rules_survive_path_canonicalization() {
     h.state_mut().loaded.as_mut().unwrap().document =
         MapDocument::new_map(dir.path(), 2, 1).unwrap().into();
     h.step();
-    assert_eq!(titles(&h), [format!("{WINDOW_TITLE} - New Map")]);
+    assert_eq!(
+        titles(&h),
+        [format!(
+            "New Map [{}] - {WINDOW_TITLE}",
+            dir.path().canonicalize().unwrap().display()
+        )]
+    );
     assert_eq!(
         h.state().loaded.as_ref().unwrap().print_filename(),
         "New Map.png"
@@ -188,7 +202,7 @@ fn chosen_name_and_original_png_suffix_rules_survive_path_canonicalization() {
         h.step();
         assert_eq!(
             h.state().window_title(),
-            format!("{WINDOW_TITLE} - {}", native.to_string_lossy())
+            format!("{} - {WINDOW_TITLE}", native.to_string_lossy())
         );
         assert_eq!(
             h.state()

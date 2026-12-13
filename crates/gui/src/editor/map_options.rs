@@ -241,7 +241,7 @@ impl Editor {
                     }
                 },
             );
-            if form.unified && form.tileset != previous_tileset {
+            if form.tileset != previous_tileset {
                 form.resolve_storage();
             }
             let current = if form.roof.is_empty() {
@@ -308,10 +308,7 @@ impl Editor {
                     ui.set_max_width((right - ui.max_rect().left()).max(0.0));
                     ui.style_mut().override_font_id = Some(font.clone());
                     ui.spacing_mut().item_spacing.y = 8.0;
-                    if form.unified
-                        && form.root == form.choices_root
-                        && !form.detected_context.is_empty()
-                    {
+                    if form.root == form.choices_root && !form.detected_context.is_empty() {
                         ui.label(&form.detected_context);
                     }
                     let label_width = ["Project folder:", "Tile capacity:", "Roof palettes:"]
@@ -403,7 +400,7 @@ impl Editor {
                     {
                         self.error = Some(error.to_string());
                     }
-                    if form.unified && !form.roof_layout_note.is_empty() {
+                    if !form.roof_layout_note.is_empty() {
                         ui.label(&form.roof_layout_note);
                     }
                     ui.add_space(10.0);

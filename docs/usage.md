@@ -1,25 +1,18 @@
 # Editing guide
 
 This guide describes the development editor and shared editing workflows.
-The separate master and [plusplus editor](#separate-plusplus-editor) retain their
-format-specific behavior, described below. Native acceptance is in progress. Use project copies
+Native acceptance is in progress. Use project copies
 while acceptance testing is incomplete. See the [roadmap](roadmap.md) for the
 remaining work and [compatibility evidence](compatibility.md) for verification.
 
-## Separate plusplus editor
+## Attributed tilesets
 
-Launch `polished-map-plusplus` as described in [INSTALL](../INSTALL.md). It has
-its own preferences and recent history; neither parity launcher automatically
-switches formats. Master and plusplus testing packages are published separately.
-
-Plusplus opens binary `.ablk`/`.blk` maps in projects with `main.asm` or
-`layout.link` roots, using its own metadata and asset discovery rules. New maps
-and extensionless Save As destinations default to `.ablk`. Master ASM maps,
-CHR graphics and raw-tile palette-map editing do not apply to this profile.
+NG detects attributed tilesets from the selected project assets. New maps
+with these tilesets default to `.ablk`.
 
 Blocks retain per-occurrence palette, bank, X/Y flips and priority. The block
 editor exposes eight palettes and up to 512 raw tiles. Options controls 512 Tiles
-and upper-bank ordering; see [menu differences](menus.md#separate-plusplus-menu-differences).
+and upper-bank ordering. See [menu details](menus.md).
 Click a scrollbar arrow to move by one tile row in an expanded sheet, or by one
 block on the map and block sidebar. Map steps follow the current zoom. Hold an
 arrow to repeat. Click the track beside the thumb to move one page, hold to keep
@@ -27,7 +20,7 @@ paging toward the pointer, or Shift-click to jump directly to that position.
 Wheel, scrollbar and middle-button dragging scroll expanded tile lists in both
 the block and tileset editors. Middle dragging pans without selecting or editing
 tiles. Common pixel tools, palette editing, event workflows and save guards are
-shared with master. See the [roadmap](roadmap.md) for remaining acceptance gates.
+shared with classic tilesets. See the [roadmap](roadmap.md) for remaining acceptance gates.
 
 ## Development editor
 
@@ -54,9 +47,8 @@ editing option. Native adapter implementation and remaining desktop verification
 are recorded in [compatibility](compatibility.md#native-adapter-evidence).
 
 The editor opens binary maps using project metadata, explicit dimensions,
-or names such as `Map.20x18.johto.blk`. Fixed master discovers the nearest Makefile;
-Polished Map NG and the fixed plusplus launcher also recognize their project
-markers. Metadata includes supported
+or names such as `Map.20x18.johto.blk`. NG recognizes Makefile,
+`main.asm` and `layout.link` project markers. Metadata includes supported
 map constants/headers and numbered tileset aliases. The GUI prefills these
 options for review. Open offers factor-pair sizes from the block count, preferring
 10×9 multiples; filename or metadata dimensions take precedence. Choose the right
@@ -195,14 +187,14 @@ are empty, and shrinking does not rewrite map IDs. The [roadmap](roadmap.md) tra
 NG remembers up to 100 actions in order. One drag, fill, swap, block command,
 map resize with translated events, event move or field edit, palette import,
 or accepted block, tileset, roof or palette draft is one step. Canceling a
-draft and changing the displayed palette set do not add steps. Another edit
+draft and changing the displayed palette set do not add steps. An event drag
+previews the marker until release. Returning to the starting cell leaves Redo intact. Another edit
 after Undo clears Redo. Closing or opening a map starts a new history.
 
 Saving the map keeps map history. Saving or replacing assets retires their
 checkpoints. Tiles and roofs share this boundary. Palette export retires
 palette checkpoints. Saving or replacing events retires event edits and
 history across a resize so that events and map dimensions stay together.
-The fixed parity launchers retain map-only undo and clear it on resize.
 
 On exit, resolve unexported palettes first. **Save and Exit** then saves
 modified tiles, roof, blocks, events and map in order. Choose a destination

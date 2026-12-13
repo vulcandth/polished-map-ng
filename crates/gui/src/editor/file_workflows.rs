@@ -170,7 +170,7 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             return "New Map".into();
         };
-        let path = if self.application.map_modified(loaded.document.map()) {
+        let path = if loaded.document.map().differs_from_saved() {
             if !loaded.document.has_backing_file() {
                 return "New Map".into();
             }
@@ -217,7 +217,7 @@ impl Editor {
             self.palette_exit_dialog(ctx, storage, mono);
             return;
         }
-        if self.application.is_ng() && self.pending_exit {
+        if self.pending_exit {
             let message = format!(
                 "{} has unsaved changes!\n\nSave all modified files before exiting?",
                 self.modified_filename()
@@ -238,9 +238,7 @@ impl Editor {
             }
             return;
         }
-        let question = if self.pending_exit {
-            "Exit anyway?".into()
-        } else if self.pending_close {
+        let question = if self.pending_close {
             "Close it anyway?".into()
         } else if self.pending_new {
             "Create a new map anyway?".into()
@@ -442,7 +440,6 @@ mod tests {
         let (dir, mut h) = crate::editor::roof_editor_tests::fixture();
         let ctx = h.ctx.clone();
         let editor = h.state_mut();
-        editor.application = Application::Ng;
         let path = dir.path().join("Map.asm");
         fs::write(&path, "Map_Events:\n\twarp_event 0, 0, MAP, 1\n").unwrap();
         editor.loaded.as_mut().unwrap().events = Some(EventDocument::open(&path).unwrap());
@@ -530,7 +527,6 @@ mod tests {
         let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
         let ctx = h.ctx.clone();
         let editor = h.state_mut();
-        editor.application = Application::Ng;
         editor.apply(Command::Resize {
             width: 3,
             height: 1,
@@ -548,7 +544,6 @@ mod tests {
     fn ng_exit_waits_for_all_saved_files_and_stops_on_conflict() {
         for domains in [&["map"][..], &["blocks"], &["blocks", "map"], &["conflict"]] {
             let (dir, mut h) = crate::editor::roof_editor_tests::fixture();
-            h.state_mut().application = Application::Ng;
             let conflict = domains == ["conflict"];
             for domain in domains {
                 dirty(
@@ -755,7 +750,7 @@ mod tests {
     }
 
     #[test]
-    fn discard_keyboard_buttons_and_exit_commands_follow_source() {
+    fn exit_requires_an_explicit_choice_and_acknowledged_save() {
         #[cfg(feature = "visual-tests")]
         let mut snapshots = egui_kittest::SnapshotResults::new();
         for windows in [false, true] {
@@ -765,9 +760,12 @@ mod tests {
             h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::F4);
             h.run();
             assert!(h.state().pending_exit && !h.state().exit_approved);
-            h.get_by_label("Map.2x1.blk has unsaved changes!\n\nExit anyway?");
+            h.get_by_label(
+                "Map.2x1.blk has unsaved changes!\n\nSave all modified files before exiting?",
+            );
             assert_eq!(
-                h.get_by_label("OK").rect().left() < h.get_by_label("Cancel").rect().left(),
+                h.get_by_label("Save and Exit").rect().left()
+                    < h.get_by_label("Cancel").rect().left(),
                 windows
             );
             #[cfg(feature = "visual-tests")]
@@ -789,17 +787,16 @@ mod tests {
             h.get_by_role_and_label(egui::Role::MenuItem, "Exit")
                 .click();
             h.run();
-            // Inspect the key-down frame: key_press also runs a release frame,
-            // whose FullOutput no longer contains the one-shot Close command.
-            h.key_down(egui::Key::Enter);
-            h.step();
+            h.key_press(egui::Key::Enter);
+            h.run();
+            assert!(!h.state().exit_approved && h.state().is_modified());
+            h.get_by_label("Save and Exit").click();
+            h.run();
+            assert!(!h.state().exit_approved && !h.state().is_modified());
+            h.get_by_label("OK").click();
+            h.run();
             assert!(h.state().exit_approved);
-            assert!(h.output().viewport_output.values().any(|v| {
-                v.commands
-                    .iter()
-                    .any(|c| matches!(c, egui::ViewportCommand::Close))
-            }));
-            assert_eq!(fs::read(dir.path().join("Map.2x1.blk")).unwrap(), [0, 1]);
+            assert_ne!(fs::read(dir.path().join("Map.2x1.blk")).unwrap(), [0, 1]);
             #[cfg(feature = "visual-tests")]
             snapshots.extend_harness(&mut h);
         }

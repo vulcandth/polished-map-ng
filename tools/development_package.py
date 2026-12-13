@@ -24,36 +24,11 @@ from windows_icon_resources import verify as verify_windows_icons
 ROOT = Path(__file__).resolve().parents[1]
 
 
-PROFILES = {
-    "master": ("polished-map-gui", "Polished Map NG", "io.github.vulcandth.polished-map-ng"),
-    "plusplus": ("polished-map-plusplus", "Polished Map NG++", "io.github.vulcandth.polished-map-ng.plusplus"),
-    "ng": ("polished-map-ng", "Polished Map NG", "io.github.vulcandth.polished-map-ng.unified"),
-}
+EXECUTABLE = "polished-map-ng"
 
 
-def package_profile(requested, source_info):
-    # Archives predating profiles were master builds; new packages default to main.
-    inherited = source_info.get("profile", "master" if source_info else "ng")
-    # Accept the old automation spelling without emitting it in new builds.
-    inherited = "ng" if inherited == "unified" else inherited
-    requested = "ng" if requested == "unified" else requested
-    if inherited not in PROFILES:
-        raise ValueError(f"Unknown source profile: {inherited}")
-    if requested is not None and requested not in PROFILES:
-        raise ValueError(f"Unknown requested profile: {requested}")
-    if source_info and requested is not None and requested != inherited:
-        raise ValueError("Binary profile must match its source archive")
-    return requested or inherited
-
-
-def profile_suffix(profile):
-    package_profile(profile, {})
-    return "" if profile == "master" else "-" + profile
-
-
-def package_stem(commit, profile):
-    suffix = "" if profile == "ng" else "-" + profile
-    return "polished-map-ng" + suffix + "-dev-" + commit[:8]
+def package_stem(commit):
+    return f"{EXECUTABLE}-dev-{commit[:8]}"
 
 
 TARGET_NAMES = {
@@ -74,9 +49,11 @@ def verify_windows_paths(stage, archive_name):
             raise ValueError(f"Windows extraction path is too long ({length}): {relative}")
 
 
-def copy_gui(destination, binaries, target, profile, version):
-    """Copy the selected launcher without falling back to a different profile."""
-    executable, display_name, identifier = PROFILES[profile]
+def copy_gui(destination, binaries, target, version):
+    """Keep the existing bundle identifier so upgrades retain preferences."""
+    executable = EXECUTABLE
+    display_name = "Polished Map NG"
+    identifier = "io.github.vulcandth.polished-map-ng.unified"
     suffix = ".exe" if "windows" in target else ""
     gui = destination / (executable + suffix)
     bundle = None
@@ -100,7 +77,7 @@ def copy_gui(destination, binaries, target, profile, version):
             "[Desktop Entry]\nType=Application\nName=" + display_name
             + "\nComment=Map and tileset editor\nExec=" + executable + " %f\n"
             + "Icon=polished-map-ng\nTerminal=false\nCategories=Graphics;Development;\n"
-            + "StartupWMClass=" + {"master": "polished-map-ng", "plusplus": "polished-map-ng-plusplus", "ng": "polished-map-ng-unified"}[profile] + "\n",
+            + "StartupWMClass=polished-map-ng-unified\n",
             encoding="utf-8")
     shutil.copy2(binaries / (executable + suffix), gui)
     return bundle
@@ -231,8 +208,7 @@ def notices(destination, packages):
 
 def common(destination, info):
     copy_documentation(destination, info["commit"])
-    profile = package_profile(None, info)
-    guide = "testing" + ("-unified" if profile == "ng" else profile_suffix(profile)) + ".md"
+    guide = "testing-unified.md"
     # Keep the guide in docs/ so its relative links work offline. The package
     # root provides a short entry point instead of relocating the document.
     (destination / "TESTING.md").write_text(
@@ -246,20 +222,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=["source", "binary"])
     parser.add_argument("--target")
-    parser.add_argument("--profile", choices=[*PROFILES, "unified"])
     parser.add_argument("--output", type=Path, default=Path(".scratch/dist"))
     args = parser.parse_args()
     if args.kind == "binary" and not args.target:
         parser.error("binary requires --target")
     source_info = (json.loads(Path("BUILD-INFO.json").read_text(encoding="utf-8"))
                    if Path("BUILD-INFO.json").is_file() else {})
-    profile = package_profile(args.profile, source_info)
+    if source_info and source_info.get("profile") not in ("ng", "unified"):
+        raise ValueError("Expected Polished Map NG source archive")
     commit = package_revision(args.kind, source_info)
     version = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
-    stem = package_stem(commit, profile)
+    stem = package_stem(commit)
     args.output.mkdir(parents=True, exist_ok=True)
     output = args.output.resolve()
-    info = {"commit": commit, "version": version, "development": True, "profile": profile, "target": args.target,
+    info = {"commit": commit, "version": version, "development": True, "profile": "ng", "target": args.target,
             "rustc": run("rustc", "-Vv").strip(), "build_host": platform.platform(),
             "source_archive": stem + "-source.tar.gz",
             "signing": "ad-hoc only" if args.target and "apple" in args.target else "unsigned"}
@@ -290,9 +266,9 @@ def main():
             suffix = ".exe" if "windows" in args.target else ""
             binaries = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / args.target / "release"
             shutil.copy2(binaries / ("polished-map" + suffix), stage / ("polished-map" + suffix))
-            bundle = copy_gui(stage, binaries, args.target, profile, version)
+            bundle = copy_gui(stage, binaries, args.target, version)
             if "windows" in args.target:
-                verify_windows_icons(stage / (PROFILES[profile][0] + ".exe"))
+                verify_windows_icons(stage / (EXECUTABLE + ".exe"))
             if bundle is not None:
                 subprocess.run(["codesign", "--force", "--sign", "-", str(bundle)], check=True)
                 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)

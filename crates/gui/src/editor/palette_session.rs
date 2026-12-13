@@ -77,8 +77,8 @@ impl Editor {
 
     fn finish_open(&mut self, mut loaded: Loaded, ctx: &egui::Context) -> Result<(), String> {
         let storage = loaded.document.storage();
-        if !self.application.accepts(storage) || loaded.graphics.storage() != storage {
-            return Err("Map and graphics must belong to this editor profile".into());
+        if loaded.graphics.storage() != storage {
+            return Err("Map and graphics must use the same storage model".into());
         }
         if loaded.palette_plan.take().is_some() {
             loaded.graphics = loaded.refresh_graphics()?;
@@ -88,7 +88,7 @@ impl Editor {
                 || loaded.blockset.is_some()
                 || !matches!(loaded.document, documents::MapDocument::Attributed(_)))
         {
-            return Err("Plusplus assets require a separate plusplus document".into());
+            return Err("Attributed assets require an attributed map document".into());
         }
         let textures = documents::block_textures(ctx, &loaded.graphics)?;
         if self.storage() != storage {
@@ -97,7 +97,6 @@ impl Editor {
         if let Some(assets) = &loaded.attributed_assets {
             self.allow_512 = assets.allow_512;
         }
-        self.help_window.storage = storage;
         self.status = if loaded.document.has_backing_file() {
             loaded.document.path().display().to_string()
         } else {
@@ -121,16 +120,14 @@ impl Editor {
         // Map_Options_Dialog inventories roofs when opening a project. Cache
         // availability once; never scan the filesystem while painting controls.
         self.roof_choices_available = loaded.tileset_location().is_some_and(|(root, _)| {
-            self.application
-                .list_roofs(storage, root)
-                .is_ok_and(|names| !names.is_empty())
+            polished_map_project::list_roofs(root).is_ok_and(|names| !names.is_empty())
         });
         self.event_ui.drag = None;
         self.event_ui.form = None;
         if let Some(layout) = loaded.roof_layout {
             self.roof_palette_layout = layout;
         }
-        if self.application.is_ng() && self.preferred_palette.is_none() {
+        if self.preferred_palette.is_none() {
             self.preferred_palette = Some(self.palette_document().selected());
         }
         self.history = Default::default();

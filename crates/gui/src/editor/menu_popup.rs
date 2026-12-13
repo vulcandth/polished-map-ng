@@ -378,7 +378,7 @@ pub(super) fn config() -> egui::containers::menu::MenuConfig {
 }
 
 pub(super) fn menu<R>(ui: &mut egui::Ui, name: &str, contents: impl FnOnce(&mut egui::Ui) -> R) {
-    menu_for_storage(ui, name, documents::Storage::Classic, contents);
+    menu_with_specs(ui, name, specs::group(name), contents);
 }
 
 pub(super) fn bar_padding(ui: &egui::Ui) -> f32 {
@@ -398,38 +398,6 @@ pub(super) fn bar_padding(ui: &egui::Ui) -> f32 {
     // Six points per side at normal widths, uniformly reduced only when
     // necessary to keep every menu reachable in the minimum-width window.
     ((ui.available_width() - text_width - 7.0 * ui.spacing().item_spacing.x) / 16.0).clamp(2.0, 6.0)
-}
-
-pub(super) fn menu_for_storage<R>(
-    ui: &mut egui::Ui,
-    name: &str,
-    storage: documents::Storage,
-    contents: impl FnOnce(&mut egui::Ui) -> R,
-) {
-    menu_with_specs(ui, name, specs::group_for_storage(name, storage), contents);
-}
-
-pub(super) fn options_menu<R>(
-    ui: &mut egui::Ui,
-    unified: bool,
-    storage: documents::Storage,
-    contents: impl FnOnce(&mut egui::Ui) -> R,
-) {
-    if !unified {
-        return menu_for_storage(ui, "Options", storage, contents);
-    }
-    menu_with_specs(ui, "Options", &combined_options(), contents);
-}
-
-fn combined_options() -> Vec<Spec<'static>> {
-    let mut items = specs::group("Options")[1..3].to_vec();
-    items[1].divider = true;
-    items.extend_from_slice(
-        &specs::group_for_storage("Options", documents::Storage::Attributed)[..2],
-    );
-    items[3].divider = true;
-    items.extend_from_slice(&specs::group("Options")[3..]);
-    items
 }
 
 fn menu_with_specs<R>(

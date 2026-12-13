@@ -3,7 +3,7 @@ use super::*;
 
 impl Editor {
     /// Advance pending editor work and draw one embedded frame.
-    /// Native launchers also use the `eframe::App` adapter for OS dispatch; direct
+    /// The desktop launcher uses the `eframe::App` adapter for OS dispatch; direct
     /// callers can use this surface for deterministic egui interaction tests.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
@@ -259,7 +259,6 @@ impl eframe::App for Editor {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.poll_startup_theme(ui.ctx());
         artwork::install_window_icons(ui.ctx());
-        self.apply_startup_window_state(ui.ctx());
         self.show(ui);
         #[cfg(not(test))]
         {

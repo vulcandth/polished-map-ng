@@ -5,7 +5,6 @@ use egui_kittest::kittest::Queryable;
 #[test]
 fn one_drag_is_one_event_edit_and_returning_home_keeps_redo() {
     let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
-    h.state_mut().application = Application::Ng;
     let path = dir.path().join("Map.asm");
     std::fs::write(&path, "\tbg_event 0, 0, SIGN\n").unwrap();
     h.state_mut().request_event_change(EventChange::Load(path));
@@ -563,7 +562,8 @@ fn event_editor_requests_preserve_saved_script_and_dispatch_errors() {
     h.state_mut().event_ui.mode = true;
     h.run();
     let ctx = h.ctx.clone();
-    h.state_mut().event_action(EventAction::Move(0, 0, 0), &ctx);
+    h.state_mut().event_action(EventAction::Move(0, 1, 0), &ctx);
+    h.run();
     let pos = h.get_by_label("Event 0: bg_event").rect().center();
     h.hover_at(pos);
     h.run();
@@ -1176,7 +1176,7 @@ fn automatic_events_discovery_new_map_skip_and_failed_script_warning() {
     )
     .unwrap()
     .into();
-    let (events, warning) = super::event_workflows::auto_load_events(&doc, true, false);
+    let (events, warning) = super::event_workflows::auto_load_events(&doc, true);
     assert!(warning.is_none());
     assert_eq!(
         events.unwrap().script().events().entries()[0]
@@ -1185,19 +1185,19 @@ fn automatic_events_discovery_new_map_skip_and_failed_script_warning() {
         1
     );
     assert!(
-        super::event_workflows::auto_load_events(&doc, false, false)
+        super::event_workflows::auto_load_events(&doc, false)
             .0
             .is_none()
     );
     let new = MapDocument::new_map(dir.path(), 2, 1).unwrap().into();
     assert!(
-        super::event_workflows::auto_load_events(&new, true, false)
+        super::event_workflows::auto_load_events(&new, true)
             .0
             .is_none()
     );
     std::fs::remove_file(dir.path().join("maps/Map.asm")).unwrap();
     assert_eq!(
-        super::event_workflows::auto_load_events(&doc, true, false)
+        super::event_workflows::auto_load_events(&doc, true)
             .0
             .unwrap()
             .script()
@@ -1266,7 +1266,8 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
     h.state_mut().event_ui.mode = true;
     h.run();
     let ctx = h.ctx.clone();
-    h.state_mut().event_action(EventAction::Move(0, 0, 0), &ctx);
+    h.state_mut().event_action(EventAction::Move(0, 1, 0), &ctx);
+    h.run();
     let pos = h.get_by_label("Event 0: warp_event").rect().center();
     h.hover_at(pos);
     h.run();

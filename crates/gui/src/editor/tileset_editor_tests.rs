@@ -156,7 +156,18 @@ fn tileset_draft_cancel_accept_preview_save_and_conflict_preserve_map_history() 
     );
     open(&mut h);
     h.get_by_label("OK").click();
-    h.run(); // unchanged acceptance is still dirty
+    h.run();
+    assert!(
+        !h.state().is_modified(),
+        "accepting an unchanged draft stays clean"
+    );
+    open(&mut h);
+    h.get_by_label("Swatch 1").click();
+    h.run();
+    h.get_by_label("Pixel 0, 0").click();
+    h.run();
+    h.get_by_label("OK").click();
+    h.run();
     assert!(h.state().is_modified());
     fs::write(dir.path().join("gfx/tilesets/demo.png"), "external").unwrap();
     h.state_mut().save_tileset();

@@ -151,34 +151,14 @@ impl Step {
 
 impl Editor {
     pub(super) fn can_history(&self, redo: bool) -> bool {
-        if self.application.is_ng() {
-            if redo {
-                !self.history.future.is_empty()
-            } else {
-                !self.history.past.is_empty()
-            }
+        if redo {
+            !self.history.future.is_empty()
         } else {
-            self.loaded.as_ref().is_some_and(|l| {
-                if redo {
-                    l.document.map().can_redo()
-                } else {
-                    l.document.map().can_undo()
-                }
-            })
+            !self.history.past.is_empty()
         }
     }
 
     pub(super) fn navigate_history(&mut self, ctx: &egui::Context, redo: bool) {
-        if !self.application.is_ng() {
-            if let Some(l) = &mut self.loaded {
-                if redo {
-                    l.document.map_mut().redo();
-                } else {
-                    l.document.map_mut().undo();
-                }
-            }
-            return;
-        }
         let stack = if redo {
             &mut self.history.future
         } else {

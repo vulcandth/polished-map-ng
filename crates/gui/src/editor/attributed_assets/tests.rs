@@ -17,7 +17,7 @@ fn editor() -> Harness<'static, Editor> {
         .with_size(Vec2::new(800.0, 600.0))
         .with_max_steps(16)
         .with_theme(egui::Theme::Light)
-        .build_eframe(|cc| Editor::new_plusplus(cc))
+        .build_eframe(|cc| Editor::with_attributed_palettes(cc))
 }
 fn wait(h: &mut Harness<'_, Editor>) {
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -601,6 +601,7 @@ fn real_plusplus_tile_and_roof_gui_edits_save_and_reopen_copied_assets() {
     h.state_mut().prepare_open(map_path.clone());
     let form = h.state_mut().open_form.as_mut().unwrap();
     form.tileset = name.into();
+    form.resolve_storage();
     form.roof = "new_bark".into();
     h.run();
     h.key_press(egui::Key::Enter);

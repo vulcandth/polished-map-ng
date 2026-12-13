@@ -101,12 +101,7 @@ fn tile_mode_options_reload_current_assets_keep_map_and_colors_and_skip_chooser(
         .unwrap();
     let colors = current(&h).palettes().content_hash();
     let source = fs::read(dir.path().join("gfx/tilesets/demo.2bpp")).unwrap();
-    for (label, mono, all) in [
-        ("Monochrome", true, false),
-        ("256 Tiles", true, true),
-        ("Monochrome", false, true),
-        ("256 Tiles", false, false),
-    ] {
+    for (label, mono, all) in [("256 Tiles", false, true), ("256 Tiles", false, false)] {
         option(&mut h, label);
         assert!(h.state().error.is_none());
         assert!(!h.state().confirm_tileset_change && h.state().tileset_choice_form.is_none());
@@ -140,7 +135,8 @@ fn tile_mode_options_reload_current_assets_keep_map_and_colors_and_skip_chooser(
 
 #[test]
 fn tile_mode_reload_cancel_keeps_edits_and_pending_setting_then_accept_skips_chooser() {
-    for label in ["Monochrome", "256 Tiles"] {
+    {
+        let label = "256 Tiles";
         for domain in 0..3 {
             let (_dir, mut h) = fixture();
             let loaded = h.state_mut().loaded.as_mut().unwrap();
@@ -225,10 +221,7 @@ fn tile_mode_reload_cancel_keeps_edits_and_pending_setting_then_accept_skips_cho
                 (current(&h).monochrome(), current(&h).allow_256()),
                 (false, false)
             );
-            assert_eq!(
-                (h.state().monochrome, h.state().allow_256),
-                (label == "Monochrome", label == "256 Tiles")
-            );
+            assert_eq!((h.state().monochrome, h.state().allow_256), (false, true));
             let ctx = h.ctx.clone();
             h.state_mut().request_tile_mode_reload(&ctx);
             h.run();
@@ -239,7 +232,7 @@ fn tile_mode_reload_cancel_keeps_edits_and_pending_setting_then_accept_skips_cho
             assert!(!h.state().is_modified());
             assert_eq!(
                 (current(&h).monochrome(), current(&h).allow_256()),
-                (label == "Monochrome", label == "256 Tiles")
+                (false, true)
             );
         }
     }
@@ -260,18 +253,11 @@ fn tile_mode_failure_retains_document_and_missing_palette_reenables_monochrome()
     h.run();
     fs::write(&blocks_path, bytes).unwrap();
     fs::remove_file(dir.path().join("gfx/tilesets/demo_palette_map.asm")).unwrap();
-    option(&mut h, "Monochrome");
+    let ctx = h.ctx.clone();
+    h.state_mut().request_tile_mode_reload(&ctx);
     assert!(current(&h).monochrome() && current(&h).allow_256());
-    h.key_press(egui::Key::Escape);
-    h.run();
-    option(&mut h, "Monochrome");
-    assert!(h.state().monochrome && current(&h).monochrome());
     h.state_mut().close_map();
-    assert!(h.state().monochrome && h.state().allow_256);
-    h.key_press(egui::Key::Escape);
-    h.run();
-    option(&mut h, "Monochrome");
-    assert!(!h.state().monochrome && h.state().loaded.is_none());
+    assert!(h.state().allow_256);
     h.state_mut().prepare_open(dir.path().join("Map.2x1.blk"));
     assert!(h.state().open_form.as_ref().unwrap().allow_256);
     h.state_mut().open_form = None;

@@ -34,8 +34,7 @@ impl Editor {
                 },
             );
             let plus = form.draft.is_attributed();
-            let extra = if self.application.is_ng()
-                && plus
+            let extra = if plus
                 && !form.roof
                 && form.draft.visible_count() == 512
                 && ctx.input(|i| {

@@ -9,7 +9,7 @@ const SUBJECT: &str = concat!(
     " — development"
 );
 const MESSAGE: &str = concat!(
-    "Rust port of Polished Map 4.7.1 by Rangi42.\n",
+    "Rust port of Polished Map 4.7.1 and Polished Map++ 2.7.1 by Rangi42.\n",
     "Original: Copyright © 2021 Rangi.\n",
     "Rust port: Copyright © 2026 Polished Map NG contributors.\n\n",
     "Source code is available at:\n",
@@ -70,43 +70,20 @@ impl Default for AboutDialog {
 }
 
 impl AboutDialog {
-    pub(super) fn show(&mut self, ctx: &egui::Context, application: Application) -> bool {
-        let plus = application == Application::Parity(documents::Storage::Attributed);
-        let unified = application.is_ng();
-        let title = if plus {
-            "About Polished Map NG++"
-        } else {
-            TITLE
-        };
-        let subject = if plus {
-            SUBJECT.replacen("Polished Map NG", "Polished Map NG++", 1)
-        } else {
-            SUBJECT.into()
-        };
-        let message = if unified {
-            MESSAGE.replacen(
-                "Polished Map 4.7.1",
-                "Polished Map 4.7.1 and Polished Map++ 2.7.1",
-                1,
-            )
-        } else if plus {
-            MESSAGE.replacen("Polished Map 4.7.1", "Polished Map++ 2.7.1", 1)
-        } else {
-            MESSAGE.into()
-        };
+    pub(super) fn show(&mut self, ctx: &egui::Context) -> bool {
         let mut close = false;
         dialog_host::client(ctx, egui::Id::unique("about"), |ui| {
-            dialog_host::heading(ui, title);
+            dialog_host::heading(ui, TITLE);
             let text = ui.visuals().text_color();
             let font_size = self.font_size;
             let heading_font = egui::FontId::proportional(font_size + 4.0);
             let body_font = egui::FontId::proportional(font_size);
-            let heading = ui
-                .painter()
-                .layout(subject.clone(), heading_font.clone(), text, 620.0);
+            let heading =
+                ui.painter()
+                    .layout(SUBJECT.to_owned(), heading_font.clone(), text, 620.0);
             let body = ui
                 .painter()
-                .layout(message.clone(), body_font.clone(), text, 620.0);
+                .layout(MESSAGE.to_owned(), body_font.clone(), text, 620.0);
             let layout = Layout::measured(heading.size().x, body.size(), font_size);
             let (area, _) = ui.allocate_exact_size(layout.size, Sense::hover());
             #[cfg(test)]
@@ -119,7 +96,7 @@ impl AboutDialog {
             artwork::Image::App.paint(ui, translated(layout.icon));
             ui.put(
                 translated(layout.heading),
-                egui::Label::new(egui::RichText::new(&subject).font(heading_font))
+                egui::Label::new(egui::RichText::new(SUBJECT).font(heading_font))
                     .selectable(true)
                     .halign(egui::Align::Center),
             );
@@ -231,14 +208,14 @@ mod tests {
     }
 
     #[test]
-    fn plusplus_about_retains_attribution_and_closes_through_shared_controls() {
+    fn attributed_session_about_retains_attribution_and_closes_through_shared_controls() {
         let mut h = Harness::builder()
             .with_size(Vec2::new(900.0, 700.0))
-            .build_eframe(|cc| Editor::new_plusplus(cc));
+            .build_eframe(|cc| Editor::with_attributed_palettes(cc));
         open(&mut h);
-        h.get_by_label("About Polished Map NG++");
-        h.get_by_label(&SUBJECT.replacen("Polished Map NG", "Polished Map NG++", 1));
-        h.get_by_label("Rust port of Polished Map++ 2.7.1 by Rangi42.");
+        h.get_by_label(TITLE);
+        h.get_by_label(SUBJECT);
+        h.get_by_label("Rust port of Polished Map 4.7.1 and Polished Map++ 2.7.1 by Rangi42.");
         let area = h.state().about.as_ref().unwrap().bounds.unwrap();
         let ok = h.get_by_label("OK").rect();
         assert_eq!(ok.size(), Vec2::new(80.0, 22.0));
@@ -273,7 +250,7 @@ mod tests {
             });
             h.run();
             h.get_by_label(SUBJECT);
-            h.get_by_label("Rust port of Polished Map 4.7.1 by Rangi42.");
+            h.get_by_label("Rust port of Polished Map 4.7.1 and Polished Map++ 2.7.1 by Rangi42.");
             assert!(MESSAGE.contains("Copyright © 2021 Rangi."));
             assert!(MESSAGE.contains("LGPL-3.0-only") && MESSAGE.contains("CC BY 3.0"));
             assert!(
@@ -287,7 +264,9 @@ mod tests {
             assert_eq!(area.bottom() - ok.bottom(), 10.0);
             assert_eq!(area.right() - ok.right(), 10.0);
             let body = h
-                .get_by_label("Rust port of Polished Map 4.7.1 by Rangi42.")
+                .get_by_label(
+                    "Rust port of Polished Map 4.7.1 and Polished Map++ 2.7.1 by Rangi42.",
+                )
                 .rect();
             assert_eq!(body.left() - area.left(), 70.0);
             assert_eq!(body.top() - area.top(), 45.0);

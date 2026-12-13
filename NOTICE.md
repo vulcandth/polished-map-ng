@@ -12,7 +12,7 @@ contributors. Code is distributed under LGPL-3.0-only. See `LICENSE.md` and
 This port changes implementation language, ownership, validation, architecture,
 and UI toolkit. Individual modules identify upstream algorithm sources.
 The Windows resource build adapts upstream `ide/polished-map.rc` to embed the
-maintainer-selected multi-resolution application ICO in all three Rust launchers; native window
+maintainer-selected multi-resolution application ICO in the NG desktop executable; native window
 selection uses winit. Artwork attribution and provenance remain separately
 recorded in `docs/assets.md` and the artwork notices.
 
@@ -176,10 +176,10 @@ Popup sizing adapts the pinned master's menu labels/flags and FLTK 1.4.5
 on the work of the FLTK project (<https://www.fltk.org>), Copyright 1998-2024
 Bill Spitzak and others. The original FLTK license and exceptions are retained
 in `LICENSES/FLTK.txt`; the Rust adaptation follows LGPL-3.0 under its
-version-selection provision. Menu indicators also adapt master's Greybird/Dark
-theme drawing functions and FLTK's `fl_draw_check`, `fl_draw_radio`, color average
-and CIELAB contrast rules. The compiled comparison records unchanged source
-functions and hashes; native arc/polygon rasterization is not claimed equivalent.
+version-selection provision. Menu text retains the color average
+and CIELAB contrast logic. The new passive menu marks follow egui 0.37's
+`Checkbox` and `RadioButton` geometry (MIT OR Apache-2.0, see dependency
+notices), with input and accessibility handled by the entire menu row.
 Whole-window transparency adapts master `Main_Window::apply_transparency`,
 its F10/menu callback and startup/exit preference handling under LGPL-3.0-only.
 The native Rust boundary preserves the Win32/X11 alpha encodings and uses
@@ -408,7 +408,7 @@ profile-specific block/tile data while handling batched native events.
 The unified launcher adapts both pinned branches' Open/New, palette-session and
 event workflows under LGPL-3.0-only. Its ASM map import reuses the master decoder
 with either attribute model; original assembly is retained until explicit binary
-Save As. The fixed parity launchers retain their original input catalogs. No new
+Save As. No new
 artwork or external game fixtures accompany this integration.
 
 

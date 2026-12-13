@@ -339,8 +339,9 @@ fn mode_options_are_profile_specific_reload_guarded_and_bank_order_only_redraws(
     let (dir, mut h) = tests::fixture();
     h.get_by_label("Options").click();
     h.run();
-    for label in ["Monochrome", "Tile Priority", "256 Tiles"] {
-        assert!(h.query_by_label(label).is_none());
+    assert!(h.query_by_label("Monochrome").is_none());
+    for label in ["Tile Priority", "256 Tiles"] {
+        assert!(h.get_by_label(label).accesskit_node().is_disabled());
     }
     assert!(
         h.get_by_label("$0:80-FF Before $1:80-FF")

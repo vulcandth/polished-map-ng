@@ -6,7 +6,7 @@ fn empty_canvas_stays_clear_with_or_without_drop_support() {
     for plus in [false, true] {
         let mut h = Harness::builder().build_eframe(|cc| {
             if plus {
-                Editor::new_plusplus(cc)
+                Editor::with_attributed_palettes(cc)
             } else {
                 Editor::new(cc)
             }
@@ -160,6 +160,14 @@ fn block_editor_cancel_accept_save_and_conflict_preserve_map_history() {
         "\ttilecoll WATER, FLOOR, WALL, WALL ; 00\n"
     );
     crate::editor::block_workflow_tests::open_block(&mut harness, 0);
+    harness.get_by_label("OK").click();
+    harness.run();
+    assert!(!harness.state().is_modified());
+    crate::editor::block_workflow_tests::open_block(&mut harness, 0);
+    harness.get_by_label("Tile $00").click();
+    harness.run();
+    harness.get_by_label("Block tile 0, 0").click();
+    harness.run();
     harness.get_by_label("OK").click();
     harness.run();
     std::fs::write(&blocks, [9; 16]).unwrap();

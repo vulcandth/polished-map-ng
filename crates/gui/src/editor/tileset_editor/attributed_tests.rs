@@ -220,8 +220,8 @@ fn raw_sheet_middle_pan_clamps_without_selecting_swapping_or_editing() {
                 modifiers: egui::Modifiers::NONE,
             });
             h.run();
-            // Source: 512 - 258 + box_dh(2) = 256; the 256-tile sheet cannot scroll.
-            for (distance, expected) in [(1000.0, 256.0), (100.0, 100.0), (0.0, 0.0)] {
+            // The expanded sheet gets another 128 points on a tall display.
+            for (distance, expected) in [(1000.0, 128.0), (100.0, 100.0), (0.0, 0.0)] {
                 h.hover_at(start - Vec2::new(0.0, distance));
                 h.run();
                 let form = h.state().tileset_form.as_ref().unwrap();
@@ -404,9 +404,17 @@ fn raw_tile_and_roof_dialogs_match_geometry_keep_dirty_domains_and_save() {
         h.get_by_label("OK").click();
         h.run();
         assert!(
-            h.state().is_modified(),
-            "unchanged acceptance marks the source domain dirty"
+            !h.state().is_modified(),
+            "accepting an unchanged draft stays clean"
         );
+        open(&mut h, roof);
+        h.get_by_label("Swatch 1").click();
+        h.run();
+        h.get_by_label("Pixel 0, 0").click();
+        h.run();
+        h.get_by_label("OK").click();
+        h.run();
+        assert!(h.state().is_modified());
         let output = dir.path().join(if roof {
             "gfx/tilesets/roofs/demo.png"
         } else {
@@ -745,7 +753,6 @@ fn plusplus_batched_pixel_capture_preserves_press_motion_pick_and_release() {
 #[test]
 fn review_expanded_ng_sheet_uses_24_rows_and_preserves_scroll_access() {
     let (_dir, mut h) = fixture();
-    h.state_mut().application = Application::Ng;
     h.state_mut()
         .loaded
         .as_mut()

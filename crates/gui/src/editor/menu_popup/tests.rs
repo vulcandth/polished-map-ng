@@ -104,7 +104,7 @@ fn released_alt_in_the_same_native_frame_still_opens_both_profile_menus() {
             .with_size(Vec2::new(800.0, 600.0))
             .build_eframe(move |cc| {
                 if plusplus {
-                    Editor::new_plusplus(cc)
+                    Editor::with_attributed_palettes(cc)
                 } else {
                     Editor::new(cc)
                 }
@@ -240,7 +240,7 @@ fn mnemonics_open_switch_activate_and_respect_modal_and_disabled_state() {
         (egui::Key::V, "Dark Theme"),
         (egui::Key::M, "Switch Mode"),
         (egui::Key::T, "Resize Map…"),
-        (egui::Key::O, "Monochrome"),
+        (egui::Key::O, "Tile Priority"),
         (egui::Key::H, "About"),
     ] {
         h.key_combination_modifiers(egui::Modifiers::ALT, &[key]);

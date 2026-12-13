@@ -81,7 +81,7 @@ fn tile_priority_option_preserves_attributes_controls_editing_and_carries_betwee
 }
 
 #[test]
-fn tile_modes_carry_through_close_new_and_subsequent_opens() {
+fn tile_capacity_persists_but_monochrome_is_detected_per_map() {
     let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     let path = dir.path().join("gfx/tilesets/demo_palette_map.asm");
     let palette = fs::read(&path).unwrap();
@@ -94,19 +94,12 @@ fn tile_modes_carry_through_close_new_and_subsequent_opens() {
     h.state_mut().allow_256 = true;
     load(&mut h, dir.path(), true);
     let tiles = h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap();
-    assert!(tiles.monochrome() && tiles.allow_256());
+    assert!(!tiles.monochrome() && tiles.allow_256());
     h.state_mut().close_map();
     load(&mut h, dir.path(), false);
     let tiles = h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap();
-    assert!(tiles.monochrome() && tiles.allow_256());
-    h.get_by_label("Options").click();
-    h.run();
-    h.get_by_label("Monochrome").click();
-    h.run();
-    assert!(!h.state().monochrome);
-    load(&mut h, dir.path(), false);
-    let tiles = h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap();
     assert!(!tiles.monochrome() && tiles.allow_256());
+    assert!(!h.state().monochrome);
 }
 
 fn edit(palettes: &mut polished_map_project::PaletteDocument) {
@@ -233,6 +226,7 @@ fn premap_colors_survive_new_and_second_map_when_default_import_is_skipped() {
         panic!("master fixture")
     };
     edit(palettes);
+    h.state_mut().preferred_palette = Some(PaletteSet::Custom);
     let hash = h.state().palette_document().content_hash();
     load(&mut h, dir.path(), true);
     assert!(
@@ -288,6 +282,7 @@ fn accepting_missing_default_clears_edited_flag_without_resetting_colors() {
             .unwrap()
             .palettes_mut(),
     );
+    h.state_mut().preferred_palette = Some(PaletteSet::Custom);
     let hash = h.state().palette_document().content_hash();
     load(&mut h, dir.path(), false);
     h.get_by_label("Load").click();
@@ -337,6 +332,7 @@ fn skipping_default_and_special_still_prompts_for_roof_without_clearing_edited_f
             .unwrap()
             .palettes_mut(),
     );
+    h.state_mut().preferred_palette = Some(PaletteSet::Custom);
     load(&mut h, root, false);
     for name in ["bg.pal", "Next.pal", "roofs.pal"] {
         let path = h

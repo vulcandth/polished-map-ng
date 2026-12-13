@@ -4,7 +4,6 @@ use egui_kittest::{Harness, kittest::Queryable};
 #[test]
 fn ng_shows_selected_block_independently_of_hover_and_names_assets() {
     let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
-    h.state_mut().application = Application::Ng;
     h.state_mut().selected = 1;
     h.state_mut().hex = false;
     h.hover_at(Pos2::new(248.0, 151.0));

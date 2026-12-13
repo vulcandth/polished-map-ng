@@ -32,16 +32,15 @@ impl Loaded {
 
 impl Editor {
     fn window_title(&self) -> String {
-        let title = self.application.title();
+        let title = WINDOW_TITLE;
         match &self.loaded {
-            Some(loaded) if self.application.is_ng() => {
+            Some(loaded) => {
                 let name = loaded.display_name().to_string_lossy();
                 match loaded.document.metadata().root.as_deref() {
                     Some(root) => format!("{name} [{}] - {title}", root.display()),
                     None => format!("{name} - {title}"),
                 }
             }
-            Some(loaded) => format!("{title} - {}", loaded.display_name().to_string_lossy()),
             None => title.into(),
         }
     }

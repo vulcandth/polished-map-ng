@@ -1,4 +1,4 @@
-//! Automatic Open/New context, separate from the two immutable parity launchers.
+//! Automatic Open/New context for both project formats.
 use super::*;
 use polished_map_project::{FormatDetectionError, MapMetadata, ProjectError, detect_map_format};
 use std::path::Path;
@@ -14,14 +14,10 @@ impl From<polished_map_project::ProjectFormat> for documents::Storage {
 
 impl Editor {
     pub(super) fn open_metadata(&self, path: &Path) -> Result<MapMetadata, ProjectError> {
-        if self.application.is_ng() {
-            Ok(MapMetadata {
-                root: polished_map_project::find_unified_project_root(path)?,
-                ..Default::default()
-            })
-        } else {
-            self.storage().discover_map(path, None)
-        }
+        Ok(MapMetadata {
+            root: polished_map_project::find_unified_project_root(path)?,
+            ..Default::default()
+        })
     }
 }
 
@@ -35,7 +31,7 @@ impl OpenForm {
                 .any(|choice| choice.name == self.tileset)
     }
 
-    pub(super) fn refresh_unified_choices(&mut self) -> Result<(), ProjectError> {
+    pub(super) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
         let choices = polished_map_project::unified_tileset_choices(root)?;
         let metadata = if self.new_map {

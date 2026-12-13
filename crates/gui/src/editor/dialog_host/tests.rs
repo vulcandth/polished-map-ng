@@ -346,6 +346,10 @@ fn approved_exit_targets_the_root_and_help_close_is_blocked_by_a_modal() {
     let mut editor = std::mem::take(h.state_mut());
     let renderer = renderer(&ctx, 1.0);
     editor.help_window.open();
+    editor.apply(crate::editor::Command::Paint {
+        points: vec![polished_map_core::Point { x: 0, y: 0 }],
+        block: 1,
+    });
     editor.confirm_discard = true;
     editor.pending_exit = true;
     let help = ViewportId::from_hash_of("help-window");
@@ -357,22 +361,51 @@ fn approved_exit_targets_the_root_and_help_close_is_blocked_by_a_modal() {
             .commands
             .contains(&ViewportCommand::CancelClose)
     );
-    renderer
-        .borrow_mut()
-        .inputs
-        .insert(main_id("discard"), key(egui::Key::Enter));
-    let output = frame(&ctx, &mut editor);
-    assert!(editor.exit_approved);
-    assert!(
-        output.viewport_output[&ViewportId::ROOT]
-            .commands
-            .contains(&ViewportCommand::Close)
-    );
-    assert!(
-        !output.viewport_output[&main_id("discard")]
-            .commands
-            .contains(&ViewportCommand::Close)
-    );
+    let id = main_id("discard");
+    frame(&ctx, &mut editor);
+    let pos = renderer.borrow().outputs[&id]
+        .shapes
+        .iter()
+        .find_map(|s| {
+            if let egui::Shape::Text(t) = &s.shape
+                && t.galley.text() == "Discard and Exit"
+            {
+                Some(t.pos + t.galley.size() * 0.5)
+            } else {
+                None
+            }
+        })
+        .expect("discard action");
+    for pressed in [true, false] {
+        renderer.borrow_mut().inputs.insert(
+            id,
+            RawInput {
+                events: vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+                ..Default::default()
+            },
+        );
+        let output = frame(&ctx, &mut editor);
+        assert_eq!(editor.exit_approved, !pressed);
+        assert_eq!(
+            output.viewport_output[&ViewportId::ROOT]
+                .commands
+                .contains(&ViewportCommand::Close),
+            !pressed
+        );
+        assert!(
+            !output.viewport_output[&id]
+                .commands
+                .contains(&ViewportCommand::Close)
+        );
+    }
 }
 
 #[test]

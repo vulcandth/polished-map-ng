@@ -15,6 +15,7 @@ fn open(h: &mut Harness<'_, Editor>, path: &Path) {
     let form = h.state_mut().open_form.as_mut().unwrap();
     form.root = path.parent().unwrap().to_string_lossy().into_owned();
     form.tileset = "demo".into();
+    form.resolve_storage();
     form.width = 2;
     form.height = 1;
     h.run();
@@ -45,6 +46,7 @@ fn open_size_selector_changes_ambiguous_dimensions_and_loads_without_metadata() 
         h.state_mut().prepare_open(path.clone());
         let form = h.state_mut().open_form.as_mut().unwrap();
         form.tileset = "demo".into();
+        form.resolve_storage();
         assert_eq!((form.width, form.height), (3, 2));
         h.run();
         assert!(h.query_by_label("Width").is_none());

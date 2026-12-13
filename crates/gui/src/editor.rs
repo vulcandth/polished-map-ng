@@ -100,7 +100,6 @@ mod unified_tests;
 mod zoom_tests;
 
 use crate::geometry;
-use application::Application;
 pub use artwork::application_icon;
 use block_editor::BlockForm;
 #[cfg(test)]
@@ -152,7 +151,6 @@ struct OpenForm {
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
     detected_context: String,
     roof_layout_note: String,
-    unified: bool,
     detection_error: Option<String>,
     storage: documents::Storage,
     allow_512: bool,
@@ -174,46 +172,6 @@ struct OpenForm {
     client_layout: Option<map_options::Layout>,
 }
 
-impl OpenForm {
-    fn refresh_choices(&mut self) -> Result<(), polished_map_project::ProjectError> {
-        if self.unified {
-            return self.refresh_unified_choices();
-        }
-        let root = std::path::Path::new(&self.root);
-        let metadata = if self.new_map {
-            None
-        } else {
-            Some(self.storage.discover_map(&self.path, Some(root))?)
-        };
-        let choices = self.storage.tileset_options(
-            root,
-            metadata.as_ref().and_then(|m| m.tileset_hint.as_deref()),
-        )?;
-        let roofs = self.storage.list_roofs(root)?;
-        let sizes = if let Some(metadata) = metadata {
-            Some(
-                self.storage
-                    .inspect_map_sizes(&self.path, metadata.dimensions)?,
-            )
-        } else {
-            None
-        };
-        self.tileset = choices
-            .selected()
-            .map(|i| choices.choices()[i].name.clone())
-            .unwrap_or_default();
-        self.tilesets = choices.choices().to_vec();
-        self.roof.clear();
-        self.roofs = roofs;
-        if let Some(sizes) = &sizes {
-            (self.width, self.height) = sizes.dimensions();
-        }
-        self.sizes = sizes;
-        self.choices_root = self.root.clone();
-        Ok(())
-    }
-}
-
 struct ResizeForm {
     width: u16,
     height: u16,
@@ -232,7 +190,6 @@ struct ResizeForm {
 /// Persistent edits go through core/project commands; this type coordinates UI.
 /// Session internals are private so callers cannot bypass draft/save guards.
 pub struct Editor {
-    application: Application,
     inactive_palettes: Option<documents::PaletteDocument>,
     allow_512: bool,
     bank_order: polished_map_core::attributed::BankOrder,
@@ -287,7 +244,6 @@ pub struct Editor {
     allow_priority: bool,
     show_priority: bool,
     preferences_writable: bool,
-    startup_window_state: Option<preferences::native_startup::StartupWindowState>,
     recent_maps: recent_maps::RecentMaps,
     pending_recent: Option<PathBuf>,
     #[cfg(windows)]
@@ -349,7 +305,7 @@ impl Editor {
             l.attributed_assets
                 .as_ref()
                 .is_some_and(|a| a.is_modified())
-                || self.application.map_modified(l.document.map())
+                || l.document.map().differs_from_saved()
                 || l.events
                     .as_ref()
                     .is_some_and(|e| e.script().events().is_modified())
@@ -369,18 +325,16 @@ impl Editor {
     fn apply(&mut self, command: Command) {
         if let Some(loaded) = &mut self.loaded {
             if matches!(command, Command::Resize { .. }) {
-                let before = self.application.is_ng().then(|| {
+                let before = {
                     history::Step::Resize(
                         Box::new(loaded.document.map().clone()),
                         loaded.events.clone().map(Box::new),
                     )
-                });
+                };
                 match event_workflows::resize_with_events(loaded, &command) {
                     Err(error) => self.error = Some(error),
                     Ok(true) => {
-                        if let Some(step) = before {
-                            self.history.record(step);
-                        }
+                        self.history.record(before);
                         self.reset_canvas_scroll = true;
                         self.initial_canvas_scroll = false;
                     }
@@ -389,8 +343,7 @@ impl Editor {
                 return;
             }
             match loaded.document.map_mut().apply(&command) {
-                Ok(_) if self.application.is_ng() => self.history.record(history::Step::Paint),
-                Ok(_) => {}
+                Ok(_) => self.history.record(history::Step::Paint),
                 Err(error) => self.error = Some(error.to_string()),
             }
         }

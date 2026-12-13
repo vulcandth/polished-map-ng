@@ -6,9 +6,10 @@ owns verification evidence and [deviations](deviations.md) owns intentional diff
 
 ## Unified application boundary
 
-`polished-map-ng` is the default application on `main`. Application identity
-and settings are independent of document storage. `polished-map-gui` and
-`polished-map-plusplus` remain fixed parity launchers; unified has no mode selector.
+`polished-map-ng` is the only GUI on `main`. The desktop launcher and embedded
+editor share the same startup path. Settings and window identity are independent
+of the document format. Historical launchers live on `codex/master-review` and
+`codex/plusplus-port`.
 
 Detection separates **map encoding** (binary/ASM) from **attribute storage**
 (per raw tile/per occurrence). `project::detect_map_format` uses metadata and the
@@ -25,9 +26,8 @@ rewrites headers. Crossing storage models requires explicit Save As, even after
 switching back; cancellation retains both edits and that requirement.
 
 Unified accepts the combined source layouts and event catalog, with storage-
-appropriate bounds and persistence. Fixed parity entry points retain their
-original discovery precedence and accepted formats. These distinctions must
-survive shared implementation refactoring.
+appropriate bounds and persistence. Both formats share one Options menu.
+Only controls relevant to the loaded assets are enabled.
 
 ## ADR 1: Separate domain logic from platform adapters immediately
 
@@ -44,7 +44,7 @@ changes to their owning modules. GUI `lib.rs` is a small public facade;
 `editor.rs` owns private session state. Its child modules separate startup,
 frame routing, views, drafts, workflows and reusable widgets. Event canvas/form
 code and tile clipboard/dialog code have dedicated files. Native startup lives
-with preferences, including the fixed launchers' optional legacy migration.
+with preferences. NG never imports the original editors’ settings.
 The CLI separates argument grammar, command execution and JSON records.
 
 Within [the editor](../crates/gui/src/editor), [dialog_host](../crates/gui/src/editor/dialog_host.rs)
@@ -68,7 +68,7 @@ Implementation names describe storage, not upstream branches. Core/project
 and persistence remain shared. Event macro catalogs describe source syntax and
 are independent of attribute storage. `plusplus` is only a compatibility import
 alias in the public libraries. Existing public type/variant names, serialized
-values, preference keys, launcher behavior and provenance stay intact. Their
+values, preference keys and provenance stay intact. Their
 historical spelling does not imply a second implementation of the unified app.
 
 Avoid a trait layer solely to hide two storage models: enum dispatch in GUI
@@ -252,10 +252,9 @@ its distinct limits.
 ## Unified main branch
 
 New work and normal CI target `main`. `codex/master-review` and
-`codex/plusplus-port` retain historical review tips; their launchers also remain
-in shared source. Promotion commit `4f595496f1ce7001e9dff528e413ff79c7782f4e`
-preserved both ancestries without a force push. Manual packaging defaults to
-unified and accepts either parity profile explicitly.
+`codex/plusplus-port` retain the historical launchers.
+Promotion commit `4f595496f1ce7001e9dff528e413ff79c7782f4e` preserved both
+ancestries without a force push. Manual packaging builds NG and the CLI.
 
 ## Paletteswap preview after the initial release
 

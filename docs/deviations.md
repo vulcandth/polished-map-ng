@@ -5,6 +5,14 @@ or out-of-bounds access; report corruption/conflicts rather than silently discar
 data. Initial theme coverage is default light and dark. OS chrome/font rasterization
 may differ. All other safe observable behavior remains a parity requirement.
 
+## Single desktop launcher
+
+The December 12 decision supersedes earlier commitments to ship three launchers.
+Only NG and the CLI build on `main`. Fixed-launcher behavior described here is
+historical and remains available on `codex/master-review` and `codex/plusplus-port`.
+NG keeps its existing settings store and supports both document formats.
+[Review evidence](compatibility.md#editor-controls-and-launcher-review).
+
 This document records observable differences and approved scope exceptions.
 Current workflows belong in [usage](usage.md), design in [architecture](architecture.md),
 and verification/status in [compatibility](compatibility.md) and the [roadmap](roadmap.md).
@@ -13,8 +21,7 @@ and verification/status in [compatibility](compatibility.md) and the [roadmap](r
 
 At the maintainer's request, Polished Map NG retains the last-used palette for
 automatic maps regardless of theme. Explicit map palettes, indoor metadata and
-special palette imports retain their precedence. The fixed parity launchers keep
-the original theme-based fallback. The main executable is now `polished-map-ng`;
+special palette imports retain their precedence. The main executable is now `polished-map-ng`;
 persisted application IDs and settings keys remain compatible. Development
 archives use short platform names and a short inner directory so Explorer's
 default extraction in Downloads does not duplicate long target/version paths.
@@ -114,7 +121,6 @@ malformed-PNG diagnostic text need not match libpng. See
 
 - Undo after saving marks changed data dirty. Upstream's undo/redo callbacks do
   not update the modified flag, potentially allowing edits to be lost on close.
-  Fixed parity launchers retain the sticky dirty flag and no-op-click history entries.
   NG checks saved dimensions and bytes, including after Undo and Redo. Accepting an
   unchanged palette, block, tileset, roof or event dialog preserves its prior dirty state.
   Evidence: core `undo_after_saving_must_not_lose_unsaved_changes`.
@@ -356,9 +362,7 @@ The following appearance/workflow differences remain intentional or deferred:
 
 Map Save and Close keep palette exports separate. Exit also checks edited palettes
 in the active and cached storage contexts and offers export, discard, or cancel.
-Settings include
-read-only legacy import for fixed parity launchers, with separate unified storage
-and no unified legacy import; see [preferences](preferences.md).
+See [preferences](preferences.md) for settings and storage.
 
 Opacity preserves the 75% whole-window request. X11 uses a native-long property
 buffer rather than the original LP64 over-read; Windows checks errors and rolls
@@ -425,22 +429,9 @@ open in [M3](roadmap.md).
 
 ## Legacy preference import safety
 
-Fixed parity launchers import legacy FLTK files only when their NG store is absent,
-and never modify them. Unified does not import legacy settings. NG retains its
-separate versioned application record and window store.
-Unlike FLTK's permissive reader/`atoi`, migration rejects unsupported headers,
-malformed escapes, integer overflow, files above 4 MiB, invalid physical lines
-and out-of-range enum/size values. It reports failure and disables application
-preference writes for the session instead of partially importing settings.
-
-The existing initial-theme scope maps original themes other than Greybird/Dark
-to Greybird, with a visible status message. Invalid/off-screen coordinates and
-impractical window sizes are bounded or repositioned; Wayland delegates absolute
-placement to its compositor. Mac home discovery now reproduces the original
-HOME/Foundation/passwd fallback, including nonexistent HOME. Linux uses Rust OS
-home discovery.
-Read-only migration, retry behavior and native acceptance limits are specified in
-[preferences](preferences.md#legacy-import).
+NG reads only its own versioned store. The legacy FLTK preference parsers
+remain available in the project library. The desktop editor never invokes
+them on startup. See [preferences](preferences.md#legacy-import).
 
 ## Palette slider appearance
 
@@ -456,8 +447,7 @@ deferred. See [slider coverage](compatibility.md#controls-and-geometry).
 On 2026-10-31 the user authorized starting the separate plusplus port while master
 is available for testing. This supersedes the original instruction to wait for M7;
 it does not close M3–M7 or assert master parity. The unified application now shares
-both implementations; the fixed parity
-entry points and their format rules remain separate. Functionality and measured layout/sizing take priority; recreating
+both implementations. Functionality and measured layout/sizing take priority; recreating
 FLTK painting is not part of this porting pass. Original fonts and other master M4
 aesthetics remain deferred. PP4 and native delivery gates remain explicit.
 
@@ -534,8 +524,7 @@ and loading from disagreeing about the files that determine storage.
 ## Unified monochrome fallback follows document context
 
 Pinned master `Palette_Map::read_from` sets a global Monochrome flag when a palette
-map is absent and leaves it enabled for later projects. The master parity launcher
-retains that behavior. In the unified editor, the missing-palette fallback belongs
+map is absent and leaves it enabled for later projects. In the unified editor, the missing-palette fallback belongs
 to the current document: opening Red/Yellow followed by Gold/Crystal restores the
 next project's color palettes automatically. NG ignores legacy Monochrome preferences,
 including on restart. Attributed data continues to use its occurrence palettes.
@@ -543,8 +532,7 @@ including on restart. Attributed data continues to use its occurrence palettes.
 ## Unified source capabilities
 
 The unified application also recognizes master's numeric outdoor environments
-`1`/`2` for roof-color imports with either storage model. Fixed plusplus uses its
-upstream named-only `TOWN`/`ROUTE` rule; fixed master retains numeric support.
+`1`/`2` for roof-color imports with either storage model.
 
 The unified application combines master's CHR imports and binary collision path
 with plusplus's occurrence-attribute model. The shared graphics decoder retains
@@ -553,7 +541,7 @@ to fit master. Both source directories are inventoried, and an unrelated MAPDATA
 folder no longer hides a selected gfx/tilesets asset. Each model's preferred
 directory wins when both contain the selected asset; its compound components,
 special palettes and PNG outputs remain together. CHR originals are never
-rewritten. Fixed parity entry points preserve their original rules. Evidence is
+rewritten. Evidence is
 in [legacy-source compatibility](compatibility.md#unified-format-detection-and-upstream-drift).
 
 ## Unified tileset context changes
@@ -574,7 +562,7 @@ and ASM imports use the same suggestion; the user still chooses the destination.
 Names use a filename hint only when the current unified inventory resolves it
 uniquely to the selected asset, including compound bases, numeric aliases and
 both graphics directories. Names without a safe hint still need explicit context on
-reopen. Fixed parity launchers retain their original suggestions. No existing project filename,
+reopen. No existing project filename,
 header or companion asset is changed by generating a suggestion. See
 [native and regression evidence](compatibility.md#unified-opennew-and-session-transitions).
 
@@ -584,8 +572,7 @@ header or companion asset is changed by generating a suggestion. See
 The reviewed unified editor keeps both format-specific Options groups visible,
 disables inapplicable actions, identifies detected storage in Project options,
 and infers unambiguous roof layouts with an explicit override. Filename/project
-root precede the application identity in the unified title; parity launcher
-titles and the existing status-bar modified indication remain unchanged.
+root precede the application identity in the title. The status bar still shows modified state.
 
 Specific review adjustments add spaced menu separators, square menu highlights,
 a status background matching the toolbar, F9/theme grouping, centered numeric
@@ -608,7 +595,7 @@ NG imports the fourth set of a 40-palette background table into Custom when
 its section is explicitly labeled `eve`. This keeps evening backgrounds with
 their custom roof pair. Unlabeled five-set imports retain their existing order.
 Changing the roof layout in NG also reapplies automatic roof colors to an open
-outdoor color map. The fixed launchers retain their next-import menu behavior.
+outdoor color map.
 
 A marker at event coordinate −1 remains hoverable outside the map. Its tooltip
 still identifies the event, but the ruler, status cursor and Game Boy guide no
@@ -657,5 +644,4 @@ See [high-DPI command icons](compatibility.md#high-dpi-command-icons).
 
 NG extends the pinned map-only history with document actions and reversible
 resize. Save and Exit reuses ordinary guarded saves. See [history and file
-boundaries](usage.md#undo-save-and-exit). The fixed launchers retain the
-original undo and exit behavior.
+boundaries](usage.md#undo-save-and-exit).

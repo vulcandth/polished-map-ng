@@ -93,8 +93,6 @@ fn viewport_id() -> egui::ViewportId {
 mod find;
 pub(super) struct HelpWindow {
     find: find::Find,
-    pub(super) application: Application,
-    pub(super) storage: documents::Storage,
     pub(super) open: bool,
     reposition: bool,
     reset_scroll: bool,
@@ -109,8 +107,6 @@ impl Default for HelpWindow {
     fn default() -> Self {
         Self {
             find: Default::default(),
-            application: Application::default(),
-            storage: documents::Storage::Classic,
             open: false,
             reposition: false,
             reset_scroll: false,
@@ -125,13 +121,7 @@ impl Default for HelpWindow {
 
 impl HelpWindow {
     fn title(&self) -> &'static str {
-        if self.application.is_ng() {
-            TITLE
-        } else if self.storage == documents::Storage::Attributed {
-            "Polished Map NG++ Help"
-        } else {
-            TITLE
-        }
+        TITLE
     }
     pub(super) fn open(&mut self) {
         self.open = true;
@@ -192,22 +182,27 @@ impl HelpWindow {
                     // previous frame's content height or scrollbar animation.
                     ui.spacing_mut().scroll.floating = false;
                     let mut scroll = egui::ScrollArea::vertical()
-                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                        .scroll_bar_visibility(
+                            egui::scroll_area::ScrollBarVisibility::AlwaysVisible,
+                        )
                         .max_height((body.height() - 8.0).max(0.0))
                         .auto_shrink([false, false]);
                     if self.reset_scroll {
                         scroll = scroll.vertical_scroll_offset(0.0);
                     }
                     let line = ui.text_style_height(&egui::TextStyle::Body);
-                    let result = widgets::scrollbar::show(ui, scroll, "help-content", line, |ui, viewport| {
-                        ui.set_width(viewport.width());
-                        ui.style_mut().interaction.selectable_labels = true;
-                        if !self.application.is_ng() {
-                            ui.label("This compatibility launcher uses a fixed asset format. The main Polished Map NG application supports both formats described below.");
-                            ui.add_space(8.0);
-                        }
-                        render_document(ui, blocks, &self.find);
-                    });
+                    let result = widgets::scrollbar::show(
+                        ui,
+                        scroll,
+                        "help-content",
+                        line,
+                        |ui, viewport| {
+                            ui.set_width(viewport.width());
+                            ui.style_mut().interaction.selectable_labels = true;
+
+                            render_document(ui, blocks, &self.find);
+                        },
+                    );
                     #[cfg(test)]
                     {
                         self.scroll = result.state.clamped_offset().y;

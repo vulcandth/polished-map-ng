@@ -132,6 +132,17 @@ fn roof_draft_accept_save_conflict_and_dirty_guard_leave_base_and_map_unchanged(
     open(&mut h);
     h.get_by_label("OK").click();
     h.run();
+    assert!(
+        !h.state().is_modified(),
+        "accepting an unchanged draft stays clean"
+    );
+    open(&mut h);
+    h.get_by_label("Swatch 1").click();
+    h.run();
+    h.get_by_label("Pixel 0, 0").click();
+    h.run();
+    h.get_by_label("OK").click();
+    h.run();
     assert!(h.state().is_modified());
     fs::write(dir.path().join("gfx/tilesets/roofs/demo.png"), b"external").unwrap();
     h.get_by_label("File").click();

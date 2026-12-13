@@ -91,50 +91,47 @@ impl Editor {
             self.status
         );
         let fields = self.status_fields();
-        if self.application.is_ng() {
-            let [count, size, id, xy, event] = fields;
-            let block = if self
-                .loaded
-                .as_ref()
-                .is_none_or(|l| usize::from(self.selected) >= l.graphics.block_count())
-            {
-                String::new()
-            } else if self.hex {
-                format!("Block: ${:02X}", self.selected)
-            } else {
-                format!("Block: {}", self.selected)
-            };
-            let mut assets = Vec::new();
-            if let Some(l) = &self.loaded {
-                if let Some((_, name)) = l.tileset_location() {
-                    assets.push(format!("Tileset: {name}"));
-                }
-                if let Some(name) = l.roof_name() {
-                    assets.push(format!("Roof: {name}"));
-                }
-            }
-            let [a, b, c, d, e] = SAMPLES;
-            draw_fields(
-                ui,
-                ui.max_rect(),
-                &[count, size, block, id, xy, event],
-                [
-                    a,
-                    b,
-                    "Block: $FF",
-                    c,
-                    d,
-                    if self.event_ui.mode { e } else { "" },
-                ],
-                &assets,
-                &diagnostic,
-            );
+        let [count, size, id, xy, event] = fields;
+        let block = if self
+            .loaded
+            .as_ref()
+            .is_none_or(|l| usize::from(self.selected) >= l.graphics.block_count())
+        {
+            String::new()
+        } else if self.hex {
+            format!("Block: ${:02X}", self.selected)
         } else {
-            draw(ui, ui.max_rect(), &fields, &diagnostic);
+            format!("Block: {}", self.selected)
+        };
+        let mut assets = Vec::new();
+        if let Some(l) = &self.loaded {
+            if let Some((_, name)) = l.tileset_location() {
+                assets.push(format!("Tileset: {name}"));
+            }
+            if let Some(name) = l.roof_name() {
+                assets.push(format!("Roof: {name}"));
+            }
         }
+        let [a, b, c, d, e] = SAMPLES;
+        draw_fields(
+            ui,
+            ui.max_rect(),
+            &[count, size, block, id, xy, event],
+            [
+                a,
+                b,
+                "Block: $FF",
+                c,
+                d,
+                if self.event_ui.mode { e } else { "" },
+            ],
+            &assets,
+            &diagnostic,
+        );
     }
 }
 
+#[cfg(test)]
 fn draw(ui: &mut egui::Ui, bounds: Rect, fields: &[String; 5], diagnostic: &str) {
     draw_fields(ui, bounds, fields, SAMPLES, &[], diagnostic);
 }

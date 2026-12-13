@@ -259,7 +259,7 @@ and OS interaction requires M6. Pure appearance is subject to the approved defer
 
 | Original source / feature family | Current implementation and evidence |
 |---|---|
-| `main.cpp`: first path argument, startup theme/position/fullscreen/maximize | [GUI entry point](../crates/gui/src/main.rs), [preferences](preferences.md), [window title](../crates/gui/src/editor/window_title.rs) |
+| `main.cpp`: first path argument, startup theme/position/fullscreen/maximize | [GUI entry point](../crates/gui/src/bin/polished-map-ng.rs), [preferences](preferences.md), [window title](../crates/gui/src/editor/window_title.rs) |
 | `main-window.cpp`: New/Open/Recent/Clear/Close, Save/Save As and each domain save, Exit | [File workflows](../crates/gui/src/editor/file_workflows.rs), [map-open tests](../crates/gui/src/editor/map_open_tests.rs), [recent paths](../crates/gui/src/editor/recent_maps.rs), [persistence tests](../crates/project/tests/persistence.rs) |
 | `main-window.cpp`: all eight menu groups, 27 toolbar positions, availability, shortcuts and mode changes | [Menus and tests](../crates/gui/src/editor/menus.rs), [toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [menu inventory](menus.md) |
 | `main-window.cpp`, `map.cpp`: map paint, fill, replace, swap, drag history, Undo/Redo, resize and event translation | [Map model](../crates/core/src/map.rs), [editing](../crates/core/tests/editing.rs), [resize](../crates/core/tests/resize.rs), [event workflows](../crates/gui/src/editor/event_workflow_tests.rs) |
@@ -383,10 +383,9 @@ raw-pointer/native ownership operations retain their safety boundaries. The
 ## Native profile preference lifecycle
 
 The opt-in [native example](../crates/gui/examples/native_preferences.rs) runs
-fixed master and plusplus in separate processes with real eframe windows/storage
-and temporary stores. It checks read-only legacy import, NG precedence, shutdown
-save, 640×480 → 720×520 normal resize/restart, future-record preservation and
-profile isolation. CI runs it on Windows/macOS and isolated Linux Xvfb.
+NG in separate processes with temporary eframe stores. It checks shutdown
+save, 800×600 → 720×520 normal resize/restart and future-record preservation.
+CI runs it on Windows/macOS and isolated Linux Xvfb.
 
 It does not check unified legacy import (there is none), default OS directory
 discovery, moved/maximized/fullscreen windows, mixed DPI, Wayland placement,
@@ -446,7 +445,7 @@ No palette-map file belongs to a plusplus blockset.
 | Metadata, maps and palette sessions | [Map tests](../crates/project/tests/plusplus_maps.rs), [palette oracle](../crates/project/tests/plusplus_palettes.rs) |
 | Catalog, scripts, warp rules and punctuation | [Events](../crates/project/tests/plusplus_events.rs), [all-macro GUI adapters](../crates/gui/src/editor/documents/tests.rs) |
 | Asset drafts, transfer/resize, switching and bank controls | [Session lifecycle](../crates/gui/src/editor/attributed_assets/tests.rs), [switching](../crates/gui/src/editor/attributed_assets/switching_tests.rs), [block](../crates/gui/src/editor/block_editor/attributed/tests.rs), [tile/roof](../crates/gui/src/editor/tileset_editor/attributed_tests.rs) |
-| Separate identity, settings and Help | [Application](../crates/gui/src/editor/application.rs), [settings tests](../crates/gui/src/editor/preferences/plusplus_tests.rs), [Help tests](../crates/gui/src/editor/help/tests.rs) |
+| Shared identity, settings and Help | [Application](../crates/gui/src/editor/application.rs), [settings tests](../crates/gui/src/editor/preferences/unified_tests.rs), [Help tests](../crates/gui/src/editor/help/tests.rs) |
 
 Baseline plusplus block client is 477×432: tile viewport (10,36,273,258),
 block grid (337,36,130,130), attribute rows y=176/202/228 and collision fields
@@ -474,7 +473,7 @@ at the pinned revisions; fixed parity rules remain unchanged.
 | `main-window.cpp` save warning | Master's one-time 128-block engine warning is absent in plusplus. | Shared save feedback checks active storage. Classic warning and attributed saves are covered by save-feedback tests; bank-display options do not determine engine limits. |
 | `block-window.*`, `palette-window.*`, `roof-window.*`, `tileset-window.*`, `map-buttons.*` | Attribute ownership, flips, bank order, keyboard actions, raw grayscale previews and dialog dimensions differ. | Shared pixel gestures, clipboard/drag transfers and palette controls retain storage-specific drafts. Block occurrence shortcuts/stamps and raw tile/roof tests cover the attributed paths; classic palette/priority and skip-slot operations retain their tests. Sheet scroll resets on open and right-click selection reveals the chosen tile. Geometry remains source-derived; approved aesthetic exceptions stay deferred. |
 | `colors.*` | All 192 game palette RGB triples match. Master additionally supports monochrome sets; plusplus raw editing uses fixed grayscale and separate undefined colors. | Shared RGB editing/import/export keeps the eight-game-palette boundary on attributed data, master's monochrome layouts on classic data, and roof overlay semantics. Palette oracle tests compare supported layouts; unified session tests preserve edited colors across storage changes. |
-| `ruler.cpp`, `widgets.cpp`, `version.h`, `main.cpp` | Ruler include-only change; plusplus fixes framed workspace pan bounds; executable/version names and Windows light-theme choice differ. | `workspace_pan` uses inset content bounds with input/geometry tests. `Application` owns stable unified identity/settings independent of storage. The two parity launchers remain. Existing light/dark and M4/font/theme exceptions govern visual differences. |
+| `ruler.cpp`, `widgets.cpp`, `version.h`, `main.cpp` | Ruler include-only change; plusplus fixes framed workspace pan bounds; executable/version names and Windows light-theme choice differ. | `workspace_pan` uses inset content bounds with input/geometry tests. NG keeps stable identity/settings independent of storage. Existing light/dark and M4/font/theme exceptions govern visual differences. |
 
 ## Unified Open/New and session transitions
 
@@ -752,6 +751,24 @@ opaque strokes at 125%, 150%, 175% and 200%. Its 2× pixels match both original
 palettes exactly. See [asset sources](assets.md#higher-resolution-command-icons).
 Moving a live editor between monitors and checking the system menu on Retina
 remain human checks under [#27](https://github.com/vulcandth/polished-map-ng/issues/27).
+
+## Editor controls and launcher review
+
+- [Event dragging](https://github.com/vulcandth/polished-map-ng/issues/129) previews the
+  marker until release. The event workflow regression checks a multi-cell drag,
+  undo and redo against the original script.
+- [Exit warnings](https://github.com/vulcandth/polished-map-ng/issues/130) allow eight
+  points on each side of long labels. [Update checks](https://github.com/vulcandth/polished-map-ng/issues/131)
+  sit above About. Layout tests include long version tags and both button orders.
+- [Shared controls](https://github.com/vulcandth/polished-map-ng/issues/132) use
+  one-point resting outlines (`#666` dark, `#aaa` light). Checkbox and text field
+  corners use a one-point radius. Menu marks use the same geometry with one
+  accessible target per row. Light and dark snapshots replace the obsolete FLTK
+  indicator comparison. The independent slider oracle remains.
+- [One GUI](https://github.com/vulcandth/polished-map-ng/issues/133) uses NG settings
+  and automatic detection. Historical fixed-launcher observations below apply
+  to earlier builds only. Classic and attributed document fixtures, preference
+  isolation and packaging tests cover the transition. U3 remains open.
 
 ## Editor history and distribution review
 

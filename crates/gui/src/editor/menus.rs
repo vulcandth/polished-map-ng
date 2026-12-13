@@ -226,55 +226,44 @@ impl Editor {
                 self.prepare_palettes();
             }
         });
-        let unified = self.application.is_ng();
         let attributed = self.storage() == documents::Storage::Attributed;
-        let has_context = !unified || self.loaded.is_some();
-        ui.options(unified, self.storage(), |ui| {
-            if unified || !attributed {
-                let enabled = has_context && !attributed;
-                if !unified && ui.checkbox(enabled, &mut self.monochrome, "Monochrome") {
-                    self.request_tile_mode_reload(&ctx);
-                }
-                // Attributed tiles always support priority. The classic edit
-                // preference is retained for the next classic color tileset.
-                let mut allowed = if unified {
-                    self.can_show_priority()
-                } else {
-                    self.allow_priority
-                };
-                if ui.checkbox(
-                    enabled && self.supports_classic_priority(),
-                    &mut allowed,
-                    "Tile Priority",
-                ) {
-                    self.allow_priority = allowed;
-                    if let Some(tileset) = self.loaded.as_mut().and_then(|l| l.tileset.as_mut()) {
-                        tileset.set_allow_priority(allowed);
-                    }
-                }
-                if ui.checkbox(enabled, &mut self.allow_256, "256 Tiles") {
-                    self.request_tile_mode_reload(&ctx);
+        let has_context = self.loaded.is_some();
+        ui.group("Options", |ui| {
+            let enabled = has_context && !attributed;
+
+            // Attributed tiles always support priority. The classic edit
+            // preference is retained for the next classic color tileset.
+            let mut allowed = self.can_show_priority();
+            if ui.checkbox(
+                enabled && self.supports_classic_priority(),
+                &mut allowed,
+                "Tile Priority",
+            ) {
+                self.allow_priority = allowed;
+                if let Some(tileset) = self.loaded.as_mut().and_then(|l| l.tileset.as_mut()) {
+                    tileset.set_allow_priority(allowed);
                 }
             }
-            if unified || attributed {
-                if ui.checkbox(has_context && attributed, &mut self.allow_512, "512 Tiles") {
-                    self.request_tile_mode_reload(&ctx);
-                }
-                use polished_map_core::attributed::BankOrder;
-                let mut first = self.bank_order == BankOrder::Bank0First;
-                if ui.checkbox(
-                    has_context && attributed && self.allow_512,
-                    &mut first,
-                    "$0:80-FF Before $1:80-FF",
-                ) {
-                    let order = if first {
-                        BankOrder::Bank0First
-                    } else {
-                        BankOrder::Bank1First
-                    };
-                    if let Err(e) = self.change_bank_order(&ctx, order) {
-                        self.error = Some(e);
-                    }
+            if ui.checkbox(enabled, &mut self.allow_256, "256 Tiles") {
+                self.request_tile_mode_reload(&ctx);
+            }
+            if ui.checkbox(has_context && attributed, &mut self.allow_512, "512 Tiles") {
+                self.request_tile_mode_reload(&ctx);
+            }
+            use polished_map_core::attributed::BankOrder;
+            let mut first = self.bank_order == BankOrder::Bank0First;
+            if ui.checkbox(
+                has_context && attributed && self.allow_512,
+                &mut first,
+                "$0:80-FF Before $1:80-FF",
+            ) {
+                let order = if first {
+                    BankOrder::Bank0First
+                } else {
+                    BankOrder::Bank1First
+                };
+                if let Err(e) = self.change_bank_order(&ctx, order) {
+                    self.error = Some(e);
                 }
             }
             self.roof_palette_menu(ui);

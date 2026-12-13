@@ -88,7 +88,7 @@ fn every_plusplus_dirty_domain_guards_open_close_and_exit_without_writes() {
         );
         assert_eq!(
             h.state().last_window_title.as_deref(),
-            Some("Polished Map NG++ — development")
+            Some(crate::editor::WINDOW_TITLE)
         );
         assert_eq!(bytes(dir.path()), before, "{domain}");
     }

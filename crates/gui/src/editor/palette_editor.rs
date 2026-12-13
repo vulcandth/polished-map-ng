@@ -202,9 +202,8 @@ impl Editor {
         palettes: impl Into<PaletteDocument>,
     ) -> Result<(), String> {
         let palettes = palettes.into();
-        let before = (self.application.is_ng()
-            && !self.palette_document().same_colors(palettes.view()))
-        .then(|| Box::new(self.palette_document().to_owned()));
+        let before = (!self.palette_document().same_colors(palettes.view()))
+            .then(|| Box::new(self.palette_document().to_owned()));
         self.install_palettes(ctx, palettes)?;
         if let Some(old) = before {
             self.history.record(history::Step::Palette(old));
@@ -224,7 +223,7 @@ impl Editor {
                     PaletteDocument::Attributed(_)
                 )
         ) {
-            return Err("Palette session belongs to the other editor profile".into());
+            return Err("Palette session belongs to a different storage model".into());
         }
         if let Some(assets) = self
             .loaded
@@ -426,7 +425,7 @@ impl Editor {
                 draft.select(set);
                 if let Err(e) = self.commit_palettes(ui.ctx(), draft) {
                     self.error = Some(e);
-                } else if self.application.is_ng() {
+                } else {
                     self.preferred_palette = Some(set);
                 }
                 ui.close();
@@ -462,20 +461,12 @@ impl Editor {
             let (width, height, ox, oy, ss, bx, by) = if form.monochrome {
                 (
                     107.0 + off,
-                    if self.application.is_ng() {
-                        208.0
-                    } else {
-                        192.0
-                    },
+                    208.0,
                     10.0,
                     44.0,
                     81.0 + off,
                     off - 77.0,
-                    if self.application.is_ng() {
-                        176.0
-                    } else {
-                        160.0
-                    },
+                    176.0,
                 )
             } else {
                 (
@@ -687,50 +678,48 @@ impl Editor {
                     value: form.hex.clone(),
                 });
             }
-            if self.application.is_ng() {
-                ui.painter().text(
-                    area.min + Vec2::new(ox, oy + 115.0),
-                    egui::Align2::LEFT_CENTER,
-                    "Game Boy: $",
-                    font.clone(),
-                    text,
-                );
-                let field = ui.put(
-                    rect(ox + packed_width, oy + 104.0, hex_width, 22.0),
-                    egui::TextEdit::singleline(&mut form.packed)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .font(egui::TextStyle::Monospace)
-                        .char_limit(8),
-                );
-                field.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Packed Game Boy color")
-                });
-                let expected = format!("{:04X}", polished_map_core::pack_rgb555(rgb));
-                let dirty = form.packed != expected;
-                if field.lost_focus() && ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    hex_enter = true;
-                }
-                if dirty
-                    && field.lost_focus()
-                    && command.is_none()
-                    && !ctx.input(|i| i.key_pressed(egui::Key::Escape))
+            ui.painter().text(
+                area.min + Vec2::new(ox, oy + 115.0),
+                egui::Align2::LEFT_CENTER,
+                "Game Boy: $",
+                font.clone(),
+                text,
+            );
+            let field = ui.put(
+                rect(ox + packed_width, oy + 104.0, hex_width, 22.0),
+                egui::TextEdit::singleline(&mut form.packed)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .font(egui::TextStyle::Monospace)
+                    .char_limit(8),
+            );
+            field.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Packed Game Boy color")
+            });
+            let expected = format!("{:04X}", polished_map_core::pack_rgb555(rgb));
+            let dirty = form.packed != expected;
+            if field.lost_focus() && ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+                hex_enter = true;
+            }
+            if dirty
+                && field.lost_focus()
+                && command.is_none()
+                && !ctx.input(|i| i.key_pressed(egui::Key::Escape))
+            {
+                let digits = form.packed.trim().trim_start_matches('$');
+                if let Some(rgb) = (digits.len() == 4
+                    && digits.bytes().all(|b| b.is_ascii_hexdigit()))
+                .then(|| u16::from_str_radix(digits, 16).ok())
+                .flatten()
+                .and_then(polished_map_core::unpack_rgb555)
                 {
-                    let digits = form.packed.trim().trim_start_matches('$');
-                    if let Some(rgb) = (digits.len() == 4
-                        && digits.bytes().all(|b| b.is_ascii_hexdigit()))
-                    .then(|| u16::from_str_radix(digits, 16).ok())
-                    .flatten()
-                    .and_then(polished_map_core::unpack_rgb555)
-                    {
-                        command = Some(PaletteCommand::SetRgb {
-                            slot: form.selected,
-                            rgb,
-                        });
-                    } else {
-                        form.packed = expected;
-                        self.error =
-                            Some("Enter a four-digit Game Boy color from $0000 to $7FFF.".into());
-                    }
+                    command = Some(PaletteCommand::SetRgb {
+                        slot: form.selected,
+                        rgb,
+                    });
+                } else {
+                    form.packed = expected;
+                    self.error =
+                        Some("Enter a four-digit Game Boy color from $0000 to $7FFF.".into());
                 }
             }
             let preview = widgets::palette::swatch(
@@ -780,7 +769,7 @@ impl Editor {
             accept = false;
         }
         if accept && !cancel {
-            if self.application.is_ng() && self.palette_document().same_colors(form.draft.view()) {
+            if self.palette_document().same_colors(form.draft.view()) {
                 return;
             }
             form.draft.mark_modified();

@@ -49,12 +49,8 @@ impl OpenForm {
             return error;
         };
         let root = Some(std::path::Path::new(&self.root));
-        let metadata = if self.unified {
-            polished_map_project::discover_unified_map(&self.path, root)
-        } else {
-            self.storage.discover_map(&self.path, root)
-        }
-        .unwrap_or_default();
+        let metadata =
+            polished_map_project::discover_unified_map(&self.path, root).unwrap_or_default();
         let discovered = metadata.dimensions.unwrap_or_default();
         let opts = self.dimensions();
         ProjectError::Format {
@@ -102,7 +98,7 @@ impl Loaded {
         settings: LoadSettings,
     ) -> LoadResult {
         let roof_layout = Some(settings.graphics.roof_layout);
-        let selected_tileset = form.unified.then(|| form.tileset.clone());
+        let selected_tileset = form.tileset.clone();
         let mut loaded = match (form.storage, palettes) {
             (documents::Storage::Classic, documents::PaletteDocument::Classic(palettes)) => {
                 Self::open_classic(form, palettes, settings.graphics, settings.auto_events)
@@ -128,7 +124,8 @@ impl Loaded {
         }?;
         // Open/New may explicitly correct missing or stale metadata. Commit the
         // same selected context as the assets, including unsaved new documents.
-        if let Some(name) = selected_tileset.filter(|name| !name.is_empty()) {
+        if !selected_tileset.is_empty() {
+            let name = selected_tileset;
             loaded
                 .document
                 .select_tileset(&name)
@@ -147,35 +144,30 @@ impl Loaded {
         let root = PathBuf::from(&form.root);
         let report = if form.new_map {
             polished_map_project::MapOpenReport {
-                document: if form.unified {
-                    MapDocument::new_unified_map(&root, form.width, form.height)?
-                } else {
-                    MapDocument::new_map(&root, form.width, form.height)?
-                },
+                document: MapDocument::new_unified_map(&root, form.width, form.height)?,
                 trailing_blocks: 0,
             }
         } else {
-            let open = if form.unified {
-                MapDocument::open_unified_in_project_with_report
-            } else {
-                MapDocument::open_in_project_with_report
-            };
-            open(&form.path, &form.dimensions(), Some(&root)).map_err(|e| form.size_error(e))?
+            MapDocument::open_unified_in_project_with_report(
+                &form.path,
+                &form.dimensions(),
+                Some(&root),
+            )
+            .map_err(|e| form.size_error(e))?
         };
         let name = form.tileset_name(report.document.metadata())?;
         options.allow_256 = form.allow_256;
         options.roof = (!form.roof.is_empty()).then(|| form.roof.clone());
-        let begin = if form.unified {
-            MasterTilesetDocument::begin_unified_for_map
-        } else {
-            MasterTilesetDocument::begin_for_map
-        };
-        let (tileset, plan) = begin(&report.document, name, &options, &palettes)?;
+        let (tileset, plan) = MasterTilesetDocument::begin_unified_for_map(
+            &report.document,
+            name,
+            &options,
+            &palettes,
+        )?;
         let blocks = BlocksetDocument::open_in_project(&root, name)?;
         let graphics = tileset.graphics(blocks.blockset())?;
         let document = report.document.into();
-        let (events, event_warning) =
-            event_workflows::auto_load_events(&document, auto_events, form.unified);
+        let (events, event_warning) = event_workflows::auto_load_events(&document, auto_events);
         Ok(Self {
             roof_layout: None,
             recent_path: (!form.new_map).then_some(form.path),

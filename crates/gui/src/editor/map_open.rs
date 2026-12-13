@@ -13,19 +13,10 @@ impl Editor {
         self.open_map_picker();
     }
 
-    // Open and its accepted-discard continuation must use the same profile filter.
+    // Open and its accepted-discard continuation must use the same extension filter.
     pub(super) fn open_map_picker(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter(
-                "Map blocks",
-                if self.application.is_ng() {
-                    &["ablk", "blk", "map"]
-                } else if self.storage() == documents::Storage::Attributed {
-                    &["ablk", "blk"]
-                } else {
-                    &["blk", "map"]
-                },
-            )
+            .add_filter("Map blocks", &["ablk", "blk", "map"])
             .pick_file()
         {
             self.prepare_open(path);
@@ -59,7 +50,6 @@ impl Editor {
     /// The normal dialog validation and adoption guards still apply.
     pub fn prepare_new_in(&mut self, root: PathBuf) {
         let mut form = OpenForm {
-            unified: self.application.is_ng(),
             roof_layout: Some(self.roof_palette_layout),
             new_map: true,
             storage: self.storage(),
@@ -88,7 +78,6 @@ impl Editor {
             }
         };
         let mut form = OpenForm {
-            unified: self.application.is_ng(),
             roof_layout: Some(self.roof_palette_layout),
             storage: self.storage(),
             allow_512: self.allow_512,
@@ -110,16 +99,10 @@ impl Editor {
     }
 
     pub(super) fn start_load(&mut self, mut form: OpenForm, ctx: &egui::Context) {
-        if form.unified {
-            form.resolve_storage();
-            if let Some(error) = &form.detection_error {
-                self.error = Some(error.clone());
-                self.open_form = Some(form);
-                return;
-            }
-        }
-        if !self.application.accepts(form.storage) {
-            self.error = Some("Open options belong to the other editor profile".into());
+        form.resolve_storage();
+        if let Some(error) = &form.detection_error {
+            self.error = Some(error.clone());
+            self.open_form = Some(form);
             return;
         }
         self.pending_map_warning = None;
@@ -139,7 +122,7 @@ impl Editor {
                 special_palettes: self.auto_special_palettes,
                 roof_colors: self.auto_roof_colors,
                 allow_priority: self.allow_priority,
-                monochrome: self.monochrome_preference(),
+                monochrome: false,
                 ..Default::default()
             },
             bank_order: self.bank_order,

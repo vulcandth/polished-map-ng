@@ -88,16 +88,11 @@ pub(super) struct EventForm {
 pub(super) fn auto_load_events(
     map: &documents::MapDocument,
     enabled: bool,
-    unified: bool,
 ) -> (Option<EventDocument>, Option<String>) {
     if !enabled || !map.has_backing_file() {
         return (None, None);
     }
-    match if unified {
-        map.auto_load_unified_events()
-    } else {
-        map.auto_load_events()
-    } {
+    match map.auto_load_events() {
         Ok(doc) => (doc, None),
         Err(error) => (
             None,
@@ -202,22 +197,19 @@ impl Editor {
         match action {
             EventAction::Move(index, x, y) => {
                 if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
-                    if self.application.is_ng()
-                        && doc
-                            .script()
-                            .events()
-                            .entries()
-                            .get(index)
-                            .is_some_and(|e| (e.definition().x, e.definition().y) == (x, y))
+                    if doc
+                        .script()
+                        .events()
+                        .entries()
+                        .get(index)
+                        .is_some_and(|e| (e.definition().x, e.definition().y) == (x, y))
                     {
                         return;
                     }
-                    let before = self.application.is_ng().then(|| Box::new(doc.clone()));
+                    let before = Box::new(doc.clone());
                     match doc.apply(&[EventCommand::Move { index, x, y }]) {
                         Ok(()) => {
-                            if let Some(old) = before {
-                                self.history.record(history::Step::Events(old));
-                            }
+                            self.history.record(history::Step::Events(before));
                             self.status = format!("Event {index}    X: {x}    Y: {y}");
                         }
                         Err(e) => self.error = Some(e.to_string()),
@@ -290,11 +282,7 @@ impl Editor {
             }
         };
         if let Some(path) = path {
-            match if self.application.is_ng() {
-                loaded.document.open_unified_events(&path)
-            } else {
-                loaded.document.open_events(&path)
-            } {
+            match loaded.document.open_events(&path) {
                 Ok(doc) => {
                     self.history.events_changed();
                     loaded.events = Some(doc);

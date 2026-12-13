@@ -17,7 +17,6 @@ pub(super) struct AttributedAssets {
     pub palettes: attributed::PaletteDocument,
     pub order: BankOrder,
     pub allow_512: bool,
-    unified: bool,
 }
 impl AttributedAssets {
     pub fn open(
@@ -27,20 +26,10 @@ impl AttributedAssets {
         palettes: attributed::PaletteDocument,
         order: BankOrder,
         allow_512: bool,
-        unified: bool,
     ) -> Result<Self, ProjectError> {
-        let open_blocks = if unified {
-            attributed::BlocksetDocument::open_unified_in_project
-        } else {
-            attributed::BlocksetDocument::open_in_project
-        };
-        let open_tiles = if unified {
-            attributed::TilesetDocument::open_unified_in_project
-        } else {
-            attributed::TilesetDocument::open_in_project
-        };
-        let blocks = open_blocks(root, name)?;
-        let tiles = open_tiles(root, name, Default::default())?;
+        let blocks = attributed::BlocksetDocument::open_unified_in_project(root, name)?;
+        let tiles =
+            attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())?;
         let mut assets = Self {
             allow_512: allow_512
                 || tiles.enables_512_tiles()
@@ -50,7 +39,6 @@ impl AttributedAssets {
             roof: None,
             palettes,
             order,
-            unified,
         };
         assets.roof = roof.map(|name| assets.open_roof(name)).transpose()?;
         Ok(assets)
@@ -64,12 +52,7 @@ impl AttributedAssets {
     ) -> Result<Self, ProjectError> {
         let root = self.tiles.root();
         let tiles = self.tiles.replacement(name)?;
-        let open_blocks = if self.unified {
-            attributed::BlocksetDocument::open_unified_in_project
-        } else {
-            attributed::BlocksetDocument::open_in_project
-        };
-        let blocks = open_blocks(root, name)?;
+        let blocks = attributed::BlocksetDocument::open_unified_in_project(root, name)?;
         let roof = self
             .roof
             .as_ref()
@@ -84,16 +67,14 @@ impl AttributedAssets {
             roof,
             order,
             palettes: self.palettes.clone(),
-            unified: self.unified,
         })
     }
     pub fn open_roof(&self, name: &str) -> Result<attributed::RoofDocument, ProjectError> {
-        let open = if self.unified {
-            attributed::RoofDocument::open_unified_in_project
-        } else {
-            attributed::RoofDocument::open_in_project
-        };
-        open(self.tiles.root(), name, self.tiles.png_platform())
+        attributed::RoofDocument::open_unified_in_project(
+            self.tiles.root(),
+            name,
+            self.tiles.png_platform(),
+        )
     }
     pub fn graphics(&self, palettes: &attributed::PaletteDocument) -> MapGraphics {
         self.graphics_for_blocks(self.blocks.blockset(), palettes)
@@ -201,27 +182,23 @@ impl Loaded {
             let root = PathBuf::from(&form.root);
             let report = if form.new_map {
                 attributed::MapOpenReport {
-                    document: if form.unified {
-                        attributed::MapDocument::new_unified_map(&root, form.width, form.height)?
-                    } else {
-                        attributed::MapDocument::new_map(&root, form.width, form.height)?
-                    },
+                    document: attributed::MapDocument::new_unified_map(
+                        &root,
+                        form.width,
+                        form.height,
+                    )?,
                     trailing_blocks: 0,
                 }
             } else {
-                let read = if form.unified {
-                    attributed::MapDocument::open_unified_in_project_with_report
-                } else {
-                    attributed::MapDocument::open_in_project_with_report
-                };
-                read(&form.path, &form.dimensions(), Some(&root)).map_err(|e| form.size_error(e))?
+                attributed::MapDocument::open_unified_in_project_with_report(
+                    &form.path,
+                    &form.dimensions(),
+                    Some(&root),
+                )
+                .map_err(|e| form.size_error(e))?
             };
             let name = form.tileset_name(report.document.metadata())?;
-            let palette_plan = if form.unified {
-                attributed::MapPalettePlan::for_unified_map
-            } else {
-                attributed::MapPalettePlan::for_map
-            };
+            let palette_plan = attributed::MapPalettePlan::for_unified_map;
             let plan = palette_plan(&report.document, name, &options)?;
             let assets = AttributedAssets::open(
                 &root,
@@ -230,12 +207,10 @@ impl Loaded {
                 palettes,
                 order,
                 form.allow_512,
-                form.unified,
             )?;
             let graphics = assets.graphics(&assets.palettes);
             let document = report.document.into();
-            let (events, event_warning) =
-                event_workflows::auto_load_events(&document, auto_events, form.unified);
+            let (events, event_warning) = event_workflows::auto_load_events(&document, auto_events);
             Ok(Self {
                 roof_layout: None,
                 recent_path: (!form.new_map).then_some(form.path),

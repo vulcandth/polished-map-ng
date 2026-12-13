@@ -158,16 +158,13 @@ impl Editor {
         match result {
             Ok((graphics, textures)) => {
                 let original = doc.blockset();
-                if self.application.is_ng()
-                    && original.blocks() == draft.blocks()
+                if original.blocks() == draft.blocks()
                     && original.collisions() == draft.collisions()
                 {
                     return true;
                 }
                 let old = std::mem::replace(doc.blockset_mut(), draft);
-                if self.application.is_ng() {
-                    self.history.record(history::Step::Blocks(Box::new(old)));
-                }
+                self.history.record(history::Step::Blocks(Box::new(old)));
                 loaded.graphics = graphics;
                 self.textures = textures;
                 self.blocks_changed();
@@ -208,18 +205,15 @@ impl Editor {
         match result {
             Ok((draft, graphics, textures)) => {
                 let original = assets.blocks.blockset();
-                if self.application.is_ng()
-                    && original.attributes() == draft.attributes()
+                if original.attributes() == draft.attributes()
                     && original.offsets().blocks() == draft.offsets().blocks()
                     && original.offsets().collisions() == draft.offsets().collisions()
                 {
                     return true;
                 }
                 let old = std::mem::replace(assets.blocks.blockset_mut(), draft);
-                if self.application.is_ng() {
-                    self.history
-                        .record(history::Step::Attributes(Box::new(old)));
-                }
+                self.history
+                    .record(history::Step::Attributes(Box::new(old)));
                 loaded.graphics = graphics;
                 self.textures = textures;
                 self.blocks_changed();

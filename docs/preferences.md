@@ -1,7 +1,7 @@
 # Preferences
 
 Settings are saved at normal shutdown; periodic autosave is disabled. Canceling
-exit keeps the session running. Each launcher has independent preferences,
+exit keeps the session running. Both formats share preferences,
 recent maps and native window state.
 
 ## Stored settings and defaults
@@ -41,8 +41,7 @@ still select their applicable sets without changing the saved choice.
 The two Mark Unused options in View are temporary and start off.
 
 In Polished Map NG, a missing palette map makes only the current document monochrome.
-NG ignores the old manual override when restoring preferences. Fixed master
-retains upstream's persistent missing-palette fallback. The two tile-control
+NG ignores the old manual override when restoring preferences. The two tile-control
 groups in Polished Map NG retain their values independently of which format is active.
 
 Auto-load toggles affect subsequent opens, not the current map. Special palettes
@@ -73,13 +72,8 @@ Actual placement and opacity depend on the desktop/compositor.
 
 ## Format and location
 
-Substitute the launcher's app ID into these paths:
-
-| Launcher | App ID | JSON storage key |
-|---|---|---|
-| Polished Map NG | `polished-map-ng-unified` | `polished-map-ng-unified.preferences` |
-| Fixed master | `polished-map-ng` | `polished-map-ng.preferences` |
-| Fixed plusplus | `polished-map-ng-plusplus` | `polished-map-ng-plusplus.preferences` |
+Use `polished-map-ng-unified` for `APP-ID` below. The existing
+`polished-map-ng-unified.preferences` key is unchanged.
 
 | Platform | Default settings file |
 |---|---|
@@ -88,10 +82,6 @@ Substitute the launcher's app ID into these paths:
 | macOS | `~/Library/Application Support/APP-ID/app.ron` |
 
 To reset settings, close the application and back up or rename its `app.ron`.
-No launcher falls back to another NG launcher's store. **Polished Map NG does not import
-original Polished Map preferences.** The legacy import below applies only to the
-fixed parity launchers.
-
 The application key contains version-1 JSON. Missing fields receive defaults.
 Unknown versions/fields, invalid values or records larger than 4 MiB restore
 defaults and disable writes to that key for the session, preserving the original
@@ -103,36 +93,8 @@ best-effort behavior; settings storage is not a crash-recovery journal.
 
 ## Legacy import
 
-With no existing NG `app.ron`, fixed master reads the first original store found:
-
-1. `polishedmap.prefs` beside the NG executable.
-2. `Polished Map.prefs` beside that executable.
-3. `Rangi/Polished Map.prefs` under the platform root below.
-
-| Platform | Original user-store root |
-|---|---|
-| Windows | Redirected roaming AppData from the shell |
-| macOS | `~/Library/Preferences` |
-| Linux | `$XDG_CONFIG_HOME`, otherwise `~/.config`; `~/.fltk` only when the modern `Rangi` directory is absent and the old one exists |
-
-Legacy files are read-only. Existing NG storage wins even if malformed or newer;
-there is no merging or continuous synchronization. To import an executable-local
-store, copy it beside NG before first launch. Other installations are not searched.
-
-The reader maps supported settings, recent paths and window state, preserving
-FLTK escape and integer-prefix conventions. Unsupported themes fall back to light
-with a startup message. Invalid headers, escapes, overflow, oversized files or
-out-of-range settings reject the whole import and disable application-key writes
-for that session. Eframe may still create its window record: to retry, correct
-the source, close NG and back up/rename its `app.ron`.
-
-## Separate plusplus settings
-
-Fixed plusplus uses `polishedmap-plusplus.prefs`, then `Polished Map++.prefs`
-beside the executable, then `Rangi/Polished Map++.prefs` under the same platform
-root. It imports `all512` and `swap01`; master-only options are ignored. It has
-eight game palettes and no editable ninth monochrome palette. The unified
-launcher retains both models' settings but does not run either legacy importer.
+NG keeps its own settings. It does not import or overwrite the original
+editors’ preferences or the historical launchers’ separate stores.
 
 ## Remaining parity and verification
 

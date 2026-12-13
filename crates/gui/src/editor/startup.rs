@@ -4,7 +4,6 @@ use super::*;
 impl Default for Editor {
     fn default() -> Self {
         Self {
-            application: Default::default(),
             inactive_palettes: None,
             allow_512: false,
             bank_order: Default::default(),
@@ -59,7 +58,6 @@ impl Default for Editor {
             allow_priority: false,
             show_priority: true,
             preferences_writable: true,
-            startup_window_state: None,
             recent_maps: recent_maps::RecentMaps::default(),
             pending_recent: None,
             #[cfg(windows)]
@@ -111,7 +109,7 @@ impl Default for Editor {
             pending_new: false,
             discard_windows_buttons: cfg!(target_os = "windows"),
             exit_approved: false,
-            status: "Open a map to begin. Development build: master parity is incomplete.".into(),
+            status: "Open a map to begin. Polished Map NG development build.".into(),
         }
     }
 }
@@ -124,52 +122,24 @@ impl Editor {
         editor
     }
 
-    /// Bundled, deterministic fonts for embedding and reproducible headless tests.
-    /// Desktop launchers use `NativeStartup` to add native fonts and migration.
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::new_for_storage(cc, documents::Storage::Classic)
-    }
-
-    /// Separate plusplus editor with its own settings and eight-palette session.
-    /// The profile is fixed before reading preferences or opening a project.
-    pub fn new_plusplus(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::new_for_storage(cc, documents::Storage::Attributed)
-    }
-
-    /// Construct an automatically detected editor using independent NG settings.
-    /// A document selects its storage model only after Open/New succeeds.
+    /// Compatibility alias for the default NG editor.
     pub fn new_ng(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::new_for_application(cc, Application::Ng)
+        Self::new(cc)
     }
 
-    pub(super) fn new_for_storage(
-        cc: &eframe::CreationContext<'_>,
-        storage: documents::Storage,
-    ) -> Self {
-        Self::new_for_application(cc, Application::Parity(storage))
+    /// Start a test session with attributed palettes before loading a map.
+    #[cfg(test)]
+    pub(super) fn with_attributed_palettes(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut editor = Self::new(cc);
+        editor.unloaded_palettes =
+            polished_map_project::attributed::PaletteDocument::default().into();
+        editor
     }
 
-    pub(super) fn new_for_application(
-        cc: &eframe::CreationContext<'_>,
-        application: Application,
-    ) -> Self {
-        let storage = application.initial_storage();
+    /// Construct the editor with deterministic fonts. Open and New detect storage per map.
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         fonts::install_bundled(&cc.egui_ctx);
-        let mut editor = Self {
-            application,
-            ..Self::default()
-        };
-        editor.help_window.application = application;
-        editor.help_window.storage = storage;
-        if storage == documents::Storage::Attributed {
-            editor.unloaded_palettes =
-                polished_map_project::attributed::PaletteDocument::default().into();
-            editor.status =
-                "Open a map to begin. Development build: plusplus parity is incomplete.".into();
-        }
-        if application.is_ng() {
-            editor.status = "Open a map to begin. Polished Map NG development build.".into();
-        }
+        let mut editor = Self::default();
         editor.restore_preferences(cc.storage);
         // Ctrl+= belongs to map zoom and Ctrl+0 to block assignment. Letting
         // egui consume the remaining UI-zoom shortcuts creates one-way scaling.
@@ -185,9 +155,7 @@ impl Editor {
         });
         widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.all_styles_mut(|s| {
-            if application.is_ng() {
-                set_surfaces(&mut s.visuals);
-            }
+            set_surfaces(&mut s.visuals);
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);
             s.spacing.button_padding = Vec2::new(4.0, 2.0);
             s.spacing.scroll.bar_width = 16.0;

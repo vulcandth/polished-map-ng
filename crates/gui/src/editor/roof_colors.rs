@@ -26,7 +26,6 @@ impl Editor {
                     self.roof_palette_layout = layout;
                     ui.close();
                     if changed
-                        && self.application.is_ng()
                         && self.auto_roof_colors
                         && !self.palette_monochrome()
                         && self
@@ -60,12 +59,7 @@ impl Editor {
             self.error = Some("The map's project root is unknown!".into());
             return;
         };
-        let path = if !self.application.is_ng() && self.storage() == documents::Storage::Attributed
-        {
-            root.join("gfx/tilesets/roofs.pal")
-        } else {
-            roof_palette_path(root)
-        };
+        let path = roof_palette_path(root);
         if self.palette_document().is_modified() {
             self.pending_roof_colors = Some(path);
         } else {
@@ -358,7 +352,6 @@ mod tests {
     #[test]
     fn ng_changing_the_layout_reloads_the_active_group_when_auto_load_is_enabled() {
         let (_dir, mut h) = fixture(false, "TOWN");
-        h.state_mut().application = Application::Ng;
         menu_popup::test_font_size(&h.ctx, 12.0);
         h.get_by_label("Options").click();
         h.run();
@@ -373,9 +366,10 @@ mod tests {
     }
 
     #[test]
-    fn roof_layout_choices_defer_recoloring_and_control_manual_and_next_open_imports() {
+    fn roof_layout_choices_control_manual_and_next_open_imports_without_auto_load() {
         let (dir, mut h) = fixture(false, "TOWN");
         menu_popup::test_font_size(&h.ctx, 12.0);
+        h.state_mut().auto_roof_colors = false;
         let before = h.state().palette_document().content_hash();
         for (layout, label) in LAYOUTS {
             h.get_by_label("Options").click();

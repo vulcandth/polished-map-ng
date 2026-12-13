@@ -349,18 +349,13 @@ fn unified_storage_change_save_suggestion_reopens_with_the_selected_assets() {
         });
         choose_tileset(&mut h, from, to);
         let doc = &mut h.state_mut().loaded.as_mut().unwrap().document;
-        // Fixed parity launchers retain their original filename behavior.
-        assert_eq!(
-            doc.save_path_suggestion(false),
-            doc.path().with_extension(target_profile.extension())
-        );
-        let suggested = doc.save_path_suggestion(true);
+        let suggested = doc.save_path_suggestion();
         doc.save_as(&suggested).unwrap();
         open(&mut h, &suggested, target_profile);
         let doc = &h.state().loaded.as_ref().unwrap().document;
         assert_eq!(doc.metadata().tileset.as_deref(), Some(to));
         assert_eq!(doc.map().blocks(), [1, 1]);
-        assert_eq!(doc.save_path_suggestion(true), doc.path());
+        assert_eq!(doc.save_path_suggestion(), doc.path());
         assert_eq!(fs::read(source).unwrap(), [0, 1]);
     }
 }
@@ -384,7 +379,7 @@ fn unified_compound_tileset_save_suggestion_reopens_without_context_correction()
     });
     choose_tileset(&mut h, "classic", "modern.common");
     let doc = &mut h.state_mut().loaded.as_mut().unwrap().document;
-    let suggested = doc.save_path_suggestion(true);
+    let suggested = doc.save_path_suggestion();
     assert_eq!(suggested.file_name().unwrap(), "Classic.2x1.modern.ablk");
     doc.save_as(&suggested).unwrap();
     open(&mut h, &suggested, Storage::Attributed);
@@ -818,7 +813,7 @@ fn unified_new_map_uses_selected_assets_and_shared_map_requires_actual_context()
         assert!(!doc.has_backing_file());
         assert!(doc.storage() == storage);
         assert_eq!(doc.path().extension().unwrap(), storage.extension());
-        let suggested = doc.save_path_suggestion(true);
+        let suggested = doc.save_path_suggestion();
         h.state_mut()
             .loaded
             .as_mut()
@@ -885,7 +880,7 @@ fn unified_asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_targ
     });
     let document = &mut h.state_mut().loaded.as_mut().unwrap().document;
     assert!(document.save().is_err());
-    let target = document.save_path_suggestion(true);
+    let target = document.save_path_suggestion();
     document.save_as(&target).unwrap();
     assert_eq!(fs::read(&target).unwrap(), [1, 1]);
     open(&mut h, &target, Storage::Attributed);
@@ -993,7 +988,7 @@ fn unified_options_keep_both_format_groups_and_disable_inapplicable_actions() {
                         "{} [{}] - {}",
                         path,
                         loaded.document.metadata().root.as_ref().unwrap().display(),
-                        h.state().application.title()
+                        WINDOW_TITLE
                     )
                     .as_str()
                 )

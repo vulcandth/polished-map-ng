@@ -2,8 +2,7 @@
 //!
 //! Desktop callers normally use [`NativeStartup::discover_ng`] and
 //! [`NativeStartup::run`]. [`Editor::new_ng`] embeds the same editor in an
-//! existing eframe application. The fixed-format constructors remain available
-//! for existing launchers; they share the editor implementation.
+//! existing eframe application. Both paths detect the asset format when loading a map.
 //!
 //! # Contributor entry points
 //!

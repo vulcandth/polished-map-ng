@@ -441,7 +441,7 @@ fn unified_pinned_projects_cross_storage_asset_saves_follow_selected_context() {
         let document = &mut h.state_mut().loaded.as_mut().unwrap().document;
         assert!(document.needs_save_as());
         assert!(document.save().is_err());
-        let suggested = document.save_path_suggestion(true);
+        let suggested = document.save_path_suggestion();
         let filename = format!(
             "Mixed.2x1.{}.{}",
             to.split('.').next().unwrap(),

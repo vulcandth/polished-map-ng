@@ -76,8 +76,9 @@ exist from day one; a partial slice is not a completed parity milestone.
 - Fix crashes and corruption hazards immediately, recording observable changes
   in `docs/deviations.md`. Never silently convert formats or rewrite unrelated ASM.
 - Initial themes are upstream default light and dark. Other themes are deferred.
-- The unified application is the default on `main`; keep both fixed parity
-  launchers and their historical branches. Application identity/settings stay
+- Build only `polished-map-ng` as the GUI on `main`. Keep the fixed parity
+  launchers on their historical branches (`codex/master-review` and
+  `codex/plusplus-port`). Application identity/settings stay
   separate from document storage. Detect context without a mode selector or
   silent conversion; preserve both formats' semantics and safe writes.
 - Master/plusplus native acceptance remains open despite the authorized early

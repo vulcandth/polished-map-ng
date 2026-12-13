@@ -37,19 +37,6 @@ impl Menu<'_> {
         }
     }
 
-    pub fn options(
-        &mut self,
-        ng: bool,
-        storage: documents::Storage,
-        contents: impl FnOnce(&mut Menu<'_>),
-    ) {
-        if let Self::Window(ui) = self {
-            options_menu(ui, ng, storage, |ui| contents(&mut Menu::Window(ui)));
-        } else {
-            self.collect("Options", &combined_options(), contents);
-        }
-    }
-
     pub fn child(&mut self, name: &str, contents: impl FnOnce(&mut Menu<'_>)) {
         if let Self::Window(ui) = self {
             submenu(ui, name, |ui| contents(&mut Menu::Window(ui)));

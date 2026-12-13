@@ -5,24 +5,10 @@ use polished_map_core::PaletteSet;
 use polished_map_project::RoofPaletteLayout;
 use serde::{Deserialize, Serialize};
 
-const KEY: &str = "polished-map-ng.preferences";
-const PLUSPLUS_KEY: &str = "polished-map-ng-plusplus.preferences";
-fn key(storage: documents::Storage) -> &'static str {
-    match storage {
-        documents::Storage::Classic => KEY,
-        documents::Storage::Attributed => PLUSPLUS_KEY,
-    }
-}
-fn application_key(application: Application) -> &'static str {
-    match application {
-        Application::Parity(storage) => key(storage),
-        Application::Ng => "polished-map-ng-unified.preferences",
-    }
-}
+// Keep the original NG store across upgrades.
+const KEY: &str = "polished-map-ng-unified.preferences";
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 pub(super) mod native_startup;
-#[cfg(test)]
-mod plusplus_tests;
 #[cfg(test)]
 mod unified_tests;
 
@@ -95,16 +81,12 @@ impl Preferences {
             auto_special_palettes: editor.auto_special_palettes,
             auto_roof_colors: editor.auto_roof_colors,
             allow_priority: editor.allow_priority,
-            monochrome: editor.monochrome_preference(),
+            monochrome: false,
             allow_256: editor.allow_256,
-            allow_512: (editor.application.is_ng()
-                || editor.storage() == documents::Storage::Attributed)
-                .then_some(editor.allow_512),
-            bank0_first: (editor.application.is_ng()
-                || editor.storage() == documents::Storage::Attributed)
-                .then_some(
-                    editor.bank_order == polished_map_core::attributed::BankOrder::Bank0First,
-                ),
+            allow_512: Some(editor.allow_512),
+            bank0_first: Some(
+                editor.bank_order == polished_map_core::attributed::BankOrder::Bank0First,
+            ),
             drag_and_drop: editor.drag_and_drop,
             overworld_map_size: editor.overworld_map_size,
             meta128: editor.meta128,
@@ -134,24 +116,17 @@ impl Preferences {
         editor.event_ui.auto_load = self.auto_events;
         editor.auto_special_palettes = self.auto_special_palettes;
         editor.auto_roof_colors = self.auto_roof_colors;
-        if editor.application.is_ng() || editor.storage() == documents::Storage::Classic {
-            editor.allow_priority = self.allow_priority;
-            editor.monochrome = !editor.application.is_ng() && self.monochrome;
-            editor.allow_256 = self.allow_256;
-        }
-        if editor.application.is_ng() || editor.storage() == documents::Storage::Attributed {
-            editor.allow_512 = self.allow_512.unwrap_or(false);
-            editor.bank_order = if self.bank0_first.unwrap_or(false) {
-                polished_map_core::attributed::BankOrder::Bank0First
-            } else {
-                polished_map_core::attributed::BankOrder::Bank1First
-            };
-        }
+        editor.allow_priority = self.allow_priority;
+        editor.allow_256 = self.allow_256;
+        editor.allow_512 = self.allow_512.unwrap_or(false);
+        editor.bank_order = if self.bank0_first.unwrap_or(false) {
+            polished_map_core::attributed::BankOrder::Bank0First
+        } else {
+            polished_map_core::attributed::BankOrder::Bank1First
+        };
         editor.drag_and_drop = self.drag_and_drop;
         editor.overworld_map_size = self.overworld_map_size;
-        if editor.application.is_ng() || editor.storage() == documents::Storage::Classic {
-            editor.meta128 = self.meta128;
-        }
+        editor.meta128 = self.meta128;
         editor.show_priority = self.show_priority;
         editor.print_options = self.print_options;
         editor.blockset_print = self.blockset_print;
@@ -162,9 +137,7 @@ impl Preferences {
 
 impl Editor {
     pub(super) fn restore_preferences(&mut self, storage: Option<&dyn eframe::Storage>) {
-        let Some(raw) =
-            storage.and_then(|storage| storage.get_string(application_key(self.application)))
-        else {
+        let Some(raw) = storage.and_then(|storage| storage.get_string(KEY)) else {
             return;
         };
         let decoded = (raw.len() <= MAX_BYTES)
@@ -187,9 +160,7 @@ impl Editor {
             return;
         }
         match serde_json::to_string(&Preferences::capture(self)) {
-            Ok(raw) if raw.len() <= MAX_BYTES => {
-                storage.set_string(application_key(self.application), raw)
-            }
+            Ok(raw) if raw.len() <= MAX_BYTES => storage.set_string(KEY, raw),
             Ok(_) => {
                 self.status =
                     "Preferences exceed the storage limit; preserving the saved record.".into()
@@ -313,6 +284,7 @@ mod tests {
         editor.auto_roof_colors = false;
         editor.show_priority = false;
         editor.monochrome = true;
+        editor.preferred_palette = Some(PaletteSet::Custom);
         editor.allow_256 = true;
         editor.drag_and_drop = false;
         editor.overworld_map_size = 4096;
@@ -369,7 +341,7 @@ mod tests {
                 "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
                 "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
                 "allow_priority": true,
-                "monochrome": true, "allow_256": true,
+                "monochrome": false, "allow_256": true, "bank0_first": false, "allow_512": false,
                 "drag_and_drop": false,
                 "overworld_map_size": 4096, "meta128": false,
                 "show_priority": false,

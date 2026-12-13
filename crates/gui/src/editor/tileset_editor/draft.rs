@@ -225,7 +225,7 @@ impl Draft {
             Snapshot::Raw(value) if self.is_attributed() => {
                 self.apply(RawTileCommand::Set { tile: id, value })
             }
-            _ => Err("Tile snapshot belongs to another editor profile".into()),
+            _ => Err("Tile snapshot belongs to a different storage model".into()),
         }
     }
     pub fn set_palette(&mut self, id: u16, palette: u8) -> Result<(), String> {

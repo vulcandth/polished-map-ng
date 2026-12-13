@@ -85,6 +85,10 @@ fn rendered_map_options_match_measured_client_at_both_platform_metrics_and_scale
             h.state_mut().prepare_new_in(dir.path().to_owned());
         } else {
             h.state_mut().prepare_open(dir.path().join("Map.2x1.blk"));
+            let form = h.state_mut().open_form.as_mut().unwrap();
+            form.tileset = "demo".into();
+            form.resolve_storage();
+            assert!(form.ready());
         }
         h.run();
         let form = h.state().open_form.as_ref().unwrap();

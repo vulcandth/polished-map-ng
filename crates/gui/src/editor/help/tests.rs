@@ -109,28 +109,13 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
 }
 
 #[test]
-fn all_launchers_use_current_help_with_stable_window_identities() {
-    for application in [
-        Application::Ng,
-        Application::Parity(documents::Storage::Classic),
-        Application::Parity(documents::Storage::Attributed),
-    ] {
-        let mut help = HelpWindow {
-            application,
-            storage: application.initial_storage(),
-            ..Default::default()
-        };
-        help.open();
-        let expected = if application == Application::Parity(documents::Storage::Attributed) {
-            "Polished Map NG++ Help"
-        } else {
-            "Polished Map NG Help"
-        };
-        assert_eq!(
-            help.companion().builder(Pos2::ZERO).title.as_deref(),
-            Some(expected)
-        );
-    }
+fn help_uses_the_same_title_for_all_documents() {
+    let mut help = HelpWindow::default();
+    help.open();
+    assert_eq!(
+        help.companion().builder(Pos2::ZERO).title.as_deref(),
+        Some("Polished Map NG Help")
+    );
 }
 
 #[cfg(windows)]
@@ -178,7 +163,6 @@ fn help_geometry_scrolling_links_and_close_without_a_native_window() {
     // across hosts. All three guides have independent content checks.
     let blocks = document_for("windows");
     let mut help = HelpWindow {
-        application: Application::Ng,
         ..Default::default()
     };
     help.open();

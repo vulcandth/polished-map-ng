@@ -22,7 +22,7 @@ impl Editor {
         // model retains its full session, including edits, as Change Tileset does.
         let initialize_palettes = self.inactive_palettes.is_none();
         let options = MasterGraphicsOptions {
-            monochrome: self.monochrome_preference(),
+            monochrome: false,
             allow_256: self.allow_256,
             allow_priority: self.allow_priority,
             roof,
@@ -89,7 +89,6 @@ impl Editor {
                         palettes,
                         self.bank_order,
                         self.allow_512,
-                        true,
                     )?;
                     Ok((assets.graphics(&assets.palettes), None, None, Some(assets)))
                 }
@@ -120,7 +119,6 @@ impl Editor {
         loaded.attributed_assets = attributed_assets;
         loaded.palette_plan = None;
         self.textures = textures;
-        self.help_window.storage = storage;
         self.block_clipboard = None;
         self.block_form = None;
         self.tileset_form = None;
