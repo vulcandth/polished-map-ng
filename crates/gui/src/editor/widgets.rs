@@ -10,6 +10,11 @@ pub(super) mod numeric_input;
 pub(super) mod palette;
 pub(super) mod scrollbar;
 
+/// Standard dialog actions have an 80-point minimum and eight points per side.
+pub(super) fn action_width(label_width: f32) -> f32 {
+    (label_width.ceil() + 16.0).max(80.0)
+}
+
 /// Draw standard text actions with a visible resting edge in either theme.
 pub(super) fn action_button<'a>(label: impl egui::IntoAtoms<'a> + 'a) -> impl egui::Widget + 'a {
     let button = egui::Button::new(label);

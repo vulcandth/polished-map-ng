@@ -224,7 +224,7 @@ fn render(
                     font.clone(),
                     ui.visuals().text_color(),
                 );
-                (text.size().x.ceil() + 2.0 * ui.spacing().button_padding.x).max(80.0)
+                widgets::action_width(text.size().x)
             })
             .collect();
         let row_width = widths.iter().sum::<f32>() + 14.0 * (buttons.len() - 1) as f32;
