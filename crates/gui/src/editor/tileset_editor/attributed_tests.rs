@@ -667,7 +667,7 @@ fn raw_clipboard_live_swap_and_drag_share_input_but_preserve_definition_state() 
 }
 
 #[test]
-fn roof_image_paste_clips_to_selected_tile_and_wrong_profile_accept_is_rejected() {
+fn roof_image_paste_clips_to_selected_tile_and_wrong_storage_accept_is_rejected() {
     let (_dir, mut h) = fixture();
     open(&mut h, true);
     let image = egui::ColorImage::filled([8, 24], Color32::BLACK);
@@ -702,7 +702,7 @@ fn roof_image_paste_clips_to_selected_tile_and_wrong_profile_accept_is_rejected(
             .state_mut()
             .accept_tileset(&ctx, &mut form)
             .unwrap_err()
-            .contains("another editor profile")
+            .contains("a different storage model")
     );
     assert!(!classic.state().is_modified());
 }
