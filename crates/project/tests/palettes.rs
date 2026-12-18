@@ -186,6 +186,40 @@ fn color(doc: &MapDocument, options: &MasterGraphicsOptions) -> [u8; 3] {
 }
 
 #[test]
+fn four_group_evening_overlay_preserves_indoor_and_ordinary_files_replace_it() {
+    use polished_map_project::PaletteDocument;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("area.pal");
+    let mut doc = PaletteDocument::default();
+    let group = |v| format!("\tRGB {v},0,0, {v},0,0, {v},0,0, {v},0,0\n").repeat(8);
+    let first_three = group(1) + &group(2) + &group(3);
+    let indoor = *doc.bank().colors(PaletteSet::Indoor);
+    let dark = *doc.bank().colors(PaletteSet::Darkness);
+    for label in ["; eve", "; indoor", ""] {
+        doc.select(PaletteSet::Custom);
+        fs::write(
+            &path,
+            format!(
+                "{first_three}{label}\n{}",
+                group(if label == "; eve" { 4 } else { 5 })
+            ),
+        )
+        .unwrap();
+        doc.load(&path).unwrap();
+        assert_eq!(doc.bank().colors(PaletteSet::Day)[0][2], [16, 0, 0]);
+        assert_eq!(*doc.bank().colors(PaletteSet::Darkness), dark);
+        assert_eq!(doc.bank().colors(PaletteSet::Custom)[0][2], [33, 0, 0]);
+        if label == "; eve" {
+            assert_eq!(*doc.bank().colors(PaletteSet::Indoor), indoor);
+            assert_eq!(doc.selected(), PaletteSet::Custom);
+        } else {
+            assert_eq!(doc.bank().colors(PaletteSet::Indoor)[0][2], [41, 0, 0]);
+            assert_eq!(doc.selected(), PaletteSet::Day);
+        }
+    }
+}
+
+#[test]
 fn labeled_evening_background_and_group_roof_follow_custom_together() {
     use polished_map_project::{MapPalettePlan, PaletteDocument, RoofPaletteLayout};
     let dir = tempfile::tempdir().unwrap();

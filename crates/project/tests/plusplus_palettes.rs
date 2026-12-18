@@ -308,6 +308,12 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
     for (environment, palette, context) in [
         ("TOWN", "PALETTE_AUTO", None),
         ("INDOOR", "PALETTE_AUTO", Some(PaletteSet::Indoor)),
+        ("INDOOR", "PALETTE_DAY", Some(PaletteSet::Day)),
+        ("GATE", "PALETTE_MORN", Some(PaletteSet::Morn)),
+        ("INDOOR", "PALETTE_NITE", Some(PaletteSet::Nite)),
+        ("3", "1", Some(PaletteSet::Day)),
+        ("6", "3", Some(PaletteSet::Morn)),
+        ("GATE", "PALETTE_AUTO", Some(PaletteSet::Indoor)),
         ("TOWN", "PALETTE_NITE", Some(PaletteSet::Nite)),
         ("TOWN", "PALETTE_DAY", Some(PaletteSet::Day)),
         ("TOWN", "PALETTE_MORN", Some(PaletteSet::Morn)),

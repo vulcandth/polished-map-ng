@@ -116,7 +116,13 @@ fn submit(h: &mut Harness<'_, Editor>) {
 
 fn open(h: &mut Harness<'_, Editor>, path: &Path, storage: Storage) {
     h.state_mut().prepare_open(path.into());
-    let form = h.state().open_form.as_ref().expect("Open options");
+    let form = h.state().open_form.as_ref().unwrap_or_else(|| {
+        panic!(
+            "{}: expected Open options, got {:?}",
+            path.display(),
+            h.state().error
+        )
+    });
     assert!(form.ready(), "{:?}", form.detection_error);
     assert!(form.storage == storage);
     submit(h);
@@ -1142,8 +1148,7 @@ fn unified_open_exposes_context_and_keeps_roof_override_transactional() {
     );
 }
 
-#[test]
-fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
+fn palette_fixture() -> tempfile::TempDir {
     let dir = fixture();
     let root = dir.path();
     fs::create_dir_all(root.join("data/maps")).unwrap();
@@ -1153,6 +1158,13 @@ fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
         "\tnewgroup\n\tmap_const MODERN, 2, 1\n\tmap_const CLASSIC, 2, 1\n",
     )
     .unwrap();
+    dir
+}
+
+#[test]
+fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
+    let dir = palette_fixture();
+    let root = dir.path();
     let table = root.join("data/maps/maps.asm");
     let indoor = root.join("Modern.2x1.modern.ablk");
     let outdoor = root.join("Classic.2x1.classic.blk");
@@ -1162,7 +1174,7 @@ fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
         ("TOWN", "PALETTE_AUTO", PaletteSet::Day),
         ("CAVE", "PALETTE_NITE", PaletteSet::Nite),
     ] {
-        fs::write(&table, format!("map Modern, TILESET_MODERN, INDOOR, LANDMARK_NEXT, MUSIC, FALSE, PALETTE_DAY\nmap Classic, TILESET_CLASSIC, {env}, LANDMARK_TEST, MUSIC, FALSE, {pal}\n")).unwrap();
+        fs::write(&table, format!("map Modern, TILESET_MODERN, INDOOR, LANDMARK_NEXT, MUSIC, FALSE, PALETTE_AUTO\nmap Classic, TILESET_CLASSIC, {env}, LANDMARK_TEST, MUSIC, FALSE, {pal}\n")).unwrap();
         if expected == PaletteSet::Nite {
             h.state_mut().preferred_palette = Some(PaletteSet::Custom);
             fs::write(
@@ -1186,17 +1198,111 @@ fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
 }
 
 #[test]
+fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
+    let dir = palette_fixture();
+    let root = dir.path();
+    fs::write(
+        root.join("data/maps/maps.asm"),
+        "map Modern, TILESET_MODERN, INDOOR, SIGN_BUILDING, PARK, MUSIC, FALSE, PALETTE_DAY\n\
+         map Classic, TILESET_CLASSIC, GATE, LANDMARK_NEXT, MUSIC, FALSE, PALETTE_AUTO\n",
+    )
+    .unwrap();
+    // Each set has a unique red value. The landmark overrides four groups,
+    // while the fifth (Indoor) must continue to come from the base table.
+    for (file, sets) in [("bg_tiles", 5), ("park", 4)] {
+        let mut table = String::new();
+        for (index, name) in ["morn", "day", "nite", "eve", "indoor"]
+            .iter()
+            .take(sets)
+            .enumerate()
+        {
+            let v = index + if sets == 5 { 1 } else { 11 };
+            table.push_str(&format!("; {name}\n"));
+            table.push_str(&format!("\tRGB {v},0,0, {v},0,0, {v},0,0, {v},0,0\n").repeat(8));
+        }
+        fs::write(root.join(format!("gfx/tilesets/{file}.pal")), table).unwrap();
+    }
+    let modern = root.join("Modern.2x1.modern.ablk");
+    let classic = root.join("Classic.2x1.classic.blk");
+    let mut h = editor();
+    let ctx = h.ctx.clone();
+    let check = |h: &Harness<'_, Editor>, name: &str, red: u8| {
+        assert_eq!(
+            h.get_by_label("Map palette set")
+                .accesskit_node()
+                .value()
+                .as_deref(),
+            Some(name)
+        );
+        let loaded = h.state().loaded.as_ref().unwrap();
+        let map = loaded.document.map();
+        assert_eq!(
+            loaded.graphics.render_block(0).unwrap().pixels[..3],
+            [red, 0, 0]
+        );
+        assert_eq!(
+            loaded.graphics.render_map(map).unwrap().pixels[..3],
+            [red, 0, 0]
+        );
+        assert!(!map.is_modified());
+    };
+    for special in [true, false, true] {
+        h.state_mut().auto_special_palettes = special;
+        let day = if special { 99 } else { 16 };
+        open(&mut h, &modern, Storage::Attributed);
+        check(&h, "Day", day);
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("Palettes").click();
+        h.run();
+        assert_eq!(
+            h.get_by_label("Day").accesskit_node().toggled(),
+            Some(egui::accesskit::Toggled::True)
+        );
+        h.get_by_label("Custom").click();
+        h.run();
+        check(&h, "Custom", if special { 115 } else { 33 });
+        h.get_by_label("Map palette set").click();
+        h.run();
+        h.get_by_label("Indoor").click();
+        h.run();
+        check(&h, "Indoor", 41);
+        h.state_mut().open_warp(classic.clone(), &ctx);
+        wait(&mut h);
+        check(&h, "Indoor", 41);
+        h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num2);
+        submit(&mut h);
+        check(&h, "Day", day);
+        open(&mut h, &classic, Storage::Classic);
+        h.state_mut().open_warp(modern.clone(), &ctx);
+        wait(&mut h);
+        check(&h, "Day", day);
+    }
+}
+
+#[test]
 #[ignore = "requires pinned POLISHED_CRYSTAL_FIXTURE"]
 fn review_real_palette_warp_destinations() {
-    let root = std::path::PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
+    let source = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
+    let copy = tempfile::tempdir().unwrap();
+    let root = copy.path();
+    real_assets::copy_inputs(&source, root);
+    // Five destinations share one block file at the pinned revision. Give
+    // the copy its map name to isolate palette import from alias lookup (#153).
+    fs::copy(
+        root.join("maps/SafariZoneRestHouse.ablk"),
+        root.join("maps/SafariZoneWestRestHouse2.ablk"),
+    )
+    .unwrap();
     let mut h = editor();
     for (map, expected) in [
         ("DragonsDenB1F", PaletteSet::Nite),
         ("DragonShrine", PaletteSet::Custom),
         ("DragonsDenB1F", PaletteSet::Nite),
         ("CeladonCity", PaletteSet::Day),
-        ("CeladonUniversity1F", PaletteSet::Indoor),
+        ("CeladonUniversity1F", PaletteSet::Day),
         ("CeladonCity", PaletteSet::Day),
+        ("SafariZoneWestRestHouse2", PaletteSet::Day),
     ] {
         open(
             &mut h,
@@ -1205,6 +1311,13 @@ fn review_real_palette_warp_destinations() {
         );
         assert_eq!(h.state().palette_document().selected(), expected, "{map}");
     }
+    // The pinned project has the same Facility / Safari Zone / Day layout
+    // as the newer SafariZoneWestSecretHouse example.
+    let palettes = h.state().palette_document();
+    assert_eq!(palettes.colors(PaletteSet::Indoor)[0][0], [247, 231, 214]);
+    assert_eq!(palettes.colors(PaletteSet::Custom)[0][0], [255, 173, 115]);
+    assert_eq!(palettes.colors(PaletteSet::Custom)[3][0], [132, 173, 189]);
+    assert_eq!(palettes.colors(PaletteSet::Custom)[3][2], [0, 123, 173]);
 }
 
 #[test]

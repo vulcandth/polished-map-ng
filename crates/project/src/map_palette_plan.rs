@@ -101,25 +101,18 @@ impl MapPalettePlan {
                 });
             }
         }
-        let automatic = if matches!(
-            metadata.palette.as_str(),
-            "PALETTE_NITE" | "PALETTE_DARK" | "2" | "4"
-        ) {
-            Some(PaletteSet::Nite)
-        } else if matches!(metadata.environment.as_str(), "INDOOR" | "GATE" | "3" | "6") {
-            Some(PaletteSet::Indoor)
-        } else if matches!(metadata.palette.as_str(), "PALETTE_MORN" | "3") {
-            Some(PaletteSet::Morn)
-        } else if unified && matches!(metadata.palette.as_str(), "PALETTE_DAY" | "1") {
-            Some(PaletteSet::Day)
-        } else if unified {
-            // NG's display theme does not choose the game's time of day.
-            // Retain the session selection, including a special-file import.
-            None
-        } else if options.dark_theme && !options.monochrome {
-            Some(PaletteSet::Nite)
-        } else {
-            Some(PaletteSet::Day)
+        let indoor = matches!(metadata.environment.as_str(), "INDOOR" | "GATE" | "3" | "6");
+        // NG uses the environment only as a fallback for the destination's
+        // time. The compatibility import still gives Indoor priority over Morn.
+        let automatic = match metadata.palette.as_str() {
+            "PALETTE_NITE" | "PALETTE_DARK" | "2" | "4" => Some(PaletteSet::Nite),
+            "PALETTE_MORN" | "3" if unified || !indoor => Some(PaletteSet::Morn),
+            "PALETTE_DAY" | "1" if unified => Some(PaletteSet::Day),
+            _ if indoor => Some(PaletteSet::Indoor),
+            // An automatic outdoor destination retains the user's choice.
+            _ if unified => None,
+            _ if options.dark_theme && !options.monochrome => Some(PaletteSet::Nite),
+            _ => Some(PaletteSet::Day),
         };
         steps.push_back(Step::Select {
             automatic,

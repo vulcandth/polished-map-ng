@@ -137,8 +137,8 @@ impl PaletteDocument {
         }
         // Plusplus has eight game palettes; 1..6-palette monochrome imports
         // are a master-only format and do not change its selection or colors.
-        if evening_fourth && let Ok(table) = palettes.as_slice().try_into() {
-            self.selected = self.bank.apply_evening_table(table, self.selected);
+        if evening_fourth {
+            self.selected = self.bank.apply_evening_table(&palettes, self.selected);
         } else if rules == crate::discovery::Rules::Master || palettes.len() > 6 {
             self.selected = self.bank.apply(&palettes, self.selected);
         }

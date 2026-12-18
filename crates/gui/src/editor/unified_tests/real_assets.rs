@@ -26,7 +26,7 @@ fn copy_input(path: &Path, target: &Path, originals: &mut BTreeMap<PathBuf, Vec<
     }
 }
 
-fn copy_inputs(root: &Path, destination: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+pub(super) fn copy_inputs(root: &Path, destination: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut originals = BTreeMap::new();
     for name in [
         "Makefile",
