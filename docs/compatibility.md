@@ -85,7 +85,9 @@ remains separate.
   points on each side. [Action tests](../crates/gui/src/editor/widgets/actions.rs)
   cover moving focus between fixed and measured buttons. [Updates](../crates/gui/src/editor/updates.rs)
   checks first placement, label order, links, long tags, missing downloads,
-  retry and the footer. Confirm actual host fonts and placement on desktop.
+  retry and the footer. Exit actions are measured against painted text
+  using installed and bundled fonts, both button orders and 1×, 1.5× and 2×.
+  Confirm native placement and the active host font on desktop.
 - [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
   unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
   send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.
@@ -616,6 +618,22 @@ Save As. Filename hints are emitted only when current inventory resolves them
 uniquely, including compound/numeric aliases. No headers or companion formats
 are silently converted. Combined [event tests](../crates/project/tests/unified_events.rs)
 retain script `warp` disambiguation and untouched source.
+
+## Collision suggestions
+
+The [catalog](../crates/project/src/collisions/catalog.rs) reads the first
+`constants/collision_constants.asm` or `.inc`. It recognizes declarations
+without evaluating assembler expressions or following includes. Project
+loading treats absent or unreadable suggestions as free text. The
+[pinned fixture check](../crates/project/tests/collisions.rs) expects 115
+suffixes for Gold, 109 for Crystal and 73 for Polished Crystal.
+
+[Interaction tests](../crates/gui/src/editor/unified_tests/collisions.rs)
+open both block layouts with 304 choices. They check all four fields at 1×,
+1.5× and 2×, the last result, narrow hosts, keyboard dismissal and exact saved
+assembly with custom expressions and comments. Binary spinners keep their
+existing limits and reset behavior. Compare the popup with the bottom field
+inside a native Edit Block window during U3.
 
 ## Five-project compatibility matrix
 

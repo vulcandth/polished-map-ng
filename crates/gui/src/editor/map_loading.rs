@@ -239,6 +239,10 @@ impl Loaded {
             }
         };
         Ok(Self {
+            // Suggestions are optional. Absent or unreadable constants must
+            // never prevent opening a map or editing its literal expressions.
+            collision_catalog: polished_map_project::CollisionCatalog::discover(root)
+                .unwrap_or_default(),
             roof_layout: None,
             recent_path: None,
             trailing_blocks: 0,

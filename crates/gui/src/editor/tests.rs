@@ -52,6 +52,7 @@ fn block_editor_cancel_accept_save_and_conflict_preserve_map_history() {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,
@@ -210,6 +211,7 @@ fn binary_collision_spinners_edit_all_four_quadrants() {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,
@@ -334,6 +336,7 @@ fn canvas_drag_is_one_undoable_edit_and_save_uses_the_backend() {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,
@@ -427,6 +430,7 @@ fn synthetic_editor_appearance() {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,
@@ -482,6 +486,7 @@ fn resize_dialog_anchor_accept_and_cancel_use_shared_command() {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,

@@ -4,81 +4,88 @@ use super::*;
 use polished_map_core::attributed::AttributeCommand;
 use polished_map_core::{BlockCommand, CollisionRow};
 
-pub(super) struct BlockClipboard {
+/// Both Edit Block and the clipboard must retain all companion data for a block.
+#[derive(Clone)]
+pub(super) struct BlockSnapshot {
     pub(super) id: u8,
-    tiles: [u8; 16],
-    attributes: Option<[u8; 16]>,
-    collision: Option<CollisionRow>,
+    pub(super) tiles: [u8; 16],
+    pub(super) attributes: Option<[u8; 16]>,
+    pub(super) collision: Option<CollisionRow>,
+}
+
+impl Loaded {
+    fn block_offsets(&self) -> Option<&polished_map_core::Blockset> {
+        if let Some(assets) = &self.attributed_assets {
+            Some(assets.blocks.blockset().offsets())
+        } else {
+            self.blockset.as_ref().map(BlocksetDocument::blockset)
+        }
+    }
+
+    pub(super) fn block_snapshot(&self, id: u8) -> Option<BlockSnapshot> {
+        let blocks = self.block_offsets()?;
+        let tiles = *blocks.block(id).ok()?;
+        let index = usize::from(id);
+        let attributes = self
+            .attributed_assets
+            .as_ref()
+            .map(|assets| assets.blocks.blockset().attributes()[index]);
+        let collision = blocks.collisions().map(|rows| rows[index].clone());
+        Some(BlockSnapshot {
+            id,
+            tiles,
+            attributes,
+            collision,
+        })
+    }
 }
 
 impl Editor {
     pub(super) fn copy_block(&mut self) {
-        if let Some(assets) = self
+        if let Some(block) = self
             .loaded
             .as_ref()
-            .and_then(|l| l.attributed_assets.as_ref())
+            .and_then(|loaded| loaded.block_snapshot(self.selected))
         {
-            if let Ok(tiles) = assets.blocks.blockset().block(self.selected) {
-                self.block_clipboard = Some(BlockClipboard {
-                    id: self.selected,
-                    tiles: tiles.map(|t| t.offset()),
-                    attributes: Some(tiles.map(|t| t.attribute())),
-                    collision: assets
-                        .blocks
-                        .blockset()
-                        .offsets()
-                        .collisions()
-                        .map(|r| r[usize::from(self.selected)].clone()),
-                });
-            }
-            return;
-        }
-        let Some(blockset) = self.loaded.as_ref().and_then(|l| l.blockset.as_ref()) else {
-            return;
-        };
-        if let Ok(tiles) = blockset.blockset().block(self.selected) {
-            self.block_clipboard = Some(BlockClipboard {
-                id: self.selected,
-                tiles: *tiles,
-                attributes: None,
-                collision: blockset
-                    .blockset()
-                    .collisions()
-                    .map(|r| r[usize::from(self.selected)].clone()),
-            });
+            self.block_clipboard = Some(block);
         }
     }
 
     fn paste_block(&mut self, ctx: &egui::Context) {
-        let Some(copied) = &self.block_clipboard else {
-            return;
-        };
-        if let Some(attributes) = copied.attributes {
+        if let Some(mut copied) = self.block_clipboard.clone() {
+            copied.id = self.selected;
+            self.apply_block_snapshot(ctx, copied);
+        }
+    }
+
+    pub(super) fn apply_block_snapshot(
+        &mut self,
+        ctx: &egui::Context,
+        snapshot: BlockSnapshot,
+    ) -> bool {
+        let BlockSnapshot {
+            id: block,
+            tiles,
+            attributes,
+            collision,
+        } = snapshot;
+        if let Some(attributes) = attributes {
             let mut commands = vec![AttributeCommand::Set {
-                block: self.selected,
-                offsets: copied.tiles,
+                block,
+                offsets: tiles,
                 attributes,
             }];
-            if let Some(collision) = &copied.collision {
-                commands.push(AttributeCommand::SetCollisions {
-                    block: self.selected,
-                    collision: collision.clone(),
-                });
+            if let Some(collision) = collision {
+                commands.push(AttributeCommand::SetCollisions { block, collision });
             }
-            self.apply_attribute_commands(ctx, &commands);
-            return;
+            self.apply_attribute_commands(ctx, &commands)
+        } else {
+            let mut commands = vec![BlockCommand::Set { block, tiles }];
+            if let Some(collision) = collision {
+                commands.push(BlockCommand::SetCollisions { block, collision });
+            }
+            self.apply_block_commands(ctx, &commands)
         }
-        let mut commands = vec![BlockCommand::Set {
-            block: self.selected,
-            tiles: copied.tiles,
-        }];
-        if let Some(collision) = &copied.collision {
-            commands.push(BlockCommand::SetCollisions {
-                block: self.selected,
-                collision: collision.clone(),
-            });
-        }
-        self.apply_block_commands(ctx, &commands);
     }
 
     fn swap_copied_block(&mut self, ctx: &egui::Context) {
@@ -103,8 +110,8 @@ impl Editor {
             .as_ref()
             .is_some_and(|l| l.attributed_assets.is_some())
         {
-            // Only profile-independent operations may use the common command route.
-            // A master Set/Paint lacks occurrence attributes and must never flatten them.
+            // Only storage-independent operations may use the common command route.
+            // A plain Set/Paint lacks occurrence attributes and must never flatten them.
             let translated = commands
                 .iter()
                 .map(|c| match c {
@@ -142,7 +149,7 @@ impl Editor {
         // Keep the document and its preview together even if graphics validation fails.
         let mut draft = doc.blockset().clone();
         let MapGraphics::Classic(graphics) = &loaded.graphics else {
-            self.error = Some("Master block commands require master graphics".into());
+            self.error = Some("Block offset commands require classic graphics".into());
             return false;
         };
         let mut graphics = graphics.clone();
@@ -358,8 +365,12 @@ impl Editor {
             actions::confirm(ui, area, self.block_count_windows_buttons)
         });
         if decision == actions::Decision::Accept {
-            if self.textures.len() != usize::from(count) {
-                self.apply_block_commands(ctx, &[BlockCommand::Resize { count }]);
+            if self.textures.len() != usize::from(count)
+                && let Some(loaded) = &self.loaded
+                && let Some(blocks) = loaded.block_offsets()
+            {
+                let commands = loaded.collision_catalog.resize_commands(blocks, count);
+                self.apply_block_commands(ctx, &commands);
             }
         } else if decision == actions::Decision::Pending {
             self.block_count_form = Some(count);

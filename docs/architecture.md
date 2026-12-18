@@ -74,7 +74,13 @@ retain their scope, exact-modifier rules and alternate keys.
 and control styles. Its [actions](../crates/gui/src/editor/widgets/actions.rs) module
 owns button order, layout, padding and focus. [Grid](../crates/gui/src/editor/widgets/grid.rs)
 owns cell geometry and keyboard navigation. The caller decides which cells
-are valid and what activation does.
+are valid and what activation does. [Dropdowns](../crates/gui/src/editor/widgets/dropdown.rs)
+share edge-to-edge rows. Editable suggestions keep free text and focus
+separate from the highlighted choice. [Collision discovery](../crates/project/src/collisions/catalog.rs)
+provides project names and the default for newly added rows. Edit Block and
+the clipboard share block snapshots, including occurrence attributes and
+collisions. The [tile sheet](../crates/gui/src/editor/block_editor/atlas.rs)
+packs the picker and preview into one nearest-neighbor texture.
 
 Project `map_document` owns the map lifecycle. [File I/O](../crates/project/src/file_io.rs)
 owns bounded reads, observed destinations, save previews (path, length and

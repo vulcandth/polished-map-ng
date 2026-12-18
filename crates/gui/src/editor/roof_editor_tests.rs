@@ -40,6 +40,7 @@ pub(super) fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,
         attributed_assets: None,

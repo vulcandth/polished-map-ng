@@ -1,18 +1,22 @@
 //! Shared block controls; pinned Block_Window::initialize clients are
 //! master 466×304 and plusplus 477×432. LGPL-3.0-only.
 use super::*;
-use polished_map_core::{BlockBrush, BlockCommand, CollisionRow};
+use block_workflows::BlockSnapshot;
+use polished_map_core::{BlockBrush, CollisionRow};
+mod atlas;
+use atlas::TileAtlas;
 mod attributed;
 
 pub(super) struct BlockForm {
     id: u8,
     tiles: [u8; 16],
     collision: Option<CollisionRow>,
+    suggestions: [widgets::dropdown::Suggestions; 4],
     defaults: [default_value::DefaultValue<u8>; 4],
     selected: u16,
     stroke: pointer::GridStroke,
     occurrence: Option<attributed::Draft>,
-    textures: Vec<egui::TextureHandle>,
+    atlas: TileAtlas,
     allow_256: bool,
     priority: [bool; 256],
     show_priority: bool,
@@ -67,66 +71,60 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             return;
         };
-        if loaded.attributed_assets.is_some() {
-            match attributed::prepare(loaded, self.selected, self.occurrence_brush_attributes, ctx)
-            {
-                Ok(form) => self.block_form = Some(form),
-                Err(e) => self.error = Some(e),
+        let Some(BlockSnapshot {
+            id,
+            tiles,
+            collision,
+            attributes,
+        }) = loaded.block_snapshot(self.selected)
+        else {
+            return;
+        };
+        let occurrence = match (&loaded.attributed_assets, attributes) {
+            (Some(assets), Some(attributes)) => Some(attributed::Draft::new(
+                assets,
+                tiles,
+                attributes,
+                self.occurrence_brush_attributes,
+            )),
+            _ => None,
+        };
+        let atlas = match TileAtlas::new(ctx, loaded) {
+            Ok(atlas) => atlas,
+            Err(error) => {
+                self.error = Some(error);
+                return;
             }
-            return;
-        }
-        let Some(doc) = &loaded.blockset else {
-            return;
         };
-        let MapGraphics::Classic(graphics) = &loaded.graphics else {
-            return;
-        };
-        let Ok(tiles) = doc.blockset().block(self.selected) else {
-            return;
-        };
-        let textures = (0..=255)
-            .map(|id| {
-                graphics.render_tile(id).map(|rgb| {
-                    ctx.load_texture(
-                        format!("edit-tile-{id}"),
-                        egui::ColorImage::from_rgb([8, 8], &rgb.pixels),
-                        egui::TextureOptions::NEAREST,
-                    )
-                })
-            })
-            .collect::<Result<Vec<_>, _>>();
-        match textures {
-            Ok(textures) => {
-                self.block_form = Some(BlockForm {
-                    id: self.selected,
-                    tiles: *tiles,
-                    defaults: match doc
-                        .blockset()
-                        .collisions()
-                        .map(|rows| &rows[usize::from(self.selected)])
-                    {
-                        Some(CollisionRow::Binary(values)) => *values,
-                        _ => [0; 4],
-                    }
-                    .map(default_value::DefaultValue::new),
-                    collision: doc
-                        .blockset()
-                        .collisions()
-                        .map(|rows| rows[usize::from(self.selected)].clone()),
-                    selected: 0,
-                    stroke: Default::default(),
-                    occurrence: None,
-                    textures,
-                    allow_256: loaded.allow_256,
-                    priority: std::array::from_fn(|id| graphics.tile_priority(id as u8)),
-                    show_priority: self.priority_visible(),
-                    windows_buttons: cfg!(target_os = "windows"),
-                    #[cfg(test)]
-                    client_bounds: Rect::NOTHING,
-                })
+        self.block_form = Some(BlockForm {
+            id,
+            tiles,
+            defaults: match &collision {
+                Some(CollisionRow::Binary(values)) => *values,
+                _ => [0; 4],
             }
-            Err(e) => self.error = Some(e.to_string()),
-        }
+            .map(default_value::DefaultValue::new),
+            collision,
+            suggestions: std::array::from_fn(|_| {
+                widgets::dropdown::Suggestions::with_prefix("COLL_")
+            }),
+            selected: 0,
+            stroke: Default::default(),
+            atlas,
+            allow_256: loaded.allow_256,
+            priority: match &loaded.graphics {
+                MapGraphics::Classic(graphics) => {
+                    std::array::from_fn(|id| graphics.tile_priority(id as u8))
+                }
+                MapGraphics::Attributed(_) => [false; 256],
+            },
+            // Occurrence priority is always displayed in this editor.
+            show_priority: occurrence.is_some() || self.priority_visible(),
+            occurrence,
+            windows_buttons: cfg!(target_os = "windows"),
+            #[cfg(test)]
+            client_bounds: Rect::NOTHING,
+        });
     }
 
     pub(super) fn block_dialog(&mut self, ctx: &egui::Context) {
@@ -200,13 +198,12 @@ impl Editor {
             if expanded {
                 form.occurrence_controls(ui, area, &priority, references.as_deref());
             } else {
-                let grid =
-                    grid::Grid::sheet(area.min + Vec2::new(11.0, 37.0), form.textures.len(), false);
+                let grid = grid::Grid::sheet(area.min + Vec2::new(11.0, 37.0), 256, false);
                 let cursor = grid.keyboard(ui, "Tile sheet", usize::from(form.selected), |_| true);
                 if let Some(index) = cursor.activate {
                     form.selected = index as u16;
                 }
-                for (id, texture) in form.textures.iter().enumerate() {
+                for id in 0..256 {
                     let cell = grid.cell(id);
                     let response =
                         ui.interact(cell, ui.scope_id().with(("tile", id)), grid::CELL_CLICK);
@@ -217,12 +214,7 @@ impl Editor {
                             format!("Tile ${id:02X}"),
                         )
                     });
-                    ui.painter().image(
-                        texture.id(),
-                        cell,
-                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                        Color32::WHITE,
-                    );
+                    form.atlas.paint(ui, cell, id, false, false);
                     if form.show_priority && form.priority[id] {
                         priority.tile(
                             ui.painter(),
@@ -270,14 +262,16 @@ impl Editor {
                     )
                 });
                 if let Some(occurrence) = &form.occurrence {
-                    occurrence.paint(ui, cell, form.tiles[i], occurrence.attributes[i]);
-                } else {
-                    ui.painter().image(
-                        form.textures[usize::from(form.tiles[i])].id(),
+                    occurrence.paint(
+                        &form.atlas,
+                        ui,
                         cell,
-                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                        Color32::WHITE,
+                        form.tiles[i],
+                        occurrence.attributes[i],
                     );
+                } else {
+                    form.atlas
+                        .paint(ui, cell, usize::from(form.tiles[i]), false, false);
                 }
                 if form.show_priority
                     && form
@@ -358,18 +352,28 @@ impl Editor {
                     } else {
                         &mut empty
                     };
+                    let choices = self
+                        .loaded
+                        .as_ref()
+                        .map_or(&[][..], |loaded| loaded.collision_catalog.names());
                     for (i, value) in fields.iter_mut().enumerate() {
                         let y = if expanded { 279.0 } else { 144.0 } + i as f32 * 26.0;
                         let x = if expanded { 313.0 } else { 300.0 };
                         let width = if expanded { 154.0 } else { 156.0 };
-                        quadrant_icon(ui, rect(x, y, width, 22.0), i, enabled);
-                        ui.put(
-                            rect(x, y, width, 22.0),
-                            widgets::singleline(value).interactive(enabled),
-                        )
-                        .widget_info(|| {
-                            egui::WidgetInfo::labeled(egui::Role::TextInput, enabled, labels[i])
-                        });
+                        let field = rect(x, y, width, 22.0);
+                        quadrant_icon(ui, field, i, enabled);
+                        if enabled && !choices.is_empty() {
+                            form.suggestions[i].field(ui, field, area, labels[i], value, choices);
+                        } else {
+                            ui.put(field, widgets::singleline(value).interactive(enabled))
+                                .widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::Role::TextInput,
+                                        enabled,
+                                        labels[i],
+                                    )
+                                });
+                        }
                     }
                 }
             }
@@ -379,35 +383,13 @@ impl Editor {
             self.occurrence_brush_attributes = occurrence.brush_attributes();
         }
         if decision == actions::Decision::Accept {
-            if let Some(occurrence) = &form.occurrence {
-                use polished_map_core::attributed::AttributeCommand;
-                let mut commands = vec![AttributeCommand::Set {
-                    block: form.id,
-                    offsets: form.tiles,
-                    attributes: occurrence.attributes,
-                }];
-                if let Some(collision) = &form.collision {
-                    commands.push(AttributeCommand::SetCollisions {
-                        block: form.id,
-                        collision: collision.clone(),
-                    });
-                }
-                if !self.apply_attribute_commands(ctx, &commands) {
-                    self.block_form = Some(form);
-                }
-                return;
-            }
-            let mut commands = vec![BlockCommand::Set {
-                block: form.id,
+            let block = BlockSnapshot {
+                id: form.id,
                 tiles: form.tiles,
-            }];
-            if let Some(collision) = &form.collision {
-                commands.push(BlockCommand::SetCollisions {
-                    block: form.id,
-                    collision: collision.clone(),
-                });
-            }
-            if !self.apply_block_commands(ctx, &commands) {
+                attributes: form.occurrence.as_ref().map(|draft| draft.attributes),
+                collision: form.collision.clone(),
+            };
+            if !self.apply_block_snapshot(ctx, block) {
                 self.block_form = Some(form);
             }
         } else if decision == actions::Decision::Pending {

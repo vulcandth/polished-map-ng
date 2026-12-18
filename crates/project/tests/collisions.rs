@@ -182,3 +182,19 @@ fn asm_resize_inserts_rows_before_unowned_data_and_paired_copy_is_explicit() {
         "\ttilecoll A, B, C, D ; 00\nTail:\n\tdb 42\n"
     );
 }
+
+#[test]
+#[ignore = "requires the three pinned projects with collision constants"]
+fn collision_suggestions_match_project_declarations() {
+    for (var, expected) in [
+        ("POLISHED_MAP_POKEGOLD", 115),
+        ("POLISHED_MAP_POKECRYSTAL", 109),
+        ("POLISHED_CRYSTAL_FIXTURE", 73),
+    ] {
+        let root = std::path::PathBuf::from(std::env::var_os(var).unwrap());
+        let catalog = polished_map_project::CollisionCatalog::discover(&root).unwrap();
+        assert_eq!(catalog.names().len(), expected, "{var}");
+        assert_eq!(catalog.names().first().unwrap(), "FLOOR");
+        assert!(catalog.names().iter().any(|name| name == "WALL"));
+    }
+}

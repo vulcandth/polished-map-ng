@@ -1,17 +1,19 @@
 //! Full-width dropdown rows; labels retain padding inside the interactive area.
 use eframe::egui;
 
+mod editable;
+pub(crate) use editable::Suggestions;
+
+fn full_width_rows(style: &mut egui::Style) {
+    // Move horizontal frame padding inside selectable rows. Both the text
+    // inset and the clickable strip beside it belong to the row.
+    style.spacing.button_padding.x += f32::from(style.spacing.menu_margin.left);
+    style.spacing.menu_margin.left = 0;
+    style.spacing.menu_margin.right = 0;
+}
+
 pub(crate) fn combo<'a>(id: &str) -> egui::ComboBox<'a> {
-    egui::ComboBox::from_id_salt(id).popup_style(
-        (|style: &mut egui::Style| {
-            // Move horizontal frame padding inside the selectable rows. The
-            // text keeps its inset, but the strip beside it is now clickable.
-            style.spacing.button_padding.x += f32::from(style.spacing.menu_margin.left);
-            style.spacing.menu_margin.left = 0;
-            style.spacing.menu_margin.right = 0;
-        })
-        .into(),
-    )
+    egui::ComboBox::from_id_salt(id).popup_style(full_width_rows.into())
 }
 
 pub(crate) fn label<'a>(
@@ -19,7 +21,16 @@ pub(crate) fn label<'a>(
     selected: bool,
     text: impl egui::IntoAtoms<'a>,
 ) -> egui::Response {
-    ui.add(egui::Button::selectable(selected, text).min_size(egui::vec2(ui.available_width(), 0.0)))
+    ui.add(row(ui, selected, text, 0.0))
+}
+
+fn row<'a>(
+    ui: &egui::Ui,
+    selected: bool,
+    text: impl egui::IntoAtoms<'a>,
+    height: f32,
+) -> egui::Button<'a> {
+    egui::Button::selectable(selected, text).min_size(egui::vec2(ui.available_width(), height))
 }
 
 pub(crate) fn value<'a, T: PartialEq>(

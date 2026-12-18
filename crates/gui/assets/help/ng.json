@@ -1761,7 +1761,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported.",
+        "text": "For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value.",
         "bold": false,
         "italic": false,
         "mono": false,

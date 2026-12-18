@@ -12,6 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod collisions;
 mod gestures;
 mod real_assets;
 
@@ -49,7 +50,12 @@ const PINNED_PROJECTS: [(&str, &str, &str, Storage); 5] = [
 ];
 
 fn editor() -> Harness<'static, Editor> {
+    editor_at_scale(1.0)
+}
+
+fn editor_at_scale(scale: f32) -> Harness<'static, Editor> {
     Harness::builder()
+        .with_pixels_per_point(scale)
         .with_size(Vec2::new(800.0, 600.0))
         .with_max_steps(16)
         .with_theme(egui::Theme::Light)

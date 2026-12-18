@@ -19,95 +19,36 @@ pub(super) struct Draft {
     count: u16,
     reveal: bool,
     scroll: workspace_pan::SheetScroll,
-    atlas: egui::TextureHandle,
-}
-
-pub(super) fn prepare(
-    loaded: &Loaded,
-    id: u8,
-    attributes: [bool; 3],
-    ctx: &egui::Context,
-) -> Result<BlockForm, String> {
-    let assets = loaded
-        .attributed_assets
-        .as_ref()
-        .ok_or("No attributed assets")?;
-    let MapGraphics::Attributed(graphics) = &loaded.graphics else {
-        return Err("Plusplus blocks require plusplus graphics".into());
-    };
-    let row = assets
-        .blocks
-        .blockset()
-        .block(id)
-        .map_err(|e| e.to_string())?;
-    let collision = assets
-        .blocks
-        .blockset()
-        .offsets()
-        .collisions()
-        .map(|c| c[usize::from(id)].clone());
-    // One atlas holds all eight palette variants. Flips only change UVs, so
-    // changing brush attributes never needs to allocate hundreds of textures.
-    let mut pixels = vec![0; 128 * 2048 * 3];
-    for palette in 0..8 {
-        for index in 0..512 {
-            let base = TileReference::from_index(index, assets.order).map_err(|e| e.to_string())?;
-            let rgb = graphics.render_tile(TileReference::from_bytes(
-                base.offset(),
-                base.attribute() | palette,
-            ));
-            for y in 0..8 {
-                let at = ((usize::from(palette) * 256 + usize::from(index) / 16 * 8 + y) * 128
-                    + usize::from(index) % 16 * 8)
-                    * 3;
-                pixels[at..at + 24].copy_from_slice(&rgb.pixels[y * 24..y * 24 + 24]);
-            }
-        }
-    }
-    let count = if assets.allow_512 || row.iter().any(|t| t.index(assets.order) >= 256) {
-        512
-    } else {
-        256
-    };
-    Ok(BlockForm {
-        id,
-        tiles: row.map(|t| t.offset()),
-        defaults: match &collision {
-            Some(CollisionRow::Binary(values)) => *values,
-            _ => [0; 4],
-        }
-        .map(default_value::DefaultValue::new),
-        collision,
-        selected: 0,
-        stroke: Default::default(),
-        occurrence: Some(Draft {
-            attributes: row.map(|t| t.attribute()),
-            order: assets.order,
-            palette: 0,
-            x_flip: attributes[0],
-            y_flip: attributes[1],
-            priority: attributes[2],
-            count,
-            reveal: false,
-            scroll: Default::default(),
-            atlas: ctx.load_texture(
-                "plusplus-block-tiles",
-                egui::ColorImage::from_rgb([128, 2048], &pixels),
-                egui::TextureOptions::NEAREST,
-            ),
-        }),
-        textures: Vec::new(),
-        allow_256: false,
-        priority: [false; 256],
-        // Chip::draw always displays occurrence priority inside this editor.
-        show_priority: true,
-        windows_buttons: cfg!(target_os = "windows"),
-        #[cfg(test)]
-        client_bounds: Rect::NOTHING,
-    })
 }
 
 impl Draft {
+    pub(super) fn new(
+        assets: &attributed_assets::AttributedAssets,
+        tiles: [u8; 16],
+        attributes: [u8; 16],
+        brush: [bool; 3],
+    ) -> Self {
+        let count = if assets.allow_512
+            || tiles.iter().zip(attributes).any(|(&offset, attribute)| {
+                TileReference::from_bytes(offset, attribute).index(assets.order) >= 256
+            }) {
+            512
+        } else {
+            256
+        };
+        Self {
+            attributes,
+            order: assets.order,
+            palette: 0,
+            x_flip: brush[0],
+            y_flip: brush[1],
+            priority: brush[2],
+            count,
+            reveal: false,
+            scroll: Default::default(),
+        }
+    }
+
     pub fn brush_attributes(&self) -> [bool; 3] {
         [self.x_flip, self.y_flip, self.priority]
     }
@@ -123,30 +64,17 @@ impl Draft {
                 | if attributes && self.priority { 0x80 } else { 0 },
         )
     }
-    pub fn paint(&self, ui: &egui::Ui, cell: Rect, offset: u8, attribute: u8) {
-        let t = TileReference::from_bytes(offset, attribute);
-        let index = usize::from(t.index(self.order));
-        let x = (index % 16 * 8) as f32;
-        let y = (usize::from(t.palette()) * 256 + index / 16 * 8) as f32;
-        let u = if t.x_flip() {
-            [x + 8.0, x]
-        } else {
-            [x, x + 8.0]
-        };
-        let v = if t.y_flip() {
-            [y + 8.0, y]
-        } else {
-            [y, y + 8.0]
-        };
-        ui.painter().image(
-            self.atlas.id(),
-            cell,
-            Rect::from_min_max(
-                Pos2::new(u[0] / 128.0, v[0] / 2048.0),
-                Pos2::new(u[1] / 128.0, v[1] / 2048.0),
-            ),
-            Color32::WHITE,
-        );
+    pub(super) fn paint(
+        &self,
+        atlas: &TileAtlas,
+        ui: &egui::Ui,
+        cell: Rect,
+        offset: u8,
+        attribute: u8,
+    ) {
+        let tile = TileReference::from_bytes(offset, attribute);
+        let index = usize::from(tile.palette()) * 512 + usize::from(tile.index(self.order));
+        atlas.paint(ui, cell, index, tile.x_flip(), tile.y_flip());
     }
 
     pub(super) fn tile_label(&self, tile: u16) -> String {
@@ -283,7 +211,7 @@ impl BlockForm {
                                 continue;
                             }
                             let t = occurrence.reference(index, false);
-                            occurrence.paint(ui, cell, t.offset(), t.attribute());
+                            occurrence.paint(&self.atlas, ui, cell, t.offset(), t.attribute());
                             if referenced.is_some_and(|r| !r[usize::from(index)]) {
                                 usage::flag(ui, cell);
                             }
@@ -358,7 +286,7 @@ impl BlockForm {
         widgets::label(ui, rect(293.0, 253.0, 174.0, 22.0), "Collision:");
         let t = occurrence.reference(self.selected, true);
         let preview = rect(294.0, 37.0, 32.0, 32.0);
-        occurrence.paint(ui, preview, t.offset(), t.attribute());
+        occurrence.paint(&self.atlas, ui, preview, t.offset(), t.attribute());
         if self.show_priority && t.priority() {
             overlays.tile(
                 ui.painter(),

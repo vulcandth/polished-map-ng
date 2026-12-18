@@ -185,12 +185,19 @@ OK applies the draft and Cancel discards it.
 Block edits have separate dirty state.
 File → Save Blockset writes definitions and loaded collisions; Save also writes
 the map. Named collision fields or binary hex spinners follow the project format.
+For assembly collisions, click a field to browse the project's constants or type
+part of a name. For example, both `WAT` and `COLL_WAT` find `WATER`. Matches
+starting with the search text come first. Use the arrows and Enter to select,
+or click a result. Escape dismisses the list and Tab moves to the next field.
+You can still type a custom expression without choosing a result.
 Drag a sidebar block onto another to swap them; Ctrl/Cmd-drag copies instead.
 Edit → Copy Block stores a snapshot; Paste Block pastes that snapshot, while
 Swap Block swaps with the copied source's current contents. Ctrl/Cmd+C/V/X
 invoke these internal block operations; they do not replace the system clipboard.
-Tools → Resize Blockset (Ctrl/Cmd+B) accepts 1–256 blocks. New definitions/collisions
-are empty, and shrinking does not rewrite map IDs. The [roadmap](roadmap.md) tracks remaining native acceptance.
+Tools → Resize Blockset (Ctrl/Cmd+B) accepts 1–256 blocks. New definitions and
+binary collision values start at zero. New assembly rows use `FLOOR` when
+the project's first collision constant explicitly defines it as zero. Otherwise
+they start blank. Shrinking does not rewrite map IDs. The [roadmap](roadmap.md) tracks remaining native acceptance.
 
 ## Undo, save and exit
 

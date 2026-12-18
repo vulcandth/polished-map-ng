@@ -21,6 +21,59 @@ pub(in crate::editor) fn show<R>(
     step: f32,
     contents: impl FnOnce(&mut Ui, Rect) -> R,
 ) -> egui::scroll_area::ScrollAreaOutput<R> {
+    with_controls(ui, area, name, step, |area, ui, body| {
+        area.show_viewport(ui, |ui, viewport| {
+            body.draw(ui, |ui| contents(ui, viewport))
+        })
+    })
+}
+
+/// Render only visible rows while keeping the same paging and arrow behavior
+/// as the full editor. A line includes the gap between adjacent rows.
+pub(in crate::editor) fn show_rows<R>(
+    ui: &mut Ui,
+    area: ScrollArea,
+    name: &str,
+    height: f32,
+    count: usize,
+    contents: impl FnOnce(&mut Ui, std::ops::Range<usize>) -> R,
+) -> egui::scroll_area::ScrollAreaOutput<R> {
+    with_controls(
+        ui,
+        area,
+        name,
+        height + ui.spacing().item_spacing.y,
+        |area, ui, body| {
+            area.show_rows(ui, height, count, |ui, range| {
+                body.draw(ui, |ui| contents(ui, range))
+            })
+        },
+    )
+}
+
+struct ScrollBody {
+    style: std::sync::Arc<egui::Style>,
+    delta: Vec2,
+}
+
+impl ScrollBody {
+    fn draw<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
+        ui.set_style(self.style);
+        let result = contents(ui);
+        if self.delta != Vec2::ZERO {
+            ui.scroll_with_delta_animation(-self.delta, egui::style::ScrollAnimation::none());
+        }
+        result
+    }
+}
+
+fn with_controls<R>(
+    ui: &mut Ui,
+    area: ScrollArea,
+    name: &str,
+    step: f32,
+    draw: impl FnOnce(ScrollArea, &mut Ui, ScrollBody) -> egui::scroll_area::ScrollAreaOutput<R>,
+) -> egui::scroll_area::ScrollAreaOutput<R> {
     let key = ui.make_persistent_id(("scrollbar-ends", name));
     let available = ui.available_rect_before_wrap();
     let previous = ui.data(|data| data.get_temp::<Layout>(key));
@@ -77,14 +130,14 @@ pub(in crate::editor) fn show<R>(
         widgets.active.corner_radius = super::FIELD_RADIUS.into();
     }
     let background = ui.painter().add(egui::Shape::Noop);
-    let output = area.show_viewport(ui, |ui, viewport| {
-        ui.set_style(content_style.clone());
-        let inner = contents(ui, viewport);
-        if delta != Vec2::ZERO {
-            ui.scroll_with_delta_animation(-delta, egui::style::ScrollAnimation::none());
-        }
-        inner
-    });
+    let output = draw(
+        area,
+        ui,
+        ScrollBody {
+            style: content_style.clone(),
+            delta,
+        },
+    );
     ui.set_style(content_style);
     let origin = -available.min.to_vec2();
     let layout = Layout {

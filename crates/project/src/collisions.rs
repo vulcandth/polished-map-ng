@@ -1,5 +1,8 @@
 //! Master config.cpp collision precedence and metatileset.cpp row semantics.
 //! Preserve untouched ASM lines and suffix data instead of rewriting unrelated source.
+mod catalog;
+pub use catalog::CollisionCatalog;
+
 use crate::{ProjectError, SaveTarget, file_io::prepare_target, read_bounded};
 use polished_map_core::CollisionRow;
 use sha2::{Digest, Sha256};

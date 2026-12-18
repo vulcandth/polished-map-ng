@@ -134,6 +134,7 @@ pub const WINDOW_TITLE: &str = "Polished Map NG — development";
 /// Attributed storage uses `attributed_assets`; classic storage uses `blockset`
 /// and `tileset`. Open/Change Tileset publish these together with graphics.
 struct Loaded {
+    collision_catalog: polished_map_project::CollisionCatalog,
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
     // Retain chosen spelling for history/title independently of canonical I/O paths.
     recent_path: Option<PathBuf>,
@@ -259,7 +260,7 @@ pub struct Editor {
     block_count_form: Option<u16>,
     block_count_default: default_value::DefaultValue<u16>,
     block_count_windows_buttons: bool,
-    block_clipboard: Option<block_workflows::BlockClipboard>,
+    block_clipboard: Option<block_workflows::BlockSnapshot>,
     occurrence_brush_attributes: [bool; 3],
     paste_shortcut_handled: bool,
     sidebar_drag: Option<u8>,

@@ -75,7 +75,7 @@ mod tileset;
 mod transaction;
 
 pub use blockset::{BlocksetDocument, prepare_blockset_save_as};
-pub use collisions::prepare_collision_save_as;
+pub use collisions::{CollisionCatalog, prepare_collision_save_as};
 pub use discovery::{
     MapMetadata, TilesetChoice, TilesetOptions, discover_map, find_project_root, list_tilesets,
     map_constant, map_path_with_context, tileset_choices, tileset_options,

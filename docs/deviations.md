@@ -377,6 +377,14 @@ int16 narrowing overflow for extreme headless displacements. The model exposes
 this operation, and the GUI now applies it during map resize. Headless map-resize
 and standalone event-translation commands remain separate operations.
 
+### Collision defaults when growing a blockset
+
+An empty new assembly row can yield incomplete `tilecoll` arguments. If the
+first collision declaration explicitly assigns zero to `COLL_FLOOR`, Resize
+Blockset uses `FLOOR` for each new quadrant. Existing rows are never filled
+in automatically. Unknown projects keep their existing blank defaults. See
+[collision suggestions](compatibility.md#collision-suggestions).
+
 ## Event GUI safety and remaining visual differences
 
 Failed manual event loads/reloads retain the old document. Malformed automatic

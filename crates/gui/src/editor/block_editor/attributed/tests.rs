@@ -1,6 +1,7 @@
 use super::*;
 use crate::editor::attributed_assets::tests::fixture;
 use egui_kittest::{Harness, kittest::Queryable};
+use polished_map_core::BlockCommand;
 
 fn blocks<'a>(h: &'a Harness<'_, Editor>) -> &'a AttributeBlockset {
     h.state()

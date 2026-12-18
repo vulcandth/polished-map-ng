@@ -51,6 +51,10 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R27:** Offer [searchable collision choices](https://github.com/vulcandth/polished-map-ng/issues/18)
+  in Edit Block while preserving custom expressions and binary controls.
+  [Discovery, keyboard and save checks](compatibility.md#collision-suggestions).
+
 - [x] **R26:** Keep flat colors and nearest-neighbor map samples exact in
   the native renderer. [Compare dithering, gradients and PNG output](compatibility.md#display-color-accuracy).
 
@@ -415,10 +419,9 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [tile editor layout review after mockups](https://github.com/vulcandth/polished-map-ng/issues/128),
   [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
-  [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10),
+  [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10) after [pret settles its layout](https://github.com/pret/pokered/issues/498),
   [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35),
   [replacement artwork](https://github.com/vulcandth/polished-map-ng/issues/26),
-  [searchable collision choices](https://github.com/vulcandth/polished-map-ng/issues/18),
   [theme-library assessment](https://github.com/vulcandth/polished-map-ng/issues/37)
   and [external popup integration](https://github.com/vulcandth/polished-map-ng/issues/39).
   [`paletteswap` rectangle previews](https://github.com/vulcandth/polished-map-ng/issues/40)
