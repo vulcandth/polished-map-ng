@@ -1,16 +1,53 @@
 # Testing development builds
 
-The Polished Map NG application selects editing controls from the opened map and its
-tileset. There is no mode selector. The separate [master](testing.md) and
-[plusplus](testing-plusplus.md) launchers remain available for parity comparisons.
-These are development builds; native acceptance is still open. See
-[release availability and evidence](releases.md) before downloading a package.
+Polished Map NG selects editing controls from the opened map and its tileset.
+One application supports both storage models. Start with the
+[development packages](releases.md#development-packages). The older
+[master](testing.md) and [plusplus](testing-plusplus.md) builds are available
+for historical comparisons. Native acceptance remains open.
 
-Human testers own the remaining native acceptance checks, per the November 8
-handoff. Use the checklist below and report functional issues; the handoff does
-not mark untested platforms or workflows as passing.
+## Controls and map changes
 
-Include these reported-problem regressions in the checklist:
+Use disposable project copies. Record the display scale, input device and
+whether the issue appears in the first frame or after interacting.
+
+- At 100%, 200%, 300% and 400% map scale, Shift-right-click a map
+  block whose entry is outside the visible part of the sidebar. Verify
+  Edit Block opens for that ID and the sidebar reveals it. Search a named
+  collision with a partial value, dismiss the list and try a custom expression.
+  Verify a canceled edit leaves the file unchanged.
+- Try both themes and a small window. Reach the bottom of each long menu,
+  then Tab through Edit Block and Edit Tileset. Check keyboard focus, field
+  alignment and the spacing inside the exit buttons. Open Check for Updates
+  from a moved editor and check where it first appears.
+- Open a map with an explicit time, switch maps by warp and Recent, and check
+  the palette on arrival. In projects with evening landmark colors, switch
+  between Custom and Indoor and compare the map and block previews.
+- Paint a block, start opening another map and cancel the discard question.
+  Verify that the edit is still unsaved, the original map is active and
+  no files have changed.
+
+## Mac checks
+
+- Compare [system menus](https://github.com/vulcandth/polished-map-ng/issues/38),
+  [Quit](https://github.com/vulcandth/polished-map-ng/issues/90),
+  [Hide and Change](https://github.com/vulcandth/polished-map-ng/issues/91)
+  and [Resize Map](https://github.com/vulcandth/polished-map-ng/issues/89).
+  Check for [unexpected tabs](https://github.com/vulcandth/polished-map-ng/issues/144),
+  [uneven menu titles](https://github.com/vulcandth/polished-map-ng/issues/145)
+  and [text services](https://github.com/vulcandth/polished-map-ng/issues/146)
+  with and without a focused field.
+- Check [tooltips](https://github.com/vulcandth/polished-map-ng/issues/92),
+  [body text](https://github.com/vulcandth/polished-map-ng/issues/94)
+  and [app-switcher margins](https://github.com/vulcandth/polished-map-ng/issues/93).
+  Compare at the same scale as a native window.
+- Use Command-click for [multi-tile placement](https://github.com/vulcandth/polished-map-ng/issues/149),
+  [hue replacement in a tile and roof](https://github.com/vulcandth/polished-map-ng/issues/150)
+  and [replacing matching map blocks](https://github.com/vulcandth/polished-map-ng/issues/151).
+  Try Control-click as a secondary click. Release Control before the mouse
+  and confirm that the next plain click paints normally.
+
+## Platform and project checks
 
 - On the older Intel Mac, launch normally without the previous manual environment
   workaround. With Events enabled in Print, verify Copy and Export and the labels

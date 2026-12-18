@@ -6,9 +6,9 @@ identify published builds; later source/CI artifacts are not automatically relea
 
 ## Development packages
 
-| Application | Current published build | Source revision | Tester guide |
+| Application | Development build | Source revision | Tester guide |
 |---|---|---|---|
-| Polished Map NG | [December 12 editor controls](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-12-controls) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-12-controls) | [Tester guide](testing-unified.md) |
+| Polished Map NG | [December 18 editor review](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-18-editor) | [Tagged source](https://github.com/vulcandth/polished-map-ng/tree/dev-2026-12-18-editor) | [Tester guide](testing-unified.md) |
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
@@ -27,6 +27,11 @@ and GitHub Releases. Builds without that variable check stable numeric
 version tags only. The optional download checks size and SHA-256 against
 GitHub metadata and refuses to replace an existing file.
 
+The Linux x86-64 development build also has a [Flatpak bundle](#linux-flatpak).
+Use the [current tester checklist](testing-unified.md) for the map, collision,
+menu and native input checks. The [editing gestures](compatibility.md#editing-gestures)
+and [display color comparison](compatibility.md#display-color-accuracy) document
+which checks ran automatically.
 
 See [shared editor controls](compatibility.md#shared-editor-controls),
 [dialog readability](compatibility.md#dialog-readability),

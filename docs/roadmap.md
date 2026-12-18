@@ -12,10 +12,10 @@ and design decisions in [architecture](architecture.md).
 | Foundation | Bootstrap complete | Repository, shared backend, working editor slice and CI exist. Native feasibility checks are still open below. |
 | 1. Master parity | **In progress — awaiting native acceptance** | Editor feature families and the two audited functional gaps are implemented; native/application acceptance remains. |
 | 2. Plusplus parity | **In progress — awaiting native acceptance** | PP2 backend complete; PP3 functionality and menu/default review implemented with automated workflow evidence. Native workflow acceptance and PP4 original-application interoperability remain. |
-| 3. Unified editor | **In progress — awaiting native acceptance** | Unified is the default on main. Functionality and automated five-project/cross-storage checks pass; U3 remains with human testers. |
+| 3. Unified editor | **In progress — awaiting native acceptance** | Main ships one editor for both storage models. Automated five-project and cross-storage checks pass. U3 remains with human testers. |
 | 4. Autonomous interface | Experimental foundation implemented; stabilization not started | Rust libraries and JSON CLI exist; stable contracts, batch recovery and acceptance remain. |
-| 5. Measured improvements | Not started | Deliberate behavior changes follow compatibility acceptance. Structural refactoring is ongoing during unified work. |
-| 6. Platform delivery | In progress — development builds available | Unified and separate master/plusplus Windows/Linux/macOS tester packages and matching source are published. Clean-machine and final release acceptance remain. |
+| 5. Measured improvements | Not started | Deliberate behavior changes follow compatibility acceptance. Structural refactoring continues throughout development. |
+| 6. Platform delivery | In progress — development builds available | Windows, Linux and macOS development packages include matching source. Older comparison builds remain available. Clean-machine and final release acceptance remain. |
 
 `[x]` means the stated work is implemented with linked evidence, not that its
 entire milestone has passed. `[ ]` means work or acceptance remains. Unchecked
@@ -23,7 +23,7 @@ tasks are not started unless explicitly marked **in progress**; a next task is
 scheduled, not completed or necessarily started. A milestone closes only when
 its acceptance gate passes, including approved exceptions.
 **Next:** Collect **U3** human acceptance reports using the
-[published unified build](releases.md#unified-development-packaging) and
+[published NG build](releases.md#unified-development-packaging) and
 [five-project checklist](testing-unified.md); fix reported functional issues.
 Native testing was handed to humans on November 8. Do not resume autonomous
 GUI/platform campaigns without a new request. Existing evidence does not waive
@@ -420,21 +420,33 @@ duplicate paths as encountered while keeping both compatibility suites running.
 - [ ] **I2:** Add a shared egui RGB/HSV graphical picker on Linux, macOS and
   Windows, retaining exact RGB8 edits and RGB5 controls/export. Parity currently
   targets upstream's Windows native chooser and RGB/hex controls on all OSes.
-- [ ] **I3:** Evaluate separately scoped future proposals after parity:
-  [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
-  [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
-  [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
-  [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
-  [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
-  [tile editor layout review after mockups](https://github.com/vulcandth/polished-map-ng/issues/128),
-  [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
-  [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10) after [pret settles its layout](https://github.com/pret/pokered/issues/498),
-  [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35)
-  and [external popup integration](https://github.com/vulcandth/polished-map-ng/issues/39).
-  [`paletteswap` rectangle previews](https://github.com/vulcandth/polished-map-ng/issues/40)
-  are explicitly deferred until after the initial release.
-  [Unresolved design questions](architecture.md#deferred-proposals),
-  [paletteswap scope](architecture.md#paletteswap-preview-after-the-initial-release).
+- [ ] **I3:** Evaluate future proposals separately after the initial release.
+  Record a scope, compatibility check and decision on each linked issue.
+  - Editing and navigation include [creating and removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
+    [event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
+    [connections](https://github.com/vulcandth/polished-map-ng/issues/7),
+    [shared block-file labels](https://github.com/vulcandth/polished-map-ng/issues/153)
+    and [NPC previews](https://github.com/vulcandth/polished-map-ng/issues/35).
+  - Project support includes [configuration](https://github.com/vulcandth/polished-map-ng/issues/29),
+    [palette slot mappings](https://github.com/vulcandth/polished-map-ng/issues/52),
+    [custom attribute bits](https://github.com/vulcandth/polished-map-ng/issues/2),
+    [bank order](https://github.com/vulcandth/polished-map-ng/issues/9)
+    and [shared metatilesets](https://github.com/vulcandth/polished-map-ng/issues/60).
+    Revisit [new paths](https://github.com/vulcandth/polished-map-ng/issues/10)
+    after [pret settles its layout](https://github.com/pret/pokered/issues/498)
+    and [RGB conversion](https://github.com/vulcandth/polished-map-ng/issues/48)
+    only after confirming the RGBDS 2.0 behavior.
+  - Preview and export requests include [Headbutt rarity](https://github.com/vulcandth/polished-map-ng/issues/14),
+    [Tiled TMX](https://github.com/vulcandth/polished-map-ng/issues/12)
+    and [`paletteswap` rectangles](https://github.com/vulcandth/polished-map-ng/issues/40).
+    Preserve the [preview-only scope](architecture.md#paletteswap-preview-after-the-initial-release).
+  - Interface proposals include [themes](https://github.com/vulcandth/polished-map-ng/issues/36),
+    [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
+    [external popups](https://github.com/vulcandth/polished-map-ng/issues/39)
+    and [a browser edition](https://github.com/vulcandth/polished-map-ng/issues/61).
+    Revisit the [Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68)
+    if the menu grows and [tile editor layout](https://github.com/vulcandth/polished-map-ng/issues/128)
+    when mockups exist. See [unresolved design questions](architecture.md#deferred-proposals).
 - [ ] **I4 — Acceptance:** Each chosen change has a stated benefit, appropriate
   regression/benchmark evidence and documented intentional differences. Unselected
   proposals are explicitly deferred rather than silently expanding scope.
@@ -452,10 +464,9 @@ and release acceptance follow the preceding objectives.
   and [older Intel/Apple Silicon macOS retesting](https://github.com/vulcandth/polished-map-ng/issues/28).
 - [ ] **P2 (in progress):** Produce Windows x86-64 MSVC ZIP, Linux x86-64 tarball and macOS
   Intel/Apple Silicon app bundles, including the CLI and clean-machine launch checks.
-  Development packages are built, verified and published for all four targets;
-  unified downloads now include the reviewed `main` code and packaging cleanup.
-  [Packaging and tester handoff](releases.md#development-packages) track evidence;
-  clean-machine GUI launch and macOS bundle icon metadata remain open;
+  Development packages for all four targets include the editor and CLI from the same source.
+  [Packaging and tester handoff](releases.md#development-packages) track evidence.
+  Clean-machine GUI launch and macOS app-switcher appearance remain open.
   Windows multi-resolution resources are implemented in M9.
 - [x] **P3:** Automate checksums, licenses/notices, matching source, lockfile,
   toolchain/patch records and rebuild/relink instructions; verify archive contents.
