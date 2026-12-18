@@ -268,42 +268,48 @@ fn acknowledging_error_does_not_skip_a_queued_warning() {
 
 #[test]
 fn exit_actions_leave_clear_space_around_painted_text() {
-    for windows in [false, true] {
-        for palette in [false, true] {
-            for scale in [1.0, 1.5, 2.0] {
-                let mut h = Harness::builder()
-                    .with_size(Vec2::new(800.0, 600.0))
-                    .with_pixels_per_point(scale)
-                    .build_ui(|ui| {
-                        confirm_exit(palette, ui.ctx(), "Exit?", windows);
-                    });
-                h.run();
-                let primary = if palette {
-                    ("Export palettes", "Export\u{2026}")
-                } else {
-                    ("Save and Exit", "Save and Exit")
-                };
-                for (name, label) in [
-                    primary,
-                    ("Discard and Exit", "Discard and Exit"),
-                    ("Cancel", "Cancel"),
-                ] {
-                    let frame = h.get_by_label(name).rect().shrink(1.0);
-                    let ink = h
-                        .output()
-                        .shapes
-                        .iter()
-                        .find_map(|s| match &s.shape {
-                            egui::Shape::Text(t) if t.galley.text() == label => {
-                                Some(t.visual_bounding_rect())
-                            }
-                            _ => None,
-                        })
-                        .unwrap();
-                    assert!(
-                        ink.left() - frame.left() >= 8.0 && frame.right() - ink.right() >= 8.0,
-                        "{label} {windows} {scale}x {frame:?} {ink:?}"
-                    );
+    for native in [false, true] {
+        for windows in [false, true] {
+            for palette in [false, true] {
+                for scale in [1.0, 1.5, 2.0] {
+                    let mut h = Harness::builder()
+                        .with_size(Vec2::new(800.0, 600.0))
+                        .with_pixels_per_point(scale)
+                        .build_ui(|ui| {
+                            confirm_exit(palette, ui.ctx(), "Exit?", windows);
+                        });
+                    if native {
+                        let _faces = crate::editor::fonts::install_native(&h.ctx);
+                        h.step();
+                    }
+                    h.run();
+                    let primary = if palette {
+                        ("Export palettes", "Export\u{2026}")
+                    } else {
+                        ("Save and Exit", "Save and Exit")
+                    };
+                    for (name, label) in [
+                        primary,
+                        ("Discard and Exit", "Discard and Exit"),
+                        ("Cancel", "Cancel"),
+                    ] {
+                        let frame = h.get_by_label(name).rect().shrink(1.0);
+                        let ink = h
+                            .output()
+                            .shapes
+                            .iter()
+                            .find_map(|s| match &s.shape {
+                                egui::Shape::Text(t) if t.galley.text() == label => {
+                                    Some(t.visual_bounding_rect())
+                                }
+                                _ => None,
+                            })
+                            .unwrap();
+                        assert!(
+                            ink.left() - frame.left() >= 8.0 && frame.right() - ink.right() >= 8.0,
+                            "{label} windows={windows} native={native} {scale}x {frame:?} {ink:?}"
+                        );
+                    }
                 }
             }
         }
