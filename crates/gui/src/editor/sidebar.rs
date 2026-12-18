@@ -19,7 +19,7 @@ impl Editor {
                 block_size * 4.0,
                 block_size * self.textures.len().div_ceil(4) as f32,
             ),
-            true,
+            workspace_pan::Surface::Picker(block_size),
         );
         if pan.handled {
             self.sidebar_press = None;

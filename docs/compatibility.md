@@ -619,6 +619,20 @@ uniquely, including compound/numeric aliases. No headers or companion formats
 are silently converted. Combined [event tests](../crates/project/tests/unified_events.rs)
 retain script `warp` disambiguation and untouched source.
 
+## Short menus and workspace keys
+
+At 335 × 262, the first View row used to cover the menu title. The
+[menu tests](../crates/gui/src/editor/menu_popup/tests.rs) navigate File
+and View from first to last with Down, check the visible bounds, operate
+a scrollbar arrow and the wheel, activate a command and reopen the menu.
+The menu scrolls only when reduced leading would still leave a row clipped.
+
+The [workspace tests](../crates/gui/src/editor/workspace_pan/tests.rs)
+reproduce unmodified arrow input over the canvas and four-column picker.
+Use the same logical step as each surface's scrollbar arrows. Check both
+sidebar positions, repeat events in one frame, a clamped boundary, a captured
+drag, a focused widget, a menu and a modal. Dialog sheets retain grid navigation.
+
 ## Map scale
 
 [Map scale tests](../crates/gui/src/editor/zoom_tests.rs) exercise the toolbar,

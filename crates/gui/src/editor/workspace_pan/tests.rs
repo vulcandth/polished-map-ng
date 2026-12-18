@@ -393,3 +393,99 @@ fn mouse_wheel_during_pan_keeps_the_original_drag_anchor_and_popup_blocks_new_ca
     h.key_press(egui::Key::Escape);
     h.run();
 }
+
+#[test]
+fn arrows_scroll_the_hovered_workspace_by_its_own_line_without_stealing_focus() {
+    use egui::Key;
+    for (level, map, picker) in [(MapZoom::Normal, 32.0, 32.0), (MapZoom::Triple, 96.0, 64.0)] {
+        for right in [false, true] {
+            let (_dir, mut h) = large_map();
+            let ctx = h.ctx.clone();
+            assert!(h.state_mut().apply_block_commands(
+                &ctx,
+                &[polished_map_core::BlockCommand::Resize { count: 128 }]
+            ));
+            h.state_mut().sidebar_right = right;
+            h.state_mut().zoom = level;
+            h.run();
+            let layout = h.state().workspace_layout(ctx.content_rect());
+            let start = h.state().canvas_scroll;
+            let map_point = Pos2::new(layout.canvas.x + 80.0, 120.0);
+            h.hover_at(map_point);
+            h.run();
+            for key in [Key::ArrowRight, Key::ArrowDown] {
+                h.key_press(key);
+                h.run();
+            }
+            let expected = start + Vec2::splat(map);
+            assert_eq!(h.state().canvas_scroll, expected);
+            assert_eq!(h.state().sidebar_scroll, 0.0);
+            h.hover_at(Pos2::new(layout.sidebar.x + 42.0, 120.0));
+            h.run();
+            for key in [Key::ArrowDown, Key::ArrowDown, Key::ArrowUp] {
+                h.key_press(key);
+                h.run();
+            }
+            assert_eq!(h.state().sidebar_scroll, picker);
+            assert_eq!(h.state().canvas_scroll, expected);
+            h.hover_at(map_point);
+            h.run();
+            h.key_press_modifiers(egui::Modifiers::SHIFT, Key::ArrowLeft);
+            h.run();
+            assert_eq!(h.state().canvas_scroll, expected);
+            h.get_by_label("View").click();
+            h.run();
+            h.hover_at(Pos2::new(435.0, 420.0));
+            h.run();
+            h.key_press(Key::ArrowDown);
+            h.run();
+            assert_eq!(h.state().canvas_scroll, expected);
+            assert_eq!(h.state().sidebar_scroll, picker);
+            assert!(!h.state().loaded.as_ref().unwrap().document.map().can_undo());
+        }
+    }
+}
+
+#[test]
+fn keyboard_pan_preserves_repeated_keys_boundaries_and_other_input_owners() {
+    use egui::{Key, Modifiers};
+    let (_dir, mut h) = large_map();
+    let canvas = Pos2::new(408.0, 240.0);
+    h.hover_at(canvas);
+    h.run();
+    for key in [
+        Key::ArrowUp,
+        Key::ArrowLeft,
+        Key::ArrowRight,
+        Key::ArrowRight,
+        Key::ArrowDown,
+    ] {
+        h.event(egui::Event::Key {
+            key,
+            physical_key: Some(key),
+            pressed: true,
+            repeat: true,
+            modifiers: Modifiers::NONE,
+        });
+    }
+    h.run();
+    let scrolled = Vec2::new(64.0, 32.0);
+    assert_eq!(h.state().canvas_scroll, scrolled);
+    h.drag_at(canvas);
+    h.run();
+    h.key_press(Key::ArrowDown);
+    h.run();
+    assert_eq!(h.state().canvas_scroll, scrolled);
+    h.drop_at(canvas);
+    h.run();
+    h.get_by_label("Zoom").focus();
+    h.run();
+    h.key_press(Key::ArrowRight);
+    h.run();
+    assert_eq!(h.state().canvas_scroll, scrolled);
+    h.state_mut().prepare_resize();
+    h.run();
+    h.key_press(Key::ArrowUp);
+    h.run();
+    assert_eq!(h.state().canvas_scroll, scrolled);
+}

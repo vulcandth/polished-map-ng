@@ -16,6 +16,9 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 | Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size |
 | Help | Help, Check for Updates, About |
 
+If an in-window menu is too tall, scroll with the wheel or scrollbar.
+Up and Down keep the focused command in view. Each menu opens at the top.
+
 On macOS the desktop editor uses the system menu bar. About and Quit
 (Command+Q) are in the application menu. Command+H hides the application.
 The Mac menu bar keeps system checkmarks and Help search. It omits

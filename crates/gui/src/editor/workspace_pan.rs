@@ -38,7 +38,7 @@ impl SheetScroll {
             ui,
             Vec2::new(0.0, self.offset),
             Vec2::new(grid::SHEET_WIDTH, content_height),
-            true,
+            Surface::Sheet,
         );
         let mut scroll = egui::ScrollArea::vertical()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
@@ -123,6 +123,66 @@ fn integer_position(pos: Pos2) -> Pos2 {
     Pos2::new(pos.x.trunc(), pos.y.trunc())
 }
 
+/// Map and picker arrow keys follow their own scrollbar step. A dialog
+/// sheet instead gives those keys to the focused tile grid.
+pub(super) enum Surface {
+    Map(f32),
+    Picker(f32),
+    Sheet,
+}
+
+impl Surface {
+    fn arrow_offset(
+        &self,
+        ui: &egui::Ui,
+        bounds: Rect,
+        current: Vec2,
+        limit: Vec2,
+    ) -> Option<Vec2> {
+        let step = match *self {
+            Self::Map(line) => Vec2::splat(line),
+            Self::Picker(line) => Vec2::Y * line,
+            Self::Sheet => return None,
+        };
+        if ui.ctx().egui_wants_keyboard_input()
+            || !ui.rect_contains_pointer(bounds)
+            || ui.input(|i| i.pointer.any_down())
+        {
+            return None;
+        }
+        let mut offset = current;
+        let mut claimed = false;
+        ui.input_mut(|i| {
+            i.events.retain(|event| {
+                let egui::Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                    ..
+                } = event
+                else {
+                    return true;
+                };
+                let (axis, sign) = match key {
+                    egui::Key::ArrowLeft => (0, -1.0),
+                    egui::Key::ArrowRight => (0, 1.0),
+                    egui::Key::ArrowUp => (1, -1.0),
+                    egui::Key::ArrowDown => (1, 1.0),
+                    _ => return true,
+                };
+                if step[axis] == 0.0 {
+                    return true;
+                }
+                claimed = true;
+                offset[axis] =
+                    (offset[axis] + sign * step[axis]).clamp(0.0, limit[axis].max(offset[axis]));
+                false
+            })
+        });
+        claimed.then_some(offset)
+    }
+}
+
 impl WorkspacePan {
     pub fn reset(&mut self) {
         self.anchor = None;
@@ -133,7 +193,7 @@ impl WorkspacePan {
         ui: &mut egui::Ui,
         current: Vec2,
         content: Vec2,
-        vertical_only: bool,
+        surface: Surface,
     ) -> PanFrame {
         let mut frame = PanFrame::default();
         if !ui.is_enabled() || ui.ctx().any_popup_open() || !ui.input(|i| i.focused) {
@@ -146,7 +206,7 @@ impl WorkspacePan {
             ui.max_rect().size(),
             current,
             ui.spacing().scroll.bar_width,
-            vertical_only,
+            !matches!(surface, Surface::Map(_)),
         );
         frame.handled = self.anchor.is_some();
         for event in ui.input(|i| i.events.clone()) {
@@ -191,6 +251,8 @@ impl WorkspacePan {
             ui.spacing_mut().scroll.kinetic.rubber_band = false;
             ui.spacing_mut().scroll.kinetic.decay_time = 0.0;
             frame.offset.get_or_insert(current);
+        } else {
+            frame.offset = surface.arrow_offset(ui, bounds, current, limit);
         }
         if self.anchor.is_some() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Move);

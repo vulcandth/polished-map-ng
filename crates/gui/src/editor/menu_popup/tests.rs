@@ -707,15 +707,18 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
         h.get_by_label(menu).click();
         h.run();
         assert!(h.query_by_label("Workspace").is_none());
-        let entry = h.get_by_label(label);
         if menu == "View" {
+            h.get_by_label("Full Screen").focus();
+            h.run();
             assert!(h.get_by_label("Full Screen").rect().bottom() <= 300.);
         } else {
             assert_eq!(
-                entry.rect().bottom(),
+                h.get_by_label(label).rect().bottom(),
                 h.get_by_label("Drag and Drop").rect().top()
             );
         }
+        let entry = h.get_by_label(label);
+        assert!(entry.rect().top() >= 21.0 && entry.rect().bottom() <= 300.0);
         entry.click();
         h.run();
         h.key_press(egui::Key::Escape);
@@ -789,5 +792,110 @@ fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn short_windows_leave_the_menubar_and_last_command_reachable() {
+    for (name, first, last) in [("View", "Grid", "Full Screen"), ("File", "New…", "Exit")] {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(335.0, 262.0))
+            .build_eframe(|cc| Editor::new_ng(cc));
+        h.get_by_label(name).click();
+        h.run();
+        let start = h.get_by_role_and_label(
+            if name == "View" {
+                egui::Role::CheckBox
+            } else {
+                egui::Role::MenuItem
+            },
+            first,
+        );
+        assert!(
+            start.rect().top() >= 21.0,
+            "{name} first row {:?}",
+            start.rect()
+        );
+        start.focus();
+        h.run();
+        for _ in 0..specs::group(name).len() {
+            if h.get_by_label(last).is_focused() {
+                break;
+            }
+            h.key_press(egui::Key::ArrowDown);
+            h.run();
+        }
+        assert!(
+            h.get_by_label(last).is_focused(),
+            "{name} stopped before {last}"
+        );
+        let end = h.get_by_label(last).rect();
+        assert!(
+            end.top() >= 21.0 && end.bottom() <= 262.0,
+            "{name} last row {end:?}"
+        );
+    }
+}
+
+#[test]
+fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
+    for (dark, dpi) in [(false, 1.0), (true, 1.5), (true, 2.0)] {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(335.0, 262.0))
+            .with_pixels_per_point(dpi)
+            .with_theme(if dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            })
+            .build_eframe(|cc| Editor::new_ng(cc));
+        h.state_mut().dark = dark;
+        h.run();
+        h.get_by_label("View").click();
+        h.run();
+        let first = h.get_by_role_and_label(egui::Role::CheckBox, "Grid").rect();
+        let end = h.get_by_label("Full Screen").rect();
+        assert!(end.bottom() > 262.0);
+        let arrow = h.get_by_label("Scroll down");
+        let down = arrow.rect().center();
+        assert!(down.x < 335.0 && down.y <= 262.0);
+        arrow.click();
+        h.run();
+        assert!(h.ctx.any_popup_open());
+        assert!(h.get_by_label("Full Screen").rect().bottom() < end.bottom());
+        h.hover_at(Pos2::new(first.center().x, 130.0));
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            delta: Vec2::new(0.0, -150.0),
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+        let bottom = h.get_by_label("Full Screen").rect().bottom();
+        assert!(bottom <= 262.0 && bottom > 236.0, "{bottom}");
+        h.get_by_label("Dark Theme").hover();
+        h.run();
+        #[cfg(feature = "visual-tests")]
+        if dpi == 1.0 {
+            h.snapshot("short-menu-scrolled");
+        }
+        h.get_by_label("Dark Theme").click();
+        h.run();
+        assert!(!h.ctx.any_popup_open());
+        assert_ne!(h.state().dark, dark);
+        h.get_by_label("View").click();
+        h.run();
+        let reopened = h.get_by_role_and_label(egui::Role::CheckBox, "Grid").rect();
+        assert!(reopened.top() >= 21.0, "stale menu scroll: {reopened:?}");
+        h.get_by_label("Mode").hover();
+        h.run();
+        assert!(
+            h.query_by_role_and_label(egui::Role::RadioButton, "Blocks")
+                .is_some()
+        );
+        h.key_press(egui::Key::Escape);
+        h.run();
+        assert!(!h.ctx.any_popup_open());
     }
 }

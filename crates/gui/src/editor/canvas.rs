@@ -23,9 +23,12 @@ impl Editor {
                 + Vec2::splat(2.0 * geometry::MAP_MARGIN))
                 * layout.block_size
         });
-        let pan = self
-            .canvas_pan
-            .update(ui, self.canvas_scroll, content, false);
+        let pan = self.canvas_pan.update(
+            ui,
+            self.canvas_scroll,
+            content,
+            workspace_pan::Surface::Map(layout.block_size),
+        );
         if pan.handled {
             self.stroke.clear();
             self.event_ui.drag = None;

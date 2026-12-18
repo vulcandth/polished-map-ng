@@ -153,6 +153,7 @@ struct Item {
 struct Prepared {
     items: Vec<Item>,
     metrics: Metrics,
+    popup_size: Vec2,
 }
 
 fn font_size(_ctx: &egui::Context) -> f32 {
@@ -351,9 +352,26 @@ impl Prepared {
         let available = ui.ctx().content_rect().height() - geometry::MENU_HEIGHT;
         if metrics.count > 0 && metrics.height() > available {
             let reduction = ((metrics.height() - available) / metrics.count as f32).ceil();
-            metrics.row -= reduction.min(LEADING).min((metrics.row - 17.0).max(0.0));
+            // Compact only if every command can fit. Once scrolling is needed,
+            // keep normal hit targets and the measured text padding.
+            if reduction <= LEADING && metrics.row - reduction >= 17.0 {
+                metrics.row -= reduction;
+            }
         }
-        Self { items, metrics }
+        // Reducing leading alone cannot fit every command in a short window.
+        // Reserve the bar outside the item column, including for submenus.
+        let height = metrics.height().min(available.max(2.0));
+        let width = metrics.width
+            + if height < metrics.height() {
+                ui.spacing().scroll.allocated_width()
+            } else {
+                0.0
+            };
+        Self {
+            items,
+            metrics,
+            popup_size: Vec2::new(width, height),
+        }
     }
 }
 
@@ -364,10 +382,7 @@ fn scope<R>(
     contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
     let prepared = Arc::new(Prepared::new(ui, title, specs));
-    let size = Vec2::new(
-        prepared.metrics.width - 2.0,
-        prepared.metrics.height() - 2.0,
-    );
+    let size = prepared.popup_size - Vec2::splat(2.0);
     ui.scope_builder(
         egui::UiBuilder::new()
             .ui_stack_info(egui::UiStackInfo::default().with_tag_value(TAG, prepared)),
@@ -398,10 +413,10 @@ fn popup_scope<R>(
         // egui fades the Area, but command glyphs use their own painter.
         // Give the background the same opacity from the first visible frame.
         ui.set_opacity(1.0);
-        let m = prepared(ui).metrics;
+        let menu = prepared(ui);
         let bounds = Rect::from_min_size(
             ui.next_widget_position() - Vec2::splat(1.0),
-            Vec2::new(m.width, m.height()),
+            menu.popup_size,
         );
         // Keep source-derived menu geometry, using the application's popup
         // surface instead of the unrelated FLTK theme's gray background.
@@ -412,12 +427,38 @@ fn popup_scope<R>(
             ui.visuals().widgets.noninteractive.bg_stroke,
             egui::StrokeKind::Inside,
         );
-        contents(ui)
+        if menu.metrics.height() <= menu.popup_size.y {
+            return contents(ui);
+        }
+        // An area keeps its offset between openings by default. Start at the
+        // first command each time, without resetting a live menu during a repaint.
+        let last_seen = ui.make_persistent_id("last-scrollable-menu-frame");
+        let frame = ui.ctx().cumulative_frame_nr();
+        let reopened = ui.data_mut(|data| {
+            let last = data.get_temp::<u64>(last_seen);
+            data.insert_temp(last_seen, frame);
+            last.is_none_or(|last| frame.saturating_sub(last) > 1)
+        });
+        let mut scroll = egui::ScrollArea::vertical()
+            .max_height(menu.popup_size.y - 2.0)
+            .min_scrolled_height(0.0)
+            .animated(false)
+            .auto_shrink([false, false])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible);
+        if reopened {
+            scroll = scroll.vertical_scroll_offset(0.0);
+        }
+        widgets::scrollbar::show(ui, scroll, "commands", menu.metrics.row, |ui, _| {
+            contents(ui)
+        })
+        .inner
     })
 }
 
 pub(super) fn config() -> egui::containers::menu::MenuConfig {
     egui::containers::menu::MenuConfig::new()
+        // Command rows close explicitly. A scrollbar press is not a command.
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .submenu_gap(0.0)
         .style(|style: &mut egui::Style| {
             egui::containers::menu::menu_style(style);
@@ -559,6 +600,9 @@ pub(super) fn row_at(
             response
                 .flags
                 .insert(egui::response::Flags::FAKE_PRIMARY_CLICKED);
+        }
+        if response.gained_focus() && prepared.popup_size.y < m.height() {
+            response.scroll_to_me(None);
         }
         let role = match item.mark {
             Mark::Check => egui::Role::CheckBox,
