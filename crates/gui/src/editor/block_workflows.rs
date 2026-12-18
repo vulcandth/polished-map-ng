@@ -198,7 +198,11 @@ impl Editor {
         let result = (|| {
             let mut draft = assets.blocks.blockset().clone();
             draft.apply_batch(commands).map_err(|e| e.to_string())?;
-            let graphics = assets.graphics_for_blocks(&draft, &assets.palettes);
+            let graphics = attributed_assets::RenderInputs {
+                blocks: &draft,
+                ..assets.render_inputs()
+            }
+            .graphics();
             let textures = documents::block_textures(ctx, &graphics)?;
             Ok::<_, String>((draft, graphics, textures))
         })();
@@ -301,7 +305,7 @@ impl Editor {
         if cut || ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::X)) {
             self.swap_copied_block(ctx);
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::B)) {
+        if commands::RESIZE_BLOCKSET.pressed(ctx) {
             self.prepare_block_count();
         }
     }
@@ -331,31 +335,18 @@ impl Editor {
         let Some(mut count) = self.block_count_form.take() else {
             return;
         };
-        let mut accept = false;
-        let mut cancel = false;
-        dialog_host::client(ctx, egui::Id::unique("resize-blockset"), |ui| {
+        let decision = dialog_host::confirm(ctx, egui::Id::unique("resize-blockset"), |ui| {
             dialog_host::heading(ui, "Resize Blockset");
             // Original client area is 194 × (10 + 22 + 16 + 22 + 10) = 194 × 80.
             let (area, _) = ui.allocate_exact_size(Vec2::new(194.0, 80.0), Sense::hover());
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = egui::FontId::proportional(if self.block_count_windows_buttons {
-                12.0
-            } else {
-                13.0
-            });
+            let font = crate::editor::fonts::ui_font(self.block_count_windows_buttons);
             ui.style_mut().override_font_id = Some(font.clone());
-            let text = ui.visuals().text_color();
-            let width = |s: &str| {
-                ui.painter()
-                    .layout_no_wrap(s.into(), font.clone(), text)
-                    .size()
-                    .x
-                    .ceil()
-            };
+            let width = |s: &str| fonts::width(ui, &font, s);
             let offset = 10.0 + width("Blocks:") + 4.0;
             let spinner_width = width("999") + 4.0 + 22.0;
-            map_options::label(ui, rect(11.0, 10.0, offset - 14.0, 22.0), "Blocks:");
+            widgets::label(ui, rect(11.0, 10.0, offset - 14.0, 22.0), "Blocks:");
             let response = ui.put(
                 rect(offset, 10.0, spinner_width, 22.0),
                 numeric_input::IntegerInput::new(&mut count, 1..=256),
@@ -364,31 +355,13 @@ impl Editor {
                 egui::WidgetInfo::labeled(egui::Role::SpinButton, true, "Block count")
             });
             self.block_count_default.restore(ui, &response, &mut count);
-            let (ok, no) = if self.block_count_windows_buttons {
-                (10.0, 104.0)
-            } else {
-                (104.0, 10.0)
-            };
-            accept = ui
-                .put(
-                    rect(ok, 48.0, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, 48.0, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
-            accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            actions::confirm(ui, area, self.block_count_windows_buttons)
         });
-        if accept && !cancel {
+        if decision == actions::Decision::Accept {
             if self.textures.len() != usize::from(count) {
                 self.apply_block_commands(ctx, &[BlockCommand::Resize { count }]);
             }
-        } else if !cancel {
+        } else if decision == actions::Decision::Pending {
             self.block_count_form = Some(count);
         }
     }

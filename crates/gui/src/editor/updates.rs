@@ -251,6 +251,18 @@ impl Updates {
         }
     }
 
+    fn companion(&mut self) -> dialog_host::Companion {
+        dialog_host::Companion {
+            title: TITLE,
+            viewport: egui::ViewportId::from_hash_of("updates"),
+            embedded_id: egui::Id::unique("embedded-updates"),
+            size: Vec2::new(356.0, 152.0),
+            minimum: Vec2::new(330.0, 152.0),
+            placement: dialog_host::Placement::Center,
+            opening: std::mem::take(&mut self.opening),
+        }
+    }
+
     pub fn show(&mut self, ctx: &egui::Context, enabled: bool) {
         if let Some(rx) = &self.worker {
             match rx.try_recv() {
@@ -267,13 +279,7 @@ impl Updates {
         if !self.open {
             return;
         }
-        let window = dialog_host::Companion {
-            title: TITLE,
-            viewport: egui::ViewportId::from_hash_of("updates"),
-            embedded_id: egui::Id::unique("embedded-updates"),
-            size: Vec2::new(356.0, 128.0),
-            opening: std::mem::take(&mut self.opening),
-        };
+        let window = self.companion();
         if window.show(ctx, enabled, |ui| {
             if ctx.embed_viewports() {
                 self.content(ui, enabled);
@@ -307,45 +313,31 @@ impl Updates {
             None => self.progress,
         };
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
-        let label_width = ui
-            .painter()
-            .layout_no_wrap(
-                "Installed".into(),
-                egui::TextStyle::Body.resolve(ui.style()),
-                ui.visuals().text_color(),
-            )
-            .size()
-            .x
-            .ceil();
-        let width = ui.available_width().max(310.0);
-        ui.set_min_width(width);
+        let fields = [("Installed:", installed.as_str()), ("Latest:", latest)];
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let label_width = fields
+            .iter()
+            .map(|(label, _)| fonts::width(ui, &font, label))
+            .fold(0.0, f32::max);
+        ui.set_min_width(ui.available_width().max(310.0));
         // Keep the two values aligned even when a development tag is very long.
-        for (label, value) in [("Installed", installed.as_str()), ("Latest", latest)] {
+        for (label, value) in fields {
             ui.horizontal(|ui| {
-                ui.add_sized([label_width, 18.0], egui::Label::new(label));
+                let (slot, _) =
+                    ui.allocate_exact_size(Vec2::new(label_width.ceil(), 18.0), Sense::hover());
+                widgets::label(ui, slot, label);
                 let response = ui.add(egui::Label::new(value).truncate().selectable(true));
                 response.on_hover_text(value);
             });
         }
         ui.add(egui::Label::new(egui::RichText::new(message).strong()).truncate())
             .on_hover_text(message);
-        ui.add_space(4.0);
+        ui.hyperlink_to("Open release page", link);
+        // Resizing the window changes the space between the content and footer.
+        ui.add_space((ui.available_height() - actions::SIZE.y).max(0.0));
         ui.horizontal(|ui| {
-            ui.hyperlink_to("Open release page", link);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let mut action = |label: &str| {
-                    let width = widgets::action_width(
-                        ui.painter()
-                            .layout_no_wrap(
-                                label.into(),
-                                egui::TextStyle::Button.resolve(ui.style()),
-                                ui.visuals().text_color(),
-                            )
-                            .size()
-                            .x,
-                    );
-                    ui.add_sized([width, 22.0], widgets::action_button(label))
-                };
+                let mut action = |label: &str| actions::add(ui, label);
                 close = action("Close").clicked();
                 if let Some(asset) = asset {
                     if action("Download…").on_hover_text(&asset.name).clicked()
@@ -396,39 +388,94 @@ mod tests {
     use super::*;
 
     #[test]
-    fn update_window_fits_long_tags_and_all_actions() {
-        use egui_kittest::{Harness, kittest::Queryable};
-        for (report, button) in [
-            (
-                Ok(Report {
-                    tag: "dev-release-".repeat(12),
-                    text: "A new build is available.".into(),
-                    download: Some(Asset {
-                        name: "build.zip".into(),
-                        size: 12,
-                        digest: None,
-                    }),
-                }),
-                "Download…",
-            ),
-            (Err("Could not reach GitHub.".into()), "Retry"),
-        ] {
-            let mut state = Updates {
-                report: Some(report),
-                ..Default::default()
-            };
-            let mut h = Harness::builder()
-                .with_size(Vec2::new(356.0, 128.0))
-                .build_ui(|ui| state.content(ui, true));
-            h.run();
-            let close = h.get_by_label("Close").rect();
-            let link = h.get_by_label("Open release page").rect();
-            let other = h.get_by_label(button).rect();
-            assert!(link.right() < other.left() && other.right() < close.left());
-            assert!(close.right() <= 356.0 && close.bottom() <= 128.0 && close.width() >= 79.0);
-        }
+    fn center_only_on_open() {
+        let mut state = Updates {
+            opening: true,
+            ..Default::default()
+        };
+        let parent = Rect::from_min_size(Pos2::new(-700.0, 100.0), Vec2::new(600.0, 400.0));
+        let opened = state.companion().builder(parent);
+        assert_eq!(opened.position, Some(Pos2::new(-578.0, 224.0)));
+        assert_eq!(opened.min_inner_size, Some(Vec2::new(330., 152.)));
+        let next = state.companion().builder(parent);
+        assert_eq!(next.position, None);
+        assert_eq!(next.inner_size, None);
     }
 
+    #[test]
+    fn update_window_fits_long_tags_and_all_actions() {
+        use egui_kittest::{Harness, kittest::Queryable};
+        for (width, dpi) in [(330., 1.), (356., 1.5), (330., 2.)] {
+            for (report, button) in [
+                (
+                    Some(Ok(Report {
+                        tag: "dev-release-".repeat(12),
+                        text: "A new build is available.".into(),
+                        download: Some(Asset {
+                            name: "build.zip".into(),
+                            size: 12,
+                            digest: None,
+                        }),
+                    })),
+                    Some("Download…"),
+                ),
+                (Some(Err("Could not reach GitHub.".into())), Some("Retry")),
+                (
+                    Some(Ok(Report {
+                        tag: "v1.2.3".into(),
+                        text: "No matching download.".into(),
+                        download: None,
+                    })),
+                    None,
+                ),
+                (None, None),
+            ] {
+                let mut state = Updates {
+                    report,
+                    ..Default::default()
+                };
+                let mut h = Harness::builder()
+                    .with_pixels_per_point(dpi)
+                    .with_context_setup(fonts::install_bundled)
+                    .with_size(Vec2::new(width, 152.0))
+                    .build_ui(|ui| state.content(ui, true));
+                h.run();
+                let close = h.get_by_label("Close").rect();
+                let link = h.get_by_label("Open release page").rect();
+                assert!(link.bottom() < close.top());
+                for name in ["Download…", "Retry"] {
+                    let action = h.query_by_label(name);
+                    assert_eq!(action.is_some(), button == Some(name));
+                    if let Some(other) = action {
+                        assert!(
+                            link.bottom() < other.rect().top()
+                                && other.rect().right() < close.left()
+                        );
+                    }
+                }
+                let installed = h.get_by_label("Installed:").rect();
+                let latest = h.get_by_label("Latest:").rect();
+                let text_left = |s| {
+                    h.output()
+                        .shapes
+                        .iter()
+                        .find_map(|shape| match &shape.shape {
+                            egui::Shape::Text(t) if t.galley.text() == s => Some(t.pos.x),
+                            _ => None,
+                        })
+                        .unwrap()
+                };
+                assert_eq!(text_left("Installed:"), text_left("Latest:"));
+                assert!(installed.bottom() < latest.top() && latest.bottom() < link.top());
+                assert!(
+                    close.right() <= width
+                        && close.bottom() <= 152.0
+                        && close.bottom() >= 140.0
+                        && close.width() >= 79.0
+                );
+            }
+        }
+    }
     #[test]
     fn release_selection_is_channel_and_cpu_specific() {
         let assets: Vec<_> = [

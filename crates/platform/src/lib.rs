@@ -7,6 +7,15 @@ mod app_menu;
 #[cfg(target_os = "macos")]
 pub use app_menu::AppMenu;
 
+/// Opt out of automatic AppKit tabs for this process. Call on the main thread
+/// before creating the first editor window so companion windows follow suit.
+#[cfg(target_os = "macos")]
+pub fn disable_automatic_window_tabs() {
+    if let Some(main) = objc2_foundation::MainThreadMarker::new() {
+        objc2_app_kit::NSWindow::setAllowsAutomaticWindowTabbing(false, main);
+    }
+}
+
 /// A menu snapshot from the editor. Submenus own their displayed children.
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct MenuItem {
@@ -44,7 +53,7 @@ mod win32;
 pub use win32::ColorPicker;
 
 /// Windows' configured message-box font family, as used by upstream themes.cpp.
-/// On macOS use AppKit’s menu-bar family. Other systems use ordered fallbacks.
+/// On macOS use the system control font. Other systems use ordered fallbacks.
 pub fn message_font_family() -> Option<String> {
     #[cfg(windows)]
     {
@@ -52,9 +61,9 @@ pub fn message_font_family() -> Option<String> {
     }
     #[cfg(target_os = "macos")]
     {
-        let font = objc2_app_kit::NSFont::menuBarFontOfSize(0.0);
+        let font = objc2_app_kit::NSFont::systemFontOfSize(0.0);
         eprintln!(
-            "AppKit menu bar: {} at {} pt",
+            "AppKit system UI: {} at {} pt",
             font.fontName(),
             font.pointSize()
         );

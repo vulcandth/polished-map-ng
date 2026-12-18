@@ -335,7 +335,7 @@ impl Editor {
                     loaded
                         .blockset
                         .as_ref()
-                        .ok_or("No master blockset")?
+                        .ok_or("No classic blockset")?
                         .blockset(),
                 )
                 .map_err(|e| e.to_string())?
@@ -344,31 +344,23 @@ impl Editor {
                 let assets = loaded
                     .attributed_assets
                     .as_ref()
-                    .ok_or("No plusplus assets")?;
-                let g = document.graphics(
-                    assets.blocks.blockset(),
-                    assets.palettes.colors(assets.palettes.selected()),
-                    assets.order,
-                );
-                match &assets.roof {
-                    Some(roof) => g.with_roof(roof.tiles()).into(),
-                    None => g.into(),
+                    .ok_or("No attributed assets")?;
+                attributed_assets::RenderInputs {
+                    tiles: document,
+                    ..assets.render_inputs()
                 }
+                .graphics()
             }
             Draft::AttributedRoof(roof) => {
                 let assets = loaded
                     .attributed_assets
                     .as_ref()
-                    .ok_or("No plusplus assets")?;
-                assets
-                    .tiles
-                    .graphics(
-                        assets.blocks.blockset(),
-                        assets.palettes.colors(assets.palettes.selected()),
-                        assets.order,
-                    )
-                    .with_roof(roof.tiles())
-                    .into()
+                    .ok_or("No attributed assets")?;
+                attributed_assets::RenderInputs {
+                    roof: Some(roof),
+                    ..assets.render_inputs()
+                }
+                .graphics()
             }
         };
         let textures = documents::block_textures(ctx, &graphics)?;

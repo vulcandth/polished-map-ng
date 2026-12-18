@@ -47,7 +47,10 @@ impl Layout {
                 Pos2::new(70.0, 45.0),
                 Vec2::new(width - 80.0, body.y.ceil()),
             ),
-            ok: Rect::from_min_size(Pos2::new(width - 90.0, button_y), Vec2::new(80.0, 22.0)),
+            ok: Rect::from_min_size(
+                Pos2::new(width - actions::MARGIN - actions::SIZE.x, button_y),
+                actions::SIZE,
+            ),
         }
     }
 }
@@ -62,7 +65,7 @@ impl Default for AboutDialog {
     fn default() -> Self {
         Self {
             // themes.h uses 12 on Windows and 13 elsewhere.
-            font_size: if cfg!(windows) { 12.0 } else { 13.0 },
+            font_size: crate::editor::fonts::ui_size(cfg!(windows)),
             #[cfg(test)]
             bounds: None,
         }
@@ -136,9 +139,7 @@ impl AboutDialog {
             close = ui
                 .put(
                     translated(layout.ok),
-                    crate::editor::widgets::action_button(
-                        egui::RichText::new("OK").size(font_size),
-                    ),
+                    actions::button(egui::RichText::new("OK").size(font_size)),
                 )
                 .on_hover_text("OK (Enter)")
                 .clicked();

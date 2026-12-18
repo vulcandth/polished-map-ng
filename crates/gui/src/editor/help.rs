@@ -7,33 +7,6 @@ use std::sync::OnceLock;
 
 const TITLE: &str = "Polished Map NG Help";
 
-pub(super) fn font_definitions() -> egui::FontDefinitions {
-    let mut fonts = egui::FontDefinitions::default();
-    // Ubuntu lacks the source's right-arrow glyph. The already-bundled Hack
-    // face supplies it; keep the existing proportional faces first.
-    fonts
-        .families
-        .get_mut(&egui::FontFamily::Proportional)
-        .unwrap()
-        .push("Hack".into());
-    // Mac menu modifier symbols are absent from the other bundled faces.
-    // Use the dedicated family for shortcut modifiers in both menus and tooltips.
-    let mut symbols = egui::FontData::from_static(include_bytes!(
-        "../../assets/fonts/NotoSansSymbols2-Regular.ttf"
-    ));
-    // The dedicated symbol face has a higher ink center than the adjacent
-    // UI capitals. Offset only the modifier ink, in ems, at every scale.
-    symbols.tweak.y_offset_factor = 0.13;
-    fonts
-        .font_data
-        .insert("NotoSansSymbols2".into(), std::sync::Arc::new(symbols));
-    fonts.families.insert(
-        egui::FontFamily::Name("Menu Symbols".into()),
-        vec!["NotoSansSymbols2".into()],
-    );
-    fonts
-}
-
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Kind {
@@ -135,7 +108,9 @@ impl HelpWindow {
             viewport: viewport_id(),
             embedded_id: egui::Id::unique("embedded-help-window"),
             size: self.native_size,
+            minimum: Vec2::new(300.0, 180.0),
             opening: self.reposition,
+            placement: dialog_host::Placement::Offset,
         }
     }
     pub(super) fn show(&mut self, ctx: &egui::Context, enabled: bool) {
@@ -166,10 +141,7 @@ impl HelpWindow {
             area.min + Vec2::new(10.0, 10.0 + extra),
             (area.size() - Vec2::new(20.0, 52.0 + extra)).max(Vec2::ZERO),
         );
-        let ok = Rect::from_min_size(
-            Pos2::new(area.right() - 90.0, area.bottom() - 32.0),
-            Vec2::new(80.0, 22.0),
-        );
+        let [ok] = actions::row(area, true);
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             ui.set_clip_rect(body.intersect(ui.clip_rect()));
             egui::Frame::new()
@@ -214,10 +186,11 @@ impl HelpWindow {
         self.reset_scroll = false;
         self.find.jump = false;
         if ui
-            .put(ok, crate::editor::widgets::action_button("OK"))
+            .put(ok, actions::button("OK"))
             .on_hover_text("OK (Enter)")
             .clicked()
             || (ui.is_enabled()
+                && extra == 0.0
                 && ui.input_mut(|i| {
                     i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
                         || i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)

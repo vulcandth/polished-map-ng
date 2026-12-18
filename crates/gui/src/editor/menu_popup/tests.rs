@@ -565,10 +565,10 @@ fn unix_and_mac_menus_have_glyphs_checked_state_and_keyboard_submenus() {
         h.state_mut().dark = dark;
         h.run();
         if mac {
-            assert!(h.ctx.fonts_mut(|fonts| fonts.has_glyphs(
-                &egui::FontId::new(13.0, egui::FontFamily::Name("Menu Symbols".into())),
-                "⇧⌥⌘"
-            )));
+            assert!(
+                h.ctx
+                    .fonts_mut(|fonts| fonts.has_glyphs(&fonts::symbol_font(13.0), "⇧⌥⌘"))
+            );
         }
         h.get_by_label("View").click();
         h.remove_cursor();
@@ -668,34 +668,6 @@ fn recent_labels_keep_literal_ellipsis_and_duplicate_names_have_distinct_rows() 
 }
 
 #[test]
-fn review_mac_shortcut_ink_centers() {
-    for dpi in [1., 2.] {
-        let mut h = Harness::builder()
-            .with_pixels_per_point(dpi)
-            .with_context_setup(|ctx| ctx.set_fonts(help::font_definitions()))
-            .build_ui(|ui| {
-                for size in [12., 13., 14.] {
-                    let center = |s: &str, family| {
-                        let g = ui.painter().layout_no_wrap(
-                            s.into(),
-                            egui::FontId::new(size, family),
-                            Color32::WHITE,
-                        );
-                        g.mesh_bounds.center().y - g.size().y / 2.
-                    };
-                    let reference = center("R", egui::FontFamily::Proportional);
-                    for glyph in ["⇧", "⌘", "⌥", "⇧⌘"] {
-                        let delta = center(glyph, egui::FontFamily::Name("Menu Symbols".into()))
-                            - reference;
-                        assert!(delta.abs() <= 1.5, "{dpi} {size} {glyph} {delta}");
-                    }
-                }
-            });
-        h.run();
-    }
-}
-
-#[test]
 fn popup_and_submenu_ignore_area_fade_without_affecting_parent() {
     let mut h = Harness::builder().build_ui(|ui| {
         ui.set_opacity(0.2);
@@ -741,4 +713,71 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
     }
     assert!(h.state().unused_blocks && h.state().unused_tiles && h.state().sidebar_right);
     assert!(!h.state().is_modified());
+}
+
+#[test]
+fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
+    for dark in [false, true] {
+        for dpi in [1., 1.5, 2.] {
+            for size in [12., 13.] {
+                let mut h = Harness::builder()
+                    .with_pixels_per_point(dpi)
+                    .with_theme(if dark {
+                        egui::Theme::Dark
+                    } else {
+                        egui::Theme::Light
+                    })
+                    .with_os(egui::os::OperatingSystem::Mac)
+                    .with_context_setup(move |ctx| {
+                        fonts::install_bundled(ctx);
+                        fonts::configure_text(ctx, size == 12.);
+                        test_font_size(ctx, size);
+                    })
+                    .build_ui(|ui| {
+                        let items = [
+                            Spec::new("Grid", Mark::Check, "C+G", false),
+                            Spec::new("Rulers", Mark::Check, "CS+R", false),
+                            Spec::new("Tools", Mark::Check, "A+1", false),
+                        ];
+                        scope(ui, "View", &items, |ui| {
+                            row_at(ui, true, 0, Some(false));
+                            row_at(ui, true, 1, Some(true));
+                            row_at(ui, true, 2, Some(false));
+                        });
+                        shortcut_tooltip(ui, "Grid", "C+G");
+                        shortcut_tooltip(ui, "Rulers", "CS+R");
+                        shortcut_tooltip(ui, "Tools", "A+1");
+                    });
+                h.run();
+                for (mods, key) in [("⌘", "G"), ("⇧⌘", "R"), ("⌥", "1")] {
+                    let centers = |s: &str| {
+                        h.output()
+                            .shapes
+                            .iter()
+                            .filter_map(|shape| match &shape.shape {
+                                egui::Shape::Text(t) if t.galley.text() == s => {
+                                    let ink = t.visual_bounding_rect();
+                                    assert!(
+                                        shape.clip_rect.contains_rect(ink),
+                                        "{s}: {ink:?} {:?}",
+                                        shape.clip_rect
+                                    );
+                                    Some(ink.center().y)
+                                }
+                                _ => None,
+                            })
+                            .collect::<Vec<_>>()
+                    };
+                    let (glyphs, letters) = (centers(mods), centers(key));
+                    assert_eq!((glyphs.len(), letters.len()), (2, 2));
+                    for (symbol, letter) in glyphs.into_iter().zip(letters) {
+                        assert!(
+                            (symbol - letter).abs() * dpi <= 0.51,
+                            "{mods}{key} {dpi}x {size}: {symbol} vs {letter}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

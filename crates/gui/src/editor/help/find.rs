@@ -81,16 +81,19 @@ impl Find {
         }
         let mut rect = area.shrink(10.0);
         rect.set_height(24.0);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-            ui.horizontal(|ui| {
-                ui.label("Find");
+        // Let the result count and buttons wrap when the window narrows.
+        // Reserve the height actually used before laying out the document.
+        let bar = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+            ui.spacing_mut().interact_size.y = actions::SIZE.y;
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Find:");
                 let id = ui.make_persistent_id("find-help-query");
                 let key = |mods| ui.input_mut(|i| shortcuts::consume_exact(i, mods, Key::Enter));
                 let focused = ui.is_enabled() && ui.memory(|m| m.has_focus(id));
                 let back = focused && key(Modifiers::SHIFT);
                 let enter = back || focused && key(Modifiers::NONE);
                 let field = ui.add(
-                    egui::TextEdit::singleline(&mut self.query)
+                    widgets::singleline(&mut self.query)
                         .id(id)
                         .desired_width((rect.width() - 300.0).clamp(48.0, 270.0)),
                 );
@@ -109,10 +112,8 @@ impl Find {
                     self.search(blocks);
                 }
                 let n = self.hits.len();
-                let previous = ui
-                    .add_enabled(n > 0, egui::Button::new("Previous"))
-                    .clicked();
-                let next = ui.add_enabled(n > 0, egui::Button::new("Next")).clicked();
+                let previous = ui.add_enabled(n > 0, actions::button("Previous")).clicked();
+                let next = ui.add_enabled(n > 0, actions::button("Next")).clicked();
                 if enter {
                     field.request_focus();
                 }
@@ -124,7 +125,7 @@ impl Find {
                     };
                     self.jump = true;
                 }
-                if ui.button("Done").clicked()
+                if ui.add(actions::button("Done")).clicked()
                     || ui.is_enabled()
                         && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
                 {
@@ -138,7 +139,7 @@ impl Find {
                 }
             })
         });
-        30.0
+        bar.response.rect.height().max(rect.height()) + 6.0
     }
 }
 
@@ -163,7 +164,7 @@ fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
     let mut help = HelpWindow::default();
     help.open();
     let mut h = Harness::builder()
-        .with_context_setup(|ctx| ctx.set_fonts(font_definitions()))
+        .with_context_setup(fonts::install_bundled)
         .with_size(Vec2::new(690., 400.))
         .build_ui_state(
             |ui, state: &mut HelpWindow| state.content(ui, document()),
@@ -189,4 +190,42 @@ fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(h.state().open && !h.state().find.visible);
+}
+
+#[test]
+fn narrow_find_bar_wraps_and_routes_button_enter_only_once() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    for dpi in [1., 1.5, 2.] {
+        let mut help = HelpWindow::default();
+        help.open();
+        help.find.start();
+        let mut h = Harness::builder()
+            .with_context_setup(fonts::install_bundled)
+            .with_pixels_per_point(dpi)
+            .with_size(Vec2::new(300., 220.))
+            .build_ui_state(
+                |ui, state: &mut HelpWindow| state.content(ui, document()),
+                help,
+            );
+        h.run();
+        h.get_by_label("Find in Help").type_text("palette");
+        h.run();
+        let bounds = h.state().bounds.shrink(9.);
+        for label in ["Find:", "Find in Help", "Previous", "Next", "Done"] {
+            let rect = h.get_by_label(label).rect();
+            assert!(
+                bounds.contains_rect(rect),
+                "{label} at {rect:?} outside {bounds:?}"
+            );
+        }
+        for (label, index) in [("Next", 1), ("Previous", 0), ("Done", 0)] {
+            h.get_by_label(label).focus();
+            h.run();
+            h.key_press(egui::Key::Enter);
+            h.run();
+            assert!(h.state().open);
+            assert_eq!(h.state().find.visible, label != "Done");
+            assert_eq!(h.state().find.current, index);
+        }
+    }
 }

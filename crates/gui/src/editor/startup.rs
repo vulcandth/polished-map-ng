@@ -153,21 +153,19 @@ impl Editor {
         } else {
             egui::Theme::Light
         });
+        // Embedded fixtures use a host-independent type scale. Native startup installs the OS roles.
+        fonts::configure_text(&cc.egui_ctx, false);
         widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.all_styles_mut(|s| {
             set_surfaces(&mut s.visuals);
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);
             s.spacing.button_padding = Vec2::new(4.0, 2.0);
-            s.spacing.scroll.bar_width = 16.0;
+            s.spacing.scroll.bar_width = widgets::scrollbar::WIDTH;
             // update_layout reserves exactly Fl::scrollbar_size(), without a gap.
             s.spacing.scroll.bar_inner_margin = 0.0;
             s.spacing.scroll.floating = false;
             s.spacing.scroll.foreground_color = false;
             s.interaction.selectable_labels = false;
-            s.text_styles
-                .insert(egui::TextStyle::Body, egui::FontId::proportional(13.0));
-            s.text_styles
-                .insert(egui::TextStyle::Button, egui::FontId::proportional(13.0));
         });
         editor
     }

@@ -47,6 +47,10 @@ impl<'a> Spec<'a> {
         }
     }
 
+    const fn command(command: commands::Command, mark: Mark, divider: bool) -> Self {
+        Self::new(command.name, mark, command.shortcut, divider)
+    }
+
     const fn mnemonic(mut self, key: egui::Key) -> Self {
         self.mnemonic = Some(mnemonics::Mnemonic::Key(key));
         self
@@ -142,8 +146,7 @@ struct Item {
     mark: Mark,
     divider: bool,
     label: Arc<egui::Galley>,
-    modifiers: Arc<egui::Galley>,
-    key: Arc<egui::Galley>,
+    shortcut: Shortcut,
     mnemonic: Option<mnemonics::Mnemonic>,
 }
 
@@ -157,7 +160,7 @@ fn font_size(_ctx: &egui::Context) -> f32 {
     if let Some(size) = _ctx.data(|d| d.get_temp::<f32>(egui::Id::unique("menu-test-font-size"))) {
         return size;
     }
-    if cfg!(windows) { 12.0 } else { 13.0 }
+    crate::editor::fonts::ui_size(cfg!(windows))
 }
 
 #[cfg(test)]
@@ -166,11 +169,7 @@ pub(super) fn test_font_size(ctx: &egui::Context, size: f32) {
 }
 
 fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
-    let shortcut = match (mac, shortcut) {
-        (true, "C+H") => "CS+T",
-        (true, "CS+H") => "CS+F",
-        _ => shortcut,
-    };
+    let shortcut = commands::platform_shortcut(shortcut, mac);
     let Some((mods, key)) = shortcut.rsplit_once('+') else {
         return (String::new(), shortcut.into());
     };
@@ -202,39 +201,102 @@ fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
 /// Match the modifier text and symbol font used by the corresponding menu entry.
 pub(in crate::editor) trait ShortcutHint {
     fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response;
+    fn command_hint(self, command: commands::Command) -> egui::Response;
 }
 
 impl ShortcutHint for egui::Response {
-    fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response {
-        self.on_hover_ui(|ui| {
-            let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
-            let (modifiers, key) = shortcut_parts(shortcut, mac);
-            let font = egui::TextStyle::Body.resolve(ui.style());
-            let color = ui.visuals().text_color();
-            let text = egui::TextFormat::simple(font.clone(), color);
-            let modifier_font = if mac {
-                egui::FontId::new(font.size, egui::FontFamily::Name("Menu Symbols".into()))
-            } else {
-                font
-            };
-            let mut job = egui::text::LayoutJob::default();
-            job.append(&format!("{title} ("), 0.0, text.clone());
-            job.append(
-                &modifiers,
-                0.0,
-                egui::TextFormat::simple(modifier_font, color),
-            );
-            job.append(&format!("{key})"), 0.0, text);
-            ui.label(job);
-        })
+    fn command_hint(self, command: commands::Command) -> egui::Response {
+        self.shortcut_hint(command.hint(), command.shortcut)
     }
+    fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response {
+        self.on_hover_ui(|ui| shortcut_tooltip(ui, title, shortcut))
+    }
+}
+
+/// Menu rows and hints both join the UI font to a separate Mac symbol face.
+/// Align visible pixels with the adjacent key, independent of line metrics.
+struct Shortcut {
+    modifiers: Arc<egui::Galley>,
+    key: Arc<egui::Galley>,
+    modifier_offset: f32,
+}
+
+impl Shortcut {
+    fn layout(ui: &egui::Ui, font: &egui::FontId, shortcut: &str) -> Self {
+        let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
+        let (mods, key) = shortcut_parts(shortcut, mac);
+        let symbols = mac && !mods.is_empty();
+        let modifier_font = if symbols {
+            fonts::symbol_font(font.size)
+        } else {
+            font.clone()
+        };
+        let modifiers = ui
+            .painter()
+            .layout_no_wrap(mods, modifier_font, Color32::WHITE);
+        let key = ui
+            .painter()
+            .layout_no_wrap(key, font.clone(), Color32::WHITE);
+        let modifier_offset =
+            if symbols && modifiers.mesh_bounds.is_finite() && key.mesh_bounds.is_finite() {
+                key.mesh_bounds.center().y - modifiers.mesh_bounds.center().y
+            } else {
+                0.0
+            };
+        Self {
+            modifiers,
+            key,
+            modifier_offset,
+        }
+    }
+
+    fn paint(&self, painter: &egui::Painter, origin: Pos2, color: Color32) {
+        if !self.modifiers.text().is_empty() {
+            painter.galley_with_override_text_color(
+                origin + Vec2::new(-self.modifiers.size().x, self.modifier_offset),
+                self.modifiers.clone(),
+                color,
+            );
+        }
+        painter.galley_with_override_text_color(origin, self.key.clone(), color);
+    }
+}
+
+fn shortcut_tooltip(ui: &mut egui::Ui, title: &str, source: &str) {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let shortcut = Shortcut::layout(ui, &font, source);
+    let label = format!(
+        "{title} ({}{})",
+        shortcut.modifiers.text(),
+        shortcut.key.text()
+    );
+    if ui.ctx().os() != egui::os::OperatingSystem::Mac {
+        ui.label(label);
+        return;
+    }
+    let color = ui.visuals().text_color();
+    let prefix = ui
+        .painter()
+        .layout_no_wrap(format!("{title} ("), font.clone(), color);
+    let end = ui.painter().layout_no_wrap(")".into(), font, color);
+    let split = prefix.size().x + shortcut.modifiers.size().x;
+    let size = Vec2::new(
+        split + shortcut.key.size().x + end.size().x,
+        prefix.size().y,
+    );
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &label));
+    let key_pos = rect.min + Vec2::new(split, 0.0);
+    ui.painter().galley(rect.min, prefix, color);
+    shortcut.paint(ui.painter(), key_pos, color);
+    ui.painter()
+        .galley(key_pos + Vec2::new(shortcut.key.size().x, 0.), end, color);
 }
 
 impl Prepared {
     fn new(ui: &egui::Ui, title: &str, specs: &[Spec<'_>]) -> Self {
         let font = egui::FontId::proportional(font_size(ui.ctx()));
         let text = |s: String| ui.painter().layout_no_wrap(s, font.clone(), Color32::WHITE);
-        let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
         let mut measured = Vec::new();
         let items = specs
             .iter()
@@ -247,17 +309,7 @@ impl Prepared {
                     spec.name.replace('…', "...")
                 };
                 let label = text(format!(" {display}         "));
-                let (mods, key) = shortcut_parts(spec.shortcut, mac);
-                let modifiers = if mac {
-                    ui.painter().layout_no_wrap(
-                        mods,
-                        egui::FontId::new(font.size, egui::FontFamily::Name("Menu Symbols".into())),
-                        Color32::WHITE,
-                    )
-                } else {
-                    text(mods)
-                };
-                let key = text(key);
+                let shortcut = Shortcut::layout(ui, &font, spec.shortcut);
                 let mut size = label.size().ceil();
                 size.x += match spec.mark {
                     Mark::Blank | Mark::Submenu => {
@@ -270,11 +322,11 @@ impl Prepared {
                     size,
                     spec.mark == Mark::Submenu,
                     Vec2::new(
-                        modifiers.size().x.floor(),
+                        shortcut.modifiers.size().x.floor(),
                         if spec.shortcut.is_empty() {
                             0.0
                         } else {
-                            key.size().x.floor() + 4.0
+                            shortcut.key.size().x.floor() + 4.0
                         },
                     ),
                 ));
@@ -288,8 +340,7 @@ impl Prepared {
                     mark: spec.mark,
                     divider: spec.divider,
                     label,
-                    modifiers,
-                    key,
+                    shortcut,
                     mnemonic: spec.mnemonic,
                 }
             })
@@ -519,9 +570,13 @@ pub(super) fn row_at(
             Some(value) => egui::WidgetInfo::selected(role, ui.is_enabled(), value, name),
             None => egui::WidgetInfo::labeled(role, ui.is_enabled(), name),
         });
-        if !item.key.text().is_empty() {
+        if !item.shortcut.key.text().is_empty() {
             ui.ctx().accesskit_node_builder(response.id, |node| {
-                node.set_keyboard_shortcut(format!("{}{}", item.modifiers.text(), item.key.text()));
+                node.set_keyboard_shortcut(format!(
+                    "{}{}",
+                    item.shortcut.modifiers.text(),
+                    item.shortcut.key.text()
+                ));
             });
         }
         let dark = ui.visuals().dark_mode;
@@ -571,16 +626,8 @@ pub(super) fn row_at(
             fg,
         );
         let split = rect.right() - 1.0 - m.key_width;
-        if !item.key.text().is_empty() {
-            painter.galley_with_override_text_color(
-                Pos2::new(
-                    split - item.modifiers.size().x,
-                    rect.top() + 1.0 + (h - item.modifiers.size().y) / 2.0,
-                ),
-                item.modifiers.clone(),
-                fg,
-            );
-            painter.galley_with_override_text_color(Pos2::new(split, text_y), item.key.clone(), fg);
+        if !item.shortcut.key.text().is_empty() {
+            item.shortcut.paint(&painter, Pos2::new(split, text_y), fg);
         }
         if let Some(selected) = selected {
             marks::paint(ui, rect, item.mark == Mark::Radio, selected);

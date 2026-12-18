@@ -31,7 +31,7 @@ pub(super) fn prepare(
     let assets = loaded
         .attributed_assets
         .as_ref()
-        .ok_or("No plusplus assets")?;
+        .ok_or("No attributed assets")?;
     let MapGraphics::Attributed(graphics) = &loaded.graphics else {
         return Err("Plusplus blocks require plusplus graphics".into());
     };
@@ -193,7 +193,7 @@ impl BlockForm {
             Ok(())
         } else {
             let tile =
-                u8::try_from(self.selected).map_err(|_| "Master tile selection exceeds 255")?;
+                u8::try_from(self.selected).map_err(|_| "Classic tile selection exceeds 255")?;
             brush
                 .paint(&mut self.tiles, at, tile, self.allow_256)
                 .map_err(|e| e.to_string())
@@ -261,7 +261,7 @@ impl BlockForm {
         };
         // FLTK's frame contributes one point per side, with a 15-point scrollbar.
         ui.scope_builder(
-            egui::UiBuilder::new().max_rect(rect(11.0, 37.0, 271.0, height - 2.0)),
+            egui::UiBuilder::new().max_rect(rect(11.0, 37.0, grid::VIEW_WIDTH, height - 2.0)),
             |ui| {
                 let mut scroll = std::mem::take(&mut occurrence.scroll);
                 scroll.show(
@@ -270,18 +270,18 @@ impl BlockForm {
                     f32::from(occurrence.count),
                     |ui, panning| {
                         let (sheet, _) = ui.allocate_exact_size(
-                            Vec2::new(256.0, f32::from(occurrence.count / 16) * 16.0),
+                            Vec2::new(grid::SHEET_WIDTH, f32::from(occurrence.count / 16) * 16.0),
                             Sense::hover(),
                         );
+                        let grid =
+                            grid::Grid::sheet(sheet.min, usize::from(occurrence.count), false);
+                        let cursor =
+                            grid.keyboard(ui, "Tile sheet", usize::from(self.selected), |_| true);
+                        if let Some(index) = cursor.activate {
+                            self.selected = index as u16;
+                        }
                         for index in 0..occurrence.count {
-                            let cell = Rect::from_min_size(
-                                sheet.min
-                                    + Vec2::new(
-                                        f32::from(index % 16) * 16.0,
-                                        f32::from(index / 16) * 16.0,
-                                    ),
-                                Vec2::splat(16.0),
-                            );
+                            let cell = grid.cell(usize::from(index));
                             if occurrence.reveal && index == self.selected {
                                 ui.scroll_to_rect(cell, None);
                             }
@@ -296,7 +296,7 @@ impl BlockForm {
                             let response = ui.interact(
                                 cell,
                                 ui.scope_id().with(("raw-tile", index)),
-                                Sense::click(),
+                                grid::CELL_CLICK,
                             );
                             response.widget_info(|| {
                                 egui::WidgetInfo::labeled(
@@ -312,6 +312,7 @@ impl BlockForm {
                                 self.selected = index;
                             }
                         }
+                        cursor.paint(ui);
                         occurrence.reveal = false;
                     },
                 );
@@ -321,18 +322,10 @@ impl BlockForm {
         let font = egui::TextStyle::Body.resolve(ui.style());
         ui.style_mut().override_font_id = Some(font.clone());
         ui.spacing_mut().interact_size.y = 22.0;
-        let text = ui.visuals().text_color();
-        let width = |s: &str| {
-            ui.painter()
-                .layout_no_wrap(s.into(), font.clone(), text)
-                .size()
-                .x
-                .ceil()
-                + 6.0
-        };
+        let width = |s: &str| fonts::width(ui, &font, s) + 6.0;
         let offset = width("Palette:");
         let flip_width = width("X flip").max(width("Y flip"));
-        map_options::label(ui, rect(293.0, 176.0, offset, 22.0), "Palette:");
+        widgets::label(ui, rect(293.0, 176.0, offset, 22.0), "Palette:");
         let response = ui
             .scope_builder(
                 egui::UiBuilder::new().max_rect(rect(293.0 + offset, 176.0, 174.0 - offset, 22.0)),
@@ -368,7 +361,7 @@ impl BlockForm {
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| ui.checkbox(&mut occurrence.priority, "Priority (above sprites)"),
         );
-        map_options::label(ui, rect(293.0, 253.0, 174.0, 22.0), "Collision:");
+        widgets::label(ui, rect(293.0, 253.0, 174.0, 22.0), "Collision:");
         let t = occurrence.reference(self.selected, true);
         let preview = rect(294.0, 37.0, 32.0, 32.0);
         occurrence.paint(ui, preview, t.offset(), t.attribute());

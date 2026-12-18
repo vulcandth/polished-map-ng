@@ -20,7 +20,7 @@ impl TilesetForm {
         if !enabled {
             tile_ui.disable();
         }
-        let response = tile_ui.interact(cell, tile_ui.scope_id(), Sense::click_and_drag());
+        let response = tile_ui.interact(cell, tile_ui.scope_id(), grid::CELL_DRAG);
         response.widget_info(|| {
             egui::WidgetInfo::labeled(
                 egui::Role::Button,
@@ -110,6 +110,16 @@ impl TilesetForm {
         })
         .collect()
     }
+    fn sheet_keyboard(&mut self, ui: &egui::Ui, grid: grid::Grid) -> grid::Cursor {
+        let cursor = grid.keyboard(ui, "Tile sheet", usize::from(self.selected), |i| {
+            self.enabled(i as u16)
+        });
+        if let Some(index) = cursor.activate {
+            self.selected = index as u16;
+        }
+        cursor
+    }
+
     pub(super) fn tile_sheet(
         &mut self,
         ui: &mut egui::Ui,
@@ -123,7 +133,7 @@ impl TilesetForm {
             ui.scope_builder(
                 egui::UiBuilder::new().max_rect(Rect::from_min_size(
                     origin,
-                    Vec2::new(271.0, viewport_height),
+                    Vec2::new(grid::VIEW_WIDTH, viewport_height),
                 )),
                 |ui| {
                     let mut scroll = std::mem::take(&mut self.sheet_scroll);
@@ -137,53 +147,33 @@ impl TilesetForm {
                             }
                             let count = self.draft.visible_count();
                             let (sheet, _) = ui.allocate_exact_size(
-                                Vec2::new(256.0, count as f32),
+                                Vec2::new(grid::SHEET_WIDTH, count as f32),
                                 Sense::hover(),
                             );
-                            let cells: Vec<_> = (0..count)
-                                .map(|index| {
-                                    (
-                                        index as u16,
-                                        Rect::from_min_size(
-                                            sheet.min
-                                                + Vec2::new(
-                                                    (index % 16) as f32 * 16.0,
-                                                    (index / 16) as f32 * 16.0,
-                                                ),
-                                            Vec2::splat(16.0),
-                                        ),
-                                    )
-                                })
-                                .collect();
+                            let grid = grid::Grid::sheet(sheet.min, count, false);
+                            let cursor = self.sheet_keyboard(ui, grid);
+                            let cells = grid.cells();
                             commands.extend(self.sheet_transfers(ui, &cells, drag && !panning));
                             for (id, cell) in cells {
                                 if ui.is_rect_visible(cell) {
                                     self.sheet_cell(ui, id, cell, priority, panning);
                                 }
                             }
+                            cursor.paint(ui);
                         },
                     );
                     self.sheet_scroll = scroll;
                 },
             );
         } else {
-            let mut cells = Vec::new();
-            for index in 0..self.draft.count() {
-                let id = index as u16;
-                let cell = Rect::from_min_size(
-                    origin
-                        + Vec2::new(
-                            f32::from(if self.roof { id % 3 } else { id % 16 }) * 16.0,
-                            f32::from(if self.roof { 2 - id / 3 } else { id / 16 }) * 16.0,
-                        ),
-                    Vec2::splat(16.0),
-                );
-                cells.push((id, cell));
-            }
+            let grid = grid::Grid::sheet(origin, self.draft.count(), self.roof);
+            let cursor = self.sheet_keyboard(ui, grid);
+            let cells = grid.cells();
             commands.extend(self.sheet_transfers(ui, &cells, drag));
             for (id, cell) in cells {
                 self.sheet_cell(ui, id, cell, priority, false);
             }
+            cursor.paint(ui);
         }
         for command in commands {
             self.apply(command)?;

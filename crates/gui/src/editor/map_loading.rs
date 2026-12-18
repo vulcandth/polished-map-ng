@@ -98,16 +98,15 @@ impl Loaded {
         settings: LoadSettings,
     ) -> LoadResult {
         let roof_layout = Some(settings.graphics.roof_layout);
-        let selected_tileset = form.tileset.clone();
+        let auto_events = settings.auto_events;
         let mut loaded = match (form.storage, palettes) {
             (documents::Storage::Classic, documents::PaletteDocument::Classic(palettes)) => {
-                Self::open_classic(form, palettes, settings.graphics, settings.auto_events)
-                    .map_err(|e| e.to_string())
+                Self::open_classic(&form, palettes, settings.graphics).map_err(|e| e.to_string())
             }
             (documents::Storage::Attributed, documents::PaletteDocument::Attributed(palettes)) => {
                 let options = settings.graphics;
                 Self::open_attributed(
-                    form,
+                    &form,
                     palettes,
                     polished_map_project::attributed::PaletteOptions {
                         dark_theme: options.dark_theme,
@@ -117,18 +116,19 @@ impl Loaded {
                         ..Default::default()
                     },
                     settings.bank_order,
-                    settings.auto_events,
                 )
             }
             _ => Err("Map storage and palette session do not match".into()),
         }?;
+        loaded.recent_path = (!form.new_map).then_some(form.path);
+        (loaded.events, loaded.event_warning) =
+            event_workflows::auto_load_events(&loaded.document, auto_events);
         // Open/New may explicitly correct missing or stale metadata. Commit the
         // same selected context as the assets, including unsaved new documents.
-        if !selected_tileset.is_empty() {
-            let name = selected_tileset;
+        if !form.tileset.is_empty() {
             loaded
                 .document
-                .select_tileset(&name)
+                .select_tileset(&form.tileset)
                 .map_err(|e| e.to_string())?;
         }
         loaded.roof_layout = roof_layout;
@@ -136,10 +136,9 @@ impl Loaded {
     }
 
     fn open_classic(
-        form: OpenForm,
+        form: &OpenForm,
         palettes: polished_map_project::PaletteDocument,
         mut options: MasterGraphicsOptions,
-        auto_events: bool,
     ) -> Result<Self, ProjectError> {
         let root = PathBuf::from(&form.root);
         let report = if form.new_map {
@@ -167,15 +166,14 @@ impl Loaded {
         let blocks = BlocksetDocument::open_in_project(&root, name)?;
         let graphics = tileset.graphics(blocks.blockset())?;
         let document = report.document.into();
-        let (events, event_warning) = event_workflows::auto_load_events(&document, auto_events);
         Ok(Self {
             roof_layout: None,
-            recent_path: (!form.new_map).then_some(form.path),
+            recent_path: None,
             trailing_blocks: report.trailing_blocks,
             document,
             graphics: graphics.into(),
-            events,
-            event_warning,
+            events: None,
+            event_warning: None,
             palette_plan: Some(documents::PalettePlan::Classic(plan)),
             attributed_assets: None,
             blockset: Some(blocks),

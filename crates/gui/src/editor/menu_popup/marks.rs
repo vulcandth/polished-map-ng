@@ -72,7 +72,7 @@ pub(super) fn paint(ui: &egui::Ui, row: Rect, radio: bool, selected: bool) {
             outer.center(),
             outer.width() / 2.0,
             visuals.bg_fill,
-            visuals.bg_stroke,
+            widgets::outline(ui.visuals().dark_mode),
         );
         if selected {
             painter.circle_filled(inner.center(), inner.width() / 3.0, visuals.fg_stroke.color);
@@ -82,7 +82,7 @@ pub(super) fn paint(ui: &egui::Ui, row: Rect, radio: bool, selected: bool) {
             outer,
             widgets::FIELD_RADIUS,
             visuals.bg_fill,
-            visuals.bg_stroke,
+            widgets::outline(ui.visuals().dark_mode),
             egui::StrokeKind::Inside,
         );
         if selected {

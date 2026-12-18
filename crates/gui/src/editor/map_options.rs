@@ -40,32 +40,20 @@ impl Layout {
             )
         });
         let end = height.unwrap_or(dimensions).right();
-        let (ok, cancel) = if windows {
-            (116.0, 210.0)
-        } else {
-            (210.0, 116.0)
-        };
+        let size = Vec2::new(300.0, 158.0);
+        let [ok, cancel] = actions::row(Rect::from_min_size(Pos2::ZERO, size), windows);
         Self {
-            size: Vec2::new(300.0, 158.0),
+            size,
             header: rect(10.0, 10.0, 280.0),
             dimensions,
             height,
             bytes: rect(end + 10.0, 36.0, 280.0 - end),
             tileset: rect(offset, 62.0, (tileset + 12.0 + 22.0).min(290.0 - offset)),
             roof: rect(offset, 88.0, (roof + 12.0 + 22.0).min(290.0 - offset)),
-            ok: rect(ok, 126.0, 80.0),
-            cancel: rect(cancel, 126.0, 80.0),
+            ok,
+            cancel,
         }
     }
-}
-
-pub(super) fn label(ui: &mut egui::Ui, rect: Rect, text: &str) -> egui::Response {
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(rect)
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
-    );
-    child.add(egui::Label::new(text).truncate())
 }
 
 fn combo(
@@ -95,27 +83,17 @@ impl Editor {
         let Some(mut form) = self.open_form.take() else {
             return;
         };
-        let mut accept = false;
-        let mut cancel = false;
-        let choosing = egui::Popup::is_any_open(ctx);
+        let mut clicked = actions::Decision::Pending;
         let windows = cfg!(windows);
         #[cfg(test)]
         let windows = ctx
             .data(|d| d.get_temp::<bool>(egui::Id::unique("test-map-options-windows")))
             .unwrap_or(windows);
-        let font_size = if windows { 12.0 } else { 13.0 };
-        dialog_host::client(ctx, egui::Id::unique("open-options"), |ui| {
+        let modal = dialog_host::client(ctx, egui::Id::unique("open-options"), |ui| {
             dialog_host::heading(ui, "Map Options");
-            let font = egui::FontId::proportional(font_size);
+            let font = fonts::ui_font(windows);
             let painter = ui.painter().clone();
-            let color = ui.visuals().text_color();
-            let measure = |s: &str| {
-                painter
-                    .layout_no_wrap(s.into(), font.clone(), color)
-                    .size()
-                    .x
-                    .ceil()
-            };
+            let measure = |s: &str| fonts::measured_width(&painter, &font, s);
             let has_sizes = form.sizes.as_ref().is_some_and(|s| !s.choices().is_empty());
             let layout = Layout::measured(
                 has_sizes,
@@ -149,7 +127,7 @@ impl Editor {
                     form.path.file_name().unwrap_or_default().to_string_lossy()
                 )
             };
-            label(&mut client, rect(layout.header), &header)
+            widgets::label(&mut client, rect(layout.header), &header)
                 .on_hover_text(form.path.display().to_string());
             let outside = |control: Rect, text_width: f32| {
                 Rect::from_min_size(
@@ -166,10 +144,10 @@ impl Editor {
                 (layout.tileset, "Tileset:"),
                 (layout.roof, "Roof:"),
             ] {
-                label(&mut client, rect(outside(control, measure(name))), name);
+                widgets::label(&mut client, rect(outside(control, measure(name))), name);
             }
             if let Some(height) = layout.height {
-                label(
+                widgets::label(
                     &mut client,
                     rect(outside(height, measure("Height:"))),
                     "Height:",
@@ -212,7 +190,7 @@ impl Editor {
                 (form.width, form.height) = dimensions;
             }
             if let Some(sizes) = &form.sizes {
-                label(
+                widgets::label(
                     &mut client,
                     rect(layout.bytes),
                     &format!("({} B)", sizes.block_count()),
@@ -273,28 +251,27 @@ impl Editor {
                 },
             );
             let enabled = form.ready();
-            client.add_enabled_ui(enabled, |ui| {
-                let response = ui.put(rect(layout.ok), crate::editor::widgets::action_button("OK"));
-                response.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::Role::Button,
-                        enabled,
-                        if form.new_map {
-                            "Create map"
-                        } else {
-                            "Open map"
-                        },
-                    )
-                });
-                accept = response.on_hover_text("OK (Enter)").clicked();
-            });
-            cancel = client
-                .put(
-                    rect(layout.cancel),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .on_hover_text("Cancel (Esc)")
-                .clicked();
+            let ok = client
+                .add_enabled_ui(enabled, |ui| {
+                    let response = ui.put(rect(layout.ok), actions::button("OK"));
+                    response.widget_info(|| {
+                        egui::WidgetInfo::labeled(
+                            egui::Role::Button,
+                            enabled,
+                            if form.new_map {
+                                "Create map"
+                            } else {
+                                "Open map"
+                            },
+                        )
+                    });
+                    response.on_hover_text("OK (Enter)")
+                })
+                .inner;
+            let cancel = client
+                .put(rect(layout.cancel), actions::button("Cancel"))
+                .on_hover_text("Cancel (Esc)");
+            clicked = actions::Decision::clicked(&ok, &cancel);
             // Keep NG project overrides outside the measured source client.
             if let Some(error) = &form.detection_error {
                 ui.label(error);
@@ -330,12 +307,11 @@ impl Editor {
                                 let folder_width =
                                     control_width - browse_width - ui.spacing().item_spacing.x;
                                 ui.add(
-                                    egui::TextEdit::singleline(&mut form.root)
-                                        .desired_width(folder_width),
+                                    widgets::singleline(&mut form.root).desired_width(folder_width),
                                 )
                                 .labelled_by(label.id);
                                 browse = ui
-                                    .button("Browse…")
+                                    .add(actions::button("Browse…"))
                                     .on_hover_text("Choose project folder")
                                     .clicked();
                             });
@@ -391,11 +367,7 @@ impl Editor {
                         }
                     }
                     if form.root != form.choices_root
-                        && ui
-                            .add(crate::editor::widgets::action_button(
-                                "Reload project options",
-                            ))
-                            .clicked()
+                        && ui.add(actions::button("Reload project options")).clicked()
                         && let Err(error) = form.refresh_choices()
                     {
                         self.error = Some(error.to_string());
@@ -406,22 +378,14 @@ impl Editor {
                     ui.add_space(10.0);
                 });
             ui.add_space(10.0);
-            // Advanced controls run after the source client: revalidate after
-            // editing the root so Enter cannot submit stale asset choices.
-            let enabled = form.ready();
-            accept &= enabled;
-            if !choosing && !egui::Popup::is_any_open(ctx) {
-                accept |= enabled
-                    && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-                cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-            }
         });
-        if cancel {
-            return;
-        }
-        if accept {
+        // Revalidate after editing the project root so a stale choice
+        // cannot submit, even if OK had focus earlier in this frame.
+        let ready = form.ready();
+        let decision = modal.decision(ctx, clicked, ready);
+        if ready && decision == actions::Decision::Accept {
             self.start_load(form, ctx);
-        } else {
+        } else if decision != actions::Decision::Cancel {
             self.open_form = Some(form);
         }
     }

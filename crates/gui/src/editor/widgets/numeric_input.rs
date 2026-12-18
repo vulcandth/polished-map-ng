@@ -245,13 +245,12 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
         let arrows = area.height() / 2.0 + 2.0;
         let input_rect =
             egui::Rect::from_min_max(area.min, egui::pos2(area.right() - arrows, area.bottom()));
-        let mut output = egui::TextEdit::singleline(&mut InputBuffer {
+        let mut output = super::singleline(&mut InputBuffer {
             text: &mut state.text,
             hex: self.hex,
         })
         .id(id)
         .font(font)
-        .align(egui::Align2::LEFT_CENTER)
         .desired_width(input_rect.width())
         .min_size(input_rect.size())
         .show(&mut ui.new_child(egui::UiBuilder::new().max_rect(input_rect)));

@@ -68,10 +68,15 @@ fn centered(parent: Rect, size: Vec2, decoration_offset: Vec2) -> Pos2 {
 pub(super) fn secondary_window(title: &str) -> egui::ViewportBuilder {
     let builder = egui::ViewportBuilder::default()
         .with_title(title)
-        .with_icon(artwork::application_icon());
+        .with_icon(artwork::viewport_icon());
     #[cfg(windows)]
     let builder = builder.with_window_type(egui::X11WindowType::Dialog);
     builder
+}
+
+pub(super) enum Placement {
+    Offset,
+    Center,
 }
 
 /// A resizable companion window. Submit size and placement on opening only,
@@ -81,16 +86,27 @@ pub(super) struct Companion {
     pub viewport: egui::ViewportId,
     pub embedded_id: egui::Id,
     pub size: Vec2,
+    pub minimum: Vec2,
     pub opening: bool,
+    pub placement: Placement,
 }
 
 impl Companion {
-    pub fn builder(&self, parent: Pos2) -> egui::ViewportBuilder {
-        let builder = secondary_window(self.title).with_resizable(true);
+    fn origin(&self, parent: Rect) -> Pos2 {
+        match self.placement {
+            Placement::Offset => parent.min + Vec2::splat(48.0),
+            Placement::Center => centered(parent, self.size, Vec2::ZERO),
+        }
+    }
+
+    pub fn builder(&self, parent: Rect) -> egui::ViewportBuilder {
+        let builder = secondary_window(self.title)
+            .with_resizable(true)
+            .with_min_inner_size(self.minimum);
         if self.opening {
             builder
                 .with_inner_size(self.size)
-                .with_position(parent + Vec2::splat(48.0))
+                .with_position(self.origin(parent))
                 .with_active(true)
         } else {
             builder
@@ -118,13 +134,14 @@ impl Companion {
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(true)
+                .min_size(self.minimum)
                 .default_size(self.size);
             if self.opening {
-                window = window.current_pos(Pos2::new(48.0, 48.0));
+                window = window.current_pos(self.origin(ctx.content_rect()));
             }
             window.show(ctx, draw);
         } else {
-            let parent = ctx.input(|i| i.viewport().outer_rect.map_or(Pos2::ZERO, |r| r.min));
+            let parent = ctx.input(|i| i.viewport().outer_rect.unwrap_or_else(|| i.content_rect()));
             ctx.show_viewport_immediate(self.viewport, self.builder(parent), |ui, _| {
                 draw(ui);
                 if ui.input(|i| i.viewport().close_requested()) {
@@ -277,8 +294,48 @@ pub(super) fn clear_error(ctx: &egui::Context) {
 pub(super) struct ClientResponse {
     #[cfg(test)]
     pub response: egui::Response,
-    pub any_popup_open: bool,
+    any_popup_open: bool,
 }
+
+impl ClientResponse {
+    /// Check both sides of the frame. A key opening or closing a child
+    /// popup must never also submit or cancel the underlying form.
+    pub fn decision(
+        &self,
+        ctx: &egui::Context,
+        clicked: actions::Decision,
+        allow_enter: bool,
+    ) -> actions::Decision {
+        use actions::Decision;
+        if self.any_popup_open || egui::Popup::is_any_open(ctx) {
+            return clicked;
+        }
+        ctx.input_mut(|i| {
+            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+                Decision::Cancel
+            } else if allow_enter
+                && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
+                && clicked == Decision::Pending
+            {
+                Decision::Accept
+            } else {
+                clicked
+            }
+        })
+    }
+}
+
+/// Simple OK/Cancel forms delegate both layout and keyboard routing.
+pub(super) fn confirm(
+    ctx: &egui::Context,
+    id: egui::Id,
+    content: impl FnOnce(&mut egui::Ui) -> actions::Decision,
+) -> actions::Decision {
+    let mut clicked = actions::Decision::Pending;
+    let modal = client(ctx, id, |ui| clicked = content(ui));
+    modal.decision(ctx, clicked, true)
+}
+
 pub(super) fn client(
     ctx: &egui::Context,
     id: egui::Id,

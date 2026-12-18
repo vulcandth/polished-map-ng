@@ -42,6 +42,8 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 .with_pixels_per_point(dpi)
                 .build_ui(|ui| {
                     test_font_size(ui.ctx(), 13.0);
+                    // A menu clears the ambient button border even when forms have one.
+                    egui::containers::menu::menu_style(ui.style_mut());
                     ui.painter().rect_filled(
                         ui.max_rect(),
                         0.0,
@@ -75,6 +77,17 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
             for name in ["Check disabled", "Radio disabled"] {
                 assert!(h.get_by_label(name).accesskit_node().is_disabled());
             }
+            let outlined = h
+                .output()
+                .shapes
+                .iter()
+                .filter(|s| match &s.shape {
+                    egui::Shape::Rect(r) => r.stroke == widgets::outline(dark),
+                    egui::Shape::Circle(c) => c.stroke == widgets::outline(dark),
+                    _ => false,
+                })
+                .count();
+            assert!(outlined >= 4, "enabled marks lost their outline in a menu");
             let ticks = h
                 .output()
                 .shapes

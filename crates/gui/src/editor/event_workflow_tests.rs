@@ -265,6 +265,30 @@ fn event_options_enter_dispatch_and_field_mode_are_fixed_until_reopen() {
         h.run();
         let original_bounds = h.state().event_ui.form.as_ref().unwrap().bounds.size();
         assert_eq!(original_bounds.y > 158.0, long);
+        if !long {
+            let definition = h
+                .state()
+                .loaded
+                .as_ref()
+                .unwrap()
+                .events
+                .as_ref()
+                .unwrap()
+                .script()
+                .events()
+                .entries()[0]
+                .definition();
+            for (field, value) in [
+                ("Event prefix", &definition.prefix),
+                ("Event suffix", &definition.suffix),
+            ] {
+                widgets::assert_centered_line(
+                    h.output(),
+                    h.get_by_label(field).rect(),
+                    value.as_deref().unwrap(),
+                );
+            }
+        }
         h.get_by_label(label).focus();
         h.run();
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);

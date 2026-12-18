@@ -2,6 +2,26 @@
 use super::*;
 
 impl Editor {
+    /// File drops and painting must agree even with a right sidebar or system menu.
+    pub(super) fn workspace_layout(&self, bounds: Rect) -> geometry::Layout {
+        geometry::Layout::new(
+            bounds.width(),
+            bounds.height(),
+            self.zoom,
+            self.rulers,
+            widgets::scrollbar::WIDTH,
+        )
+        .sidebar_on_right(self.sidebar_right)
+        .system_menu(self.uses_system_menu())
+    }
+
+    pub(super) fn workspace_rect(bounds: Rect, r: geometry::Rect) -> Rect {
+        Rect::from_min_size(
+            bounds.min + Vec2::new(r.x, r.y),
+            Vec2::new(r.width, r.height),
+        )
+    }
+
     /// Advance pending editor work and draw one embedded frame.
     /// The desktop launcher uses the `eframe::App` adapter for OS dispatch; direct
     /// callers can use this surface for deterministic egui interaction tests.
@@ -47,11 +67,7 @@ impl Editor {
             {
                 self.transparency.toggle();
             }
-            if ctx.input_mut(|i| {
-                // egui's logical match ignores extra Shift/Alt modifiers.
-                // Command+Shift+P belongs to Show Priority, even when disabled.
-                shortcuts::consume_exact(i, egui::Modifiers::COMMAND, egui::Key::P)
-            }) {
+            if commands::PRINT.pressed_exact(&ctx) {
                 self.prepare_print();
             }
             self.recent_shortcuts(&ctx);
@@ -67,28 +83,16 @@ impl Editor {
             }) {
                 self.zoom = !self.zoom;
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::G)) {
+            if commands::GRID.pressed(&ctx) {
                 self.grid = !self.grid;
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::I)) {
+            if commands::IDS.pressed(&ctx) {
                 self.ids = !self.ids;
             }
-            if ctx.input_mut(|i| {
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::Num4,
-                )
-            }) {
+            if commands::HEX.pressed(&ctx) {
                 self.hex = !self.hex;
             }
-            if self.can_show_priority()
-                && ctx.input_mut(|i| {
-                    i.consume_key(
-                        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                        egui::Key::P,
-                    )
-                })
-            {
+            if self.can_show_priority() && commands::PRIORITY.pressed(&ctx) {
                 self.show_priority = !self.show_priority;
             }
             self.event_shortcuts(&ctx);
@@ -102,41 +106,32 @@ impl Editor {
             {
                 self.request_exit(&ctx);
             }
-            if ctx.input_mut(|i| {
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::L,
-                )
-            }) {
+            if commands::EDIT_PALETTES.pressed(&ctx) {
                 self.prepare_palettes();
-            } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L)) {
+            } else if commands::LOAD_PALETTES.pressed(&ctx) {
                 self.choose_palettes(&ctx);
             }
             self.block_shortcuts(&ctx);
-            let command = egui::Modifiers::COMMAND;
-            let shifted = command | egui::Modifiers::SHIFT;
-            let mac = ctx.os() == egui::os::OperatingSystem::Mac;
-            let exact = |mods, key| ctx.input_mut(|i| shortcuts::consume_exact(i, mods, key));
-            if exact(command, egui::Key::E) && self.loaded.is_some() {
+            if commands::RESIZE_MAP.pressed_exact(&ctx) && self.loaded.is_some() {
                 self.prepare_resize();
             }
-            if exact(command, egui::Key::T) {
+            if commands::EDIT_TILESET.pressed_exact(&ctx) {
                 self.prepare_tileset();
             }
-            if !(self.help_window.open && ctx.embed_viewports()) && exact(command, egui::Key::F) {
+            if !(self.help_window.open && ctx.embed_viewports())
+                && commands::EDIT_ROOF.pressed_exact(&ctx)
+            {
                 self.prepare_roof();
             }
-            if exact(shifted, if mac { egui::Key::F } else { egui::Key::H }) {
+            if commands::CHANGE_ROOF.pressed_exact(&ctx) {
                 self.request_roof_change();
-            } else if (mac && exact(shifted, egui::Key::T))
-                || (!mac && exact(command, egui::Key::H))
-            {
+            } else if commands::CHANGE_TILESET.pressed_exact(&ctx) {
                 self.request_tileset_change();
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
+            if commands::NEW.pressed(&ctx) {
                 self.choose_new();
             }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::O)) {
+            if commands::OPEN.pressed(&ctx) {
                 self.choose_open();
             }
             if ctx.input_mut(|i| {
@@ -146,11 +141,11 @@ impl Editor {
                 )
             }) {
                 self.save_as();
-            } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
+            } else if commands::SAVE.pressed(&ctx) {
                 self.save();
             }
-            for (key, redo) in [(egui::Key::Z, false), (egui::Key::Y, true)] {
-                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key)) {
+            for (command, redo) in [(commands::UNDO, false), (commands::REDO, true)] {
+                if command.pressed(&ctx) {
                     self.navigate_history(&ctx, redo);
                 }
             }
@@ -191,26 +186,13 @@ impl Editor {
             });
             // Controls can change zoom/rulers during this frame. Size content
             // before applying the scaled offset, so the old extent cannot clamp it.
-            let layout = geometry::Layout::new(
-                bounds.width(),
-                bounds.height(),
-                self.zoom,
-                self.rulers,
-                16.0,
-            )
-            .sidebar_on_right(self.sidebar_right)
-            .system_menu(self.uses_system_menu());
+            let layout = self.workspace_layout(bounds);
             if self.canvas_zoom != self.zoom {
                 // update_layout repositions sidebar children at its origin;
                 // FLTK derives a zero scroll position from those child bounds.
                 self.reset_sidebar_scroll = true;
             }
-            let rect = |r: geometry::Rect| {
-                Rect::from_min_size(
-                    bounds.min + Vec2::new(r.x, r.y),
-                    Vec2::new(r.width, r.height),
-                )
-            };
+            let rect = |r| Self::workspace_rect(bounds, r);
             ui.scope_builder(
                 egui::UiBuilder::new().max_rect(rect(layout.sidebar)),
                 |ui| {

@@ -170,6 +170,26 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
 }
 
 #[test]
+fn focused_print_actions_take_priority_over_default_export() {
+    for action in ["Copy", "Cancel"] {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        open(&mut h);
+        h.get_by_label(action).focus();
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
+        if action == "Copy" {
+            assert!(matches!(
+                h.state().print_request.as_ref().unwrap().destination,
+                Destination::Clipboard
+            ));
+        } else {
+            assert!(h.state().print_form.is_none() && h.state().print_request.is_none());
+        }
+    }
+}
+
+#[test]
 fn command_shortcut_toolbar_and_default_button_share_print_workflow() {
     let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::P);

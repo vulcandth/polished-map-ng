@@ -18,8 +18,7 @@ impl Editor {
         {
             self.error = Some(e);
         }
-        let mut accept = false;
-        let mut cancel = false;
+        let mut clicked = actions::Decision::Pending;
         let mut paste_image = false;
         let modal = dialog_host::client(ctx, egui::Id::unique("edit-tileset"), |ui| {
             if form.pending_image.is_some() {
@@ -68,7 +67,7 @@ impl Editor {
             };
             let sheet_size = if form.roof { 50.0 } else { 258.0 };
             let sheet_width = if plus && !form.roof {
-                273.0
+                grid::FRAME_WIDTH
             } else {
                 sheet_size
             };
@@ -195,20 +194,13 @@ impl Editor {
             if let Err(error) = form.pixel_input(ui, pixel_grid, pixel_size) {
                 self.error = Some(error);
             }
+            let grid = grid::Grid::new(pixel_grid.min, 8, 64, pixel_size);
+            let cursor = grid.keyboard(ui, "Tile pixels", 0, |_| true);
             let colors = form.colors();
             let pixels = form.draft.pixels(form.selected);
             for (i, &hue) in pixels.iter().enumerate() {
-                let cell = rect(
-                    (tile_x + 1.0) + (i % 8) as f32 * pixel_size,
-                    37.0 + (i / 8) as f32 * pixel_size,
-                    pixel_size,
-                    pixel_size,
-                );
-                let response = ui.interact(
-                    cell,
-                    ui.scope_id().with(("pixel", i)),
-                    Sense::click_and_drag(),
-                );
+                let cell = grid.cell(i);
+                let response = ui.interact(cell, ui.scope_id().with(("pixel", i)), grid::CELL_DRAG);
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(
                         egui::Role::Button,
@@ -230,23 +222,25 @@ impl Editor {
                 }
                 // Keyboard/accessibility activation has no native pointer event.
                 // Pointer clicks were already handled in chronological order.
-                if response.clicked()
-                    && !ui.input(|input| {
-                        input.events.iter().any(|event| {
-                            matches!(
-                                event,
-                                egui::Event::PointerButton {
-                                    button: egui::PointerButton::Primary,
-                                    ..
-                                }
-                            )
-                        })
-                    })
+                if (cursor.activate == Some(i)
+                    || response.clicked()
+                        && !ui.input(|input| {
+                            input.events.iter().any(|event| {
+                                matches!(
+                                    event,
+                                    egui::Event::PointerButton {
+                                        button: egui::PointerButton::Primary,
+                                        ..
+                                    }
+                                )
+                            })
+                        }))
                     && let Err(error) = form.paint_pixel(i, ui.input(|input| input.modifiers))
                 {
                     self.error = Some(error);
                 }
             }
+            cursor.paint(ui);
             for (i, &hue) in HUES.iter().enumerate() {
                 const STEP: f32 = widgets::palette::SWATCH_SIZE + 6.0;
                 let offset = if form.roof {
@@ -265,7 +259,7 @@ impl Editor {
                 let digit = (i + 1).to_string();
                 let galley = ui.painter().layout_no_wrap(
                     digit,
-                    egui::FontId::monospace(14.0),
+                    crate::editor::fonts::paint_digit(),
                     Color32::WHITE,
                 );
                 // Center the visible glyph, not its font's asymmetric line box.
@@ -335,58 +329,33 @@ impl Editor {
                     form.refresh = true;
                 }
             }
-            let (ok, no) = if form.windows_buttons {
-                (282.0, 376.0)
-            } else {
-                (376.0, 282.0)
-            };
-            let (ok, no, ok_y, no_y) = if form.roof {
-                (ok - 240.0, no - 240.0, 196.0, 196.0)
-            } else if plus {
-                if form.windows_buttons {
-                    (351.0, 351.0, 233.0, 272.0)
+            let (ok, no) = actions::pair(
+                ui,
+                if plus && !form.roof {
+                    actions::column(area, form.windows_buttons)
                 } else {
-                    (351.0, 351.0, 272.0, 233.0)
-                }
-            } else {
-                (ok, no, 272.0, 272.0)
-            };
-            accept = ui
-                .put(
-                    rect(ok, ok_y + extra, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, no_y + extra, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
+                    actions::row(area, form.windows_buttons)
+                },
+            );
+            clicked = actions::Decision::clicked(&ok, &no);
         });
         #[cfg(test)]
         {
             form.bounds = modal.response.rect;
         }
-        // The first Enter/Escape belongs to an open palette popup.
-        if !modal.any_popup_open {
-            if form.pending_image.is_none() {
-                accept |= ctx.input(|i| i.key_pressed(egui::Key::Enter));
-            }
-            cancel |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
-        }
+        let decision = modal.decision(ctx, clicked, form.pending_image.is_none());
         if paste_image && let Err(e) = form.paste_image(ctx) {
             self.error = Some(e);
         }
         if form.refresh {
             ctx.request_repaint();
         }
-        if accept && !cancel {
+        if decision == actions::Decision::Accept {
             if let Err(e) = self.accept_tileset(ctx, &mut form) {
                 self.error = Some(e);
                 self.tileset_form = Some(form);
             }
-        } else if !cancel {
+        } else if decision == actions::Decision::Pending {
             self.tileset_form = Some(form);
         }
     }

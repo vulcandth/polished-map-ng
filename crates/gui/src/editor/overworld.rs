@@ -91,8 +91,7 @@ has at least {bytes} bytes.",
         let Some(mut form) = self.overworld_form.take() else {
             return;
         };
-        let (mut accept, mut cancel) = (false, false);
-        dialog_host::client(ctx, egui::Id::unique("overworld-map-size"), |ui| {
+        let decision = dialog_host::confirm(ctx, egui::Id::unique("overworld-map-size"), |ui| {
             dialog_host::heading(ui, "Overworld Map Size");
             let font = egui::TextStyle::Body.resolve(ui.style());
             let color = ui.visuals().text_color();
@@ -148,30 +147,12 @@ has at least {bytes} bytes.",
                 egui::WidgetInfo::labeled(egui::Role::SpinButton, true, "Overworld map buffer size")
             });
             form.default.restore(ui, &response, &mut form.size);
-            let (ok, no) = if form.windows_buttons {
-                (196.0, 290.0)
-            } else {
-                (290.0, 196.0)
-            };
-            accept = ui
-                .put(
-                    rect(ok, buttons_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, buttons_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
-            accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            actions::confirm(ui, area, form.windows_buttons)
         });
-        if cancel {
+        if decision == actions::Decision::Cancel {
             return;
         }
-        if accept {
+        if decision == actions::Decision::Accept {
             self.overworld_map_size = form.size;
         } else {
             self.overworld_form = Some(form);

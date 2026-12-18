@@ -354,19 +354,19 @@ impl Editor {
             ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
             self.set_event_mode(!self.event_ui.mode);
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::E)) {
+        if commands::EVENTS.pressed(ctx) {
             self.set_event_mode(true);
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::B)) {
+        if commands::BLOCKS.pressed(ctx) {
             self.set_event_mode(false);
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::V)) {
+        if commands::EVENTS_VISIBLE.pressed(ctx) {
             self.event_ui.show = !self.event_ui.show;
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::Num3)) {
+        if commands::WARPS.pressed(ctx) {
             self.event_ui.warp_ids = !self.event_ui.warp_ids;
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::M)) {
+        if commands::SCREEN.pressed(ctx) {
             self.event_ui.game_boy = !self.event_ui.game_boy;
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::U)) {
@@ -374,12 +374,12 @@ impl Editor {
         }
         if ctx.input_mut(|i| i.consume_key(shift, egui::Key::A)) {
             self.save_events();
-        } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::A)) {
+        } else if commands::LOAD_EVENTS.pressed(ctx) {
             self.choose_events();
         }
-        if ctx.input_mut(|i| i.consume_key(shift, egui::Key::R)) {
+        if commands::RULERS.pressed(ctx) {
             self.rulers = !self.rulers;
-        } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::R)) {
+        } else if commands::RELOAD_EVENTS.pressed(ctx) {
             self.request_event_change(EventChange::Reload);
         }
         if ctx.input_mut(|i| i.consume_key(shift, egui::Key::W)) {

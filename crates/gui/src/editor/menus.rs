@@ -321,13 +321,17 @@ mod tests {
                 .unwrap()
         };
         assert!(!find("File/Save").enabled);
-        assert!(find("File/Save").icon.is_some());
-        assert!(find("File/Save").icon_2x.is_some());
-        for id in ["File/Close", "File/Exit", "Mode/Switch Mode", "Help/Help"] {
-            let command = find(id);
-            assert!(command.icon.is_some() && command.icon_2x.is_some(), "{id}");
+        fn assert_text_only(items: &[polished_map_platform::MenuItem]) {
+            for item in items {
+                assert!(
+                    item.icon.is_none() && item.icon_2x.is_none(),
+                    "{}",
+                    item.title
+                );
+                assert_text_only(&item.children);
+            }
         }
-        assert!(items.iter().all(|group| group.icon.is_none()));
+        assert_text_only(&items);
         let palettes = items
             .iter()
             .find(|g| g.title == "View")
@@ -336,13 +340,17 @@ mod tests {
             .iter()
             .find(|item| item.title == "Palettes")
             .unwrap();
-        assert!(palettes.icon.is_some() && palettes.icon_2x.is_some());
-        assert!(palettes.children.iter().all(|choice| choice.icon.is_none()));
-        let edit = find("Tools/Edit Current Palettes…");
-        assert!(edit.icon.is_some() && edit.icon_2x.is_some());
-        assert_ne!(palettes.icon, edit.icon);
+        assert!(!palettes.children.is_empty());
+        for id in [
+            "File/Close",
+            "File/Exit",
+            "Mode/Switch Mode",
+            "Help/Help",
+            "Tools/Edit Current Palettes…",
+        ] {
+            assert!(!find(id).title.is_empty());
+        }
         assert!(!find("File/Close").enabled);
-        assert!(find("View/Grid").icon.is_none());
         assert!(!find("View/Mark Unused Blocks").enabled);
         assert!(!find("View/Mark Unused Tiles").enabled);
         assert!(find("View/Mark Unused Tiles").divider);

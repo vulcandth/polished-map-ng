@@ -90,7 +90,7 @@ impl Editor {
                         self.bank_order,
                         self.allow_512,
                     )?;
-                    Ok((assets.graphics(&assets.palettes), None, None, Some(assets)))
+                    Ok((assets.render_inputs().graphics(), None, None, Some(assets)))
                 }
                 _ => Err(polished_map_project::ProjectError::Format {
                     path: root.clone(),

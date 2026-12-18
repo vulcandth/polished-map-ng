@@ -19,13 +19,10 @@ impl Layout {
         let width = measure("999") + 4.0 + 22.0;
         let anchor_x = offset + width + 20.0;
         // Source content reports 74px; its three 24px rows + 2px gaps occupy 76px.
-        let (ok, cancel) = if windows {
-            (36.0, 130.0)
-        } else {
-            (130.0, 36.0)
-        };
+        let size = Vec2::new(220.0, 132.0);
+        let [ok, cancel] = actions::row(Rect::from_min_size(Pos2::ZERO, size), windows);
         Self {
-            size: Vec2::new(220.0, 132.0),
+            size,
             width: rect(offset, 10.0, width, 22.0),
             height: rect(offset, 36.0, width, 22.0),
             anchors: std::array::from_fn(|i| {
@@ -36,8 +33,8 @@ impl Layout {
                     24.0,
                 )
             }),
-            ok: rect(ok, 100.0, 80.0, 22.0),
-            cancel: rect(cancel, 100.0, 80.0, 22.0),
+            ok,
+            cancel,
         }
     }
 }
@@ -47,18 +44,12 @@ impl Editor {
         let Some(mut form) = self.resize_form.take() else {
             return;
         };
-        let mut accept = false;
-        let mut cancel = false;
-        dialog_host::client(ctx, egui::Id::unique("resize-map"), |ui| {
+        let decision = dialog_host::confirm(ctx, egui::Id::unique("resize-map"), |ui| {
             dialog_host::heading(ui, "Resize Map");
-            let font = egui::FontId::proportional(if form.windows_buttons { 12.0 } else { 13.0 });
+            let font = crate::editor::fonts::ui_font(form.windows_buttons);
             ui.style_mut().override_font_id = Some(font.clone());
             let layout = Layout::measured(form.windows_buttons, |s| {
-                ui.painter()
-                    .layout_no_wrap(s.into(), font.clone(), ui.visuals().text_color())
-                    .size()
-                    .x
-                    .ceil()
+                crate::editor::fonts::width(ui, &font, s)
             });
             let area = ui.allocate_exact_size(layout.size, Sense::hover()).0;
             #[cfg(test)]
@@ -134,24 +125,15 @@ impl Editor {
                     form.anchor = anchor;
                 }
             }
-            let ok = ui.put(rect(layout.ok), crate::editor::widgets::action_button("OK"));
+            let (ok, no) = actions::pair(ui, [rect(layout.ok), rect(layout.cancel)]);
             if !form.opened {
                 ok.request_focus();
                 form.opened = true;
             }
             ok.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Resize"));
-            accept = ok.on_hover_text("OK (Enter)").clicked();
-            cancel = ui
-                .put(
-                    rect(layout.cancel),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .on_hover_text("Cancel (Esc)")
-                .clicked();
-            accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            actions::Decision::clicked(&ok, &no)
         });
-        if accept && !cancel {
+        if decision == actions::Decision::Accept {
             self.resize_anchor = form.anchor;
             self.stroke.clear();
             self.apply(Command::Resize {
@@ -159,7 +141,7 @@ impl Editor {
                 height: form.height,
                 anchor: form.anchor,
             });
-        } else if !cancel {
+        } else if decision == actions::Decision::Pending {
             self.resize_form = Some(form);
         }
     }

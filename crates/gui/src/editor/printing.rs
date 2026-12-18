@@ -1,6 +1,7 @@
 //! master Print_Options_Dialog, Main_Window::print_cb and print preferences.
 //! LGPL-3.0-only. Native picker/worker dispatch is separate from headless UI tests.
 use super::*;
+use menu_popup::ShortcutHint;
 use polished_map_core::{
     BlocksetLayout, Events, Map, PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask,
 };
@@ -248,11 +249,10 @@ impl Editor {
         let Some(mut form) = self.print_form.take() else {
             return;
         };
-        let busy = self.print_request.is_some()
-            || self.print_worker.is_some()
-            || self.print_clipboard.is_some();
-        let (mut export, mut copy, mut cancel) = (false, false, false);
-        dialog_host::client(ctx, egui::Id::unique("print-options"), |ui| {
+        let busy = !self.print_available();
+        let mut clicked = actions::Decision::Pending;
+        let mut copy = false;
+        let modal = dialog_host::client(ctx, egui::Id::unique("print-options"), |ui| {
             if busy {
                 ui.disable();
             }
@@ -266,13 +266,7 @@ impl Editor {
                 },
             );
             let font = egui::TextStyle::Body.resolve(ui.style());
-            let measure = |label: &str| {
-                ui.painter()
-                    .layout_no_wrap(label.into(), font.clone(), ui.visuals().text_color())
-                    .size()
-                    .x
-                    .ceil()
-            };
+            let measure = |label: &str| crate::editor::fonts::width(ui, &font, label);
             // text_width(label,pad) adds pad on BOTH sides in master utils.cpp.
             let heading = measure("Show:") + 8.0;
             let labels = ["Grid", "IDs", "Priority", "Events", "Warp IDs"];
@@ -283,8 +277,8 @@ impl Editor {
                 (10.0 + heading + 4.0 + widths.iter().sum::<f32>() + 4.0 * 4.0 + 10.0).max(288.0)
             };
             let button_y = if blockset { 122.0 } else { 48.0 };
-            let (area, _) =
-                ui.allocate_exact_size(Vec2::new(width, button_y + 32.), Sense::hover());
+            let (area, _) = ui
+                .allocate_exact_size(Vec2::new(width, button_y + actions::FOOTER), Sense::hover());
             #[cfg(test)]
             {
                 form.bounds = area;
@@ -332,44 +326,27 @@ impl Editor {
                     );
                 }
             }
-            let (export_x, cancel_x) = if form.windows_buttons {
-                (width - 278.0, width - 90.0)
-            } else {
-                (width - 90.0, width - 278.0)
-            };
+            let [export_rect, copy_rect, cancel_rect] = actions::row(area, form.windows_buttons);
             let response = ui
-                .put(
-                    rect(export_x, button_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Export…"),
-                )
+                .put(export_rect, actions::button("Export…"))
                 .on_hover_text("Export (Enter)");
             if form.focus_export {
                 response.request_focus();
                 form.focus_export = false;
             }
-            export = response.clicked();
             copy = ui
-                .put(
-                    rect(width - 184.0, button_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Copy"),
-                )
-                .on_hover_text("Copy (Ctrl+C)")
+                .put(copy_rect, actions::button("Copy"))
+                .shortcut_hint("Copy", "C+C")
                 .clicked();
-            cancel = ui
-                .put(
-                    rect(cancel_x, button_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .on_hover_text("Cancel (Esc)")
-                .clicked();
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            let cancel = ui
+                .put(cancel_rect, actions::button("Cancel"))
+                .on_hover_text("Cancel (Esc)");
+            clicked = actions::Decision::clicked(&response, &cancel);
             copy |= ui.input_mut(shortcuts::consume_copy);
-            export |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
         });
-        cancel &= !busy;
-        copy &= !busy;
-        export &= !busy;
-        if cancel || export || copy {
+        let decision = modal.decision(ctx, clicked, !copy);
+        let cancel = decision == actions::Decision::Cancel;
+        if !busy && (decision != actions::Decision::Pending || copy) {
             // The source stores all five values BEFORE checking cancellation.
             if let Some(layout) = form.sheet {
                 self.blockset_print = BlocksetPrint {

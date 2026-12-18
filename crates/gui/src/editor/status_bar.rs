@@ -147,11 +147,7 @@ fn draw_fields<const N: usize>(
     let clip = bounds.intersect(ui.clip_rect());
     let painter = ui.painter().with_clip_rect(clip);
     painter.rect_filled(bounds, 0.0, ui.visuals().panel_fill);
-    let font = egui::FontId::proportional(if ui.ctx().os() == egui::os::OperatingSystem::Windows {
-        12.0
-    } else {
-        13.0
-    });
+    let font = crate::editor::fonts::ui_font(ui.ctx().os() == egui::os::OperatingSystem::Windows);
     let color = ui.visuals().text_color();
     let widths = samples.map(|sample| {
         painter

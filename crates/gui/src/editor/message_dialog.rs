@@ -25,7 +25,10 @@ impl Layout {
                 Pos2::new(70.0, 10.0),
                 Vec2::new(width - 80.0, body.y.ceil()),
             ),
-            ok: Rect::from_min_size(Pos2::new(width - 90.0, button_y), Vec2::new(80.0, 22.0)),
+            ok: Rect::from_min_size(
+                Pos2::new(width - actions::MARGIN - actions::SIZE.x, button_y),
+                actions::SIZE,
+            ),
         }
     }
 }
@@ -104,16 +107,14 @@ pub(super) fn confirm(
     windows: bool,
     actions: [&str; 2],
 ) -> (bool, bool) {
-    let mut buttons = [Button::ok(actions[0]), Button::cancel(actions[1])];
-    if !windows {
-        buttons.reverse();
-    }
+    let buttons = [Button::ok(actions[0]), Button::cancel(actions[1])];
+    let buttons = actions::ordered(windows, buttons);
     let (action, _) = render(
         ctx,
         id,
         Kind::Warning,
         message,
-        if windows { 12.0 } else { 13.0 },
+        crate::editor::fonts::ui_size(windows),
         &buttons,
     );
     (
@@ -129,7 +130,7 @@ pub(super) fn confirm_exit(
     message: &str,
     windows: bool,
 ) -> Option<Action> {
-    let mut buttons = [
+    let buttons = [
         Button {
             label: if palette {
                 "Export…"
@@ -156,15 +157,13 @@ pub(super) fn confirm_exit(
         },
         Button::cancel("Cancel"),
     ];
-    if !windows {
-        buttons.reverse();
-    }
+    let buttons = actions::ordered(windows, buttons);
     render(
         ctx,
         if palette { "palette-exit" } else { "save-exit" },
         Kind::Warning,
         message,
-        if windows { 12.0 } else { 13.0 },
+        crate::editor::fonts::ui_size(windows),
         &buttons,
     )
     .0
@@ -176,7 +175,7 @@ fn font_size(_ctx: &egui::Context) -> f32 {
     {
         return size;
     }
-    if cfg!(windows) { 12.0 } else { 13.0 }
+    crate::editor::fonts::ui_size(cfg!(windows))
 }
 
 #[cfg(test)]
@@ -218,16 +217,9 @@ fn render(
         );
         let widths: Vec<_> = buttons
             .iter()
-            .map(|button| {
-                let text = ui.painter().layout_no_wrap(
-                    button.label.into(),
-                    font.clone(),
-                    ui.visuals().text_color(),
-                );
-                widgets::action_width(text.size().x)
-            })
+            .map(|button| actions::width(fonts::width(ui, &font, button.label)))
             .collect();
-        let row_width = widths.iter().sum::<f32>() + 14.0 * (buttons.len() - 1) as f32;
+        let row_width = widths.iter().sum::<f32>() + actions::GAP * (buttons.len() - 1) as f32;
         let layout = Layout::measured(body.size(), font_size, row_width);
         bounds = ui.allocate_exact_size(layout.size, Sense::hover()).0;
         let rect = |r: Rect| r.translate(bounds.min.to_vec2());
@@ -257,9 +249,7 @@ fn render(
             let response = ui
                 .put(
                     rect(area),
-                    crate::editor::widgets::action_button(
-                        egui::RichText::new(button.label).size(font_size),
-                    ),
+                    actions::button(egui::RichText::new(button.label).size(font_size)),
                 )
                 .on_hover_text(button.tooltip);
             response
@@ -267,7 +257,7 @@ fn render(
             if response.clicked() {
                 action = Some(button.action);
             }
-            x += width + 14.0;
+            x += width + actions::GAP;
         }
         // Default_Button binds Enter. FLTK routes unhandled Escape to the
         // modal window's cancel callback even when it has no Cancel button.

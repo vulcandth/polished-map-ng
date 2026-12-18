@@ -62,6 +62,31 @@ pub fn application_icon() -> egui::IconData {
     }
 }
 
+/// eframe installs a supplied viewport icon over the native Dock icon. Its
+/// explicit empty icon leaves AppKit's multiresolution bundle artwork intact.
+/// A missing icon instead requests eframe's own default logo.
+pub(super) fn viewport_icon() -> egui::IconData {
+    #[cfg(target_os = "macos")]
+    {
+        static BUNDLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+            std::env::current_exe().is_ok_and(|exe| has_bundle_icon(&exe))
+        });
+        if *BUNDLED {
+            return egui::IconData::default();
+        }
+    }
+    application_icon()
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn has_bundle_icon(exe: &std::path::Path) -> bool {
+    let Some(dir) = exe.parent().filter(|dir| dir.ends_with("Contents/MacOS")) else {
+        return false;
+    };
+    dir.parent()
+        .is_some_and(|contents| contents.join("Resources/app.icns").is_file())
+}
+
 /// egui's single RGBA icon cannot preserve an ICO's size-specific artwork.
 /// Use the selected resource for Windows' small and task-switcher icons, at the
 /// window's native DPI. Winit owns the handles; its safe API also releases them.
@@ -103,6 +128,18 @@ pub(super) fn install_window_icons(ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bundle_icon_requires_a_packaged_executable_and_resource() {
+        let tmp = tempfile::tempdir().unwrap();
+        let contents = tmp.path().join("Polished Map NG.app/Contents");
+        let exe = contents.join("MacOS/polished-map-ng");
+        assert!(!has_bundle_icon(&exe));
+        std::fs::create_dir_all(contents.join("Resources")).unwrap();
+        std::fs::write(contents.join("Resources/app.icns"), []).unwrap();
+        assert!(has_bundle_icon(&exe));
+        assert!(!has_bundle_icon(&contents.join("bin/polished-map-ng")));
+    }
 
     #[test]
     fn native_icon_has_a_complete_high_resolution_payload() {

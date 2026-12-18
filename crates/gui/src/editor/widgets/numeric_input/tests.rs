@@ -370,18 +370,5 @@ fn numeric_text_is_vertically_centered_in_the_field() {
     let mut h = fixture(false);
     h.run();
     let field = h.get_by_label("Number").rect();
-    let text = h
-        .output()
-        .shapes
-        .iter()
-        .find_map(|shape| match &shape.shape {
-            egui::Shape::Text(text) if text.galley.text() == "10" => Some(text),
-            _ => None,
-        })
-        .expect("numeric galley");
-    let center = text.pos.y + text.galley.size().y / 2.0;
-    assert!(
-        (center - field.center().y).abs() <= 1.0,
-        "text center={center}, field={field:?}"
-    );
+    crate::editor::widgets::assert_centered_line(h.output(), field, "10");
 }

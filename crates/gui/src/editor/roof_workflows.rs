@@ -62,15 +62,11 @@ impl Editor {
                 })
                 .transpose()
                 .map_err(|e| e.to_string())?;
-            let graphics = assets.tiles.graphics(
-                assets.blocks.blockset(),
-                assets.palettes.colors(assets.palettes.selected()),
-                assets.order,
-            );
-            let graphics: MapGraphics = match &roof {
-                Some(r) => graphics.with_roof(r.tiles()).into(),
-                None => graphics.into(),
-            };
+            let graphics = attributed_assets::RenderInputs {
+                roof: roof.as_ref(),
+                ..assets.render_inputs()
+            }
+            .graphics();
             let textures = documents::block_textures(ctx, &graphics)?;
             self.history.graphics_changed();
             assets.roof = roof;

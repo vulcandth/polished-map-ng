@@ -13,12 +13,78 @@ struct Installed {
     sans_bold: bool,
 }
 
+/// Body, field and command labels share a size, even with bundled fallback faces.
+pub(super) const fn ui_size(windows: bool) -> f32 {
+    if windows { 12.0 } else { 13.0 }
+}
+
+pub(super) fn ui_font(windows: bool) -> egui::FontId {
+    egui::FontId::proportional(ui_size(windows))
+}
+
+/// Round outward to avoid clipping fractional text advances.
+pub(super) fn width(ui: &egui::Ui, font: &egui::FontId, text: &str) -> f32 {
+    measured_width(ui.painter(), font, text)
+}
+
+/// Use a cloned painter when a form also needs to mutate its parent during layout.
+pub(super) fn measured_width(painter: &egui::Painter, font: &egui::FontId, text: &str) -> f32 {
+    painter
+        .layout_no_wrap(text.into(), font.clone(), egui::Color32::WHITE)
+        .size()
+        .x
+        .ceil()
+}
+
+pub(super) fn configure_text(ctx: &egui::Context, windows: bool) {
+    ctx.all_styles_mut(|style| {
+        for role in [egui::TextStyle::Body, egui::TextStyle::Button] {
+            style.text_styles.insert(role, ui_font(windows));
+        }
+    });
+}
+
+// Numbered paint swatches have a fixed cell size independent of form text.
+pub(super) fn paint_digit() -> egui::FontId {
+    egui::FontId::monospace(14.0)
+}
+
 fn key() -> egui::Id {
     egui::Id::unique("native-font-roles")
 }
 
+const MENU_SYMBOLS: &str = "Menu Symbols";
+
+pub(super) fn symbol_font(size: f32) -> egui::FontId {
+    egui::FontId::new(size, egui::FontFamily::Name(MENU_SYMBOLS.into()))
+}
+
+fn font_definitions() -> egui::FontDefinitions {
+    let mut fonts = egui::FontDefinitions::default();
+    // Ubuntu lacks the source's right-arrow glyph. The already-bundled Hack
+    // face supplies it; keep the existing proportional faces first.
+    fonts
+        .families
+        .get_mut(&egui::FontFamily::Proportional)
+        .unwrap()
+        .push("Hack".into());
+    // Mac menu modifier symbols are absent from the other bundled faces.
+    // Use the dedicated family for shortcut modifiers in both menus and tooltips.
+    let symbols = egui::FontData::from_static(include_bytes!(
+        "../../assets/fonts/NotoSansSymbols2-Regular.ttf"
+    ));
+    fonts
+        .font_data
+        .insert("NotoSansSymbols2".into(), Arc::new(symbols));
+    fonts.families.insert(
+        egui::FontFamily::Name(MENU_SYMBOLS.into()),
+        vec!["NotoSansSymbols2".into()],
+    );
+    fonts
+}
+
 pub(super) fn install_bundled(ctx: &egui::Context) {
-    ctx.set_fonts(help::font_definitions());
+    ctx.set_fonts(font_definitions());
     ctx.data_mut(|data| data.remove::<Installed>(key()));
 }
 
@@ -32,7 +98,7 @@ pub(super) fn install_native(ctx: &egui::Context) -> Arc<NativeFonts> {
 }
 
 fn install(ctx: &egui::Context, faces: &NativeFonts) {
-    let mut definitions = help::font_definitions();
+    let mut definitions = font_definitions();
     // Keep an explicit bundled stack even when a native bold role is missing;
     // otherwise it would inherit the newly installed regular UI/mono face.
     for (name, fallback) in [
@@ -87,14 +153,7 @@ fn install(ctx: &egui::Context, faces: &NativeFonts) {
     }
     ctx.set_fonts(definitions);
     ctx.data_mut(|data| data.insert_temp(key(), installed));
-    let size = if cfg!(windows) { 12.0 } else { 13.0 };
-    ctx.all_styles_mut(|style| {
-        for text_style in [egui::TextStyle::Body, egui::TextStyle::Button] {
-            style
-                .text_styles
-                .insert(text_style, egui::FontId::proportional(size));
-        }
-    });
+    configure_text(ctx, cfg!(windows));
 }
 
 fn prepend(
@@ -220,10 +279,7 @@ mod tests {
             (egui::FontId::monospace(mono_size(&h.ctx, 9.0)), "254"),
             (mono_bold(&h.ctx, 14.0), "FF"),
             (sans_bold(&h.ctx, 24.0), "W"),
-            (
-                egui::FontId::new(13.0, egui::FontFamily::Name("Menu Symbols".into())),
-                "⌘⌥⇧",
-            ),
+            (symbol_font(13.0), "⌘⌥⇧"),
         ] {
             let galley = h.ctx.fonts_mut(|fonts| {
                 assert!(fonts.has_glyphs(&font, text), "missing glyphs: {text}");

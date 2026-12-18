@@ -233,7 +233,11 @@ impl Editor {
             let PaletteDocument::Attributed(palettes) = palettes else {
                 return Err("Cannot apply master palettes to plusplus assets".into());
             };
-            let graphics = assets.graphics(&palettes);
+            let graphics = attributed_assets::RenderInputs {
+                palettes: &palettes,
+                ..assets.render_inputs()
+            }
+            .graphics();
             let textures = documents::block_textures(ctx, &graphics)?;
             assets.palettes = palettes;
             self.loaded.as_mut().unwrap().graphics = graphics;
@@ -364,7 +368,7 @@ impl Editor {
         // Main_Window::initialize and utils.cpp::text_width(s, 3): six
         // points of text padding, 24 extra for the dropdown, then four-space.
         // Toolbar::draw centers the 22-point dropdown in its 24-point row.
-        let font = egui::FontId::proportional(13.0);
+        let font = egui::TextStyle::Body.resolve(ui.style());
         let text_width = |text: &str| {
             ui.painter()
                 .layout_no_wrap(text.into(), font.clone(), ui.visuals().text_color())
@@ -372,7 +376,12 @@ impl Editor {
                 .x
         };
         let label_width = text_width("Palettes:") + 6.0;
-        let dropdown_width = text_width("Custom") + 6.0 + 24.0;
+        let dropdown_width = SET_NAMES
+            .iter()
+            .map(|name| text_width(name))
+            .fold(0.0, f32::max)
+            + 6.0
+            + 24.0;
         let (label, response) =
             ui.allocate_exact_size(Vec2::new(label_width, 24.0), Sense::hover());
         response.widget_info(|| {
@@ -392,7 +401,6 @@ impl Editor {
                 ui.style_mut().override_font_id = Some(font.clone());
                 ui.spacing_mut().interact_size.y = 22.0;
                 ui.spacing_mut().button_padding = Vec2::splat(3.0);
-                ui.spacing_mut().icon_width = 16.0;
                 ui.spacing_mut().item_spacing.x = 3.0;
                 crate::editor::widgets::dropdown::combo("map-palette-set")
                     .width(dropdown_width)
@@ -443,10 +451,9 @@ impl Editor {
             self.error = Some(e);
         }
         let mut command = None;
-        let mut accept = false;
-        let mut cancel = false;
+        let mut clicked = actions::Decision::Pending;
         let mut hex_enter = false;
-        let _modal = dialog_host::client(ctx, egui::Id::unique("edit-palettes"), |ui| {
+        let modal = dialog_host::client(ctx, egui::Id::unique("edit-palettes"), |ui| {
             dialog_host::heading(ui, "Edit Current Palettes");
             let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
@@ -458,26 +465,10 @@ impl Editor {
             } else {
                 measure("YELLOW:", 2.0, font.clone()).max(measure("BROWN:", 2.0, font.clone()))
             };
-            let (width, height, ox, oy, ss, bx, by) = if form.monochrome {
-                (
-                    107.0 + off,
-                    208.0,
-                    10.0,
-                    44.0,
-                    81.0 + off,
-                    off - 77.0,
-                    176.0,
-                )
+            let (width, height, ox, oy, ss) = if form.monochrome {
+                (107.0 + off, 208.0, 10.0, 44.0, 81.0 + off)
             } else {
-                (
-                    295.0 + off,
-                    191.0,
-                    107.0 + off,
-                    10.0,
-                    172.0,
-                    111.0 + off,
-                    159.0,
-                )
+                (295.0 + off, 191.0, 107.0 + off, 10.0, 172.0)
             };
             let wo = measure("R:", 2.0, font.clone())
                 .max(measure("G:", 2.0, font.clone()))
@@ -485,10 +476,15 @@ impl Editor {
             let ww = measure("99", 2.0, font.clone()) + 22.0;
             let packed_width = measure("Game Boy: $", 3.0, font.clone());
             let hw = measure("Hex: #", 2.0, font.clone());
-            let hex_width = measure("AAAAAA", 4.0, egui::FontId::monospace(13.0)).max(measure(
+            let hex_width = measure(
+                "AAAAAA",
+                4.0,
+                egui::TextStyle::Monospace.resolve(ui.style()),
+            )
+            .max(measure(
                 "FFFFFF",
                 4.0,
-                egui::FontId::monospace(13.0),
+                egui::TextStyle::Monospace.resolve(ui.style()),
             ));
             let (area, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
             #[cfg(test)]
@@ -665,8 +661,7 @@ impl Editor {
             );
             let hex = ui.put(
                 rect(ox + hw, oy + 78.0, hex_width, 22.0),
-                egui::TextEdit::singleline(&mut form.hex)
-                    .align(egui::Align2::LEFT_CENTER)
+                widgets::singleline(&mut form.hex)
                     .char_limit(6)
                     .font(egui::TextStyle::Monospace),
             );
@@ -687,8 +682,7 @@ impl Editor {
             );
             let field = ui.put(
                 rect(ox + packed_width, oy + 104.0, hex_width, 22.0),
-                egui::TextEdit::singleline(&mut form.packed)
-                    .align(egui::Align2::LEFT_CENTER)
+                widgets::singleline(&mut form.packed)
                     .font(egui::TextStyle::Monospace)
                     .char_limit(8),
             );
@@ -736,39 +730,24 @@ impl Editor {
                 #[cfg(not(windows))]
                 form.refresh_hex();
             }
-            let (ok, no) = if form.windows_buttons {
-                (bx, bx + 94.0)
-            } else {
-                (bx + 94.0, bx)
-            };
-            accept = ui
-                .put(
-                    rect(ok, by, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked();
-            cancel = ui
-                .put(
-                    rect(no, by, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
+            let (ok, no) = actions::pair(ui, actions::row(area, form.windows_buttons));
+            clicked = actions::Decision::clicked(&ok, &no);
         });
         #[cfg(test)]
         {
-            form.bounds = _modal.response.rect;
+            form.bounds = modal.response.rect;
         }
-        if !hex_enter && !ctx.egui_wants_keyboard_input() {
-            accept |= ctx.input(|i| i.key_pressed(egui::Key::Enter));
-        }
-        cancel |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        let mut decision =
+            modal.decision(ctx, clicked, !hex_enter && !ctx.egui_wants_keyboard_input());
         if let Some(command) = command
             && let Err(e) = form.apply(command)
         {
             self.error = Some(e);
-            accept = false;
+            if decision != actions::Decision::Cancel {
+                decision = actions::Decision::Pending;
+            }
         }
-        if accept && !cancel {
+        if decision == actions::Decision::Accept {
             if self.palette_document().same_colors(form.draft.view()) {
                 return;
             }
@@ -783,7 +762,7 @@ impl Editor {
                     self.palette_form = Some(form);
                 }
             }
-        } else if !cancel {
+        } else if decision == actions::Decision::Pending {
             self.palette_form = Some(form);
         }
     }

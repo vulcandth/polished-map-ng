@@ -21,7 +21,7 @@ impl NativeStartup {
     pub fn viewport(&self) -> egui::ViewportBuilder {
         egui::ViewportBuilder::default()
             .with_app_id(APP_ID)
-            .with_icon(crate::editor::application_icon())
+            .with_icon(crate::editor::artwork::viewport_icon())
             .with_inner_size([800.0, 600.0])
             .with_min_inner_size([335.0, 262.0])
     }
@@ -43,6 +43,9 @@ impl NativeStartup {
 
     /// Run Polished Map NG with native platform/window setup.
     pub fn run(self) -> eframe::Result {
+        // Opening a document replaces the active map. There is no tab model.
+        #[cfg(target_os = "macos")]
+        polished_map_platform::disable_automatic_window_tabs();
         eframe::run_native(
             WINDOW_TITLE,
             eframe::NativeOptions {

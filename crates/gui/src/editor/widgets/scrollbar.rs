@@ -3,6 +3,8 @@
 //! track move by a line, and the space on either side of the thumb by a page.
 use eframe::egui::{self, Rect, ScrollArea, Ui, Vec2};
 
+pub(in crate::editor) const WIDTH: f32 = 16.0;
+
 #[derive(Clone, Copy)]
 struct Layout {
     available: Vec2,
@@ -64,13 +66,26 @@ pub(in crate::editor) fn show<R>(
     if delta != Vec2::ZERO {
         area = area.animated(false);
     }
+    // egui draws the trough and handle with the same widget corners. Limit
+    // the compact radius to the scroll chrome, including a full-length handle
+    // when the content fits. Children keep their own button and field styles.
+    let content_style = ui.style().clone();
+    if !ui.spacing().scroll.floating {
+        let widgets = &mut ui.visuals_mut().widgets;
+        widgets.inactive.corner_radius = super::FIELD_RADIUS.into();
+        widgets.hovered.corner_radius = super::FIELD_RADIUS.into();
+        widgets.active.corner_radius = super::FIELD_RADIUS.into();
+    }
+    let background = ui.painter().add(egui::Shape::Noop);
     let output = area.show_viewport(ui, |ui, viewport| {
+        ui.set_style(content_style.clone());
         let inner = contents(ui, viewport);
         if delta != Vec2::ZERO {
             ui.scroll_with_delta_animation(-delta, egui::style::ScrollAnimation::none());
         }
         inner
     });
+    ui.set_style(content_style);
     let origin = -available.min.to_vec2();
     let layout = Layout {
         available: available.size(),
@@ -85,20 +100,24 @@ pub(in crate::editor) fn show<R>(
     };
     // Register the troughs after egui's scrollbar so they receive presses
     // outside the thumb while a drag that starts on the thumb stays with egui.
+    let mut tracks = Vec::new();
     let mut paging = Vec2::ZERO;
     for (axis, bar) in layout.bars.into_iter().enumerate() {
-        if let Some(bar) = bar
-            && layout.limit[axis] > 0.0
-        {
-            paging[axis] = page_track(
-                ui,
-                key.with(("page", axis)),
-                axis,
-                bar.translate(available.min.to_vec2()),
-                &layout,
-            );
+        if let Some(bar) = bar {
+            let track = bar.translate(available.min.to_vec2());
+            if !ui.spacing().scroll.floating {
+                tracks.push(egui::Shape::rect_filled(
+                    track,
+                    0.0,
+                    ui.visuals().extreme_bg_color,
+                ));
+            }
+            if layout.limit[axis] > 0.0 {
+                paging[axis] = page_track(ui, key.with(("page", axis)), axis, track, &layout);
+            }
         }
     }
+    ui.painter().set(background, egui::Shape::Vec(tracks));
     if paging != Vec2::ZERO {
         ui.data_mut(|d| d.insert_temp(page_key, paging));
         ui.ctx().request_repaint();
@@ -134,9 +153,13 @@ fn button(ui: &mut Ui, id: egui::Id, rect: Rect, axis: usize, end: bool, enabled
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, child.is_enabled(), label));
     let visuals = child.style().interact(&response);
-    child
-        .painter()
-        .rect_filled(rect, visuals.corner_radius, visuals.weak_bg_fill);
+    child.painter().rect(
+        rect,
+        super::FIELD_RADIUS,
+        visuals.weak_bg_fill,
+        visuals.bg_stroke,
+        egui::StrokeKind::Inside,
+    );
     let mut direction = Vec2::ZERO;
     direction[axis] = if end { 1.0 } else { -1.0 };
     let center = rect.center();
@@ -196,6 +219,17 @@ fn page_track(ui: &mut Ui, id: egui::Id, axis: usize, track: Rect, layout: &Layo
         return 0.0;
     }
     let start = track.min[axis] + travel * offset / limit;
+    if !ui.spacing().scroll.floating {
+        let mut handle = track;
+        handle.min[axis] = start;
+        handle.max[axis] = start + thumb;
+        ui.painter().rect_stroke(
+            handle,
+            super::FIELD_RADIUS,
+            super::outline(ui.visuals().dark_mode),
+            egui::StrokeKind::Inside,
+        );
+    }
     for forward in [false, true] {
         let mut region = track;
         if forward {

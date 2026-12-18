@@ -57,13 +57,10 @@ impl Menu<'_> {
         else {
             return;
         };
-        // Top-level titles have no parent row. Only submenu rows get artwork.
+        // AppKit reserves a column for images in addition to the state
+        // column. Keep all native titles aligned, including submenu rows.
         let row = specs.iter().find(|s| s.name == name);
-        let icon = row.and_then(|s| command_icon(s.name));
-        let dark = ctx.theme() == egui::Theme::Dark;
         let mut branch = MenuItem {
-            icon: icon.map(|icon| icon.pixels(dark)),
-            icon_2x: icon.and_then(|icon| icon.pixels_2x(dark)),
             title: name.into(),
             enabled: *enabled,
             divider: row.is_some_and(|s| s.divider),
@@ -82,7 +79,6 @@ impl Menu<'_> {
 
     fn record(&mut self, name: &str, available: bool, checked: bool) -> bool {
         let Self::System {
-            ctx,
             group,
             specs,
             items,
@@ -105,20 +101,14 @@ impl Menu<'_> {
         let (mods, key) = shortcut_parts(spec.shortcut, true);
         let enabled = *enabled && available;
         let selected = enabled && *selection == Some(id.as_str());
-        let icon = (*group != "Open Recent")
-            .then(|| command_icon(name))
-            .flatten();
-        let dark = ctx.theme() == egui::Theme::Dark;
         items.push(MenuItem {
             id,
             title: name.into(),
             shortcut: mods + &key,
-            icon: icon.map(|icon| icon.pixels(dark)),
-            icon_2x: icon.and_then(|icon| icon.pixels_2x(dark)),
             enabled,
             checked,
             divider: spec.divider,
-            children: vec![],
+            ..Default::default()
         });
         selected
     }

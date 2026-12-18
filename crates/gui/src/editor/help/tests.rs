@@ -113,7 +113,7 @@ fn help_uses_the_same_title_for_all_documents() {
     let mut help = HelpWindow::default();
     help.open();
     assert_eq!(
-        help.companion().builder(Pos2::ZERO).title.as_deref(),
+        help.companion().builder(Rect::ZERO).title.as_deref(),
         Some("Polished Map NG Help")
     );
 }
@@ -130,7 +130,7 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
     ] {
         ctx.set_theme(theme);
         help.open();
-        let attrs = create_winit_window_attributes(&ctx, help.companion().builder(Pos2::ZERO));
+        let attrs = create_winit_window_attributes(&ctx, help.companion().builder(Rect::ZERO));
         assert_eq!(attrs.preferred_theme, Some(caption));
         assert!(attrs.resizable);
     }
@@ -140,19 +140,23 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
 fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     let mut help = HelpWindow::default();
     help.open();
-    let builder = help.companion().builder(Pos2::new(100.0, 200.0));
+    let builder = help.companion().builder(Rect::from_min_size(
+        Pos2::new(100.0, 200.0),
+        Vec2::new(900.0, 650.0),
+    ));
     assert_eq!(builder.inner_size, Some(Vec2::new(700.0, 500.0)));
     assert_eq!(builder.position, Some(Pos2::new(148.0, 248.0)));
     assert_eq!(builder.active, Some(true));
     assert_eq!(builder.resizable, Some(true));
+    assert_eq!(builder.min_inner_size, Some(Vec2::new(300., 180.)));
     help.reposition = false;
     help.native_size = Vec2::new(820.0, 620.0);
-    assert!(help.companion().builder(Pos2::ZERO).position.is_none());
-    assert!(help.companion().builder(Pos2::ZERO).inner_size.is_none());
+    assert!(help.companion().builder(Rect::ZERO).position.is_none());
+    assert!(help.companion().builder(Rect::ZERO).inner_size.is_none());
     help.open();
     assert!(help.reposition && help.reset_scroll);
     assert_eq!(
-        help.companion().builder(Pos2::ZERO).inner_size,
+        help.companion().builder(Rect::ZERO).inner_size,
         Some(Vec2::new(820.0, 620.0))
     );
 }

@@ -95,11 +95,9 @@ impl Editor {
         let Some(mut form) = self.block_form.take() else {
             return;
         };
-        let mut accept = false;
-        let mut cancel = false;
         let priority = priority::Textures::get(ctx);
         form.attribute_shortcuts(ctx);
-        dialog_host::client(ctx, egui::Id::unique("edit-block"), |ui| {
+        let decision = dialog_host::confirm(ctx, egui::Id::unique("edit-block"), |ui| {
             let brush = ui.input(|i| BlockBrush {
                 shift: i.modifiers.shift,
                 ctrl: i.modifiers.ctrl,
@@ -163,15 +161,16 @@ impl Editor {
             if expanded {
                 form.occurrence_controls(ui, area, &priority, references.as_deref());
             } else {
+                let grid =
+                    grid::Grid::sheet(area.min + Vec2::new(11.0, 37.0), form.textures.len(), false);
+                let cursor = grid.keyboard(ui, "Tile sheet", usize::from(form.selected), |_| true);
+                if let Some(index) = cursor.activate {
+                    form.selected = index as u16;
+                }
                 for (id, texture) in form.textures.iter().enumerate() {
-                    let cell = rect(
-                        11.0 + (id % 16) as f32 * 16.0,
-                        37.0 + (id / 16) as f32 * 16.0,
-                        16.0,
-                        16.0,
-                    );
+                    let cell = grid.cell(id);
                     let response =
-                        ui.interact(cell, ui.scope_id().with(("tile", id)), Sense::click());
+                        ui.interact(cell, ui.scope_id().with(("tile", id)), grid::CELL_CLICK);
                     response.widget_info(|| {
                         egui::WidgetInfo::labeled(
                             egui::Role::Button,
@@ -202,20 +201,18 @@ impl Editor {
                         form.selected = id as u16;
                     }
                 }
+                cursor.paint(ui);
             }
+            let chips = grid::Grid::new(
+                area.min + Vec2::new(if expanded { 338.0 } else { 279.0 }, 37.0),
+                4,
+                16,
+                if expanded { 32.0 } else { 24.0 },
+            );
+            let cursor = chips.keyboard(ui, "Block layout", 0, |_| true);
             for i in 0..16 {
-                let cell = rect(
-                    if expanded { 338.0 } else { 279.0 }
-                        + (i % 4) as f32 * if expanded { 32.0 } else { 24.0 },
-                    37.0 + (i / 4) as f32 * if expanded { 32.0 } else { 24.0 },
-                    if expanded { 32.0 } else { 24.0 },
-                    if expanded { 32.0 } else { 24.0 },
-                );
-                let response = ui.interact(
-                    cell,
-                    ui.scope_id().with(("chip", i)),
-                    Sense::click_and_drag(),
-                );
+                let cell = chips.cell(i);
+                let response = ui.interact(cell, ui.scope_id().with(("chip", i)), grid::CELL_DRAG);
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(
                         egui::Role::Button,
@@ -267,7 +264,8 @@ impl Editor {
                 {
                     form.pick(i);
                 }
-                if response.clicked()
+                if cursor.activate == Some(i)
+                    || response.clicked()
                     || (response.contains_pointer() && ui.input(|i| i.pointer.primary_down()))
                 {
                     // Coordinates are generated from this fixed 4×4 grid.
@@ -282,6 +280,7 @@ impl Editor {
                     }
                 }
             }
+            cursor.paint(ui);
             let labels = [
                 "Collision top left",
                 "Collision top right",
@@ -332,7 +331,7 @@ impl Editor {
                         quadrant_icon(ui, rect(x, y, width, 22.0), i, enabled);
                         ui.put(
                             rect(x, y, width, 22.0),
-                            egui::TextEdit::singleline(value).interactive(enabled),
+                            widgets::singleline(value).interactive(enabled),
                         )
                         .widget_info(|| {
                             egui::WidgetInfo::labeled(egui::Role::TextInput, enabled, labels[i])
@@ -340,32 +339,12 @@ impl Editor {
                     }
                 }
             }
-            let (ok_x, cancel_x) = if form.windows_buttons {
-                (282.0, 376.0)
-            } else {
-                (376.0, 282.0)
-            };
-            let dx = if expanded { 11.0 } else { 0.0 };
-            let button_y = if expanded { 400.0 } else { 272.0 };
-            accept = ui
-                .put(
-                    rect(ok_x + dx, button_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("OK"),
-                )
-                .clicked()
-                || ui.input(|i| i.key_pressed(egui::Key::Enter));
-            cancel = ui
-                .put(
-                    rect(cancel_x + dx, button_y, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked()
-                || ui.input(|i| i.key_pressed(egui::Key::Escape));
+            actions::confirm(ui, area, form.windows_buttons)
         });
         if let Some(occurrence) = &form.occurrence {
             self.occurrence_brush_attributes = occurrence.brush_attributes();
         }
-        if accept && !cancel {
+        if decision == actions::Decision::Accept {
             if let Some(occurrence) = &form.occurrence {
                 use polished_map_core::attributed::AttributeCommand;
                 let mut commands = vec![AttributeCommand::Set {
@@ -397,7 +376,7 @@ impl Editor {
             if !self.apply_block_commands(ctx, &commands) {
                 self.block_form = Some(form);
             }
-        } else if !cancel {
+        } else if decision == actions::Decision::Pending {
             self.block_form = Some(form);
         }
     }
@@ -432,6 +411,55 @@ mod tests {
     use egui_kittest::kittest::{NodeT, Queryable};
 
     #[test]
+    fn grid_tab_navigation_and_enter_stay_inside_each_editor() {
+        for (block, canvas) in [(false, "Tile pixels"), (true, "Block layout")] {
+            for attributed in [false, true] {
+                let (_dir, mut h) = if attributed {
+                    crate::editor::attributed_assets::tests::fixture()
+                } else {
+                    crate::editor::tileset_editor_tests::fixture(true, false)
+                };
+                if block {
+                    crate::editor::block_workflow_tests::open_block(&mut h, 0);
+                } else {
+                    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::T);
+                    h.run();
+                }
+                h.get_by_label("Tile sheet").focus();
+                h.run();
+                assert!(h.get_by_label("Tile sheet").is_focused());
+                // The attributed layouts can have scroll arrows and paint
+                // attributes between the sheet and the drawing area.
+                let mut steps = 0;
+                while !h.get_by_label(canvas).is_focused() {
+                    assert!(steps < 12, "{canvas}, attributed={attributed}");
+                    h.key_press(egui::Key::Tab);
+                    h.run();
+                    steps += 1;
+                }
+                for _ in 0..steps {
+                    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Tab);
+                    h.run();
+                }
+                assert!(h.get_by_label("Tile sheet").is_focused());
+                h.key_press(egui::Key::ArrowRight);
+                h.run();
+                h.key_press(egui::Key::Enter);
+                h.run();
+                if block {
+                    assert_eq!(h.state().block_form.as_ref().unwrap().selected, 1);
+                } else {
+                    assert_eq!(h.state().tileset_form.as_ref().unwrap().selected, 1);
+                }
+                assert!(!h.state().is_modified());
+                h.key_press(egui::Key::Escape);
+                h.run();
+                assert!(h.state().tileset_form.is_none() && h.state().block_form.is_none());
+            }
+        }
+    }
+
+    #[test]
     fn collision_labels_follow_source_layout_and_availability() {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
         crate::editor::block_workflow_tests::open_block(&mut h, 0);
@@ -450,6 +478,9 @@ mod tests {
             h.run();
             let origin = h.get_by_label("Tile $00").rect().min - Vec2::new(11.0, 37.0);
             let first = h.get_by_label("Collision top left").rect();
+            if enabled && !binary {
+                widgets::assert_centered_line(h.output(), first, "FLOOR");
+            }
             for (i, name) in [
                 "Collision top left",
                 "Collision top right",

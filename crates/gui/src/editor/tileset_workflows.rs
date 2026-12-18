@@ -118,7 +118,7 @@ impl Editor {
             let assets = previous
                 .replacement(name, self.allow_512, self.bank_order)
                 .map_err(|e| e.to_string())?;
-            let graphics = assets.graphics(&assets.palettes);
+            let graphics = assets.render_inputs().graphics();
             let textures = documents::block_textures(ctx, &graphics)?;
             loaded
                 .document

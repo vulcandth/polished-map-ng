@@ -164,6 +164,27 @@ fn map_options_popup_escape_only_closes_popup_and_next_escape_cancels() {
 }
 
 #[test]
+fn enter_on_cancel_never_starts_a_map_load() {
+    let (dir, mut h) = tileset_editor_tests::fixture(false, false);
+    h.state_mut().prepare_new_in(dir.path().to_owned());
+    h.run();
+    h.get_by_label("Cancel").focus();
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert!(h.state().open_form.is_none());
+    assert!(h.state().loading.is_none() && h.state().error.is_none());
+    assert!(
+        h.state()
+            .loaded
+            .as_ref()
+            .unwrap()
+            .document
+            .has_backing_file()
+    );
+}
+
+#[test]
 fn map_options_enter_accepts_once_and_stale_project_choices_cannot_submit() {
     let (dir, mut h) = tileset_editor_tests::fixture(false, false);
     h.state_mut().prepare_new_in(dir.path().to_owned());

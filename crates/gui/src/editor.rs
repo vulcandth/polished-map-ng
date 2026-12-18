@@ -14,6 +14,7 @@ mod block_hotkeys;
 mod block_workflows;
 mod canvas;
 mod choice_preview;
+mod commands;
 mod dialog_host;
 mod documents;
 mod editor_dialogs;
@@ -107,7 +108,9 @@ use canvas::append_line;
 pub use preferences::native_startup::NativeStartup;
 #[cfg(feature = "native-tests")]
 pub use preferences::native_startup::native_probe::run as run_native_preferences_probe;
+use widgets::actions;
 use widgets::default_value;
+use widgets::grid;
 use widgets::nice_slider;
 use widgets::numeric_input;
 
@@ -185,8 +188,8 @@ struct ResizeForm {
 
 /// One editor session: document adapters, drafts, view state and pending work.
 ///
-/// Use [`Self::new_ng`] for automatic project detection. `Default` and
-/// [`Self::new`] retain the fixed classic launcher behavior for existing callers.
+/// Both [`Self::new`] and [`Self::new_native`] detect storage per document.
+/// The native constructor additionally installs the platform fonts.
 /// Persistent edits go through core/project commands; this type coordinates UI.
 /// Session internals are private so callers cannot bypass draft/save guards.
 pub struct Editor {

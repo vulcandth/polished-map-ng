@@ -37,19 +37,13 @@ impl Editor {
         let Some(mut form) = self.event_ui.form.take() else {
             return;
         };
-        let mut accept = false;
-        let mut cancel = false;
-        dialog_host::client(ctx, egui::Id::unique("edit-event"), |ui| {
+        let mut clicked = actions::Decision::Pending;
+        let mut multiline_focused = false;
+        let modal = dialog_host::client(ctx, egui::Id::unique("edit-event"), |ui| {
             dialog_host::heading(ui, "Event Options");
-            let font = egui::FontId::proportional(if form.windows_buttons { 12.0 } else { 13.0 });
+            let font = crate::editor::fonts::ui_font(form.windows_buttons);
             ui.style_mut().override_font_id = Some(font.clone());
-            let measure = |s: &str| {
-                ui.painter()
-                    .layout_no_wrap(s.into(), font.clone(), ui.visuals().text_color())
-                    .size()
-                    .x
-                    .ceil()
-            };
+            let measure = |s: &str| crate::editor::fonts::width(ui, &font, s);
             let mut offset = measure("X:") + 4.0;
             if form.definition.prefix.is_some() {
                 offset = offset.max(measure("Prefix:") + 4.0);
@@ -90,7 +84,6 @@ impl Editor {
                     height(&form.definition.suffix),
                 ]
             });
-            let mut multiline_focused = false;
             let ch = 48.0
                 + if ph > 0.0 { ph + 4.0 } else { 0.0 }
                 + if sh > 0.0 { sh + 4.0 } else { 0.0 };
@@ -109,19 +102,25 @@ impl Editor {
             }
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            map_options::label(ui, rect(10.0, 10.0, 280.0 - line_width, 22.0), &form.title);
-            map_options::label(ui, rect(290.0 - line_width, 10.0, line_width, 22.0), &line);
+            widgets::label(ui, rect(10.0, 10.0, 280.0 - line_width, 22.0), &form.title);
+            widgets::label(ui, rect(290.0 - line_width, 10.0, line_width, 22.0), &line);
+            let mut source_field = |ui: &mut egui::Ui,
+                                    field: &mut String,
+                                    y,
+                                    height,
+                                    label: &str,
+                                    name: &str| {
+                let bounds = rect(offset, y, field_width, height);
+                outside_field_label(ui, bounds, label, &font);
+                let response = event_field(ui, bounds, field, name);
+                response.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::TextInput, true, format!("Event {name}"))
+                });
+                multiline_focused |= height > 22.0 && response.has_focus();
+            };
             let mut y = 36.0;
             if let Some(field) = &mut form.definition.prefix {
-                outside_field_label(ui, rect(offset, y, field_width, ph), "Prefix:", &font);
-                let response = event_field(ui, rect(offset, y, field_width, ph), field, "prefix");
-                response.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Event prefix")
-                });
-                multiline_focused |= ph > 22.0 && response.has_focus();
-                accept |= ph <= 22.0
-                    && response.lost_focus()
-                    && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                source_field(ui, field, y, ph, "Prefix:", "prefix");
                 y += ph + 4.0;
             }
             for ((label, value, x), default) in [
@@ -160,44 +159,19 @@ impl Editor {
             }
             y += 26.0;
             if let Some(field) = &mut form.definition.suffix {
-                outside_field_label(ui, rect(offset, y, field_width, sh), "Suffix:", &font);
-                let response = event_field(ui, rect(offset, y, field_width, sh), field, "suffix");
-                response.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Event suffix")
-                });
-                multiline_focused |= sh > 22.0 && response.has_focus();
-                accept |= sh <= 22.0
-                    && response.lost_focus()
-                    && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                source_field(ui, field, y, sh, "Suffix:", "suffix");
             }
-            let (ok, no) = if form.windows_buttons {
-                (116.0, 210.0)
-            } else {
-                (210.0, 116.0)
-            };
-            let ok = ui.put(
-                rect(ok, ch + 26.0, 80.0, 22.0),
-                crate::editor::widgets::action_button("OK"),
-            );
+            let (ok, no) = actions::pair(ui, actions::row(area, form.windows_buttons));
             if first_frame {
                 ok.request_focus();
             }
-            accept |= ok.clicked();
-            cancel = ui
-                .put(
-                    rect(no, ch + 26.0, 80.0, 22.0),
-                    crate::editor::widgets::action_button("Cancel"),
-                )
-                .clicked();
-            cancel |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-            if !multiline_focused {
-                accept |= ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            }
+            clicked = actions::Decision::clicked(&ok, &no);
         });
-        if cancel {
+        let decision = modal.decision(ctx, clicked, !multiline_focused);
+        if decision == actions::Decision::Cancel {
             return;
         }
-        if accept {
+        if decision == actions::Decision::Accept {
             let d = &form.definition;
             if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
                 if doc
@@ -308,7 +282,7 @@ const EVENT_FIELD_MARGIN: egui::Margin = egui::Margin::symmetric(4, 3);
 
 fn event_field(ui: &mut egui::Ui, rect: Rect, text: &mut String, name: &str) -> egui::Response {
     if rect.height() <= 22.0 {
-        return ui.put(rect, egui::TextEdit::singleline(text).cursor_at_end(false));
+        return ui.put(rect, widgets::singleline(text).cursor_at_end(false));
     }
     // The frame stays outside the scroll area, so its bottom edge remains
     // visible even after editing grows the contents beyond their opening size.

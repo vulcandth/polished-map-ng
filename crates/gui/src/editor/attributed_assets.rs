@@ -18,6 +18,28 @@ pub(super) struct AttributedAssets {
     pub order: BankOrder,
     pub allow_512: bool,
 }
+/// A borrowed composition for the active map or one proposed replacement.
+/// Callers can override one draft without mutating the live assets or losing
+/// the selected palette, roof, or VRAM order during preview.
+pub(super) struct RenderInputs<'a> {
+    pub blocks: &'a polished_map_core::attributed::AttributeBlockset,
+    pub tiles: &'a attributed::TilesetDocument,
+    pub roof: Option<&'a attributed::RoofDocument>,
+    pub palettes: &'a attributed::PaletteDocument,
+    pub order: BankOrder,
+}
+
+impl RenderInputs<'_> {
+    pub fn graphics(self) -> MapGraphics {
+        let colors = self.palettes.colors(self.palettes.selected());
+        let graphics = self.tiles.graphics(self.blocks, colors, self.order);
+        match self.roof {
+            Some(roof) => graphics.with_roof(roof.tiles()).into(),
+            None => graphics.into(),
+        }
+    }
+}
+
 impl AttributedAssets {
     pub fn open(
         root: &std::path::Path,
@@ -76,20 +98,13 @@ impl AttributedAssets {
             self.tiles.png_platform(),
         )
     }
-    pub fn graphics(&self, palettes: &attributed::PaletteDocument) -> MapGraphics {
-        self.graphics_for_blocks(self.blocks.blockset(), palettes)
-    }
-    pub fn graphics_for_blocks(
-        &self,
-        blocks: &polished_map_core::attributed::AttributeBlockset,
-        palettes: &attributed::PaletteDocument,
-    ) -> MapGraphics {
-        let graphics =
-            self.tiles
-                .graphics(blocks, palettes.colors(palettes.selected()), self.order);
-        match &self.roof {
-            Some(roof) => graphics.with_roof(roof.tiles()).into(),
-            None => graphics.into(),
+    pub fn render_inputs(&self) -> RenderInputs<'_> {
+        RenderInputs {
+            tiles: &self.tiles,
+            blocks: self.blocks.blockset(),
+            roof: self.roof.as_ref(),
+            palettes: &self.palettes,
+            order: self.order,
         }
     }
     pub fn is_modified(&self) -> bool {
@@ -156,7 +171,7 @@ impl Loaded {
     }
     pub(super) fn refresh_graphics(&self) -> Result<MapGraphics, String> {
         if let Some(assets) = &self.attributed_assets {
-            Ok(assets.graphics(&assets.palettes))
+            Ok(assets.render_inputs().graphics())
         } else {
             self.tileset
                 .as_ref()
@@ -172,11 +187,10 @@ impl Loaded {
         }
     }
     pub(super) fn open_attributed(
-        form: OpenForm,
+        form: &OpenForm,
         palettes: attributed::PaletteDocument,
         options: attributed::PaletteOptions,
         order: BankOrder,
-        auto_events: bool,
     ) -> LoadResult {
         let open = || -> Result<Self, ProjectError> {
             let root = PathBuf::from(&form.root);
@@ -208,17 +222,16 @@ impl Loaded {
                 order,
                 form.allow_512,
             )?;
-            let graphics = assets.graphics(&assets.palettes);
+            let graphics = assets.render_inputs().graphics();
             let document = report.document.into();
-            let (events, event_warning) = event_workflows::auto_load_events(&document, auto_events);
             Ok(Self {
                 roof_layout: None,
-                recent_path: (!form.new_map).then_some(form.path),
+                recent_path: None,
                 trailing_blocks: report.trailing_blocks,
                 document,
                 graphics,
-                events,
-                event_warning,
+                events: None,
+                event_warning: None,
                 palette_plan: Some(documents::PalettePlan::Attributed(plan)),
                 attributed_assets: Some(assets),
                 blockset: None,
@@ -237,22 +250,18 @@ impl Editor {
         order: BankOrder,
     ) -> Result<(), String> {
         if self.storage() != documents::Storage::Attributed {
-            return Err("Bank ordering requires plusplus".into());
+            return Err("Bank ordering requires attributed tiles".into());
         }
         if let Some(loaded) = &mut self.loaded {
             let assets = loaded
                 .attributed_assets
                 .as_mut()
-                .ok_or("No plusplus assets")?;
-            let graphics = assets.tiles.graphics(
-                assets.blocks.blockset(),
-                assets.palettes.colors(assets.palettes.selected()),
+                .ok_or("No attributed assets")?;
+            let graphics = RenderInputs {
                 order,
-            );
-            let graphics: MapGraphics = match &assets.roof {
-                Some(r) => graphics.with_roof(r.tiles()).into(),
-                None => graphics.into(),
-            };
+                ..assets.render_inputs()
+            }
+            .graphics();
             let textures = documents::block_textures(ctx, &graphics)?;
             assets.order = order;
             loaded.graphics = graphics;

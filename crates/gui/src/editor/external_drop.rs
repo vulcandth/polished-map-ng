@@ -8,19 +8,8 @@ impl Editor {
         if ctx.viewport_id() != egui::ViewportId::ROOT || self.interaction_blocked() {
             return;
         }
-        let layout = geometry::Layout::new(
-            bounds.width(),
-            bounds.height(),
-            self.zoom,
-            self.rulers,
-            16.0,
-        )
-        .sidebar_on_right(self.sidebar_right)
-        .system_menu(self.uses_system_menu());
-        let workspace = Rect::from_min_size(
-            bounds.min + Vec2::new(layout.canvas.x, layout.canvas.y),
-            Vec2::new(layout.canvas.width, layout.canvas.height),
-        );
+        let layout = self.workspace_layout(bounds);
+        let workspace = Self::workspace_rect(bounds, layout.canvas);
         for drop in drops {
             let point = drop.position;
             if point.x >= workspace.min.x

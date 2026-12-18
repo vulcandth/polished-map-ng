@@ -8,14 +8,14 @@ impl Editor {
         ui.spacing_mut().item_spacing.x = 0.0;
         if ui
             .add(Button::new(Icon::New, "New"))
-            .shortcut_hint("New…", "C+N")
+            .command_hint(commands::NEW)
             .clicked()
         {
             self.choose_new();
         }
         if ui
             .add(Button::new(Icon::Open, "Open…"))
-            .shortcut_hint("Open…", "C+O")
+            .command_hint(commands::OPEN)
             .clicked()
         {
             self.choose_open();
@@ -25,7 +25,7 @@ impl Editor {
                 self.loaded.is_some(),
                 Button::new(Icon::LoadEvents, "Load events"),
             )
-            .shortcut_hint("Load Event Script…", "C+A")
+            .command_hint(commands::LOAD_EVENTS)
             .clicked()
         {
             self.choose_events();
@@ -35,14 +35,14 @@ impl Editor {
                 self.loaded.as_ref().is_some_and(|l| l.events.is_some()),
                 Button::new(Icon::Reload, "Reload events"),
             )
-            .shortcut_hint("Reload Event Script", "C+R")
+            .command_hint(commands::RELOAD_EVENTS)
             .clicked()
         {
             self.request_event_change(event_workflows::EventChange::Reload);
         }
         if ui
             .add_enabled(self.loaded.is_some(), Button::new(Icon::Save, "Save"))
-            .shortcut_hint("Save", "C+S")
+            .command_hint(commands::SAVE)
             .clicked()
         {
             self.save();
@@ -50,41 +50,38 @@ impl Editor {
         icons::separator(ui);
         if ui
             .add_enabled(
-                self.loaded.is_some()
-                    && self.print_worker.is_none()
-                    && self.print_clipboard.is_none()
-                    && self.print_request.is_none(),
+                self.loaded.is_some() && self.print_available(),
                 Button::new(Icon::Print, "Print…"),
             )
-            .shortcut_hint("Print", "C+P")
+            .command_hint(commands::PRINT)
             .clicked()
         {
             self.prepare_print();
         }
         icons::separator(ui);
-        for (icon, label, shortcut, redo) in [
-            (Icon::Undo, "Undo", "C+Z", false),
-            (Icon::Redo, "Redo", "C+Y", true),
+        for (icon, label, command, redo) in [
+            (Icon::Undo, "Undo", commands::UNDO, false),
+            (Icon::Redo, "Redo", commands::REDO, true),
         ] {
             if ui
                 .add_enabled(self.can_history(redo), Button::new(icon, label))
-                .shortcut_hint(label, shortcut)
+                .command_hint(command)
                 .clicked()
             {
                 self.navigate_history(ui.ctx(), redo);
             }
         }
         icons::separator(ui);
-        for (icon, label, (title, shortcut), value) in [
-            (Icon::Grid, "Grid", ("Grid", "C+G"), &mut self.grid),
-            (Icon::Rulers, "Rulers", ("Rulers", "CS+R"), &mut self.rulers),
-            (Icon::Zoom, "Zoom", ("Zoom", "C+="), &mut self.zoom),
-            (Icon::Ids, "IDs", ("Block IDs", "C+I"), &mut self.ids),
-            (Icon::Hex, "Hex", ("Hexadecimal", "CS+4"), &mut self.hex),
+        for (icon, label, command, value) in [
+            (Icon::Grid, "Grid", commands::GRID, &mut self.grid),
+            (Icon::Rulers, "Rulers", commands::RULERS, &mut self.rulers),
+            (Icon::Zoom, "Zoom", commands::ZOOM, &mut self.zoom),
+            (Icon::Ids, "IDs", commands::IDS, &mut self.ids),
+            (Icon::Hex, "Hex", commands::HEX, &mut self.hex),
         ] {
             if ui
                 .add(Button::new(icon, label).selected(*value))
-                .shortcut_hint(title, shortcut)
+                .command_hint(command)
                 .clicked()
             {
                 *value = !*value;
@@ -95,34 +92,34 @@ impl Editor {
                 self.can_show_priority(),
                 Button::new(Icon::Priority, "Show Priority").selected(self.priority_visible()),
             )
-            .shortcut_hint("Show Priority", "CS+P")
+            .command_hint(commands::PRIORITY)
             .clicked()
         {
             self.show_priority = !self.show_priority;
         }
-        for (icon, label, (title, shortcut), value) in [
+        for (icon, label, command, value) in [
             (
                 Icon::GameBoy,
                 "Game Boy screen",
-                ("Game Boy Screen", "CS+M"),
+                commands::SCREEN,
                 &mut self.event_ui.game_boy,
             ),
             (
                 Icon::ShowEvents,
                 "Show events",
-                ("Show Events", "CS+V"),
+                commands::EVENTS_VISIBLE,
                 &mut self.event_ui.show,
             ),
             (
                 Icon::WarpIds,
                 "Show warp IDs",
-                ("Show Warp IDs", "CS+3"),
+                commands::WARPS,
                 &mut self.event_ui.warp_ids,
             ),
         ] {
             if ui
                 .add(Button::new(icon, label).selected(*value))
-                .shortcut_hint(title, shortcut)
+                .command_hint(command)
                 .clicked()
             {
                 *value = !*value;
@@ -131,14 +128,14 @@ impl Editor {
         icons::separator(ui);
         if ui
             .add(Button::new(Icon::Blocks, "Blocks mode").selected(!self.event_ui.mode))
-            .shortcut_hint("Blocks Mode", "CS+B")
+            .command_hint(commands::BLOCKS)
             .clicked()
         {
             self.set_event_mode(false);
         }
         if ui
             .add(Button::new(Icon::Events, "Events mode").selected(self.event_ui.mode))
-            .shortcut_hint("Events Mode", "CS+E")
+            .command_hint(commands::EVENTS)
             .clicked()
         {
             self.set_event_mode(true);
@@ -147,14 +144,14 @@ impl Editor {
         self.palette_set_toolbar(ui);
         if ui
             .add(Button::new(Icon::LoadPalettes, "Load palettes"))
-            .shortcut_hint("Load Palettes…", "C+L")
+            .command_hint(commands::LOAD_PALETTES)
             .clicked()
         {
             self.choose_palettes(ui.ctx());
         }
         if ui
             .add(Button::new(Icon::Palettes, "Edit current palettes"))
-            .shortcut_hint("Edit Current Palettes…", "CS+L")
+            .command_hint(commands::EDIT_PALETTES)
             .clicked()
         {
             self.prepare_palettes();
@@ -167,7 +164,7 @@ impl Editor {
                     .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some()),
                 Button::new(Icon::ResizeBlockset, "Resize blockset"),
             )
-            .shortcut_hint("Resize Blockset…", "C+B")
+            .command_hint(commands::RESIZE_BLOCKSET)
             .clicked()
         {
             self.prepare_block_count();
@@ -177,7 +174,7 @@ impl Editor {
                 self.loaded.is_some(),
                 Button::new(Icon::Resize, "Resize map"),
             )
-            .shortcut_hint("Resize Map…", "C+E")
+            .command_hint(commands::RESIZE_MAP)
             .clicked()
         {
             self.prepare_resize();
@@ -186,14 +183,14 @@ impl Editor {
         let change = self.has_tileset_assets();
         if ui
             .add_enabled(change, Button::new(Icon::ChangeTileset, "Change tileset"))
-            .shortcut_hint("Change Tileset…", "C+H")
+            .command_hint(commands::CHANGE_TILESET)
             .clicked()
         {
             self.request_tileset_change();
         }
         if ui
             .add_enabled(self.can_edit_tiles(), Button::new(Icon::Tileset, "Tileset"))
-            .shortcut_hint("Edit Tileset…", "C+T")
+            .command_hint(commands::EDIT_TILESET)
             .clicked()
         {
             self.prepare_tileset();
@@ -204,7 +201,7 @@ impl Editor {
                 self.can_change_roof(),
                 Button::new(Icon::ChangeRoof, "Change roof"),
             )
-            .shortcut_hint("Change Roof…", "CS+H")
+            .command_hint(commands::CHANGE_ROOF)
             .clicked()
         {
             self.request_roof_change();
@@ -212,7 +209,7 @@ impl Editor {
         let roof = self.can_edit_roof();
         if ui
             .add_enabled(roof, Button::new(Icon::Roof, "Roof"))
-            .shortcut_hint("Edit Roof…", "C+F")
+            .command_hint(commands::EDIT_ROOF)
             .clicked()
         {
             self.prepare_roof();
