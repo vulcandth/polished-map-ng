@@ -11,6 +11,29 @@ Earlier detailed measurements and run narratives remain in
 Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 [preferences](preferences.md); intentional differences are in [deviations](deviations.md).
 
+## Display color accuracy
+
+The [offscreen WGPU comparison](../crates/gui/src/editor/preferences/native_startup/color_tests.rs)
+uses the editor's two panel fills, Day swatches, nearest-neighbor map textures
+and an opaque black-to-white ramp. Ordinary snapshots use a renderer preset
+that already disables dithering. This test checks the native option directly
+and compares both settings in an RGBA8Unorm target.
+
+On Windows with a GeForce RTX 3060 and Vulkan, the following numbers of
+interior pixels differed from the RGB8 inputs with dithering enabled (#141).
+
+| Scale | Panels | Swatches | Map |
+| --- | ---: | ---: | ---: |
+| 100% | 163 | 14 | 54 |
+| 150% | 364 | 27 | 128 |
+| 200% | 649 | 43 | 221 |
+
+Disabling dithering gave zero differences at all three scales. Each sampled
+ramp row was monotonic with 256 distinct levels. The Microsoft Basic Render
+Driver on DX12 showed no opaque color changes with either setting. Regenerating
+the CPU map PNG gave identical bytes. These offscreen checks exclude desktop
+composition, monitor profiles and mixed-display movement.
+
 ## Editing gestures
 
 [Map tests](../crates/gui/src/editor/unified_tests/gestures.rs) open both

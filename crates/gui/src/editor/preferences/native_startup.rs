@@ -1,6 +1,8 @@
 //! Desktop entry point. Only NG's own preferences and geometry are restored.
 use super::*;
 
+#[cfg(all(test, feature = "visual-tests"))]
+mod color_tests;
 #[cfg(feature = "native-tests")]
 pub(crate) mod native_probe;
 
@@ -41,6 +43,18 @@ impl NativeStartup {
         editor
     }
 
+    fn options(&self) -> eframe::NativeOptions {
+        eframe::NativeOptions {
+            viewport: self.viewport(),
+            persist_window: true,
+            // Preserve flat RGB8 regions in this pixel editor. The display
+            // shader is independent of the CPU renderer used for PNG output.
+            dithering: false,
+            wgpu_options: crate::editor::graphics_setup::configuration(),
+            ..Default::default()
+        }
+    }
+
     /// Run Polished Map NG with native platform/window setup.
     pub fn run(self) -> eframe::Result {
         // Opening a document replaces the active map. There is no tab model.
@@ -48,12 +62,7 @@ impl NativeStartup {
         polished_map_platform::disable_automatic_window_tabs();
         eframe::run_native(
             WINDOW_TITLE,
-            eframe::NativeOptions {
-                viewport: self.viewport(),
-                persist_window: true,
-                wgpu_options: crate::editor::graphics_setup::configuration(),
-                ..Default::default()
-            },
+            self.options(),
             Box::new(move |cc| {
                 let mut editor = self.create_editor(cc);
                 if let Some(path) = std::env::args_os().nth(1) {

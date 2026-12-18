@@ -51,6 +51,9 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R26:** Keep flat colors and nearest-neighbor map samples exact in
+  the native renderer. [Compare dithering, gradients and PNG output](compatibility.md#display-color-accuracy).
+
 - [x] **R25:** Open Edit Block from a map pick and use platform modifiers
   consistently for painting and copying. Pair Edit and Change shortcuts
   on every host. Verify [keyboard dispatch](compatibility.md#editor-alignment-and-native-menus),

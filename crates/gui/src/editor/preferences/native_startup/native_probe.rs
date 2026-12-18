@@ -110,19 +110,16 @@ pub fn run(directory: &Path, phase: &str) -> eframe::Result {
     let file = folder.join("app.ron");
     std::fs::create_dir_all(&folder).unwrap();
     let startup = NativeStartup::discover_ng();
-    let viewport = startup.viewport();
-    assert_eq!(viewport.app_id.as_deref(), Some(APP_ID));
+    let options = startup.options();
+    assert_eq!(options.viewport.app_id.as_deref(), Some(APP_ID));
     let saved = Arc::new(AtomicBool::new(false));
     let saved_in_app = saved.clone();
     let phase = phase.to_owned();
     eframe::run_native(
         WINDOW_TITLE,
         eframe::NativeOptions {
-            viewport,
             persistence_path: Some(file.clone()),
-            persist_window: true,
-            wgpu_options: crate::editor::graphics_setup::configuration(),
-            ..Default::default()
+            ..options
         },
         Box::new(move |cc| {
             let storage = cc.storage.expect("native file storage enabled");
