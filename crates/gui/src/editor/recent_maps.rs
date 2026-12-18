@@ -198,7 +198,6 @@ mod tests {
     #[test]
     fn recent_shortcuts_open_options_guard_edits_and_clear_without_touching_files() {
         let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-        menu_popup::test_font_size(&h.ctx, 12.0);
         let original = fs::canonicalize(dir.path().join("Map.2x1.blk")).unwrap();
         assert_eq!(h.state().recent_maps.0, std::slice::from_ref(&original));
         for i in 0..10 {

@@ -156,19 +156,6 @@ struct Prepared {
     popup_size: Vec2,
 }
 
-fn font_size(_ctx: &egui::Context) -> f32 {
-    #[cfg(test)]
-    if let Some(size) = _ctx.data(|d| d.get_temp::<f32>(egui::Id::unique("menu-test-font-size"))) {
-        return size;
-    }
-    crate::editor::fonts::ui_size(cfg!(windows))
-}
-
-#[cfg(test)]
-pub(super) fn test_font_size(ctx: &egui::Context, size: f32) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("menu-test-font-size"), size));
-}
-
 fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
     let Some((mods, key)) = shortcut.rsplit_once('+') else {
         return (String::new(), shortcut.into());
@@ -295,7 +282,7 @@ fn shortcut_tooltip(ui: &mut egui::Ui, title: &str, source: &str) {
 
 impl Prepared {
     fn new(ui: &egui::Ui, title: &str, specs: &[Spec<'_>]) -> Self {
-        let font = egui::FontId::proportional(font_size(ui.ctx()));
+        let font = egui::FontId::proportional(fonts::control_size(ui.ctx()));
         let text = |s: String| ui.painter().layout_no_wrap(s, font.clone(), Color32::WHITE);
         let mut measured = Vec::new();
         let items = specs

@@ -138,7 +138,7 @@ mod tests {
             .with_size(Vec2::new(800.0, 600.0))
             .with_theme(egui::Theme::Light)
             .build_eframe(|cc| Editor::new(cc));
-        crate::editor::menu_popup::test_font_size(&h.ctx, 12.0);
+        crate::editor::fonts::test_control_size(&h.ctx, 12.0);
         h.key_press(egui::Key::F10);
         h.run();
         assert_eq!(h.state().transparency.pending, Some(true));

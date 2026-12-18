@@ -437,7 +437,6 @@ mod tests {
     fn theme_checkbox_keyboard_and_pointer_choices_preserve_document_and_palette_edits() {
         use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
         let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-        menu_popup::test_font_size(&h.ctx, 12.0);
         h.state_mut().apply(Command::Paint {
             points: vec![Point { x: 0, y: 0 }],
             block: 1,
@@ -657,7 +656,6 @@ mod tests {
     #[test]
     fn edit_history_and_mode_menu_actions_use_existing_state_transitions() {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-        menu_popup::test_font_size(&h.ctx, 12.0);
         // A loaded map alone is insufficient: this fixture has no known group.
         h.get_by_label("Data").click();
         h.run();

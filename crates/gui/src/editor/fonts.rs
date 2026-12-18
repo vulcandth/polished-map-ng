@@ -18,6 +18,21 @@ pub(super) const fn ui_size(windows: bool) -> f32 {
     if windows { 12.0 } else { 13.0 }
 }
 
+/// Menus and alerts use the same platform size, including in embedded previews.
+pub(super) fn control_size(_ctx: &egui::Context) -> f32 {
+    #[cfg(test)]
+    if let Some(size) = _ctx.data(|d| d.get_temp::<f32>(egui::Id::unique("test-control-size"))) {
+        return size;
+    }
+    ui_size(cfg!(windows))
+}
+
+/// Choose the reference host explicitly for shared screenshots.
+#[cfg(test)]
+pub(super) fn test_control_size(ctx: &egui::Context, size: f32) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("test-control-size"), size));
+}
+
 pub(super) fn ui_font(windows: bool) -> egui::FontId {
     egui::FontId::proportional(ui_size(windows))
 }

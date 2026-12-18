@@ -343,7 +343,7 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                     } else {
                         egui::Theme::Light
                     })
-                    .with_context_setup(move |ctx| test_font_size(ctx, size))
+                    .with_context_setup(move |ctx| fonts::test_control_size(ctx, size))
                     .build_eframe(|cc| Editor::new(cc));
                 h.state_mut().dark = dark;
                 let check = |h: &mut Harness<'_, Editor>, group: &str| {
@@ -484,7 +484,7 @@ fn popup_rows_reserve_images_and_align_shortcuts_at_both_font_sizes_and_dpi_scal
             let mut h = Harness::builder()
                 .with_size(Vec2::new(800.0, 600.0))
                 .with_pixels_per_point(dpi)
-                .with_context_setup(move |ctx| test_font_size(ctx, size))
+                .with_context_setup(move |ctx| fonts::test_control_size(ctx, size))
                 .build_eframe(|cc| Editor::new(cc));
             h.get_by_label("File").click();
             h.remove_cursor();
@@ -569,7 +569,7 @@ fn unix_and_mac_menus_have_glyphs_checked_state_and_keyboard_submenus() {
                 egui::os::OperatingSystem::Nix
             })
             .with_context_setup(move |ctx| {
-                test_font_size(ctx, 13.0);
+                fonts::test_control_size(ctx, 13.0);
             })
             .build_eframe(|cc| Editor::new(cc));
         h.state_mut().dark = dark;
@@ -744,7 +744,7 @@ fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
                     .with_context_setup(move |ctx| {
                         fonts::install_bundled(ctx);
                         fonts::configure_text(ctx, size == 12.);
-                        test_font_size(ctx, size);
+                        fonts::test_control_size(ctx, size);
                     })
                     .build_ui(|ui| {
                         let items = [
@@ -843,6 +843,7 @@ fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
         let mut h = Harness::builder()
             .with_size(Vec2::new(335.0, 262.0))
             .with_pixels_per_point(dpi)
+            .with_context_setup(|ctx| fonts::test_control_size(ctx, fonts::ui_size(true)))
             .with_theme(if dark {
                 egui::Theme::Dark
             } else {

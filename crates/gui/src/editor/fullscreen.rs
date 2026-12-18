@@ -90,7 +90,7 @@ mod tests {
             .with_size(Vec2::new(800.0, 600.0))
             .with_theme(egui::Theme::Light)
             .build_eframe(|cc| Editor::new(cc));
-        crate::editor::menu_popup::test_font_size(&h.ctx, 12.0);
+        crate::editor::fonts::test_control_size(&h.ctx, 12.0);
         for state in [true, false] {
             reported(&mut h, Some(state));
             h.get_by_label("View").click();

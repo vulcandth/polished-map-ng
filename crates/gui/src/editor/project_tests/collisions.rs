@@ -210,6 +210,8 @@ fn collision_popup_beside_the_bottom_quadrant_keeps_the_input_visible() {
             egui::Theme::Light
         });
         open_block(&mut h, 0);
+        // Match the shared block editor's reference order on every host.
+        h.state_mut().block_form.as_mut().unwrap().windows_buttons = true;
         h.get_by_label(QUADRANTS[3]).click();
         h.remove_cursor();
         h.run();

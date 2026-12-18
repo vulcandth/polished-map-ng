@@ -95,7 +95,7 @@ impl Kind {
 }
 
 pub(super) fn show(ctx: &egui::Context, id: &'static str, kind: Kind, message: &str) -> bool {
-    show_with_font(ctx, id, kind, message, font_size(ctx)).0
+    show_with_font(ctx, id, kind, message, fonts::control_size(ctx)).0
 }
 
 /// Source OK/Cancel artwork, measurement and platform order. Descriptive
@@ -167,20 +167,6 @@ pub(super) fn confirm_exit(
         &buttons,
     )
     .0
-}
-
-fn font_size(_ctx: &egui::Context) -> f32 {
-    #[cfg(test)]
-    if let Some(size) = _ctx.data(|d| d.get_temp::<f32>(egui::Id::unique("test-message-font-size")))
-    {
-        return size;
-    }
-    crate::editor::fonts::ui_size(cfg!(windows))
-}
-
-#[cfg(test)]
-pub(super) fn test_font_size(ctx: &egui::Context, size: f32) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("test-message-font-size"), size));
 }
 
 fn show_with_font(

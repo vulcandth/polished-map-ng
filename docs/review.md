@@ -67,11 +67,15 @@ editable fields vs selectable Help text, and keyboard navigation vs map zoom.
    dimensions. Keep file codecs, draft validation and side effects local.
    Remove superseded code. If two values differ, show the constraint or test
    that requires the difference.
-3. Run the relevant interaction and geometry checks, then the workspace gates
+3. Choose the font metrics and footer order explicitly for shared screenshots.
+   Cover the host variants separately. A repeated two-pixel difference across
+   many dialogs can be one change in the toolbar behind them. Inspect the
+   changed region on both hosts before deciding which baseline to keep.
+4. Run the relevant interaction and geometry checks, then the workspace gates
    in [AGENTS.md](../AGENTS.md). Inspect before/after snapshot differences
    with the same input. Keep expected values independent of the implementation.
    Do not replace a baseline just because the code changed.
-4. Record which paths ran, which were inspected and which still need a person.
+5. Record which paths ran, which were inspected and which still need a person.
    If the same issue returns, improve the guard that missed it. Link the bug
    to the prior example. Keep future feature proposals separate.
 

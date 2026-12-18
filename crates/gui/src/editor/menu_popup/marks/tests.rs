@@ -41,7 +41,7 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 })
                 .with_pixels_per_point(dpi)
                 .build_ui(|ui| {
-                    test_font_size(ui.ctx(), 13.0);
+                    fonts::test_control_size(ui.ctx(), 13.0);
                     // A menu clears the ambient button border even when forms have one.
                     egui::containers::menu::menu_style(ui.style_mut());
                     ui.painter().rect_filled(
