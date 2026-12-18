@@ -84,6 +84,7 @@ pub use error::ProjectError;
 pub use events::{
     EventDocument, EventScript, EventScriptError, event_script_path, resolve_warp_path,
 };
+pub use file_io::TilesetOutput;
 pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
@@ -112,4 +113,4 @@ pub use png_import::PngPlatform;
 pub use print_fonts::{PrintFontFace, PrintFonts};
 pub use roof::{RoofDocument, list_roofs};
 pub use roof_layout::infer_roof_palette_layout;
-pub use tileset::{MasterTileMode, MasterTilesetDocument, TilesetOutput};
+pub use tileset::{MasterTileMode, MasterTilesetDocument};

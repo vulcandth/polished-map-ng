@@ -382,15 +382,11 @@ impl EventDocument {
             return Ok(None);
         }
         let bytes = self.script.render();
-        Ok(Some(TilesetOutput {
-            path: self.source.path.clone(),
-            previous_hash: self.source.content_hash(),
-            content_hash: Sha256::digest(bytes.as_bytes())
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect(),
-            bytes: bytes.len(),
-        }))
+        Ok(Some(TilesetOutput::preview(
+            &self.source.path,
+            self.source.hash,
+            bytes.as_bytes(),
+        )))
     }
     /// Write changed event spans and clear dirty state after guarded persistence.
     ///

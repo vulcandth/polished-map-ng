@@ -187,3 +187,60 @@ fn tilemap_export_checks_extension_and_overwrite() {
     write_tilemap_export(&target, &[3; 16]).unwrap();
     assert_eq!(fs::read(target.path()).unwrap(), [3; 16]);
 }
+
+#[derive(Debug, serde::Serialize)]
+/// Read-only write preview used by tiles, roofs, and event scripts.
+///
+/// The historical name does not imply that every described output is graphics.
+pub struct TilesetOutput {
+    /// Destination file.
+    pub path: PathBuf,
+    /// Observed SHA-256, or `None` if the destination was absent.
+    pub previous_hash: Option<String>,
+    /// SHA-256 of the proposed encoded bytes.
+    pub content_hash: String,
+    /// Encoded output length in bytes.
+    pub bytes: usize,
+}
+
+impl TilesetOutput {
+    pub(crate) fn preview(path: &Path, previous: Option<[u8; 32]>, bytes: &[u8]) -> Self {
+        Self {
+            path: path.to_owned(),
+            previous_hash: previous.map(hex_hash),
+            content_hash: hex_hash(Sha256::digest(bytes).into()),
+            bytes: bytes.len(),
+        }
+    }
+}
+
+impl From<&crate::transaction::Change> for TilesetOutput {
+    fn from(change: &crate::transaction::Change) -> Self {
+        Self::preview(&change.path, change.expected, &change.bytes)
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+    #[test]
+    fn preview_describes_exact_encoded_bytes_and_absent_destinations() {
+        let change = crate::transaction::Change {
+            path: "example".into(),
+            expected: None,
+            bytes: b"abc".to_vec(),
+        };
+        let preview = TilesetOutput::from(&change);
+        assert_eq!(preview.path, change.path);
+        assert_eq!(preview.previous_hash, None);
+        assert_eq!(preview.bytes, 3);
+        assert_eq!(
+            preview.content_hash,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            TilesetOutput::preview(&change.path, Some([0xab; 32]), &[]).previous_hash,
+            Some("ab".repeat(32))
+        );
+    }
+}

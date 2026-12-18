@@ -6,6 +6,18 @@ use polished_map_core::{Graphics, RgbImage, Tile};
 
 use crate::{MapDocument, MasterGraphicsOptions, ProjectError, codecs, read_bounded};
 
+impl MapDocument {
+    pub(crate) fn graphics_root(&self) -> Result<&Path, ProjectError> {
+        self.metadata()
+            .root
+            .as_deref()
+            .ok_or_else(|| ProjectError::Format {
+                path: self.path().into(),
+                message: "project root is required for graphics".into(),
+            })
+    }
+}
+
 /// Load graphics with per-project palettes, map metadata and roof colors.
 pub fn load_master_map_graphics(
     doc: &MapDocument,
@@ -13,14 +25,7 @@ pub fn load_master_map_graphics(
     options: &MasterGraphicsOptions,
 ) -> Result<Graphics, ProjectError> {
     let source = crate::MasterTilesetDocument::open_for_map(doc, tileset, options)?;
-    let root = doc
-        .metadata()
-        .root
-        .as_deref()
-        .ok_or_else(|| ProjectError::Format {
-            path: doc.path().into(),
-            message: "project root is required for graphics".into(),
-        })?;
+    let root = doc.graphics_root()?;
     let blocks = crate::BlocksetDocument::open_in_project(root, tileset)?;
     source.graphics(blocks.blockset())
 }

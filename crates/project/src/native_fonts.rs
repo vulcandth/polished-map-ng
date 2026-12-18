@@ -83,8 +83,9 @@ pub struct NativeFonts {
 }
 
 impl NativeFonts {
-    /// Discover once at startup, outside painting. `message_font` is Windows'
-    /// NONCLIENTMETRICS message-box family; it takes precedence only on Windows.
+    /// Discover once at startup, outside painting. If available, prefer the
+    /// Windows message-box family or macOS system control family supplied in
+    /// `message_font`. Unix uses its own ordered preferences.
     pub fn discover(platform: FontPlatform, message_font: Option<&str>) -> Self {
         let mut db = Collection::new(Default::default());
         Self::from_collection(&mut db, platform, message_font)

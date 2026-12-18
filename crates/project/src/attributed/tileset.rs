@@ -252,7 +252,7 @@ impl TilesetDocument {
                 hash.update(h);
             }
         }
-        hex(&hash.finalize())
+        crate::file_io::hex_hash(hash.finalize().into())
     }
     fn prepare_save(
         &self,
@@ -305,12 +305,7 @@ impl TilesetDocument {
             .prepare_save(blocks, order)?
             .1
             .iter()
-            .map(|c| TilesetOutput {
-                path: c.path.clone(),
-                previous_hash: c.expected.map(|h| hex(&h)),
-                content_hash: hex(&Sha256::digest(&c.bytes)),
-                bytes: c.bytes.len(),
-            })
+            .map(TilesetOutput::from)
             .collect())
     }
     /// Preserve source PNG destinations, including optional compound names.
@@ -336,8 +331,4 @@ impl TilesetDocument {
         self.model = draft;
         Ok(())
     }
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }

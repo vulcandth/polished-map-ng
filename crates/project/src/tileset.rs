@@ -3,7 +3,7 @@
 //! the base sheet. Multi-file output is staged before any destination is changed.
 use crate::{
     BlocksetDocument, MapDocument, MasterGraphicsOptions, PaletteDocument, ProjectError,
-    RoofDocument, SaveTarget, codecs,
+    RoofDocument, SaveTarget, TilesetOutput, codecs,
     file_io::{optional_hash, prepare_target},
     graphics::{
         encode_grayscale_png, graphics_path, palette_map_path, read_tiles, tile_slot,
@@ -24,25 +24,6 @@ struct Prepared {
     changes: Vec<Change>,
     palette_bytes: Option<Vec<u8>>,
     allow_priority: bool,
-}
-
-#[derive(Debug, serde::Serialize)]
-/// Read-only write preview used by tiles, roofs, and event scripts.
-///
-/// The historical name does not imply that every described output is graphics.
-pub struct TilesetOutput {
-    /// Destination file.
-    pub path: PathBuf,
-    /// Observed SHA-256, or `None` if the destination was absent.
-    pub previous_hash: Option<String>,
-    /// SHA-256 of the proposed encoded bytes.
-    pub content_hash: String,
-    /// Encoded output length in bytes.
-    pub bytes: usize,
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 #[derive(Clone, Debug)]
@@ -114,14 +95,7 @@ impl MasterTilesetDocument {
         session: &PaletteDocument,
         unified: bool,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        let root = doc
-            .metadata()
-            .root
-            .as_deref()
-            .ok_or_else(|| ProjectError::Format {
-                path: doc.path().into(),
-                message: "project root is required for graphics".into(),
-            })?;
+        let root = doc.graphics_root()?;
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();
         let plan = crate::MapPalettePlan::with_sources(doc, name, &options, unified)?;
@@ -141,14 +115,7 @@ impl MasterTilesetDocument {
         name: &str,
         options: &MasterGraphicsOptions,
     ) -> Result<Self, ProjectError> {
-        let root = doc
-            .metadata()
-            .root
-            .as_deref()
-            .ok_or_else(|| ProjectError::Format {
-                path: doc.path().into(),
-                message: "project root is required for graphics".into(),
-            })?;
+        let root = doc.graphics_root()?;
         validate_tileset(root, name)?;
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();
@@ -510,7 +477,7 @@ impl MasterTilesetDocument {
                 hash.update(observed);
             }
         }
-        hex(&hash.finalize())
+        crate::file_io::hex_hash(hash.finalize().into())
     }
     /// Prepare trimmed outputs and their hashes without writing or adopting the draft.
     ///
@@ -518,16 +485,7 @@ impl MasterTilesetDocument {
     /// Source/output conflicts, unsafe export layouts, encoding, and reads can fail.
     pub fn preview_save(&self, blocks: &Blockset) -> Result<Vec<TilesetOutput>, ProjectError> {
         let prepared = self.prepare_save(blocks)?;
-        Ok(prepared
-            .changes
-            .iter()
-            .map(|c| TilesetOutput {
-                path: c.path.clone(),
-                previous_hash: c.expected.map(|h| hex(&h)),
-                content_hash: hex(&Sha256::digest(&c.bytes)),
-                bytes: c.bytes.len(),
-            })
-            .collect())
+        Ok(prepared.changes.iter().map(TilesetOutput::from).collect())
     }
     /// Apply tile commands atomically and synchronize roof palette attributes.
     ///

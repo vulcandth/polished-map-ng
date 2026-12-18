@@ -155,7 +155,7 @@ impl RoofDocument {
                 hash.update(observed);
             }
         }
-        hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
+        crate::file_io::hex_hash(hash.finalize().into())
     }
     fn prepared_bytes(&self) -> Result<Option<Vec<u8>>, ProjectError> {
         for file in [&self.source, &self.output] {
@@ -173,15 +173,9 @@ impl RoofDocument {
     /// Returns `None` when clean. Changed source/destination hashes, read
     /// failures, or PNG encoding errors reject the preview.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
-        Ok(self.prepared_bytes()?.map(|bytes| TilesetOutput {
-            path: self.output.path.clone(),
-            previous_hash: self.output.content_hash(),
-            content_hash: Sha256::digest(&bytes)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect(),
-            bytes: bytes.len(),
-        }))
+        Ok(self
+            .prepared_bytes()?
+            .map(|bytes| TilesetOutput::preview(&self.output.path, self.output.hash, &bytes)))
     }
     /// Guard and publish changed roof pixels to PNG, then clear dirty state.
     ///

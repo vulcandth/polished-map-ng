@@ -110,7 +110,7 @@ impl BlocksetDocument {
     pub fn collision_hash(&self) -> Option<String> {
         self.collisions
             .as_ref()
-            .map(|c| c.hash.iter().map(|b| format!("{b:02x}")).collect())
+            .map(|c| crate::file_io::hex_hash(c.hash))
     }
     /// Whether attached collisions use packed bytes rather than assembly fields.
     pub fn binary_collisions(&self) -> bool {
@@ -130,7 +130,7 @@ impl BlocksetDocument {
     }
     /// SHA-256 of the last observed block-definition source, excluding edits.
     pub fn content_hash(&self) -> String {
-        self.hash.iter().map(|b| format!("{b:02x}")).collect()
+        crate::file_io::hex_hash(self.hash)
     }
     /// Whether the imported `.cel` assembly requires an explicit binary destination.
     pub fn needs_save_as(&self) -> bool {

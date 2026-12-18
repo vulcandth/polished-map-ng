@@ -167,7 +167,7 @@ impl PaletteDocument {
                 hash.update(value);
             }
         }
-        hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
+        crate::file_io::hex_hash(hash.finalize().into())
     }
     /// Existing destination authorization is the caller's responsibility, as for Save As.
     /// Verify observed input and output contents immediately before publication.
