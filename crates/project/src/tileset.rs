@@ -98,7 +98,7 @@ impl MasterTilesetDocument {
         let root = doc.graphics_root()?;
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();
-        let plan = crate::MapPalettePlan::with_sources(doc, name, &options, unified)?;
+        let plan = crate::MapPalettePlan::for_map(doc, name, &options)?;
         let tileset = Self::open_colors(root, name, &options, session.clone(), unified)?;
         Ok((tileset, plan))
     }

@@ -343,6 +343,7 @@ fn skipping_default_and_special_still_prompts_for_roof_without_clearing_edited_f
             .palette_plan
             .as_ref()
             .unwrap()
+            .steps()
             .next_import_path()
             .unwrap();
         assert_eq!(path.file_name().unwrap(), name);

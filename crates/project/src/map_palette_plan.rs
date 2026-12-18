@@ -46,14 +46,6 @@ impl MapPalettePlan {
         tileset: &str,
         options: &MasterGraphicsOptions,
     ) -> Result<Self, ProjectError> {
-        Self::with_sources(doc, tileset, options, false)
-    }
-    pub(crate) fn with_sources(
-        doc: &MapDocument,
-        tileset: &str,
-        options: &MasterGraphicsOptions,
-        unified: bool,
-    ) -> Result<Self, ProjectError> {
         crate::graphics::validate_tileset(doc.path(), tileset)?;
         let metadata = doc.metadata();
         let root = metadata
@@ -77,11 +69,7 @@ impl MapPalettePlan {
             missing_ok: true,
         }]);
         if options.special_palettes {
-            let gfx = if unified {
-                crate::graphics::unified_graphics_directory(root, tileset, doc.rules())?
-            } else {
-                doc.rules().graphics_directory(root)
-            };
+            let gfx = crate::graphics::unified_graphics_directory(root, tileset, doc.rules())?;
             let base = tileset.split('.').next().unwrap_or(tileset);
             let mut paths = Vec::new();
             if doc.has_backing_file() {
@@ -102,30 +90,20 @@ impl MapPalettePlan {
             }
         }
         let indoor = matches!(metadata.environment.as_str(), "INDOOR" | "GATE" | "3" | "6");
-        // NG uses the environment only as a fallback for the destination's
-        // time. The compatibility import still gives Indoor priority over Morn.
+        // A specific time wins even in an indoor environment.
         let automatic = match metadata.palette.as_str() {
             "PALETTE_NITE" | "PALETTE_DARK" | "2" | "4" => Some(PaletteSet::Nite),
-            "PALETTE_MORN" | "3" if unified || !indoor => Some(PaletteSet::Morn),
-            "PALETTE_DAY" | "1" if unified => Some(PaletteSet::Day),
+            "PALETTE_MORN" | "3" => Some(PaletteSet::Morn),
+            "PALETTE_DAY" | "1" => Some(PaletteSet::Day),
             _ if indoor => Some(PaletteSet::Indoor),
             // An automatic outdoor destination retains the user's choice.
-            _ if unified => None,
-            _ if options.dark_theme && !options.monochrome => Some(PaletteSet::Nite),
-            _ => Some(PaletteSet::Day),
+            _ => None,
         };
         steps.push_back(Step::Select {
             automatic,
             explicit: options.palette,
         });
-        // Master map.h also accepts the legacy numeric outdoor environments.
-        // Unified keeps that capability with either storage model; fixed plusplus
-        // retains its named-only rule.
-        let use_roof = metadata.has_outdoor_roof_group()
-            && (unified
-                || doc.rules() == crate::discovery::Rules::Master
-                || matches!(metadata.environment.as_str(), "TOWN" | "ROUTE"));
-        if options.roof_colors && !options.monochrome && use_roof {
+        if options.roof_colors && !options.monochrome && metadata.has_outdoor_roof_group() {
             steps.push_back(Step::Roof {
                 path: crate::roof_palette_path(root),
                 group: metadata.group,
@@ -135,9 +113,8 @@ impl MapPalettePlan {
         Ok(Self {
             steps,
             rules: doc.rules(),
-            // Fixed launchers preserve Custom across imports. NG only gives
-            // it precedence when the destination supplied its own colors.
-            prefer_custom: !unified,
+            // Only a destination that supplies its own colors forces Custom.
+            prefer_custom: false,
         })
     }
     /// Whether all import and automatic-selection steps have been processed.

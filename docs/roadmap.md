@@ -51,6 +51,10 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R24:** Honor explicit destination times and retain Indoor colors
+  when a landmark supplies evening colors. Check direct and repeated opens,
+  warp, Recent and manual selection. [Evidence](compatibility.md#destination-palettes).
+
 - [x] **R23:** Center single-line fields, share dialog keyboard handling,
   align shortcut hints and simplify native Mac menus. Keep the packaged
   Mac icon and disable automatic window tabs.

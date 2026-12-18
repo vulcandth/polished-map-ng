@@ -111,8 +111,7 @@ impl PaletteDocument {
 pub struct PaletteOptions {
     /// Explicit set, or automatic selection from map metadata.
     pub palette: Option<PaletteSet>,
-    /// Use the fixed parity launcher's dark-theme automatic fallback.
-    /// NG imports retain the current set when metadata does not choose one.
+    /// Retained for source compatibility. The editor theme never selects a game palette.
     pub dark_theme: bool,
     /// Import discovered map/landmark/tileset-specific palette files.
     pub special_palettes: bool,
@@ -151,36 +150,31 @@ impl MapPalettePlan {
         tileset: &str,
         options: &PaletteOptions,
     ) -> Result<Self, ProjectError> {
-        Self::with_sources(doc, tileset, options, false)
-    }
-    /// Build an import plan using combined supported source layouts.
-    ///
-    /// # Errors
-    /// Rejects invalid names, missing roots, or ambiguous/failed asset resolution.
-    pub fn for_unified_map(
-        doc: &MapDocument,
-        tileset: &str,
-        options: &PaletteOptions,
-    ) -> Result<Self, ProjectError> {
-        Self::with_sources(doc, tileset, options, true)
-    }
-    fn with_sources(
-        doc: &MapDocument,
-        tileset: &str,
-        options: &PaletteOptions,
-        unified: bool,
-    ) -> Result<Self, ProjectError> {
         let shared = MasterGraphicsOptions {
             palette: options.palette,
-            dark_theme: options.dark_theme,
             special_palettes: options.special_palettes,
             roof_colors: options.roof_colors,
             roof_layout: options.roof_layout,
             ..Default::default()
         };
         Ok(Self {
-            inner: crate::MapPalettePlan::with_sources(&doc.inner, tileset, &shared, unified)?,
+            inner: crate::MapPalettePlan::for_map(&doc.inner, tileset, &shared)?,
         })
+    }
+    /// Compatibility alias for [`Self::for_map`].
+    ///
+    /// # Errors
+    /// Returns the same project and file discovery errors as [`Self::for_map`].
+    pub fn for_unified_map(
+        doc: &MapDocument,
+        tileset: &str,
+        options: &PaletteOptions,
+    ) -> Result<Self, ProjectError> {
+        Self::for_map(doc, tileset, options)
+    }
+    /// Inspect pending steps without exposing unrestricted palette edits.
+    pub fn steps(&self) -> &crate::MapPalettePlan {
+        &self.inner
     }
     /// Whether no import or selection step remains.
     pub fn is_finished(&self) -> bool {

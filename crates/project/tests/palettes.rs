@@ -396,16 +396,18 @@ fn rgb_macros_preserve_hue_order_and_reject_malformed_channels() {
 }
 
 #[test]
-fn metadata_selection_and_explicit_overrides_match_source_precedence() {
+fn explicit_time_wins_over_environment_and_theme_unless_overridden() {
     use PaletteSet::*;
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path();
     for (environment, palette, dark_theme, expected) in [
         ("TOWN", "PALETTE_AUTO", false, Day),
         ("INDOOR", "PALETTE_NITE", false, Nite),
-        ("INDOOR", "PALETTE_MORN", false, Indoor),
+        ("INDOOR", "PALETTE_MORN", false, Morn),
+        ("INDOOR", "PALETTE_DAY", true, Day),
+        ("INDOOR", "PALETTE_AUTO", true, Indoor),
         ("TOWN", "PALETTE_MORN", true, Morn),
-        ("TOWN", "PALETTE_AUTO", true, Nite),
+        ("TOWN", "PALETTE_AUTO", true, Day),
     ] {
         let doc = setup(root, environment, palette, 0);
         let options = MasterGraphicsOptions {

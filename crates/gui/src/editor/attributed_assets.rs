@@ -186,61 +186,6 @@ impl Loaded {
                 .map_err(|e| e.to_string())
         }
     }
-    pub(super) fn open_attributed(
-        form: &OpenForm,
-        palettes: attributed::PaletteDocument,
-        options: attributed::PaletteOptions,
-        order: BankOrder,
-    ) -> LoadResult {
-        let open = || -> Result<Self, ProjectError> {
-            let root = PathBuf::from(&form.root);
-            let report = if form.new_map {
-                attributed::MapOpenReport {
-                    document: attributed::MapDocument::new_unified_map(
-                        &root,
-                        form.width,
-                        form.height,
-                    )?,
-                    trailing_blocks: 0,
-                }
-            } else {
-                attributed::MapDocument::open_unified_in_project_with_report(
-                    &form.path,
-                    &form.dimensions(),
-                    Some(&root),
-                )
-                .map_err(|e| form.size_error(e))?
-            };
-            let name = form.tileset_name(report.document.metadata())?;
-            let palette_plan = attributed::MapPalettePlan::for_unified_map;
-            let plan = palette_plan(&report.document, name, &options)?;
-            let assets = AttributedAssets::open(
-                &root,
-                name,
-                (!form.roof.is_empty()).then_some(form.roof.as_str()),
-                palettes,
-                order,
-                form.allow_512,
-            )?;
-            let graphics = assets.render_inputs().graphics();
-            let document = report.document.into();
-            Ok(Self {
-                roof_layout: None,
-                recent_path: None,
-                trailing_blocks: report.trailing_blocks,
-                document,
-                graphics,
-                events: None,
-                event_warning: None,
-                palette_plan: Some(documents::PalettePlan::Attributed(plan)),
-                attributed_assets: Some(assets),
-                blockset: None,
-                tileset: None,
-                allow_256: false,
-            })
-        };
-        open().map_err(|e| e.to_string())
-    }
 }
 
 impl Editor {

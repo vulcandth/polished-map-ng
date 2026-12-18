@@ -119,9 +119,12 @@ sit below concrete document adapters.
 
 Events share a semantic model and source-span serializer, with explicit master,
 plusplus and combined parsing catalogs. Editing does not change a parsed macro's
-kind. Palette sessions share RGB commands but preserve master's monochrome palette
-and plusplus's eight-palette restriction. GUI draft adapters commit model and
-preview together; a failed preview cannot leave live state partially replaced.
+kind. [Asset preparation](../crates/gui/src/editor/map_loading.rs) stages
+Open, New and cross-storage tileset changes. [Palette sessions](../crates/gui/src/editor/palette_session.rs)
+resolve import decisions, warn about missing roof colors and validate the
+rendered candidate before changing the active document. Only the classic
+palette bank has a ninth monochrome slot. Both formats use the same selection
+rules and preserve edited colors when returning to a cached session.
 
 Core/project/GUI/CLI forbid unsafe. Platform interop isolates and documents it.
 External script opening validates a regular file, preserves native path encoding

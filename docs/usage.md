@@ -261,7 +261,10 @@ The Game Boy field accepts a four-digit hexadecimal value from `$0000` to
 blue. Committing a packed value uses five bits per channel. Reading it leaves
 the exact RGB8 color intact.
 Ctrl/Cmd+C/V/X copy, paste, and swap swatches when a text field is not focused.
-OK accepts; Cancel discards. View → Palettes selects any of the six sets.
+OK accepts and Cancel discards. View → Palettes selects any of the six sets.
+A map with an explicit time opens with that time even indoors. Otherwise
+indoor maps and gates use Indoor, and automatic outdoor maps remember your
+manual choice. A single-set special palette selects Custom for that map.
 Data → Load Palettes (Ctrl/Cmd+L) prompts before replacing edited colors;
 Data → Export Palettes writes them independently. As upstream, palette edits alone
 do not mark the map dirty. Closing a map retains its palette session. On Exit

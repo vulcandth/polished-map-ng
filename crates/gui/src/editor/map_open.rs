@@ -2,6 +2,17 @@
 use super::*;
 
 impl Editor {
+    pub(super) fn graphics_options(&self) -> MasterGraphicsOptions {
+        MasterGraphicsOptions {
+            allow_256: self.allow_256,
+            allow_priority: self.allow_priority,
+            roof_layout: self.roof_palette_layout,
+            special_palettes: self.auto_special_palettes,
+            roof_colors: self.auto_roof_colors,
+            ..Default::default()
+        }
+    }
+
     pub(super) fn choose_open(&mut self) {
         self.pending_recent = None;
         self.pending_close = false;
@@ -117,13 +128,8 @@ impl Editor {
         }
         let settings = map_loading::LoadSettings {
             graphics: MasterGraphicsOptions {
-                dark_theme: self.dark,
                 roof_layout: form.roof_layout.unwrap_or(self.roof_palette_layout),
-                special_palettes: self.auto_special_palettes,
-                roof_colors: self.auto_roof_colors,
-                allow_priority: self.allow_priority,
-                monochrome: false,
-                ..Default::default()
+                ..self.graphics_options()
             },
             bank_order: self.bank_order,
             auto_events: self.event_ui.auto_load,

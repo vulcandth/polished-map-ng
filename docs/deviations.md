@@ -27,9 +27,14 @@ and verification/status in [compatibility](compatibility.md) and the [roadmap](r
 
 ## Palette selection and product packaging
 
-At the maintainer's request, Polished Map NG retains the last-used palette for
-automatic maps regardless of theme. Explicit map palettes, indoor metadata and
-special palette imports retain their precedence. The main executable is now `polished-map-ng`;
+Automatic outdoor maps retain the user's choice regardless of the editor
+theme. An explicit map time takes precedence over the Indoor or Gate fallback.
+A single-set destination file can select Custom. A four-group landmark file
+labeled `; eve` supplies Custom and preserves Indoor from the base table.
+Unlabeled four-group files still supply Indoor. See the
+[palette checks](compatibility.md#destination-palettes).
+
+The main executable is now `polished-map-ng`;
 persisted application IDs and settings keys remain compatible. Development
 archives use short platform names and a short inner directory so Explorer's
 default extraction in Downloads does not duplicate long target/version paths.

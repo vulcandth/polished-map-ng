@@ -48,8 +48,7 @@ pub struct MasterGraphicsOptions {
     pub allow_priority: bool,
     /// Explicit display set, or automatic selection from metadata.
     pub palette: Option<PaletteSet>,
-    /// Use the fixed parity launcher's dark-theme automatic palette fallback.
-    /// NG imports retain the current set when metadata does not choose one.
+    /// Retained for source compatibility. The editor theme never selects a game palette.
     pub dark_theme: bool,
     /// Render through the monochrome palette instead of game palette attributes.
     pub monochrome: bool,

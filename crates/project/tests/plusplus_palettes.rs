@@ -230,7 +230,7 @@ fn palette_plan_paths_consent_context_and_roof_failure_are_independent() {
 }
 
 #[test]
-fn unified_keeps_legacy_numeric_outdoor_roof_colors_without_changing_parity() {
+fn both_storage_formats_use_named_and_numeric_outdoor_roof_groups() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "Makefile", "");
     for environment in ["TOWN", "ROUTE", "1", "2", "INDOOR", "3"] {
@@ -248,8 +248,7 @@ fn unified_keeps_legacy_numeric_outdoor_roof_colors_without_changing_parity() {
             plan.advance(&mut colors, false).unwrap(); // contextual selection
             assert_eq!(
                 plan.next_is_roof_colors(),
-                matches!(environment, "TOWN" | "ROUTE")
-                    || (unified && matches!(environment, "1" | "2")),
+                matches!(environment, "TOWN" | "ROUTE" | "1" | "2"),
                 "environment {environment}, unified {unified}"
             );
         }
@@ -271,38 +270,6 @@ fn unified_keeps_legacy_numeric_outdoor_roof_colors_without_changing_parity() {
 }
 
 #[test]
-fn contextual_palette_order_and_explicit_selection_match_source_rules() {
-    let dir = tempfile::tempdir().unwrap();
-    for (environment, palette, dark, expected) in [
-        ("TOWN", "PALETTE_AUTO", false, PaletteSet::Day),
-        ("TOWN", "PALETTE_AUTO", true, PaletteSet::Nite),
-        ("INDOOR", "PALETTE_NITE", false, PaletteSet::Nite),
-        ("GATE", "PALETTE_MORN", false, PaletteSet::Indoor),
-        ("6", "4", false, PaletteSet::Nite),
-        ("TOWN", "3", false, PaletteSet::Morn),
-    ] {
-        let doc = map(dir.path(), environment, palette);
-        for explicit in [None, Some(PaletteSet::Darkness)] {
-            let mut plan = MapPalettePlan::for_map(
-                &doc,
-                "demo",
-                &PaletteOptions {
-                    dark_theme: dark,
-                    palette: explicit,
-                    ..Default::default()
-                },
-            )
-            .unwrap();
-            let mut colors = PaletteDocument::default();
-            while !plan.is_finished() {
-                plan.advance(&mut colors, false).unwrap();
-            }
-            assert_eq!(colors.selected(), explicit.unwrap_or(expected));
-        }
-    }
-}
-
-#[test]
 fn ng_palette_fallback_retains_selection_independently_of_theme() {
     let dir = tempfile::tempdir().unwrap();
     for (environment, palette, context) in [
@@ -314,6 +281,8 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
         ("3", "1", Some(PaletteSet::Day)),
         ("6", "3", Some(PaletteSet::Morn)),
         ("GATE", "PALETTE_AUTO", Some(PaletteSet::Indoor)),
+        ("6", "4", Some(PaletteSet::Nite)),
+        ("TOWN", "3", Some(PaletteSet::Morn)),
         ("TOWN", "PALETTE_NITE", Some(PaletteSet::Nite)),
         ("TOWN", "PALETTE_DAY", Some(PaletteSet::Day)),
         ("TOWN", "PALETTE_MORN", Some(PaletteSet::Morn)),
@@ -322,7 +291,7 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
         for dark_theme in [false, true] {
             for selected in PaletteSet::ALL {
                 for explicit in [None, Some(PaletteSet::Darkness), Some(PaletteSet::Custom)] {
-                    let mut plan = MapPalettePlan::for_unified_map(
+                    let mut plan = MapPalettePlan::for_map(
                         &doc,
                         "demo",
                         &PaletteOptions {

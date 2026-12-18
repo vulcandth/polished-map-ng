@@ -49,22 +49,10 @@ pub(super) enum PalettePlan {
     Attributed(attributed::MapPalettePlan),
 }
 impl PalettePlan {
-    pub fn is_finished(&self) -> bool {
+    pub fn steps(&self) -> &polished_map_project::MapPalettePlan {
         match self {
-            Self::Classic(p) => p.is_finished(),
-            Self::Attributed(p) => p.is_finished(),
-        }
-    }
-    pub fn next_is_roof_colors(&self) -> bool {
-        match self {
-            Self::Classic(p) => p.next_is_roof_colors(),
-            Self::Attributed(p) => p.next_is_roof_colors(),
-        }
-    }
-    pub fn next_import_path(&self) -> Option<&Path> {
-        match self {
-            Self::Classic(p) => p.next_import_path(),
-            Self::Attributed(p) => p.next_import_path(),
+            Self::Classic(plan) => plan,
+            Self::Attributed(plan) => plan.steps(),
         }
     }
 }

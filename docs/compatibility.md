@@ -11,6 +11,27 @@ Earlier detailed measurements and run narratives remain in
 Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 [preferences](preferences.md); intentional differences are in [deviations](deviations.md).
 
+## Destination palettes
+
+[Selection](../crates/project/src/map_palette_plan.rs) applies a destination's
+explicit time before checking the environment. A previous test expected Indoor
+for a building marked Day. Checking only the return journey hid the wrong
+arrival. [The editor tests](../crates/gui/src/editor/unified_tests.rs) now
+inspect arrival via Open, warp and Recent. They exercise the menu, toolbar,
+map and block previews while disabling and re-enabling special palettes.
+[Import tests](../crates/project/tests/palettes.rs) distinguish four and
+five groups with and without an evening marker. Full tables alone missed
+the four-group overwrite.
+
+The fixture job runs `review_real_palette_warp_destinations` on a temporary
+copy of pinned Polished Crystal. It checks DragonsDenB1F, DragonShrine,
+CeladonCity and CeladonUniversity1F round trips. It also compares the base
+Indoor and landmark evening colors for a Safari Zone rest house. At this
+revision five maps share one block file. The test copies those bytes under
+the destination's name to isolate the color check. Automatic resolution of
+such [shared paths](https://github.com/vulcandth/polished-map-ng/issues/153)
+remains separate.
+
 ## Shared editor review
 
 - [Exit action tests](../crates/gui/src/editor/message_dialog/tests.rs)
@@ -707,13 +728,6 @@ stored settings, Help search and wraparound, usage scopes, packed colors,
 24-row scrolling and contact sheets compared to individual block renders in
 both storage formats. The menu tests use the real symbol face at 1× and 2×
 and check shared command state and disabled actions.
-
-The ignored `review_real_palette_warp_destinations` test opens DragonsDenB1F,
-DragonShrine and the den again, then CeladonCity, CeladonUniversity1F and the
-city again in the pinned Polished Crystal fixture. It checks destination
-selection through the common load path. NG reads the extra SIGN_ argument in
-the map header before the landmark and time-of-day fields. The fixture job
-runs this alongside cross-format project checks.
 
 Human checks remain open. On both Mac architectures verify the application
 menu and checkmarks, Command+H, shifted Change shortcuts, focused text edits,
