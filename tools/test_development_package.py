@@ -210,6 +210,32 @@ class DevelopmentArchiveTests(unittest.TestCase):
             for file in first:
                 self.assertEqual(hashlib.sha256((dest / file["path"]).read_bytes()).hexdigest(), file["sha256"])
 
+    def test_platform_notices_resolve_before_any_package_is_copied(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dest = root / "LICENSES"
+            dest.mkdir()
+            packages = []
+            for name, version in [("portable", "1.0"), ("objc2-foundation", "0.2.2"),
+                                  ("objc2-foundation", "0.3.2")]:
+                crate = root / f"{name}-{version}"
+                crate.mkdir()
+                path = crate / ("LICENSE" if name == "portable" else "copying.rs")
+                path.write_bytes(b"fixture")
+                packages.append(dict(name=name, version=version, manifest_path=str(crate / "Cargo.toml"),
+                                     source="registry", license="MIT", authors=[], repository=None))
+            with patch("development_package.supplemental_notices", return_value={}):
+                with self.assertRaisesRegex(ValueError, "objc2-foundation-0.2.2"):
+                    notices(dest, packages)
+                self.assertEqual(list(dest.iterdir()), [])
+            notices(dest, packages)
+            inventory = json.loads((dest / "dependency-inventory.json").read_text(encoding="utf-8"))
+            self.assertEqual(inventory[0]["notices"], ["LICENSE"])
+            for record in inventory[1:]:
+                self.assertEqual(record["notices"], [])
+                self.assertEqual(record["version"], record["supplement"]["version"])
+                self.assertTrue(record["supplement"]["files"])
+
     def test_git_packaging_rejects_a_mixed_working_tree(self):
         with patch("development_package.run", return_value=" M NOTICE.md\n"):
             with self.assertRaisesRegex(ValueError, "working-tree changes"):
@@ -240,6 +266,11 @@ class DevelopmentArchiveTests(unittest.TestCase):
                 {"path": "LICENSE.txt", "sha256": hashlib.sha256(notice.read_bytes()).hexdigest()}]}
             (root / "docs/dependency-notices.json").write_text(json.dumps([record]), encoding="utf-8")
             self.assertIn(("example", "1.0.0"), supplemental_notices(root))
+            for malformed in [[record, record], [dict(record, files=[])]]:
+                (root / "docs/dependency-notices.json").write_text(json.dumps(malformed), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate or empty"):
+                    supplemental_notices(root)
+            (root / "docs/dependency-notices.json").write_text(json.dumps([record]), encoding="utf-8")
             notice.write_bytes(b"Accidentally replaced text\n")
             with self.assertRaisesRegex(ValueError, "Changed dependency notice"):
                 supplemental_notices(root)

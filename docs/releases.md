@@ -94,6 +94,8 @@ The packager includes license files declared in Cargo manifests and searches
 for notices even under source and test directories. A shared filename check keeps
 documents such as `COPYING.LIB` and `tests/COPYRIGHT` while excluding source
 modules and screenshots that happen to start with the same words.
+The [notice check](dependencies.md#continuous-license-checks) runs during CI
+and source packaging before the platform builds and again for each binary package.
 
 Internal roadmap, design/compatibility evidence, test fixtures, screenshots,
 source code, tools and build caches do not belong in binary archives. User help

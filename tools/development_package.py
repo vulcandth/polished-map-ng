@@ -104,6 +104,12 @@ def select_packages(packages, graph):
     return [found[key] for key in sorted(found)]
 
 
+def locked_packages(root):
+    """Read the same offline Cargo metadata in CI, the source tree and target builds."""
+    return json.loads(run("cargo", "metadata", "--locked", "--offline", "--all-features",
+                          "--format-version", "1", cwd=root))["packages"]
+
+
 def production_packages(target):
     # Include build generators/proc macros conservatively: generated code may be
     # embedded. Exclude dev-only crates, optional test features and other targets.
@@ -112,9 +118,7 @@ def production_packages(target):
                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}")
     # Metadata's platform filter can omit host build dependencies during cross
     # compilation. Let the tree select the host/target graph from full metadata.
-    data = json.loads(run("cargo", "metadata", "--locked", "--offline",
-                          "--format-version", "1"))
-    return select_packages(data["packages"], graph)
+    return select_packages(locked_packages(Path.cwd()), graph)
 
 
 def source_commit():
@@ -140,12 +144,17 @@ def package_revision(kind, source_info):
 
 def supplemental_notices(root=Path(".")):
     records = json.loads((root / "docs/dependency-notices.json").read_text(encoding="utf-8"))
+    supplements = {}
     for record in records:
+        key = record["name"], record["version"]
+        if key in supplements or not record["files"]:
+            raise ValueError(f"Duplicate or empty dependency notice: {key}")
         for file in record["files"]:
             actual = hashlib.sha256((root / file["path"]).read_bytes()).hexdigest()
             if actual != file["sha256"]:
                 raise ValueError(f'Changed dependency notice: {file["path"]}')
-    return {(r["name"], r["version"]): r for r in records}
+        supplements[key] = record
+    return supplements
 
 
 def archive_tree(output, root, name, fmt, archive_name=None):
@@ -179,27 +188,40 @@ def notice_files(package, root):
         if (NOTICE_NAME.match(path.name) and path.suffix.lower() not in NON_DOCUMENT_SUFFIXES
                 and path.is_file()):
             files.add(path)
+    for path in files:
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"Missing or empty notice: {path}")
     return sorted(files)
+
+
+def resolve_notices(packages, supplements):
+    """Check every package before copying anything, including other platforms in CI."""
+    resolved = []
+    for package in packages:
+        root = Path(package["manifest_path"]).parent
+        files = notice_files(package, root)
+        supplement = supplements.get((package["name"], package["version"]))
+        if package["source"] and not files and not supplement:
+            raise ValueError(f'No dependency notices collected for {package["name"]}-{package["version"]}')
+        resolved.append((package, root, files, supplement))
+    return resolved
 
 
 def notices(destination, packages):
     """Keep selected dependencies' original notice bytes and pinned supplements."""
     inventory = []
-    supplements = supplemental_notices()
-    for package in packages:
-        root = Path(package["manifest_path"]).parent
+    for package, root, files, original in resolve_notices(packages, supplemental_notices()):
         name = f'{package["name"]}-{package["version"]}'
         copied = []
-        for path in notice_files(package, root):
+        for path in files:
             relative = path.relative_to(root)
             target = destination / "dependencies" / name / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
             copied.append(relative.as_posix())
-        supplement = supplements.get((package["name"], package["version"]))
-        if supplement:
-            supplement = dict(supplement, files=[])
-            original = supplements[(package["name"], package["version"])]
+        supplement = None
+        if original:
+            supplement = dict(original, files=[])
             for file in original["files"]:
                 # Many crates share one upstream notice. Keep it once, with an
                 # inventory path relative to LICENSES (not a missing source path).
@@ -208,8 +230,6 @@ def notices(destination, packages):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file["path"], target)
                 supplement["files"].append(dict(file, path=relative.as_posix()))
-        if package["source"] and not copied and not supplement:
-            raise ValueError(f"No dependency notices collected for {name}")
         inventory.append({"name": package["name"], "version": package["version"],
                           "license": package["license"], "source": package["source"],
                           "authors": package["authors"], "repository": package["repository"],
@@ -268,8 +288,8 @@ def main():
             (stage / ".cargo").mkdir(exist_ok=True)
             with (stage / ".cargo/config.toml").open("a", encoding="utf-8") as file:
                 file.write("\n" + config)
-            subprocess.run(["cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
-                           cwd=stage, check=True, stdout=subprocess.DEVNULL)
+            # A missing notice for another target must surface before any platform build.
+            resolve_notices(locked_packages(stage), supplemental_notices(stage))
             shutil.copy2(stage / "docs/rebuild.md", stage / "REBUILD.md")
             (stage / "BUILD-INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
         else:

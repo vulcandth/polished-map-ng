@@ -110,6 +110,12 @@ These combined collection expressions do not relicense the application code or
 establish rights to original UI/game artwork. See [asset provenance](assets.md).
 The report also retains [pinned supplemental notice records](dependency-notices.json)
 and project/asset notices that automatic harvesting alone would omit.
+CI and source packaging check every locked registry package with all workspace
+features before selecting the production dependencies for any one platform.
+This catches missing notices for other platforms on the build host. Both
+versions of `objc2-foundation` use the pinned notices from their respective
+workspace revisions. The Rust modules named `copying.rs` implement object
+copying and provide no license text.
 
 Enabling all features exposed `colored` 2.2.0, used only by visual-test image
 comparison through dify. A crate-specific MPL-2.0 exception permits that test
@@ -117,8 +123,8 @@ dependency; its source and notices remain in the full dependency source bundle.
 It is absent from the shipped runtime graph. The existing advisory exceptions
 are unchanged; no vulnerability exception was added. The successful
 [CI report at 1bf228c](https://github.com/vulcandth/polished-map-ng/actions/runs/43347427575)
-was downloaded and independently checked: 388 selected crates, all clarified
-texts and 57 hash-verified supplements are covered. The narrower production
+covered 388 selected crates, all clarified texts and the 57 hash-verified
+supplements in that revision. The narrower production
 inventories in all four binary archives also passed the
 [archive audit](releases.md#initial-release-archive-audit).
 

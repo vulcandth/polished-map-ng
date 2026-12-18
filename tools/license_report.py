@@ -12,7 +12,7 @@ import re
 import subprocess
 import tomllib
 
-from development_package import supplemental_notices
+from development_package import locked_packages, resolve_notices, supplemental_notices
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -116,6 +116,7 @@ def main():
     packages = verify_coverage(report, production_and_test_packages(config['targets']))
     verify_clarifications(report, config)
     supplements = supplemental_notices(ROOT)
+    resolve_notices(locked_packages(ROOT), supplements)
     lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
     locked = {package_key(p) for p in lock['package']}
     if stale := supplements.keys() - locked:
