@@ -431,7 +431,12 @@ Save As. Compound names, graphics row padding, output paths and PNG platform
 policy remain explicit contracts, covered by
 [asset paths](../crates/project/tests/reference/asset_paths.rs),
 [discovery](../crates/project/tests/reference/discovery.rs) and
-[map opens](../crates/project/tests/map_open.rs).
+[map opens](../crates/project/tests/map_open.rs). The asset-path comparison
+checks one [deliberate difference](deviations.md#unified-source-capabilities)
+separately. Given two exact matches, classic storage prefers `MAPDATA`.
+Removing its last matching file leaves the original loader pointing at a
+missing file. NG reads the exact match in `gfx/tilesets` and keeps its PNG
+output there. A shorter base name never substitutes for a compound sheet.
 
 ## Editing and persistence
 

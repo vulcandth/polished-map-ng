@@ -147,8 +147,11 @@ fn graphics_directories_extensions_compound_sources_and_outputs_match_source() {
                 fs::create_dir_all(root.join(directory)).unwrap();
                 paths(root, name)
             };
-            // A base file in the lower-priority directory must not be a fallback.
-            graphics(root, "gfx/tilesets", "demo", "2bpp", 1);
+            // A compound name always requires the full stem. An exact match in
+            // the other directory is a different case covered separately below.
+            if name != "demo" {
+                graphics(root, "gfx/tilesets", "demo", "2bpp", 1);
+            }
             let mut parts = vec![name.to_owned()];
             for key in ["before_png", "after_png"] {
                 let p = path(&reference, key);
@@ -172,10 +175,30 @@ fn graphics_directories_extensions_compound_sources_and_outputs_match_source() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "requires POLISHED_MAP_ASSET_PATHS_ORACLE; run in reference CI"]
+fn empty_mapdata_hides_an_exact_match_only_in_the_original_loader() {
     let dir = tempfile::tempdir().unwrap();
-    graphics(dir.path(), "gfx/tilesets", "demo", "2bpp", 1);
-    fs::create_dir(dir.path().join("MAPDATA")).unwrap();
-    compare_graphics(dir.path(), "demo"); // Empty MAPDATA still wins.
+    let root = dir.path();
+    graphics(root, "gfx/tilesets", "demo", "2bpp", 1);
+    graphics(root, "MAPDATA", "demo", "CHR", 2);
+    compare_graphics(root, "demo"); // Both prefer the actual MAPDATA file.
+
+    fs::remove_file(root.join("MAPDATA/demo.CHR")).unwrap();
+    let original = path(&paths(root, "demo"), "graphics");
+    assert_eq!(original.parent().unwrap(), root.join("MAPDATA"));
+    assert!(!original.exists());
+
+    // NG selects by asset. An empty directory must not hide a valid sheet or
+    // redirect the PNG output away from its source.
+    let doc = ClassicTilesetDocument::open_in_project(root, "demo", &Default::default()).unwrap();
+    let gfx = root.canonicalize().unwrap().join("gfx/tilesets");
+    assert_eq!(doc.source_files().len(), 1);
+    assert_eq!(doc.source_files()[0].path(), gfx.join("demo.2bpp"));
+    assert_eq!(doc.outputs().len(), 1);
+    assert_eq!(doc.outputs()[0].path(), gfx.join("demo.png"));
 }
 
 #[test]
