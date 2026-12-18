@@ -190,11 +190,10 @@ impl Editor {
             ) {
                 self.error = Some(error);
             }
-            let pixel_grid = rect(tile_x + 1.0, 37.0, 8.0 * pixel_size, 8.0 * pixel_size);
-            if let Err(error) = form.pixel_input(ui, pixel_grid, pixel_size) {
+            let grid = grid::Grid::new(area.min + Vec2::new(tile_x + 1.0, 37.0), 8, 64, pixel_size);
+            if let Err(error) = form.pixel_input(ui, grid) {
                 self.error = Some(error);
             }
-            let grid = grid::Grid::new(pixel_grid.min, 8, 64, pixel_size);
             let cursor = grid.keyboard(ui, "Tile pixels", 0, |_| true);
             let colors = form.colors();
             let pixels = form.draft.pixels(form.selected);
@@ -220,22 +219,11 @@ impl Editor {
                 if response.contains_pointer() {
                     super::block_editor::selection_border(ui, cell);
                 }
-                // Keyboard/accessibility activation has no native pointer event.
-                // Pointer clicks were already handled in chronological order.
-                if (cursor.activate == Some(i)
-                    || response.clicked()
-                        && !ui.input(|input| {
-                            input.events.iter().any(|event| {
-                                matches!(
-                                    event,
-                                    egui::Event::PointerButton {
-                                        button: egui::PointerButton::Primary,
-                                        ..
-                                    }
-                                )
-                            })
-                        }))
-                    && let Err(error) = form.paint_pixel(i, ui.input(|input| input.modifiers))
+                if cursor.activated(i, &response)
+                    && let Err(error) = form.paint_pixel(
+                        i,
+                        pointer::PaintAction::new(ui.ctx(), ui.input(|input| input.modifiers)),
+                    )
                 {
                     self.error = Some(error);
                 }

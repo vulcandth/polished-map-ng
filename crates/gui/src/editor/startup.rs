@@ -156,6 +156,7 @@ impl Editor {
         // Embedded fixtures use a host-independent type scale. Native startup installs the OS roles.
         fonts::configure_text(&cc.egui_ctx, false);
         widgets::configure(&cc.egui_ctx);
+        cc.egui_ctx.add_plugin(pointer::ControlClick::default());
         cc.egui_ctx.all_styles_mut(|s| {
             set_surfaces(&mut s.visuals);
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);

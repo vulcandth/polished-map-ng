@@ -98,9 +98,14 @@ block zero. NG groups resizing and event translation as one undoable edit. Loade
 clamped to the original coordinate bounds. Dimension constants and filename
 dimensions must still be updated separately.
 
-Mouse controls implemented: paint/drag, right-click select, Shift fill, Ctrl
-replace, Alt swap. One drag is one history entry. Ctrl/Cmd+O/S/Z/Y opens, saves,
-undoes and redoes. Ctrl/Cmd+N creates a new map; Ctrl/Cmd+Shift+S opens Save As.
+In Blocks mode, click or drag to paint. Right-click a block to select it and
+reveal it in the sidebar. Shift-right-click opens Edit Block for that selection.
+Hold Shift to fill, Ctrl to replace all matching blocks or Alt to swap them.
+On macOS use Command and Option for these gestures throughout the editor.
+Control-click on macOS acts as a right-click.
+
+One stroke is one history entry. Ctrl/Cmd+O/S/Z/Y opens, saves, undoes and
+redoes. Ctrl/Cmd+N creates a new map and Ctrl/Cmd+Shift+S opens Save As.
 File → Print offers Grid, IDs, Priority, Events and Warp IDs independently of
 the editor view settings, with Copy and PNG Export actions. Native clipboard,
 font and chooser behavior still require platform acceptance testing.
@@ -126,10 +131,10 @@ Space or Enter to select a tile or paint the focused cell. Moving the cursor
 alone leaves the draft unchanged.
 
 Tools → Edit Tileset (Ctrl/Cmd+T) opens a draft. Click/drag to paint; Shift fills,
-Ctrl replaces a hue, Alt swaps hues, and right-click picks a hue. Keys 1–4 choose
+Ctrl/Cmd replaces a hue, Alt/Option swaps hues, and right-click picks a hue. Keys 1–4 choose
 white/light/dark/black; Alt+1–8 chooses a palette. Ctrl/Cmd+C/V/X copies a tile
 snapshot, pastes it, or swaps with its live source. Delete clears a tile. Drag
-tiles to swap; Ctrl-drag copies. The image buttons and Ctrl/Cmd+Shift+C/V use the
+tiles to swap; Ctrl/Cmd-drag copies. The image buttons and Ctrl/Cmd+Shift+C/V use the
 system image clipboard, with grayscale export and bounded RGB import. OK commits
 the draft when its pixels or attributes changed. Cancel discards it.
 File → Save Tileset saves PNG/palette files;
@@ -172,7 +177,7 @@ the preview: OK applies the change, while Cancel preserves the loaded assets.
 ## Block editing
 
 Right-click and release on the same sidebar block to edit its 4×4 tile
-definition. Left-click paints and right-click picks a tile. Shift/Ctrl/Alt select
+definition. Left-click paints and right-click picks a tile. Shift, Ctrl/Cmd and Alt/Option select
 the original eight placement patterns. Hold a modifier to see the pattern
 in the dialog title while the selected tile ID stays visible. For example,
 Alt shows **Edit Block - Place 2+2**. Release the keys to restore **Edit Block**.
@@ -180,7 +185,7 @@ OK applies the draft and Cancel discards it.
 Block edits have separate dirty state.
 File → Save Blockset writes definitions and loaded collisions; Save also writes
 the map. Named collision fields or binary hex spinners follow the project format.
-Drag a sidebar block onto another to swap them; Ctrl-drag copies instead.
+Drag a sidebar block onto another to swap them; Ctrl/Cmd-drag copies instead.
 Edit → Copy Block stores a snapshot; Paste Block pastes that snapshot, while
 Swap Block swaps with the copied source's current contents. Ctrl/Cmd+C/V/X
 invoke these internal block operations; they do not replace the system clipboard.

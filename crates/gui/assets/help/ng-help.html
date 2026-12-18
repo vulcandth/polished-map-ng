@@ -39,7 +39,7 @@
 <li><b>Auto-Load Special Palettes:</b> Automatically loads a .pal file associated with the map if one exists. Association is based on the map, landmark, or tileset. For example, if you open maps/IcePath1F.blk with the tileset gfx/tilesets/ice_path.png and the landmark in data/maps/maps.asm for IcePath is ICE_PATH, then this option will automatically load maps/IcePath1F.pal (corresponding to the map), or else gfx/tilesets/ice_path.pal (the landmark), or else gfx/tilesets/ice_path.pal (the tileset). You can also use Data&nbsp;→&nbsp;Load&nbsp;Palettes… to manually load any such .pal file.</li>
 <li><b>Auto-Load Roof Colors:</b> Automatically loads colors for the ROOF palette of the map's group, if the group was detected from constants/map_constants.asm and the roof palettes are defined in gfx/tilesets/roofs.pal (or tilesets/roof.pal for backwards compatibility with older pokecrystal versions). You can also use Data&nbsp;→&nbsp;Load&nbsp;Roof&nbsp;Colors to do this manually.</li>
 <li><b>Blocks on Right:</b> Move the sidebar to the right of the map.</li>
-<li><b>Drag and Drop:</b> Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold Ctrl and do the same to copy. You can still drop a map file onto the map area when this option is off.</li>
+<li><b>Drag and Drop:</b> Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold {{cmd}} and do the same to copy. You can still drop a map file onto the map area when this option is off.</li>
 <li><b>Overworld Map Size:</b> The overworld map block buffer in WRAM stores the entire current map, padded by 3 blocks on each side. Polished Map NG warns you if you save a map that would overflow this buffer. If your project modifies the buffer size, this option will let you configure the warning.</li>
 </ul>
 <hr>
@@ -59,7 +59,7 @@
 <ul>
 <li>Left-click to select a block.</li>
 <li>Left-click and drag one block onto another to swap them.</li>
-<li>Hold Ctrl, left-click and drag one block onto another to copy it.</li>
+<li>Hold {{cmd}}, left-click and drag one block onto another to copy it.</li>
 <li>Right-click to edit a block.</li>
 <li>Middle-click and drag to scroll.</li>
 </ul>
@@ -67,9 +67,10 @@
 <ul>
 <li>Left-click or drag to place the block selected in the sidebar array onto the map.</li>
 <li>Right-click to select a block from the map.</li>
+<li>Hold Shift and right-click a block to select it and open Edit Block.</li>
 <li>Middle-click and drag to scroll.</li>
 <li>Hold Shift and left-click a group of blocks to flood-fill it with the selected block.</li>
-<li>Hold Ctrl and left-click a block to replace every block of that type with the selected type.</li>
+<li>Hold {{cmd}} and left-click a block to replace every block of that type with the selected type.</li>
 <li>Hold {{alt}} and left-click a block to swap every block of that type and every block of the selected type.</li>
 </ul>
 <p>And in Events mode ({{cmd}}+Shift+E or the toolbar's Kris button):</p>
@@ -98,12 +99,12 @@
 </ul>
 <p>And some more complex ones for placing multiple tiles at once, with the selected tile as the top-left:</p>
 <ul>
-<li>Hold Ctrl and left-click to place a contiguous 2x2 square.</li>
-<li>Hold Ctrl+Shift and left-click to place a contiguous 4x4 square.</li>
+<li>Hold {{cmd}} and left-click to place a contiguous 2x2 square.</li>
+<li>Hold {{cmd}}+Shift and left-click to place a contiguous 4x4 square.</li>
 <li>Hold {{alt}} and left-click to place a sequential 2+2 line in a square.</li>
 <li>Hold {{alt}}+Shift and left-click to place a sequential 4+4+4+4 line in a square.</li>
-<li>Hold Ctrl+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.</li>
-<li>Hold Ctrl+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.</li>
+<li>Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.</li>
+<li>Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.</li>
 <li>Hold Shift and left-click to place two sequential tiles in a checkerboard 2/2 square.</li>
 </ul>
 <p>For attributed blocksets, when you place tiles, they use the currently selected attributes. The attributes are:</p>
@@ -113,19 +114,19 @@
 <li><b>Priority:</b> Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) {{alt}}+P will toggle this.</li>
 <li><b>Color:</b> The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the <i>N</i>th palette.</li>
 </ul>
-<p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/{{alt}}/Shift, so large symmetrical designs can be placed more easily.</p>
+<p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with {{cmd}}/{{alt}}/Shift, so large symmetrical designs can be placed more easily.</p>
 <p>For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported.</p>
 <hr>
 <p>The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:</p>
 <ul>
 <li>Left-click the tileset array to select a tile.</li>
 <li>Left-click and drag one tile onto another to swap them.</li>
-<li>Hold Ctrl, left-click and drag one tile onto another to copy it.</li>
+<li>Hold {{cmd}}, left-click and drag one tile onto another to copy it.</li>
 <li>Left-click a swatch, or press the 1/2/3/4 keys, to choose a hue.</li>
 <li>Left-click or drag inside the pixel area to draw with the chosen hue in the selected tile.</li>
 <li>Right-click inside the pixel area to choose a hue from the tile.</li>
 <li>Hold Shift and left-click a group of pixels to flood-fill it with the selected hue.</li>
-<li>Hold Ctrl and left-click a pixel to replace every pixel of that hue with the selected hue.</li>
+<li>Hold {{cmd}} and left-click a pixel to replace every pixel of that hue with the selected hue.</li>
 <li>Hold {{alt}} and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.</li>
 </ul>
 <p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.</p>
@@ -144,7 +145,7 @@
 <ul>
 <li>Left-click the palette array to select a color.</li>
 <li>Left-click and drag one color onto another to swap them.</li>
-<li>Hold Ctrl, left-click and drag one color onto another to copy it.</li>
+<li>Hold {{cmd}}, left-click and drag one color onto another to copy it.</li>
 </ul>
 <p>You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.</p>
 <p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.</p>

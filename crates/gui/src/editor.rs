@@ -40,6 +40,7 @@ mod message_dialog;
 mod overworld;
 mod palette_editor;
 mod palette_session;
+mod pointer;
 mod preferences;
 mod printing;
 mod priority;

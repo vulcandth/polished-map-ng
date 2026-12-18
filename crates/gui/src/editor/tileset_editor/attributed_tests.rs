@@ -525,7 +525,7 @@ fn shared_pixel_gestures_clipboard_and_roof_order_retain_raw_semantics() {
         h.get_by_label("Swatch 3").click();
         h.run();
         h.get_by_label("Pixel 7, 7")
-            .click_modifiers(egui::Modifiers::CTRL);
+            .click_modifiers(crate::editor::pointer::MAC_COMMAND);
         h.run();
         assert!(pixels(&h, id)[1..].iter().all(|&hue| hue == 1));
         h.get_by_label("Swatch 4").click();
@@ -608,7 +608,7 @@ fn raw_clipboard_live_swap_and_drag_share_input_but_preserve_definition_state() 
         h.get_by_label("Swatch 4").click();
         h.run();
         h.get_by_label("Pixel 0, 0")
-            .click_modifiers(egui::Modifiers::CTRL);
+            .click_modifiers(crate::editor::pointer::MAC_COMMAND);
         h.run();
         assert_eq!(pixels(&h, first), [3; 64]);
         h.get_by_label(second_label).click();
@@ -616,7 +616,7 @@ fn raw_clipboard_live_swap_and_drag_share_input_but_preserve_definition_state() 
         h.get_by_label("Swatch 2").click();
         h.run();
         h.get_by_label("Pixel 0, 0")
-            .click_modifiers(egui::Modifiers::CTRL);
+            .click_modifiers(crate::editor::pointer::MAC_COMMAND);
         h.run();
         assert_eq!(pixels(&h, second), [2; 64]);
         for _ in 0..2 {
@@ -643,7 +643,7 @@ fn raw_clipboard_live_swap_and_drag_share_input_but_preserve_definition_state() 
             h.hover_at(to);
             h.run();
             let modifiers = if ctrl {
-                egui::Modifiers::CTRL
+                crate::editor::pointer::MAC_COMMAND
             } else {
                 egui::Modifiers::NONE
             };

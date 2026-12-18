@@ -1,5 +1,5 @@
 //! Pinned plusplus Block_Window::{initialize,refresh,select,change_chip_cb}.
-//! Branch-specific occurrence controls reuse the master dialog, collision fields,
+//! Occurrence controls share the editor, collision fields,
 //! modal hosting and backend brush algorithm. LGPL-3.0-only.
 use super::*;
 use polished_map_core::attributed::{
@@ -79,6 +79,7 @@ pub(super) fn prepare(
         .map(default_value::DefaultValue::new),
         collision,
         selected: 0,
+        stroke: Default::default(),
         occurrence: Some(Draft {
             attributes: row.map(|t| t.attribute()),
             order: assets.order,
@@ -147,58 +148,51 @@ impl Draft {
             Color32::WHITE,
         );
     }
+
+    pub(super) fn tile_label(&self, tile: u16) -> String {
+        let t = self.reference(tile, false);
+        format!("Tile: ${}:{:02X}", u8::from(t.bank1()), t.offset())
+    }
+
+    pub(super) fn pick(&mut self, offset: u8, slot: usize) -> u16 {
+        let t = TileReference::from_bytes(offset, self.attributes[slot]);
+        self.palette = t.palette();
+        self.x_flip = t.x_flip();
+        self.y_flip = t.y_flip();
+        self.priority = t.priority();
+        self.reveal = true;
+        t.index(self.order)
+    }
+
+    pub(super) fn place(
+        &mut self,
+        tiles: &mut [u8; 16],
+        tile: u16,
+        at: Point,
+        brush: BlockBrush,
+    ) -> Result<(), String> {
+        let mut model =
+            AttributeBlockset::from_bytes(tiles, &self.attributes).map_err(|e| e.to_string())?;
+        model
+            .apply(&AttributeCommand::Paint {
+                block: 0,
+                at,
+                tile,
+                palette: self.palette,
+                x_flip: self.x_flip,
+                y_flip: self.y_flip,
+                priority: self.priority,
+                brush,
+                order: self.order,
+            })
+            .map_err(|e| e.to_string())?;
+        *tiles = model.offsets().blocks()[0];
+        self.attributes = model.attributes()[0];
+        Ok(())
+    }
 }
 
 impl BlockForm {
-    pub(super) fn tile_label(&self) -> String {
-        if let Some(occurrence) = &self.occurrence {
-            let t = occurrence.reference(self.selected, false);
-            format!("Tile: ${}:{:02X}", u8::from(t.bank1()), t.offset())
-        } else {
-            format!("Tile: ${:02X}", self.selected)
-        }
-    }
-    pub(super) fn pick(&mut self, slot: usize) {
-        if let Some(occurrence) = &mut self.occurrence {
-            let t = TileReference::from_bytes(self.tiles[slot], occurrence.attributes[slot]);
-            self.selected = t.index(occurrence.order);
-            occurrence.palette = t.palette();
-            occurrence.x_flip = t.x_flip();
-            occurrence.y_flip = t.y_flip();
-            occurrence.priority = t.priority();
-            occurrence.reveal = true;
-        } else {
-            self.selected = u16::from(self.tiles[slot]);
-        }
-    }
-    pub(super) fn paint(&mut self, brush: BlockBrush, at: Point) -> Result<(), String> {
-        if let Some(occurrence) = &mut self.occurrence {
-            let mut model = AttributeBlockset::from_bytes(&self.tiles, &occurrence.attributes)
-                .map_err(|e| e.to_string())?;
-            model
-                .apply(&AttributeCommand::Paint {
-                    block: 0,
-                    at,
-                    tile: self.selected,
-                    palette: occurrence.palette,
-                    x_flip: occurrence.x_flip,
-                    y_flip: occurrence.y_flip,
-                    priority: occurrence.priority,
-                    brush,
-                    order: occurrence.order,
-                })
-                .map_err(|e| e.to_string())?;
-            self.tiles = model.offsets().blocks()[0];
-            occurrence.attributes = model.attributes()[0];
-            Ok(())
-        } else {
-            let tile =
-                u8::try_from(self.selected).map_err(|_| "Classic tile selection exceeds 255")?;
-            brush
-                .paint(&mut self.tiles, at, tile, self.allow_256)
-                .map_err(|e| e.to_string())
-        }
-    }
     pub(super) fn attribute_shortcuts(&mut self, ctx: &egui::Context) {
         let Some(occurrence) = &mut self.occurrence else {
             return;

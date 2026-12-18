@@ -82,7 +82,7 @@ palettes prompt before loading. Open/New can infer the layout or accept an
 explicit override under Project options.
 
 Drag and Drop controls internal block/tile/roof/palette transfers (drag swaps,
-Ctrl-drag copies). It does not disable painting, event movement or external file
+Ctrl-drag or Command-drag copies). It does not disable painting, event movement or external file
 opening. External drops open the first file dropped over the map workspace,
 using the normal Open options and unsaved-change guard.
 

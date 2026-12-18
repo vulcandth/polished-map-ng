@@ -23,11 +23,9 @@ pub(super) fn transfers<T: Copy + Eq>(
         return output;
     }
     let hit = |pos: Pos2| {
-        (pos.is_finite()
-            && ui.clip_rect().contains(pos)
-            && ui.ctx().layer_id_at(pos) == Some(ui.layer_id()))
-        .then(|| hit(pos))
-        .flatten()
+        super::pointer::on_layer(ui, pos)
+            .then(|| hit(pos))
+            .flatten()
     };
     for event in ui.input(|i| i.events.clone()) {
         match event {
@@ -59,7 +57,7 @@ pub(super) fn transfers<T: Copy + Eq>(
                     output.push(Transfer {
                         from,
                         to,
-                        copy: modifiers.ctrl,
+                        copy: super::pointer::command(ui.ctx(), modifiers),
                     });
                 }
                 *press = None;

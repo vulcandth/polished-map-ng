@@ -11,6 +11,28 @@ Earlier detailed measurements and run narratives remain in
 Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 [preferences](preferences.md); intentional differences are in [deviations](deviations.md).
 
+## Editing gestures
+
+[Map tests](../crates/gui/src/editor/unified_tests/gestures.rs) open both
+storage formats. Shift-right-clicking an offscreen block reveals it and
+opens the shared editor. Tests cover both sidebar positions, cancel, accept,
+undo, Events mode and entering the map from outside. Replacement, fill and
+swap remain one action if the modifier is released before moving the mouse.
+A later pick in the same frame reads the edited map.
+
+[Block](../crates/gui/src/editor/block_editor.rs),
+[pixel](../crates/gui/src/editor/tileset_editor_tests.rs) and
+[transfer tests](../crates/gui/src/editor/drag_tests.rs) exercise Command
+with physical Control up. Tests send whole and split gestures through egui.
+The brush title and placements use the same modifiers. Block and pixel
+placement use the press, while asset copies use the drop. The physical
+Ctrl+digit bindings still work separately.
+
+On a Mac, verify Command-click placement, map and pixel replacement, and
+Command-drag copying of blocks, tiles and colors. Try both a secondary button
+and Control-click for picks. Release Control first and check the next plain
+stroke. Confirm the actual native title, menus and Help on that host.
+
 ## Destination palettes
 
 [Selection](../crates/project/src/map_palette_plan.rs) applies a destination's

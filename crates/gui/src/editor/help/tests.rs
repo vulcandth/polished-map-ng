@@ -296,7 +296,17 @@ fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
         let mac = platform == "macos";
         assert!(!text.contains("{{"));
         assert!(text.contains("Ctrl+0-9"));
-        assert!(text.contains("Hold Ctrl, left-click"));
+        let command = if mac { "Command" } else { "Ctrl" };
+        for action in [
+            ", left-click and drag",
+            " and left-click a block to replace",
+            " and left-click a pixel to replace",
+            " and left-click to place a contiguous",
+        ] {
+            assert!(text.contains(&format!("Hold {command}{action}")));
+        }
+        assert!(text.contains("Shift and right-click a block"));
+        assert_eq!(text.contains("Hold Ctrl"), !mac);
         assert!(text.contains(if mac {
             "Command+Shift+E"
         } else {

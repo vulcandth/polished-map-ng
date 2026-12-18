@@ -34,7 +34,7 @@ fn drag(h: &mut Harness<'_, Editor>, from: Pos2, to: Pos2, ctrl: bool) {
     h.hover_at(to);
     h.run();
     let modifiers = if ctrl {
-        egui::Modifiers::CTRL
+        pointer::MAC_COMMAND
     } else {
         egui::Modifiers::NONE
     };
@@ -366,7 +366,7 @@ fn asset_drag_feedback_matches_selection_border_geometry() {
 // Native input can deliver a complete gesture before the next egui frame.
 fn queue_drag(h: &mut Harness<'_, Editor>, from: Pos2, to: Pos2, ctrl: bool) {
     let modifiers = if ctrl {
-        egui::Modifiers::CTRL
+        pointer::MAC_COMMAND
     } else {
         egui::Modifiers::NONE
     };

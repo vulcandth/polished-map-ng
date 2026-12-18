@@ -339,7 +339,7 @@ fn pick_high_bank_tile_reveals_selection_and_mirrors_brush_in_both_orders() {
             &mut h,
             "Block tile 0, 0",
             egui::PointerButton::Primary,
-            egui::Modifiers::CTRL,
+            crate::editor::pointer::MAC_COMMAND,
         );
         let form = h.state().block_form.as_ref().unwrap();
         assert_eq!(
@@ -402,7 +402,7 @@ fn block_clipboard_resize_drag_and_invalid_batches_keep_attributes_and_map_separ
         h.hover_at(to);
         h.run();
         let modifiers = if ctrl {
-            egui::Modifiers::CTRL
+            crate::editor::pointer::MAC_COMMAND
         } else {
             egui::Modifiers::NONE
         };

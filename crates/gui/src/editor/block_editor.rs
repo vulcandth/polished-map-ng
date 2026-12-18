@@ -10,6 +10,7 @@ pub(super) struct BlockForm {
     collision: Option<CollisionRow>,
     defaults: [default_value::DefaultValue<u8>; 4],
     selected: u16,
+    stroke: pointer::GridStroke,
     occurrence: Option<attributed::Draft>,
     textures: Vec<egui::TextureHandle>,
     allow_256: bool,
@@ -18,6 +19,47 @@ pub(super) struct BlockForm {
     pub(super) windows_buttons: bool,
     #[cfg(test)]
     client_bounds: Rect,
+}
+
+fn block_brush(ctx: &egui::Context, modifiers: egui::Modifiers) -> BlockBrush {
+    BlockBrush {
+        shift: modifiers.shift,
+        ctrl: pointer::command(ctx, modifiers),
+        alt: modifiers.alt,
+    }
+}
+
+impl BlockForm {
+    fn tile_label(&self) -> String {
+        match &self.occurrence {
+            Some(attributes) => attributes.tile_label(self.selected),
+            None => format!("Tile: ${:02X}", self.selected),
+        }
+    }
+
+    fn pick(&mut self, slot: usize) {
+        let offset = self.tiles[slot];
+        self.selected = match &mut self.occurrence {
+            Some(attributes) => attributes.pick(offset, slot),
+            None => u16::from(offset),
+        };
+    }
+
+    fn paint(&mut self, brush: BlockBrush, slot: usize) -> Result<(), String> {
+        let at = Point {
+            x: (slot % 4) as u16,
+            y: (slot / 4) as u16,
+        };
+        if let Some(attributes) = &mut self.occurrence {
+            attributes.place(&mut self.tiles, self.selected, at, brush)
+        } else {
+            let tile =
+                u8::try_from(self.selected).map_err(|_| "Classic tile selection exceeds 255")?;
+            brush
+                .paint(&mut self.tiles, at, tile, self.allow_256)
+                .map_err(|e| e.to_string())
+        }
+    }
 }
 
 impl Editor {
@@ -72,6 +114,7 @@ impl Editor {
                         .collisions()
                         .map(|rows| rows[usize::from(self.selected)].clone()),
                     selected: 0,
+                    stroke: Default::default(),
                     occurrence: None,
                     textures,
                     allow_256: loaded.allow_256,
@@ -98,11 +141,7 @@ impl Editor {
         let priority = priority::Textures::get(ctx);
         form.attribute_shortcuts(ctx);
         let decision = dialog_host::confirm(ctx, egui::Id::unique("edit-block"), |ui| {
-            let brush = ui.input(|i| BlockBrush {
-                shift: i.modifiers.shift,
-                ctrl: i.modifiers.ctrl,
-                alt: i.modifiers.alt,
-            });
+            let brush = block_brush(ui.ctx(), form.stroke.modifiers(ui));
             let hint = brush.label();
             if hint.is_empty() {
                 dialog_host::heading(ui, "Edit Block");
@@ -209,6 +248,16 @@ impl Editor {
                 16,
                 if expanded { 32.0 } else { 24.0 },
             );
+            for action in form.stroke.actions(ui, chips, |_| true) {
+                match action {
+                    pointer::CellAction::Paint(index, modifiers) => {
+                        if let Err(error) = form.paint(block_brush(ui.ctx(), modifiers), index) {
+                            self.error = Some(error);
+                        }
+                    }
+                    pointer::CellAction::Pick(index) => form.pick(index),
+                }
+            }
             let cursor = chips.keyboard(ui, "Block layout", 0, |_| true);
             for i in 0..16 {
                 let cell = chips.cell(i);
@@ -256,28 +305,13 @@ impl Editor {
                         );
                     }
                 }
-                // Chip::handle invokes the picker on FL_PUSH. Waiting for a
-                // release would lose a held right click when egui starts a drag.
-                if response.secondary_clicked()
-                    || (response.contains_pointer()
-                        && ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Secondary)))
-                {
+                if response.long_touched() {
                     form.pick(i);
                 }
-                if cursor.activate == Some(i)
-                    || response.clicked()
-                    || (response.contains_pointer() && ui.input(|i| i.pointer.primary_down()))
+                if cursor.activated(i, &response)
+                    && let Err(error) = form.paint(brush, i)
                 {
-                    // Coordinates are generated from this fixed 4×4 grid.
-                    if let Err(e) = form.paint(
-                        brush,
-                        Point {
-                            x: (i % 4) as u16,
-                            y: (i / 4) as u16,
-                        },
-                    ) {
-                        self.error = Some(e.to_string());
-                    }
+                    self.error = Some(error);
                 }
             }
             cursor.paint(ui);
@@ -456,6 +490,62 @@ mod tests {
                 h.run();
                 assert!(h.state().tileset_form.is_none() && h.state().block_form.is_none());
             }
+        }
+    }
+
+    #[test]
+    fn command_brush_preserves_pattern_when_releasing_keys_before_the_button() {
+        use egui::{Event, Modifiers, PointerButton};
+        for attributed in [false, true] {
+            let (_dir, mut h) = if attributed {
+                crate::editor::attributed_assets::tests::fixture()
+            } else {
+                crate::editor::tileset_editor_tests::fixture(false, false)
+            };
+            h.ctx.set_os(egui::os::OperatingSystem::Mac);
+            crate::editor::block_workflow_tests::open_block(&mut h, 0);
+            let form = h.state_mut().block_form.as_mut().unwrap();
+            form.selected = 32;
+            let start = h.get_by_label("Block tile 0, 0").rect().center();
+            let end = h.get_by_label("Block tile 3, 3").rect().center();
+            for (extra, side, stride) in [
+                (Modifiers::NONE, 2, 16),
+                (Modifiers::SHIFT, 4, 16),
+                (Modifiers::ALT, 2, -2),
+                (Modifiers::ALT | Modifiers::SHIFT, 4, -4),
+            ] {
+                let modifiers = pointer::MAC_COMMAND | extra;
+                h.state_mut().block_form.as_mut().unwrap().tiles = [0; 16];
+                h.hover_at(start);
+                h.event_modifiers(
+                    Event::PointerButton {
+                        pos: start,
+                        button: PointerButton::Primary,
+                        pressed: true,
+                        modifiers,
+                    },
+                    modifiers,
+                );
+                h.run();
+                h.input_mut()
+                    .events
+                    .push(Event::ModifiersChanged(Modifiers::NONE));
+                h.run();
+                let mut expected = [0; 16];
+                for y in 0..side {
+                    for x in 0..side {
+                        expected[y * 4 + x] = (32 + x as i32 + y as i32 * stride) as u8;
+                    }
+                }
+                assert_eq!(h.state().block_form.as_ref().unwrap().tiles, expected);
+                h.hover_at(end);
+                h.run();
+                h.drop_at(end);
+                h.run();
+                expected[15] = 32;
+                assert_eq!(h.state().block_form.as_ref().unwrap().tiles, expected);
+            }
+            assert!(!block_brush(&h.ctx, Modifiers::CTRL).ctrl);
         }
     }
 

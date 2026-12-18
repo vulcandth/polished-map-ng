@@ -219,7 +219,7 @@ fn pixel_gestures_palette_priority_and_delete_match_shared_commands() {
             },
         ),
         (
-            egui::Modifiers::CTRL,
+            crate::editor::pointer::MAC_COMMAND,
             TileCommand::Replace {
                 tile: 0,
                 from: 1,
@@ -362,7 +362,7 @@ fn tile_clipboard_snapshot_live_swap_empty_clipboard_and_drag_are_isolated() {
         h.hover_at(end);
         h.run();
         let modifiers = if ctrl {
-            egui::Modifiers::CTRL
+            crate::editor::pointer::MAC_COMMAND
         } else {
             egui::Modifiers::NONE
         };
@@ -588,6 +588,37 @@ pub(super) fn verify_batched_pixel_capture(h: &mut Harness<'_, Editor>) {
             .draft
             .pixels(selected),
         expected
+    );
+    // The press selects Replace even when motion and a no-modifier release
+    // arrive in this same frame. Disconnected pixels of the hue must all change.
+    h.ctx.set_os(egui::os::OperatingSystem::Mac);
+    let other = h.get_by_label("Pixel 7, 7").rect().center();
+    h.get_by_label("Swatch 3").click();
+    h.run();
+    let target = 1; // Swatch 3
+    for event in [
+        egui::Event::PointerMoved(start),
+        egui::Event::PointerButton {
+            pos: start,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: pointer::MAC_COMMAND,
+        },
+        egui::Event::PointerMoved(other),
+        button(other, egui::PointerButton::Primary, false),
+    ] {
+        h.input_mut().events.push(event);
+    }
+    h.run();
+    let replaced = expected.map(|hue| if hue == 3 { target } else { hue });
+    assert_eq!(
+        h.state()
+            .tileset_form
+            .as_ref()
+            .unwrap()
+            .draft
+            .pixels(selected),
+        replaced
     );
     h.get_by_label("Cancel").click();
     h.run();

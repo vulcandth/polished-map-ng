@@ -207,12 +207,9 @@ impl Editor {
                 self.draw_status_bar(ui);
             });
         });
-        if ctx.input(|i| i.pointer.any_released()) && !self.stroke.is_empty() {
-            let points = std::mem::take(&mut self.stroke);
-            self.apply(Command::Paint {
-                points,
-                block: self.selected,
-            });
+        // A modal or an interrupted drag can consume the matching release.
+        if !ctx.input(|i| i.pointer.primary_down()) {
+            self.stroke.clear();
         }
         self.updates.show(&ctx, !blocked);
         self.help_window.show(&ctx, !blocked);

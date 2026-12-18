@@ -12,6 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod gestures;
 mod real_assets;
 
 const PINNED_PROJECTS: [(&str, &str, &str, Storage); 5] = [

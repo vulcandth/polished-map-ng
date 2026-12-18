@@ -685,35 +685,42 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
                 .expect("selected tile number")
         };
         let original = selected(&renderer.borrow().outputs[&id]);
-        for mask in (1..8).chain([0]) {
-            let modifiers = egui::Modifiers {
-                shift: mask & 1 != 0,
-                ctrl: mask & 2 != 0,
-                alt: mask & 4 != 0,
-                ..Default::default()
-            };
-            renderer.borrow_mut().inputs.insert(
-                id,
-                RawInput {
-                    events: vec![egui::Event::ModifiersChanged(modifiers)],
-                    ..Default::default()
-                },
-            );
-            renderer.borrow_mut().outputs.clear();
-            frame(&ctx, &mut editor);
-            let expected = [
-                "Edit Block",
-                "Edit Block - Place 2/2",
-                "Edit Block - Place 2x2",
-                "Edit Block - Place 4x4",
-                "Edit Block - Place 2+2",
-                "Edit Block - Place 4+4+4+4",
-                "Edit Block - Place 2-2",
-                "Edit Block - Place 4-4-4-4",
-            ][mask];
-            let state = ctx.data(|d| d.get_temp::<State>(state_key(id))).unwrap();
-            assert_eq!(state.title, expected);
-            assert_eq!(selected(&renderer.borrow().outputs[&id]), original);
+        for os in [
+            egui::os::OperatingSystem::Windows,
+            egui::os::OperatingSystem::Mac,
+        ] {
+            ctx.set_os(os);
+            for mask in (1..8).chain([0]) {
+                let modifiers = egui::Modifiers {
+                    shift: mask & 1 != 0,
+                    ctrl: mask & 2 != 0 && !os.is_mac(),
+                    mac_cmd: mask & 2 != 0 && os.is_mac(),
+                    command: mask & 2 != 0 && os.is_mac(),
+                    alt: mask & 4 != 0,
+                };
+                renderer.borrow_mut().inputs.insert(
+                    id,
+                    RawInput {
+                        events: vec![egui::Event::ModifiersChanged(modifiers)],
+                        ..Default::default()
+                    },
+                );
+                renderer.borrow_mut().outputs.clear();
+                frame(&ctx, &mut editor);
+                let expected = [
+                    "Edit Block",
+                    "Edit Block - Place 2/2",
+                    "Edit Block - Place 2x2",
+                    "Edit Block - Place 4x4",
+                    "Edit Block - Place 2+2",
+                    "Edit Block - Place 4+4+4+4",
+                    "Edit Block - Place 2-2",
+                    "Edit Block - Place 4-4-4-4",
+                ][mask];
+                let state = ctx.data(|d| d.get_temp::<State>(state_key(id))).unwrap();
+                assert_eq!(state.title, expected);
+                assert_eq!(selected(&renderer.borrow().outputs[&id]), original);
+            }
         }
     }
 }

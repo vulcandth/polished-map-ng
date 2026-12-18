@@ -923,7 +923,7 @@
         "link": null
       },
       {
-        "text": " Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold Ctrl and do the same to copy. You can still drop a map file onto the map area when this option is off.",
+        "text": " Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold {{cmd}} and do the same to copy. You can still drop a map file onto the map area when this option is off.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1163,7 +1163,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl, left-click and drag one block onto another to copy it.",
+        "text": "Hold {{cmd}}, left-click and drag one block onto another to copy it.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1241,6 +1241,19 @@
     "kind": "bullet",
     "spans": [
       {
+        "text": "Hold Shift and right-click a block to select it and open Edit Block.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "bullet",
+    "spans": [
+      {
         "text": "Middle-click and drag to scroll.",
         "bold": false,
         "italic": false,
@@ -1267,7 +1280,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl and left-click a block to replace every block of that type with the selected type.",
+        "text": "Hold {{cmd}} and left-click a block to replace every block of that type with the selected type.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1531,7 +1544,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl and left-click to place a contiguous 2x2 square.",
+        "text": "Hold {{cmd}} and left-click to place a contiguous 2x2 square.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1544,7 +1557,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl+Shift and left-click to place a contiguous 4x4 square.",
+        "text": "Hold {{cmd}}+Shift and left-click to place a contiguous 4x4 square.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1583,7 +1596,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.",
+        "text": "Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1596,7 +1609,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.",
+        "text": "Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1735,7 +1748,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Selecting the X or Y flip attributes also affects placement of multiple tiles at once with Ctrl/{{alt}}/Shift, so large symmetrical designs can be placed more easily.",
+        "text": "Selecting the X or Y flip attributes also affects placement of multiple tiles at once with {{cmd}}/{{alt}}/Shift, so large symmetrical designs can be placed more easily.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1804,7 +1817,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl, left-click and drag one tile onto another to copy it.",
+        "text": "Hold {{cmd}}, left-click and drag one tile onto another to copy it.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1869,7 +1882,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl and left-click a pixel to replace every pixel of that hue with the selected hue.",
+        "text": "Hold {{cmd}} and left-click a pixel to replace every pixel of that hue with the selected hue.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2216,7 +2229,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Ctrl, left-click and drag one color onto another to copy it.",
+        "text": "Hold {{cmd}}, left-click and drag one color onto another to copy it.",
         "bold": false,
         "italic": false,
         "mono": false,

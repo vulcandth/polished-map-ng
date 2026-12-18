@@ -55,6 +55,27 @@ impl Grid {
         )
     }
 
+    /// Half-open cell bounds give each shared edge a single owner.
+    pub fn index_at(self, pos: Pos2) -> Option<usize> {
+        let delta = (pos - self.origin) / self.side;
+        if !delta.is_finite()
+            || delta.x < 0.0
+            || delta.y < 0.0
+            || delta.x >= self.columns as f32
+            || delta.y >= self.rows() as f32
+        {
+            return None;
+        }
+        let row = delta.y as usize;
+        let y = if self.bottom_up {
+            self.rows() - 1 - row
+        } else {
+            row
+        };
+        let index = y * self.columns + delta.x as usize;
+        (index < self.count).then_some(index)
+    }
+
     pub fn cells(self) -> Vec<(u16, Rect)> {
         (0..self.count).map(|i| (i as u16, self.cell(i))).collect()
     }
@@ -151,6 +172,13 @@ pub(in crate::editor) struct Cursor {
 }
 
 impl Cursor {
+    /// When raw pointer events already dispatched the stroke, keep keyboard
+    /// navigation and accessibility clicks without repeating the release.
+    pub fn activated(&self, index: usize, response: &egui::Response) -> bool {
+        self.activate == Some(index)
+            || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary))
+    }
+
     pub fn paint(self, ui: &Ui) {
         if let Some(cell) = self.focus {
             ui.painter().rect_stroke(
@@ -166,6 +194,28 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cells_and_pointer_hits_agree_at_shared_edges_and_partial_rows() {
+        for grid in [
+            Grid::new(Pos2::new(0.5, 1.5), 4, 14, 24.0),
+            Grid::sheet(Pos2::ZERO, 9, true),
+        ] {
+            for i in 0..grid.count {
+                let cell = grid.cell(i);
+                assert_eq!(grid.index_at(cell.center()), Some(i));
+                assert_eq!(grid.index_at(cell.min), Some(i));
+            }
+            assert_eq!(grid.index_at(grid.origin - Vec2::X), None);
+            assert_eq!(
+                grid.index_at(grid.origin + Vec2::X * grid.side * grid.columns as f32),
+                None
+            );
+            assert_eq!(grid.index_at(Pos2::new(f32::NAN, 0.0)), None);
+        }
+        let partial = Grid::new(Pos2::ZERO, 4, 14, 16.0);
+        assert_eq!(partial.index_at(Pos2::new(32.0, 48.0)), None);
+    }
 
     #[test]
     fn navigation_respects_bank_gaps_row_edges_and_inverted_roofs() {

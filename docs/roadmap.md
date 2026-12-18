@@ -51,6 +51,11 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R25:** Open Edit Block from a map pick and use platform modifiers
+  consistently for painting and copying. Verify both formats, undo and
+  the [gesture matrix](compatibility.md#editing-gestures). Physical Mac
+  input remains part of U3.
+
 - [x] **R24:** Honor explicit destination times and retain Indoor colors
   when a landmark supplies evening colors. Check direct and repeated opens,
   warp, Recent and manual selection. [Evidence](compatibility.md#destination-palettes).

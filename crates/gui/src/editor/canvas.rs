@@ -1,6 +1,7 @@
 //! Map canvas rendering and paint input; upstream main-window.cpp/map-buttons.cpp.
 //! LGPL-3.0-only. Source revisions are pinned in upstream.lock.toml.
 use super::*;
+use pointer::{Input, PaintAction};
 
 impl Editor {
     pub(super) fn canvas(&mut self, ui: &mut egui::Ui, layout: &geometry::Layout) {
@@ -40,7 +41,7 @@ impl Editor {
         };
         let map = loaded.document.map();
         let size = layout.block_size;
-        let mut command = None;
+        let mut gestures = Vec::new();
         let mut event_action = None;
         let mut scroll = egui::ScrollArea::both()
             .auto_shrink([false, false])
@@ -108,7 +109,7 @@ impl Editor {
             // the far edge. Retain only the last committed offset, not rubber
             // band overscroll, and let the range contract as the user returns.
             .max(retained_scroll + viewport.size());
-            let (rect, response) = ui.allocate_exact_size(extent, Sense::click_and_drag());
+            let (rect, _) = ui.allocate_exact_size(extent, Sense::click_and_drag());
             self.ruler_scroll = viewport_origin - rect.min;
             let clip = ui.clip_rect();
             // Iterate only rows/columns intersecting the viewport, including the map margin.
@@ -212,88 +213,75 @@ impl Editor {
                     event_workflows::draw_event_cursor(ui, origin, size / 2.0, &mut self.event_ui);
                 }
             }
-            if !self.event_ui.mode
-                && !pan.handled
-                && let Some(pos) = response
-                    .interact_pointer_pos()
-                    .or_else(|| response.hover_pos())
-            {
-                let relative = pos - rect.min;
-                if let Some((x, y)) = layout.hit(relative.x, relative.y, map.width(), map.height())
-                {
-                    let point = Point { x, y };
-                    let old =
-                        map.blocks()[usize::from(y) * usize::from(map.width()) + usize::from(x)];
-                    // Block::handle calls change_block_cb on FL_PUSH, not release.
-                    if ui.is_enabled()
-                        && response.contains_pointer()
-                        && clip.contains(pos)
-                        && ui.input(|i| i.pointer.secondary_pressed())
-                        && usize::from(old) < self.textures.len()
-                    {
-                        self.selected = old;
-                        self.sidebar_reveal = Some(old);
-                        ui.ctx().request_repaint();
-                    }
-                    let (pressed, down, modifiers) = ui.input(|i| {
-                        (
-                            i.pointer.primary_pressed(),
-                            i.pointer.primary_down(),
-                            i.modifiers,
-                        )
-                    });
-                    if pressed && response.hovered() {
-                        if modifiers.shift {
-                            command = Some(Command::Fill {
-                                at: point,
-                                block: self.selected,
-                            });
-                        } else if modifiers.ctrl {
-                            command = Some(Command::Replace {
-                                from: old,
-                                to: self.selected,
-                            });
-                        } else if modifiers.alt {
-                            command = Some(Command::Swap {
-                                a: old,
-                                b: self.selected,
-                            });
-                        }
-                    }
-                    if down
-                        && (response.hovered() || response.dragged())
-                        && !modifiers.ctrl
-                        && !modifiers.shift
-                        && !modifiers.alt
-                    {
-                        if let Some(&last) = self.stroke.last() {
-                            append_line(&mut self.stroke, last, point);
-                        } else {
-                            self.stroke.push(point);
-                        }
-                    }
-                    if response.clicked()
-                        && !down
-                        && self.stroke.is_empty()
-                        && !modifiers.ctrl
-                        && !modifiers.shift
-                        && !modifiers.alt
-                    {
-                        command = Some(Command::Paint {
-                            points: vec![point],
-                            block: self.selected,
-                        });
-                    }
-                }
+            if self.event_ui.mode || pan.handled {
+                self.stroke.clear();
+                return;
             }
+            gestures = pointer::input(ui, |pos| {
+                let relative = pos - rect.min;
+                let (x, y) = layout.hit(relative.x, relative.y, map.width(), map.height())?;
+                Some(Point { x, y })
+            });
         });
         self.canvas_zoom = self.zoom;
         self.canvas_scroll = output.state.clamped_offset();
-        if let Some(command) = command {
-            self.apply(command);
-        }
+        self.map_gestures(ui.ctx(), gestures);
         if let Some(action) = event_action {
             self.event_action(action, ui.ctx());
+        }
+    }
+    /// Look up each source block after any earlier edits in this same frame.
+    fn map_gestures(&mut self, ctx: &egui::Context, gestures: Vec<Input<Point>>) {
+        for event in gestures {
+            let Some(loaded) = &self.loaded else { return };
+            let map = loaded.document.map();
+            match event {
+                Input::Pick(point, modifiers) if self.stroke.is_empty() => {
+                    if let Ok(id) = map.block(point)
+                        && usize::from(id) < self.textures.len()
+                    {
+                        self.selected = id;
+                        self.sidebar_reveal = Some(id);
+                        ctx.request_repaint();
+                        if modifiers.shift {
+                            self.prepare_block(ctx);
+                            return;
+                        }
+                    }
+                }
+                Input::Press(point, modifiers) => {
+                    let Ok(old) = map.block(point) else { continue };
+                    match PaintAction::new(ctx, modifiers) {
+                        PaintAction::Paint => self.stroke.push(point),
+                        PaintAction::Fill => self.apply(Command::Fill {
+                            at: point,
+                            block: self.selected,
+                        }),
+                        PaintAction::Replace => self.apply(Command::Replace {
+                            from: old,
+                            to: self.selected,
+                        }),
+                        PaintAction::Swap => self.apply(Command::Swap {
+                            a: old,
+                            b: self.selected,
+                        }),
+                    }
+                }
+                Input::Move(Some(point)) => {
+                    if let Some(&last) = self.stroke.last() {
+                        append_line(&mut self.stroke, last, point);
+                    }
+                }
+                Input::Release if !self.stroke.is_empty() => {
+                    let points = std::mem::take(&mut self.stroke);
+                    self.apply(Command::Paint {
+                        points,
+                        block: self.selected,
+                    });
+                }
+                Input::Cancel => self.stroke.clear(),
+                _ => {}
+            }
         }
     }
 }

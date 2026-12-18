@@ -26,8 +26,7 @@ pub(super) struct TilesetForm {
     drag: Option<u16>,
     drag_press: Option<(u16, Pos2)>,
     referenced: Option<Box<[bool; 512]>>,
-    last_pixel: Option<usize>,
-    pixel_primary_down: bool,
+    pixel_stroke: pointer::GridStroke,
     paste_handled: bool,
     pending_image: Option<PendingImage>,
     swap_held: bool,
@@ -276,8 +275,7 @@ impl Editor {
             } else {
                 None
             },
-            last_pixel: None,
-            pixel_primary_down: false,
+            pixel_stroke: Default::default(),
             paste_handled: false,
             pending_image: None,
             swap_held: false,
