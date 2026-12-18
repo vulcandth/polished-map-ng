@@ -22,6 +22,114 @@ impl Editor {
         )
     }
 
+    fn route_shortcuts(&mut self, ctx: &egui::Context) {
+        // Bound digits have precedence over the same Alt+number in Open Recent.
+        block_hotkeys::normalize_shifted_digits(ctx);
+        self.block_hotkey_input(ctx);
+        if let Some(action) = self.document_shortcut(ctx) {
+            self.request_document(ctx, action);
+            return;
+        }
+        if ctx
+            .input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::COMMAND, egui::Key::Slash))
+        {
+            self.about = Some(Default::default());
+            return;
+        }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F1)) {
+            self.help_window.open();
+        }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F11)) {
+            fullscreen::toggle(ctx);
+        }
+        if ctx.input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::NONE, egui::Key::F9)) {
+            self.dark = !self.dark;
+            self.apply_theme_choice(ctx);
+        }
+        if ctx.input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::NONE, egui::Key::F10)) {
+            self.transparency.toggle();
+        }
+        if commands::PRINT.pressed_exact(ctx) {
+            self.prepare_print();
+            return;
+        }
+        // Layouts can report the shifted equals key as either Plus or Equals.
+        if commands::ZOOM.pressed(ctx)
+            || ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Plus))
+        {
+            self.zoom = self.zoom.toggled();
+        }
+        for (command, level) in self.zoom.steps() {
+            if command.pressed_exact(ctx)
+                && let Some(level) = level
+            {
+                self.zoom = level;
+            }
+        }
+        if commands::GRID.pressed(ctx) {
+            self.grid = !self.grid;
+        }
+        if commands::IDS.pressed(ctx) {
+            self.ids = !self.ids;
+        }
+        if commands::HEX.pressed(ctx) {
+            self.hex = !self.hex;
+        }
+        if self.can_show_priority() && commands::PRIORITY.pressed(ctx) {
+            self.show_priority = !self.show_priority;
+        }
+        self.event_shortcuts(ctx);
+        if self.interaction_blocked() {
+            return;
+        }
+        if commands::EDIT_PALETTES.pressed(ctx) {
+            self.prepare_palettes();
+        } else if commands::LOAD_PALETTES.pressed(ctx) {
+            self.choose_palettes(ctx);
+        }
+        if self.interaction_blocked() {
+            return;
+        }
+        self.block_shortcuts(ctx);
+        if self.interaction_blocked() {
+            return;
+        }
+        if commands::RESIZE_MAP.pressed_exact(ctx) && self.loaded.is_some() {
+            self.prepare_resize();
+        } else if commands::EDIT_TILESET.pressed_exact(ctx) {
+            self.prepare_tileset();
+        } else if !(self.help_window.open && ctx.embed_viewports())
+            && commands::EDIT_ROOF.pressed_exact(ctx)
+        {
+            self.prepare_roof();
+        } else if commands::CHANGE_ROOF.pressed_exact(ctx) {
+            self.request_roof_change();
+        } else if commands::CHANGE_TILESET.pressed_exact(ctx) {
+            self.request_tileset_change();
+        }
+        if self.interaction_blocked() {
+            return;
+        }
+        if ctx.input_mut(|i| {
+            i.consume_key(
+                egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                egui::Key::S,
+            )
+        }) {
+            self.save_as();
+        } else if commands::SAVE.pressed(ctx) {
+            self.save();
+        }
+        if self.interaction_blocked() {
+            return;
+        }
+        for (command, redo) in [(commands::UNDO, false), (commands::REDO, true)] {
+            if command.pressed(ctx) {
+                self.navigate_history(ctx, redo);
+            }
+        }
+    }
+
     /// Advance pending editor work and draw one embedded frame.
     /// The desktop launcher uses the `eframe::App` adapter for OS dispatch; direct
     /// callers can use this surface for deterministic egui interaction tests.
@@ -37,7 +145,7 @@ impl Editor {
             && !self.exit_approved
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.request_exit(&ctx);
+            self.request_document(&ctx, DocumentAction::Exit);
         }
         self.external_file_drops(&ctx, ui.max_rect());
         let blocked = self.interaction_blocked();
@@ -45,112 +153,9 @@ impl Editor {
             menu_popup::begin(&ctx);
         }
         if !blocked && !ctx.egui_wants_keyboard_input() {
-            block_hotkeys::normalize_shifted_digits(&ctx);
-            self.block_hotkey_input(&ctx);
-            if ctx.input_mut(|i| {
-                shortcuts::consume_exact(i, egui::Modifiers::COMMAND, egui::Key::Slash)
-            }) {
-                self.about = Some(Default::default());
-            }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F1)) {
-                self.help_window.open();
-            }
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F11)) {
-                fullscreen::toggle(&ctx);
-            }
-            if ctx.input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::NONE, egui::Key::F9))
-            {
-                self.dark = !self.dark;
-                self.apply_theme_choice(&ctx);
-            }
-            if ctx.input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::NONE, egui::Key::F10))
-            {
-                self.transparency.toggle();
-            }
-            if commands::PRINT.pressed_exact(&ctx) {
-                self.prepare_print();
-            }
-            self.recent_shortcuts(&ctx);
-            // Layouts can report the shifted equals key as either Plus or Equals.
-            if commands::ZOOM.pressed(&ctx)
-                || ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Plus))
-            {
-                self.zoom = self.zoom.toggled();
-            }
-            for (command, level) in self.zoom.steps() {
-                if command.pressed_exact(&ctx)
-                    && let Some(level) = level
-                {
-                    self.zoom = level;
-                }
-            }
-            if commands::GRID.pressed(&ctx) {
-                self.grid = !self.grid;
-            }
-            if commands::IDS.pressed(&ctx) {
-                self.ids = !self.ids;
-            }
-            if commands::HEX.pressed(&ctx) {
-                self.hex = !self.hex;
-            }
-            if self.can_show_priority() && commands::PRIORITY.pressed(&ctx) {
-                self.show_priority = !self.show_priority;
-            }
-            self.event_shortcuts(&ctx);
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::W)) {
-                self.request_close_map();
-            }
-            // The embedded File menu advertises Alt+F4 on every host.
-            // The native Mac menu alone owns Quit and its key equivalent.
-            if !self.uses_system_menu()
-                && ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::F4))
-            {
-                self.request_exit(&ctx);
-            }
-            if commands::EDIT_PALETTES.pressed(&ctx) {
-                self.prepare_palettes();
-            } else if commands::LOAD_PALETTES.pressed(&ctx) {
-                self.choose_palettes(&ctx);
-            }
-            self.block_shortcuts(&ctx);
-            if commands::RESIZE_MAP.pressed_exact(&ctx) && self.loaded.is_some() {
-                self.prepare_resize();
-            }
-            if commands::EDIT_TILESET.pressed_exact(&ctx) {
-                self.prepare_tileset();
-            }
-            if !(self.help_window.open && ctx.embed_viewports())
-                && commands::EDIT_ROOF.pressed_exact(&ctx)
-            {
-                self.prepare_roof();
-            }
-            if commands::CHANGE_ROOF.pressed_exact(&ctx) {
-                self.request_roof_change();
-            } else if commands::CHANGE_TILESET.pressed_exact(&ctx) {
-                self.request_tileset_change();
-            }
-            if commands::NEW.pressed(&ctx) {
-                self.choose_new();
-            }
-            if commands::OPEN.pressed(&ctx) {
-                self.choose_open();
-            }
-            if ctx.input_mut(|i| {
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::S,
-                )
-            }) {
-                self.save_as();
-            } else if commands::SAVE.pressed(&ctx) {
-                self.save();
-            }
-            for (command, redo) in [(commands::UNDO, false), (commands::REDO, true)] {
-                if command.pressed(&ctx) {
-                    self.navigate_history(&ctx, redo);
-                }
-            }
+            self.route_shortcuts(&ctx);
         }
+        let blocked = self.interaction_blocked() || self.exit_approved;
         let bounds = ui.max_rect();
         ui.painter()
             .rect_filled(bounds, 0.0, ui.visuals().panel_fill);

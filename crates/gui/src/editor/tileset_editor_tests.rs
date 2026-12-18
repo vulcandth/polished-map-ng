@@ -179,8 +179,9 @@ fn tileset_draft_cancel_accept_preview_save_and_conflict_preserve_map_history() 
         b"external"
     );
     h.state_mut().error = None;
-    h.state_mut().choose_new();
-    assert!(h.state().confirm_discard);
+    let ctx = h.ctx.clone();
+    h.state_mut().request_document(&ctx, DocumentAction::New);
+    assert!(h.state().pending_document.is_some());
 }
 
 #[test]

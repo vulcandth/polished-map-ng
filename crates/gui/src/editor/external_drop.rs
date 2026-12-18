@@ -18,7 +18,7 @@ impl Editor {
                 && point.y < workspace.max.y
                 && let Some(path) = drop.paths.into_iter().next()
             {
-                self.request_open_path(path);
+                self.request_document(ctx, DocumentAction::OpenPath(path));
                 // The first accepted transfer starts a modal workflow. Further
                 // transfers in the same frame must not replace its pending path.
                 break;
@@ -142,8 +142,11 @@ mod tests {
             1.0,
         );
         h.run();
-        assert!(h.state().confirm_discard);
-        assert_eq!(h.state().pending_recent.as_ref(), Some(&first));
+        assert!(h.state().pending_document.is_some());
+        assert_eq!(
+            h.state().pending_document,
+            Some(DocumentAction::OpenPath(first.clone()))
+        );
         drop_at(
             &h.ctx,
             egui::ViewportId::ROOT,
@@ -153,12 +156,15 @@ mod tests {
             1.0,
         );
         h.run();
-        assert_eq!(h.state().pending_recent.as_ref(), Some(&first));
+        assert_eq!(
+            h.state().pending_document,
+            Some(DocumentAction::OpenPath(first.clone()))
+        );
         h.get_by_label("Cancel").click();
         h.run();
         assert_eq!(h.state().loaded.as_ref().unwrap().document.path(), original);
         assert!(h.state().is_modified());
-        assert!(h.state().pending_recent.is_none());
+        assert!(h.state().pending_document.is_none());
     }
 
     #[test]

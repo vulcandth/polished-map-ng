@@ -59,7 +59,6 @@ impl Default for Editor {
             show_priority: true,
             preferences_writable: true,
             recent_maps: recent_maps::RecentMaps::default(),
-            pending_recent: None,
             #[cfg(windows)]
             native_color_request: None,
             #[cfg(windows)]
@@ -103,10 +102,7 @@ impl Default for Editor {
             grid: true,
             dark: false,
             transparency: Default::default(),
-            confirm_discard: false,
-            pending_exit: false,
-            pending_close: false,
-            pending_new: false,
+            pending_document: None,
             discard_windows_buttons: cfg!(target_os = "windows"),
             exit_approved: false,
             status: "Open a map to begin. Polished Map NG development build.".into(),

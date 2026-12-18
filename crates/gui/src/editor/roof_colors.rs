@@ -307,7 +307,7 @@ mod tests {
         }
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
         h.run();
-        assert!(!h.state().confirm_discard && h.state().loaded.is_some());
+        assert!(h.state().pending_document.is_none() && h.state().loaded.is_some());
         h.get_by_label("Cancel").click();
         h.run();
         assert!(h.state().pending_roof_colors.is_none());

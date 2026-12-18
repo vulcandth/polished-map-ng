@@ -13,17 +13,6 @@ impl Editor {
         }
     }
 
-    pub(super) fn choose_open(&mut self) {
-        self.pending_recent = None;
-        self.pending_close = false;
-        self.pending_new = false;
-        if self.is_modified() {
-            self.confirm_discard = true;
-            return;
-        }
-        self.open_map_picker();
-    }
-
     // Open and its accepted-discard continuation must use the same extension filter.
     pub(super) fn open_map_picker(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
@@ -34,24 +23,12 @@ impl Editor {
         }
     }
 
-    pub(super) fn choose_new(&mut self) {
-        self.pending_recent = None;
-        self.pending_close = false;
-        self.pending_new = true;
-        if self.is_modified() {
-            self.confirm_discard = true;
-            return;
-        }
-        self.start_new_options();
-    }
-
     pub(super) fn start_new_options(&mut self) {
         let root = self
             .loaded
             .as_ref()
             .and_then(|l| l.document.metadata().root.clone())
             .or_else(|| rfd::FileDialog::new().pick_folder());
-        self.pending_new = false;
         if let Some(root) = root {
             self.prepare_new_in(root);
         }

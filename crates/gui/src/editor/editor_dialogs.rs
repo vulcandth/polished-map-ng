@@ -50,7 +50,7 @@ impl Editor {
             Some("overworld")
         } else if !self.save_ui.messages.is_empty() {
             Some("save-feedback")
-        } else if self.confirm_discard {
+        } else if self.pending_document.is_some() {
             Some("discard")
         } else if self.pending_roof_colors.is_some() || self.roof_color_success.is_some() {
             Some("roof-colors")
@@ -119,7 +119,7 @@ impl Editor {
             self.save_feedback_dialog(ctx);
             return;
         }
-        if self.confirm_discard {
+        if self.pending_document.is_some() {
             self.discard_dialog(ctx);
             return;
         }

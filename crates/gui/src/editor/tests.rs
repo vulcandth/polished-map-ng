@@ -145,9 +145,12 @@ fn block_editor_cancel_accept_save_and_conflict_preserve_map_history() {
             .pixels[..3],
         &polished_map_core::day_palettes()[2][1]
     );
-    harness.state_mut().choose_new();
+    let ctx = harness.ctx.clone();
+    harness
+        .state_mut()
+        .request_document(&ctx, DocumentAction::New);
     harness.run();
-    assert!(harness.state().confirm_discard);
+    assert!(harness.state().pending_document.is_some());
     harness.get_by_label("Cancel").click();
     harness.run();
     harness.get_by_label("File").click();

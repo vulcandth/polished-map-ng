@@ -148,7 +148,7 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
         h.run();
         assert!(h.state().loaded.is_some());
-        assert!(!h.state().confirm_discard);
+        assert!(h.state().pending_document.is_none());
         h.key_press(egui::Key::Escape);
         h.run();
         assert!(h.state().print_form.is_none() && h.state().print_request.is_none());

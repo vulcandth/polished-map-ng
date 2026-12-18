@@ -83,13 +83,15 @@ fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
         points: vec![Point { x: 0, y: 0 }],
         block: 0,
     });
-    h.state_mut().request_close_map();
+    let ctx = h.ctx.clone();
+    h.state_mut().request_document(&ctx, DocumentAction::Close);
     h.step();
     assert!(titles(&h).is_empty());
     h.key_press(egui::Key::Escape);
     h.run();
     assert_eq!(h.state().window_title(), renamed);
-    h.state_mut().request_close_map();
+    let ctx = h.ctx.clone();
+    h.state_mut().request_document(&ctx, DocumentAction::Close);
     h.run();
     h.get_by_label("OK").click();
     h.step();

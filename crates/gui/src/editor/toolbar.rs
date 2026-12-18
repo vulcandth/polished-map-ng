@@ -11,14 +11,14 @@ impl Editor {
             .command_hint(commands::NEW)
             .clicked()
         {
-            self.choose_new();
+            self.request_document(ui.ctx(), DocumentAction::New);
         }
         if ui
             .add(Button::new(Icon::Open, "Open…"))
             .command_hint(commands::OPEN)
             .clicked()
         {
-            self.choose_open();
+            self.request_document(ui.ctx(), DocumentAction::Open);
         }
         if ui
             .add_enabled(

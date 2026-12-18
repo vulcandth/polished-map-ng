@@ -66,15 +66,15 @@ impl Editor {
         let ctx = ui.ctx().clone();
         ui.group("File", |ui| {
             if ui.action(true, "New…") {
-                self.choose_new();
+                self.request_document(&ctx, DocumentAction::New);
             }
             if ui.action(true, "Open…") {
-                self.choose_open();
+                self.request_document(&ctx, DocumentAction::Open);
             }
             self.recent_menu(ui);
             let loaded = self.loaded.is_some();
             if ui.action(loaded, "Close") {
-                self.request_close_map();
+                self.request_document(&ctx, DocumentAction::Close);
             }
             let loaded = self.loaded.is_some();
             if ui.action(loaded, "Save") {
@@ -131,7 +131,7 @@ impl Editor {
                 }
             }
             if ui.action(true, "Exit") {
-                self.request_exit(&ctx);
+                self.request_document(&ctx, DocumentAction::Exit);
             }
         });
         ui.group("Data", |ui| {

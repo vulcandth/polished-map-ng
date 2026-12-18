@@ -230,7 +230,7 @@ fn all_message_routes_dismiss_by_enter_escape_or_click_without_parent_actions() 
                 h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
                 h.run();
                 assert!(pending(h.state(), kind));
-                assert!(!h.state().confirm_discard && !h.state().pending_exit);
+                assert!(h.state().pending_document.is_none());
                 if let Some(key) = key {
                     h.key_press(key);
                 } else {

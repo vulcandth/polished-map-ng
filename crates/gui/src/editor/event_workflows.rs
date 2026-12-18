@@ -23,7 +23,6 @@ pub(super) struct EventUi {
     pub drag: Option<usize>,
     pub form: Option<EventForm>,
     pub change: Option<EventChange>,
-    pub warp_path: Option<PathBuf>,
     pub script_request: Option<ScriptOpenRequest>,
     pub game_boy: bool,
     pub hovered_event: Option<usize>,
@@ -41,7 +40,6 @@ impl Default for EventUi {
             drag: None,
             form: None,
             change: None,
-            warp_path: None,
             script_request: None,
             game_boy: false,
             hovered_event: None,
@@ -56,7 +54,6 @@ impl EventUi {
         self.drag = None;
         self.form = None;
         self.change = None;
-        self.warp_path = None;
         self.script_request = None;
         self.hovered_event = None;
         self.cursor = None;
@@ -416,13 +413,9 @@ impl Editor {
             self.error = Some(format!("Could not warp to {}", path.display()));
             return;
         }
-        if self.is_modified() {
-            self.event_ui.warp_path = Some(path);
-            self.confirm_discard = true;
-        } else {
-            self.open_warp(path, ctx);
-        }
+        self.request_document(ctx, DocumentAction::Warp(path));
     }
+
     pub(super) fn open_warp(&mut self, path: PathBuf, ctx: &egui::Context) {
         self.prepare_open(path);
         if self

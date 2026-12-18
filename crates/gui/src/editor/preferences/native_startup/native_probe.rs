@@ -51,8 +51,8 @@ impl App for Probe {
                 ctx.request_repaint_after(Duration::from_millis(25));
                 return;
             }
-            self.editor.request_exit(ctx);
-            assert!(self.editor.exit_approved && !self.editor.confirm_discard);
+            self.editor.request_document(ctx, DocumentAction::Exit);
+            assert!(self.editor.exit_approved && self.editor.pending_document.is_none());
         } else {
             ctx.request_repaint_after(Duration::from_millis(25));
         }

@@ -10,7 +10,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::NEW, Blank, false).mnemonic(egui::Key::N),
                     Spec::command(commands::OPEN, Blank, false).mnemonic(egui::Key::O),
                     Spec::new("Open Recent", Submenu, "", true),
-                    Spec::new("Close", Blank, "C+W", true).mnemonic(egui::Key::C),
+                    Spec::command(commands::CLOSE, Blank, true).mnemonic(egui::Key::C),
                     Spec::command(commands::SAVE, Blank, false).mnemonic(egui::Key::S),
                     Spec::new("Save As…", Blank, "CS+S", false).mnemonic(egui::Key::A),
                     Spec::new("Save Map", Blank, "", false).mnemonic(egui::Key::M),
@@ -20,7 +20,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::PRINT, Blank, false).mnemonic(egui::Key::P),
                     Spec::new("Print Blockset…", Blank, "", false),
                     Spec::new("Export Tilemap…", Blank, "", true),
-                    Spec::new("Exit", Blank, "A+F4", false).mnemonic(egui::Key::X),
+                    Spec::command(commands::EXIT, Blank, false).mnemonic(egui::Key::X),
                 ]
             }
         }

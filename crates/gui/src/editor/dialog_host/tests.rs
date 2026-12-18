@@ -251,7 +251,7 @@ fn root_close_cannot_discard_a_clean_document_with_an_uncommitted_modal_draft() 
             .contains(&ViewportCommand::CancelClose)
     );
     assert_eq!(editor.resize_form.as_ref().unwrap().width, 17);
-    assert!(!editor.confirm_discard);
+    assert!(editor.pending_document.is_none());
 }
 
 #[test]
@@ -350,8 +350,7 @@ fn approved_exit_targets_the_root_and_help_close_is_blocked_by_a_modal() {
         points: vec![polished_map_core::Point { x: 0, y: 0 }],
         block: 1,
     });
-    editor.confirm_discard = true;
-    editor.pending_exit = true;
+    editor.request_document(&ctx, crate::editor::DocumentAction::Exit);
     let help = ViewportId::from_hash_of("help-window");
     renderer.borrow_mut().inputs.insert(help, close(help));
     let output = frame(&ctx, &mut editor);

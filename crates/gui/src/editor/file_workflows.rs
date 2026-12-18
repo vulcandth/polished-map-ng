@@ -3,7 +3,89 @@
 use super::*;
 use polished_map_project::{SaveTarget, prepare_palette_export};
 
+/// One continuation owns the unsaved-changes prompt, even if the platform
+/// delivers several commands in one frame. Recent files and drops already
+/// have a path. Warps may also skip Map Options when discovery is complete.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum DocumentAction {
+    New,
+    Open,
+    OpenPath(PathBuf),
+    Warp(PathBuf),
+    Close,
+    Exit,
+}
+
+impl DocumentAction {
+    fn proceed(self, editor: &mut Editor, ctx: &egui::Context) {
+        match self {
+            Self::New => editor.start_new_options(),
+            Self::Open => editor.open_map_picker(),
+            Self::OpenPath(path) => editor.prepare_open(path),
+            Self::Warp(path) => editor.open_warp(path, ctx),
+            Self::Close => editor.close_map(),
+            Self::Exit => {
+                editor.exit_approved = true;
+                ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
+            }
+        }
+    }
+}
+
 impl Editor {
+    /// Navigation takes precedence over editing in a batch. Once a prompt or
+    /// native chooser opens, a following Save or Undo must not touch the map.
+    pub(super) fn document_shortcut(&self, ctx: &egui::Context) -> Option<DocumentAction> {
+        let mac = ctx.os().is_mac();
+        let native = self.uses_system_menu();
+        ctx.input_mut(|input| {
+            let (index, action) = input.events.iter().enumerate().find_map(|(index, event)| {
+                let egui::Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } = *event
+                else {
+                    return None;
+                };
+                let action = if commands::NEW.matches(mac, modifiers, key) {
+                    DocumentAction::New
+                } else if commands::OPEN.matches(mac, modifiers, key) {
+                    DocumentAction::Open
+                } else if commands::CLOSE.matches(mac, modifiers, key) {
+                    DocumentAction::Close
+                } else if !native && commands::EXIT.matches(mac, modifiers, key) {
+                    // The system menu owns Quit on macOS.
+                    DocumentAction::Exit
+                } else if modifiers.matches_exact(egui::Modifiers::ALT) {
+                    self.recent_for_key(key)?
+                } else {
+                    return None;
+                };
+                Some((index, action))
+            })?;
+            input.events.remove(index);
+            Some(action)
+        })
+    }
+
+    pub(super) fn request_document(&mut self, ctx: &egui::Context, action: DocumentAction) {
+        if self.interaction_blocked()
+            || self.exit_approved
+            || (action == DocumentAction::Close && self.loaded.is_none())
+        {
+            return;
+        }
+        if self.is_modified()
+            || (action == DocumentAction::Exit && self.unexported_palettes().is_some())
+        {
+            self.pending_document = Some(action);
+        } else {
+            action.proceed(self, ctx);
+        }
+    }
+
     pub(super) fn map_length_dialog(&mut self, ctx: &egui::Context) {
         let Some(message) = &self.pending_map_warning else {
             return;
@@ -16,37 +98,6 @@ impl Editor {
         ) {
             self.pending_map_warning = None;
             self.advance_open_palettes(ctx);
-        }
-    }
-
-    pub(super) fn request_close_map(&mut self) {
-        self.pending_recent = None;
-        if self.loaded.is_none() {
-            return;
-        }
-        self.pending_close = true;
-        self.pending_exit = false;
-        self.pending_new = false;
-        self.event_ui.warp_path = None;
-        if self.is_modified() {
-            self.confirm_discard = true;
-        } else {
-            self.close_map();
-        }
-    }
-
-    pub(super) fn request_exit(&mut self, ctx: &egui::Context) {
-        self.pending_recent = None;
-        self.pending_close = false;
-        self.pending_new = false;
-        self.event_ui.warp_path = None;
-        if self.is_modified() || self.unexported_palettes().is_some() {
-            self.pending_exit = true;
-            self.confirm_discard = true;
-        } else {
-            self.pending_exit = false;
-            self.exit_approved = true;
-            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
         }
     }
 
@@ -96,24 +147,21 @@ impl Editor {
         else {
             return;
         };
-        self.confirm_discard = false;
+        self.pending_document = None;
         if action == message_dialog::Action::Discard {
-            self.continue_after_discard(ctx);
-        } else {
-            self.pending_exit = false;
-            if action == message_dialog::Action::Accept
-                && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("RGB palettes", &["pal"])
-                    .set_file_name(filename)
-                    .save_file()
-            {
-                let result = prepare_palette_export(&path)
-                    .map_err(|e| e.to_string())
-                    .and_then(|target| self.write_exit_palettes(storage, mono, &target));
-                match result {
-                    Ok(()) => self.request_exit(ctx),
-                    Err(error) => self.error = Some(error),
-                }
+            DocumentAction::Exit.proceed(self, ctx);
+        } else if action == message_dialog::Action::Accept
+            && let Some(path) = rfd::FileDialog::new()
+                .add_filter("RGB palettes", &["pal"])
+                .set_file_name(filename)
+                .save_file()
+        {
+            let result = prepare_palette_export(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|target| self.write_exit_palettes(storage, mono, &target));
+            match result {
+                Ok(()) => self.request_document(ctx, DocumentAction::Exit),
+                Err(error) => self.error = Some(error),
             }
         }
     }
@@ -161,8 +209,7 @@ impl Editor {
         self.ruler_scroll = Vec2::ZERO;
         self.ruler_cursor = None;
         self.event_ui.clear_document_state();
-        self.pending_close = false;
-        self.confirm_discard = false;
+        self.pending_document = None;
         self.status = "Map closed".into();
     }
 
@@ -211,41 +258,22 @@ impl Editor {
     }
 
     pub(super) fn discard_dialog(&mut self, ctx: &egui::Context) {
-        if self.pending_exit
-            && let Some((storage, mono)) = self.unexported_palettes()
-        {
-            self.palette_exit_dialog(ctx, storage, mono);
+        let Some(action) = &self.pending_document else {
             return;
-        }
-        if self.pending_exit {
-            let message = format!(
-                "{} has unsaved changes!\n\nSave all modified files before exiting?",
-                self.modified_filename()
-            );
-            if let Some(action) =
-                message_dialog::confirm_exit(false, ctx, &message, self.discard_windows_buttons)
-            {
-                self.confirm_discard = false;
-                match action {
-                    message_dialog::Action::Discard => self.continue_after_discard(ctx),
-                    message_dialog::Action::Cancel => self.pending_exit = false,
-                    message_dialog::Action::Accept => {
-                        self.pending_exit = false;
-                        self.save();
-                        self.save_ui.exit_after_save = self.save_ui.busy() && self.error.is_none();
-                    }
+        };
+        let question = match action {
+            DocumentAction::Exit => {
+                if let Some((storage, mono)) = self.unexported_palettes() {
+                    self.palette_exit_dialog(ctx, storage, mono);
+                } else {
+                    self.document_exit_dialog(ctx);
                 }
+                return;
             }
-            return;
-        }
-        let question = if self.pending_close {
-            "Close it anyway?".into()
-        } else if self.pending_new {
-            "Create a new map anyway?".into()
-        } else if let Some(path) = &self.event_ui.warp_path {
-            format!("Warp to {} anyway?", basename(path))
-        } else {
-            "Open another map anyway?".into()
+            DocumentAction::Close => "Close it anyway?".into(),
+            DocumentAction::New => "Create a new map anyway?".into(),
+            DocumentAction::Warp(path) => format!("Warp to {} anyway?", basename(path)),
+            DocumentAction::Open | DocumentAction::OpenPath(_) => "Open another map anyway?".into(),
         };
         let message = format!(
             "{} has unsaved changes!\n\n{question}",
@@ -259,15 +287,29 @@ impl Editor {
             ["OK", "Cancel"],
         );
         if cancel {
-            self.pending_recent = None;
-            self.confirm_discard = false;
-            self.pending_close = false;
-            self.pending_exit = false;
-            self.pending_new = false;
-            self.event_ui.warp_path = None;
-        } else if accept {
-            self.confirm_discard = false;
-            self.continue_after_discard(ctx);
+            self.pending_document = None;
+        } else if accept && let Some(action) = self.pending_document.take() {
+            action.proceed(self, ctx);
+        }
+    }
+
+    fn document_exit_dialog(&mut self, ctx: &egui::Context) {
+        let message = format!(
+            "{} has unsaved changes!\n\nSave all modified files before exiting?",
+            self.modified_filename()
+        );
+        if let Some(action) =
+            message_dialog::confirm_exit(false, ctx, &message, self.discard_windows_buttons)
+        {
+            self.pending_document = None;
+            match action {
+                message_dialog::Action::Discard => DocumentAction::Exit.proceed(self, ctx),
+                message_dialog::Action::Cancel => {}
+                message_dialog::Action::Accept => {
+                    self.save();
+                    self.save_ui.exit_after_save = self.save_ui.busy() && self.error.is_none();
+                }
+            }
         }
     }
 }
@@ -409,7 +451,7 @@ mod tests {
             !editor.is_modified(),
             "palette-only edits do not trigger source unsaved guard"
         );
-        editor.request_close_map();
+        editor.request_document(&ctx, DocumentAction::Close);
         assert!(editor.loaded.is_none());
         assert!(editor.textures.is_empty());
         assert!(editor.block_clipboard.is_none());
@@ -427,8 +469,8 @@ mod tests {
         assert!(!editor.event_ui.show && !editor.event_ui.warp_ids && !editor.event_ui.auto_load);
         assert_eq!(editor.palette_document().content_hash(), palette_hash);
         assert!(editor.palette_document().is_modified() && editor.palette_monochrome());
-        assert!(!editor.confirm_discard);
-        editor.request_close_map(); // empty close is harmless and retains session state
+        assert!(editor.pending_document.is_none());
+        editor.request_document(&ctx, DocumentAction::Close); // empty close is harmless and retains session state
         assert_eq!(editor.palette_document().content_hash(), palette_hash);
         h.run();
         assert_eq!(source_bytes(dir.path()), before);
@@ -555,16 +597,18 @@ mod tests {
                 );
             }
             let ctx = h.ctx.clone();
-            h.state_mut().request_exit(&ctx);
+            h.state_mut().request_document(&ctx, DocumentAction::Exit);
             h.run();
             h.get_by_label("Cancel").click();
             h.run();
-            assert!(h.state().is_modified() && !h.state().pending_exit);
+            assert!(
+                h.state().is_modified() && h.state().pending_document != Some(DocumentAction::Exit)
+            );
             if conflict {
                 std::fs::write(h.state().loaded.as_ref().unwrap().document.path(), [42, 42])
                     .unwrap();
             }
-            h.state_mut().request_exit(&ctx);
+            h.state_mut().request_document(&ctx, DocumentAction::Exit);
             h.run();
             h.get_by_label("Save and Exit").click();
             h.run();
@@ -602,11 +646,11 @@ mod tests {
             h.get_by_label(&format!(
                 "{filename} has unsaved changes!\n\nClose it anyway?"
             ));
-            assert!(h.state().confirm_discard && h.state().pending_close);
+            assert!(h.state().pending_document == Some(DocumentAction::Close));
             h.get_by_label("Cancel").click();
             h.run();
             assert!(h.state().loaded.is_some() && h.state().is_modified());
-            assert!(!h.state().pending_close && !h.state().confirm_discard);
+            assert!(h.state().pending_document.is_none());
             h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
             h.run();
             h.get_by_label("OK").click();
@@ -683,7 +727,7 @@ mod tests {
             edit_palettes(h.state_mut(), &ctx);
             dirty(h.state_mut(), dir.path(), "map");
             h.state_mut().discard_windows_buttons = windows;
-            h.state_mut().request_exit(&ctx);
+            h.state_mut().request_document(&ctx, DocumentAction::Exit);
             h.run();
             h.get_by_label("Your palettes have unsaved changes!\nMap.2x1.blk also has unsaved changes.\n\nExport the palettes before exiting?");
             let export = h.get_by_label("Export palettes").rect();
@@ -701,9 +745,12 @@ mod tests {
             }
             h.key_press(egui::Key::Escape);
             h.run();
-            assert!(!h.state().pending_exit && !h.state().exit_approved);
+            assert!(
+                h.state().pending_document != Some(DocumentAction::Exit)
+                    && !h.state().exit_approved
+            );
             assert!(h.state().is_modified() && h.state().palette_document().is_modified());
-            h.state_mut().request_exit(&ctx);
+            h.state_mut().request_document(&ctx, DocumentAction::Exit);
             h.run();
             h.get_by_label("Discard and Exit").click();
             h.run();
@@ -741,13 +788,15 @@ mod tests {
         let ctx = h.ctx.clone();
         edit_palettes(h.state_mut(), &ctx);
         h.state_mut().system_items(&ctx, Some("File/Exit"), false);
-        assert!(!h.state().pending_exit);
+        assert!(h.state().pending_document != Some(DocumentAction::Exit));
         h.state_mut().system_items(&ctx, Some("File/Exit"), true);
         h.run();
-        assert!(h.state().confirm_discard && h.state().pending_exit);
+        assert!(h.state().pending_document == Some(DocumentAction::Exit));
         h.get_by_label("Cancel").click();
         h.run();
-        assert!(!h.state().pending_exit && !h.state().exit_approved);
+        assert!(
+            h.state().pending_document != Some(DocumentAction::Exit) && !h.state().exit_approved
+        );
         assert!(h.state().unexported_palettes().is_some());
     }
 
@@ -761,7 +810,10 @@ mod tests {
             h.state_mut().discard_windows_buttons = windows;
             h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::F4);
             h.run();
-            assert!(h.state().pending_exit && !h.state().exit_approved);
+            assert!(
+                h.state().pending_document == Some(DocumentAction::Exit)
+                    && !h.state().exit_approved
+            );
             h.get_by_label(
                 "Map.2x1.blk has unsaved changes!\n\nSave all modified files before exiting?",
             );
@@ -782,7 +834,10 @@ mod tests {
             }
             h.key_press(egui::Key::Escape);
             h.run();
-            assert!(!h.state().pending_exit && !h.state().exit_approved);
+            assert!(
+                h.state().pending_document != Some(DocumentAction::Exit)
+                    && !h.state().exit_approved
+            );
             assert!(h.state().loaded.is_some() && h.state().is_modified());
             h.get_by_label("File").click();
             h.run();
@@ -806,11 +861,11 @@ mod tests {
         let ctx = egui::Context::default();
         edit_palettes(&mut editor, &ctx);
         ctx.begin_pass(Default::default());
-        editor.request_exit(&ctx);
+        editor.request_document(&ctx, DocumentAction::Exit);
         let mut output = ctx.end_pass();
         // No renderer is installed for this command-only context.
         output.textures_delta.clear();
-        assert!(!editor.exit_approved && editor.confirm_discard);
+        assert!(!editor.exit_approved && editor.pending_document.is_some());
         assert!(!output.viewport_output.values().any(|v| {
             v.commands
                 .iter()
@@ -842,7 +897,7 @@ mod tests {
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
         h.run();
         assert!(h.state().loaded.is_some());
-        assert!(!h.state().confirm_discard);
+        assert!(h.state().pending_document.is_none());
         h.get_by_label("Cancel").click();
         h.run();
         h.key_press(egui::Key::Escape);
@@ -851,5 +906,76 @@ mod tests {
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
         h.run();
         assert!(h.state().loaded.is_none());
+    }
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+
+    #[test]
+    fn first_navigation_request_owns_the_prompt_until_cancel_or_accept() {
+        let (dir, mut h) = super::super::tileset_editor_tests::fixture(false, false);
+        h.state_mut().apply(Command::Paint {
+            points: vec![Point { x: 0, y: 0 }],
+            block: 1,
+        });
+        h.state_mut()
+            .recent_maps
+            .remember(dir.path().join("recent.2x1.blk"));
+        // Native key events can arrive in a batch before one editor frame.
+        for (key, modifiers) in [
+            (egui::Key::Num1, egui::Modifiers::ALT),
+            (egui::Key::W, egui::Modifiers::COMMAND),
+            (egui::Key::N, egui::Modifiers::COMMAND),
+            (egui::Key::S, egui::Modifiers::COMMAND),
+            (egui::Key::Z, egui::Modifiers::COMMAND),
+        ] {
+            h.input_mut().events.push(egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers,
+            });
+        }
+        h.run();
+        assert_eq!(
+            std::fs::read(dir.path().join("Map.2x1.blk")).unwrap(),
+            [0, 1]
+        );
+        assert_eq!(
+            h.state().loaded.as_ref().unwrap().document.map().blocks(),
+            [1, 1]
+        );
+        assert!(
+            h.query_by_label("Map.2x1.blk has unsaved changes!\n\nOpen another map anyway?")
+                .is_some()
+        );
+        h.key_press(egui::Key::Escape);
+        h.run();
+        assert!(h.state().is_modified());
+        assert!(h.state().loaded.is_some() && !h.state().interaction_blocked());
+        // Reverse the order. A hard-coded Recent-before-Close priority
+        // would resume the wrong action here.
+        for (key, modifiers) in [
+            (egui::Key::W, egui::Modifiers::COMMAND),
+            (egui::Key::Num1, egui::Modifiers::ALT),
+        ] {
+            h.input_mut().events.push(egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers,
+            });
+        }
+        h.run();
+        h.get_by_label("Map.2x1.blk has unsaved changes!\n\nClose it anyway?");
+        h.get_by_label("OK").click();
+        h.run();
+        assert!(h.state().loaded.is_none() && !h.state().interaction_blocked());
+        assert!(!h.state().exit_approved);
     }
 }

@@ -328,7 +328,7 @@ mod tests {
         h.get_by_label("New").focus();
         h.key_press(egui::Key::Space);
         h.run();
-        assert!(h.state().confirm_discard && h.state().pending_new);
+        assert!(h.state().pending_document == Some(DocumentAction::New));
         h.get_by_label("Cancel").click();
         h.run();
         assert!(h.state().is_modified());

@@ -1309,7 +1309,7 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
     }
     h.run();
     assert!(
-        h.state().confirm_discard,
+        h.state().pending_document.is_some(),
         "error={:?}, modified={}, mode={}, drag={:?}",
         h.state().error,
         h.state().is_modified(),
@@ -1318,7 +1318,7 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
     );
     h.get_by_label("Cancel").click();
     h.run();
-    assert!(h.state().event_ui.warp_path.is_none());
+    assert!(h.state().pending_document.is_none());
     assert!(h.state().is_modified());
     h.state_mut().event_action(EventAction::Warp(0), &ctx);
     h.run();

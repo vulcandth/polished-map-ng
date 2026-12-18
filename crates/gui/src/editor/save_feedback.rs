@@ -81,7 +81,7 @@ impl Editor {
         {
             self.save_ui.exit_after_save = false;
             if self.error.is_none() && !self.is_modified() && self.unexported_palettes().is_none() {
-                self.request_exit(ctx);
+                self.request_document(ctx, DocumentAction::Exit);
             }
         }
     }

@@ -20,6 +20,12 @@ both graphics inventories. Root markers do not select storage. A malformed
 preferred asset fails without retrying another interpretation. The project
 format supplies binary extensions to the chooser and guarded Save As.
 
+[Document navigation](../crates/gui/src/editor/file_workflows.rs) keeps a single
+pending action for the discard prompt. Recent files and drops provide a path,
+warps may skip confirmed options, and only Exit needs to protect palette
+sessions across shutdown. Consume document shortcuts in input order after
+block bindings. A transition ends editor shortcut dispatch for that frame.
+
 Open prepares a complete candidate before adoption. NG retains one palette
 session per storage model, including import consent for edited colors. Change
 Tileset stages graphics, blocks, collisions, roof and previews while retaining

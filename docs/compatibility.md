@@ -619,6 +619,16 @@ uniquely, including compound/numeric aliases. No headers or companion formats
 are silently converted. Combined [event tests](../crates/project/tests/unified_events.rs)
 retain script `warp` disambiguation and untouched source.
 
+## Document navigation
+
+[Navigation tests](../crates/gui/src/editor/file_workflows.rs) submit multiple
+shortcuts before a single frame. Start with saved blocks [0, 1] and unsaved
+[1, 1]. Send Open Recent, Close, New, Save and Undo. The question must still
+refer to opening another map and both byte arrays must be unchanged. Cancel
+and reverse the Close and Open Recent order. Only Close may proceed.
+Separate [digit binding tests](../crates/gui/src/editor/block_hotkeys/tests.rs)
+verify the selected block takes precedence over a conflicting recent shortcut.
+
 ## Short menus and workspace keys
 
 At 335 × 262, the first View row used to cover the menu title. The

@@ -69,10 +69,10 @@ fn every_plusplus_dirty_domain_guards_open_close_and_exit_without_writes() {
         ] {
             h.key_press_modifiers(modifiers, key);
             h.run();
-            assert!(h.state().confirm_discard, "{domain}");
+            assert!(h.state().pending_document.is_some(), "{domain}");
             h.get_by_label("Cancel").click();
             h.run();
-            assert!(!h.state().confirm_discard && !h.state().exit_approved);
+            assert!(h.state().pending_document.is_none() && !h.state().exit_approved);
             assert!(h.state().loaded.is_some() && h.state().is_modified());
             assert_eq!(bytes(dir.path()), before, "{domain}");
         }
@@ -123,7 +123,7 @@ fn plusplus_new_map_create_save_close_and_reopen_reuses_shared_workflow() {
     assert_eq!(fs::read(&saved).unwrap(), [0; 6]);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
     h.run();
-    assert!(h.state().loaded.is_none() && !h.state().confirm_discard);
+    assert!(h.state().loaded.is_none() && h.state().pending_document.is_none());
     open(&mut h, &saved, false);
     let loaded = h.state().loaded.as_ref().unwrap();
     assert_eq!(

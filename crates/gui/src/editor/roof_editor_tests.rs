@@ -152,8 +152,9 @@ fn roof_draft_accept_save_conflict_and_dirty_guard_leave_base_and_map_unchanged(
     h.run();
     assert!(h.state().error.as_ref().unwrap().contains("changed"));
     h.state_mut().error = None;
-    h.state_mut().choose_new();
-    assert!(h.state().confirm_discard);
+    let ctx = h.ctx.clone();
+    h.state_mut().request_document(&ctx, DocumentAction::New);
+    assert!(h.state().pending_document.is_some());
 }
 
 #[test]

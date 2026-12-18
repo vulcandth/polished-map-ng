@@ -321,7 +321,7 @@ mod tests {
             assert!(h.state().about.is_some());
             h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
             h.run();
-            assert!(h.state().loaded.is_some() && !h.state().confirm_discard);
+            assert!(h.state().loaded.is_some() && h.state().pending_document.is_none());
             h.key_press(egui::Key::F1);
             h.run();
             assert!(!h.state().help_window.open);
@@ -337,7 +337,7 @@ mod tests {
                     .iter()
                     .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
             }));
-            assert!(!h.state().confirm_discard);
+            assert!(h.state().pending_document.is_none());
             h.key_press(key);
             h.run();
             assert!(h.state().about.is_none());

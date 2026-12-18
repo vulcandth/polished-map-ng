@@ -135,7 +135,11 @@ mod tests {
             match modal {
                 0 => h.state_mut().prepare_resize(),
                 1 => h.state_mut().prepare_palettes(),
-                _ => h.state_mut().request_close_map(),
+                _ => {
+                    let ctx = h.ctx.clone();
+                    h.state_mut()
+                        .request_document(&ctx, crate::editor::DocumentAction::Close);
+                }
             }
             h.run();
             assert!(press(&mut h).is_empty());

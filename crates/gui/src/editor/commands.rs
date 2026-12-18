@@ -53,6 +53,12 @@ impl Command {
         ctx.input_mut(|input| bindings.any(|(mods, key)| consume(input, mods, key)))
     }
 
+    /// Match a particular event without reordering a batch of document commands.
+    pub fn matches(self, mac: bool, modifiers: egui::Modifiers, key: egui::Key) -> bool {
+        self.bindings(mac)
+            .any(|(mods, bound)| key == bound && modifiers.matches_exact(mods))
+    }
+
     fn bindings(self, mac: bool) -> impl Iterator<Item = (egui::Modifiers, egui::Key)> {
         std::iter::once(self.shortcut)
             .chain(self.non_mac_alias.filter(|_| !mac))
@@ -63,6 +69,7 @@ impl Command {
         let (mods, name) = shortcut.split_once('+')?;
         let key = egui::Key::from_name(name)?;
         let modifiers = match mods {
+            "A" => egui::Modifiers::ALT,
             "C" => egui::Modifiers::COMMAND,
             "CS" => egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
             _ => return None,
@@ -73,6 +80,8 @@ impl Command {
 
 pub(super) const NEW: Command = Command::new("New…", "C+N");
 pub(super) const OPEN: Command = Command::new("Open…", "C+O");
+pub(super) const CLOSE: Command = Command::new("Close", "C+W");
+pub(super) const EXIT: Command = Command::new("Exit", "A+F4");
 pub(super) const SAVE: Command = Command::new("Save", "C+S");
 pub(super) const PRINT: Command = Command::new("Print…", "C+P");
 pub(super) const LOAD_EVENTS: Command = Command::new("Load Event Script…", "C+A");
@@ -120,6 +129,8 @@ mod tests {
         let commands = [
             NEW,
             OPEN,
+            CLOSE,
+            EXIT,
             SAVE,
             PRINT,
             LOAD_EVENTS,

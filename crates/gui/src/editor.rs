@@ -106,6 +106,7 @@ pub use artwork::application_icon;
 use block_editor::BlockForm;
 #[cfg(test)]
 use canvas::append_line;
+use file_workflows::DocumentAction;
 pub use preferences::native_startup::NativeStartup;
 #[cfg(feature = "native-tests")]
 pub use preferences::native_startup::native_probe::run as run_native_preferences_probe;
@@ -250,7 +251,6 @@ pub struct Editor {
     show_priority: bool,
     preferences_writable: bool,
     recent_maps: recent_maps::RecentMaps,
-    pending_recent: Option<PathBuf>,
     #[cfg(windows)]
     native_color_request: Option<polished_map_core::ColorSlot>,
     #[cfg(windows)]
@@ -295,10 +295,7 @@ pub struct Editor {
     grid: bool,
     dark: bool,
     transparency: transparency::Transparency,
-    confirm_discard: bool,
-    pending_exit: bool,
-    pending_close: bool,
-    pending_new: bool,
+    pending_document: Option<DocumentAction>,
     discard_windows_buttons: bool,
     exit_approved: bool,
     status: String,
@@ -373,24 +370,6 @@ impl Editor {
         }
     }
 
-    fn continue_after_discard(&mut self, ctx: &egui::Context) {
-        if self.pending_exit {
-            self.pending_exit = false;
-            self.exit_approved = true;
-            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
-        } else if self.pending_close {
-            self.close_map();
-        } else if self.pending_new {
-            self.start_new_options();
-        } else if let Some(path) = self.pending_recent.take() {
-            self.prepare_open(path);
-        } else if let Some(path) = self.event_ui.warp_path.take() {
-            self.open_warp(path, ctx);
-        } else {
-            self.open_map_picker();
-        }
-    }
-
     fn interaction_blocked(&self) -> bool {
         self.save_ui.busy()
             || self.about.is_some()
@@ -416,7 +395,7 @@ impl Editor {
             || self.pending_roof_colors.is_some()
             || self.roof_color_success.is_some()
             || self.block_count_form.is_some()
-            || self.confirm_discard
+            || self.pending_document.is_some()
             || self.error.is_some()
             || self.loading.is_some()
             || self.pending_open.is_some()

@@ -94,35 +94,17 @@ impl RecentMaps {
 }
 
 impl Editor {
-    fn request_recent(&mut self, index: usize) {
-        let Some(path) = self.recent_maps.0.get(index).cloned() else {
-            return;
-        };
-        self.request_open_path(path);
+    pub(super) fn recent_for_key(&self, key: egui::Key) -> Option<DocumentAction> {
+        let index = KEYS.iter().position(|&digit| key == digit)?;
+        self.recent_action(index)
     }
 
-    /// Shared native-file-drop and recent-file entry to guarded Open.
-    pub(super) fn request_open_path(&mut self, path: PathBuf) {
-        self.pending_close = false;
-        self.pending_exit = false;
-        self.pending_new = false;
-        self.event_ui.warp_path = None;
-        if self.is_modified() {
-            self.pending_recent = Some(path);
-            self.confirm_discard = true;
-        } else {
-            self.pending_recent = None;
-            self.prepare_open(path);
-        }
-    }
-
-    pub(super) fn recent_shortcuts(&mut self, ctx: &egui::Context) {
-        for (index, key) in KEYS.into_iter().enumerate() {
-            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::ALT, key)) {
-                self.request_recent(index);
-                break;
-            }
-        }
+    fn recent_action(&self, index: usize) -> Option<DocumentAction> {
+        self.recent_maps
+            .0
+            .get(index)
+            .cloned()
+            .map(DocumentAction::OpenPath)
     }
 
     pub(super) fn recent_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
@@ -150,8 +132,8 @@ impl Editor {
         if let Some(index) = ui.recent(&specs, &self.recent_maps.0) {
             if index == labels.len() {
                 self.recent_maps.0.clear();
-            } else {
-                self.request_recent(index);
+            } else if let Some(action) = self.recent_action(index) {
+                self.request_document(ui.ctx(), action);
             }
         }
     }
@@ -246,7 +228,7 @@ mod tests {
         });
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num1);
         h.run();
-        assert!(h.state().confirm_discard);
+        assert!(h.state().pending_document.is_some());
         assert!(
             h.query_by_label("Map.2x1.blk has unsaved changes!\n\nOpen another map anyway?")
                 .is_some()
@@ -254,13 +236,13 @@ mod tests {
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num0);
         h.run();
         assert_eq!(
-            h.state().pending_recent.as_ref(),
-            Some(&expected.0[0]),
+            h.state().pending_document,
+            Some(DocumentAction::OpenPath(expected.0[0].clone())),
             "modal blocks shortcuts"
         );
         h.get_by_label("Cancel").click();
         h.run();
-        assert!(h.state().pending_recent.is_none());
+        assert!(h.state().pending_document.is_none());
         assert!(h.state().is_modified());
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num0);
         h.run();
@@ -292,7 +274,10 @@ mod tests {
         h.get_by_role_and_label(egui::Role::MenuItem, "Recent9.2x1.blk")
             .click();
         h.run();
-        assert_eq!(h.state().pending_recent.as_ref(), Some(&expected.0[0]));
+        assert_eq!(
+            h.state().pending_document,
+            Some(DocumentAction::OpenPath(expected.0[0].clone()))
+        );
         h.get_by_label("Cancel").click();
         h.run();
         h.get_by_label("File").click();
@@ -309,7 +294,7 @@ mod tests {
         }
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num1);
         h.run();
-        assert!(!h.state().confirm_discard && h.state().open_form.is_none());
+        assert!(h.state().pending_document.is_none() && h.state().open_form.is_none());
     }
 
     #[test]

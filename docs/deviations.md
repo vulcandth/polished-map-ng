@@ -538,6 +538,13 @@ map zoom are independent. [Map Scale](usage.md#map-scale) adds 300% and 400%
 with center anchoring. The original quick toggle between 100% and 200%
 keeps its integer scroll behavior. The four-column picker caps at 200%.
 
+## Competing document commands
+
+A document shortcut ends editor shortcut handling for that input frame.
+Previously a second shortcut could replace the prompt or save changes
+before the user responded. Cancel keeps the existing edits and file contents.
+See [the navigation regression](compatibility.md#document-navigation).
+
 ## Fullscreen startup request ordering
 
 NG's initial native adapter preserves fullscreen priority instead of following
