@@ -22,7 +22,7 @@ fn marker_colors(kind: EventKind) -> (Color32, Color32) {
 
 /// master map-buttons.cpp::draw_selection_border and gameboy-screen.cpp::draw.
 pub(in crate::editor) fn draw_event_cursor(
-    ui: &egui::Ui,
+    painter: &egui::Painter,
     origin: Pos2,
     cell: f32,
     state: &mut EventUi,
@@ -35,7 +35,7 @@ pub(in crate::editor) fn draw_event_cursor(
             origin + Vec2::new(f32::from(cursor.event_x), f32::from(cursor.event_y)) * cell,
             Vec2::splat(cell),
         );
-        map_buttons::selection(ui.painter(), area, enlarged_cell(cell));
+        map_buttons::selection(painter, area, enlarged_cell(cell));
     }
     if state.game_boy {
         let r = cursor.game_boy_screen(cell);
@@ -43,11 +43,9 @@ pub(in crate::editor) fn draw_event_cursor(
         state.screen = Some(area);
         // The original 320x288 embedded PNG is uniformly RGBA(224,255,0,64).
         // Recreate its flat fill; no source bitmap is included.
-        ui.painter()
-            .rect_filled(area, 0.0, Color32::from_rgba_unmultiplied(224, 255, 0, 64));
-        ui.painter()
-            .rect_stroke(area, 0.0, (1.0, Color32::BLACK), egui::StrokeKind::Inside);
-        ui.painter().rect_stroke(
+        painter.rect_filled(area, 0.0, Color32::from_rgba_unmultiplied(224, 255, 0, 64));
+        painter.rect_stroke(area, 0.0, (1.0, Color32::BLACK), egui::StrokeKind::Inside);
+        painter.rect_stroke(
             area.shrink(1.0),
             0.0,
             (1.0, Color32::WHITE),

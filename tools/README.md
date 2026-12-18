@@ -11,7 +11,7 @@ output and fetched fixtures belong in `.scratch/` and `.reference/`.
 | Package corresponding source or a platform binary | [development_package.py](development_package.py); [package_docs.py](package_docs.py) selects offline help |
 | Verify dependency license coverage | [license_report.py](license_report.py), [license configuration](../about.toml) |
 | Detect duplicate UI policy in editor code | [ui_conventions.py](ui_conventions.py) |
-| Verify production native adapters | [native_features.py](native_features.py) |
+| Verify headless dependencies and production native adapters | [native_features.py](native_features.py) |
 | Verify native patches against original crate archives | [vendor_sources.py](vendor_sources.py) |
 | Verify embedded artwork, icons, fonts and Help | `artwork_assets.py`, `icon_assets.py`, `font_assets.py`, `help_assets.py` |
 | Inspect Fugue-derived icon compositions | [icon_components.py](icon_components.py) |

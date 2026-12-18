@@ -198,7 +198,12 @@ impl Editor {
                 }
                 if self.event_ui.mode {
                     self.event_ui.cursor = self.ruler_cursor;
-                    event_workflows::draw_event_cursor(ui, origin, size / 2.0, &mut self.event_ui);
+                    event_workflows::draw_event_cursor(
+                        ui.painter(),
+                        origin,
+                        size / 2.0,
+                        &mut self.event_ui,
+                    );
                 }
             }
             if self.event_ui.mode || pan.handled {

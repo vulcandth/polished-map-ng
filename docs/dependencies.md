@@ -54,7 +54,10 @@ crate; its MIT attribution and source record remain necessary.
 Verify the patch manifests with `python tools/vendor_sources.py`; use
 `--archives DIR` to compare pristine Cargo inputs too. The production feature
 graph is checked without dev dependencies by `tools/native_features.py` on each
-CI platform. Neither check substitutes for desktop acceptance.
+CI platform. Cargo resolves core, project and CLI individually so the check
+can catch an accidental desktop or GPU dependency in any headless entry point.
+It also verifies that the CLI uses both shared crates and core remains
+independent of the project adapter. Native behavior still needs desktop checks.
 
 The larger `third-party/` tree generated for release source is a separate offline
 rebuild bundle, not committed vendor code. Removing source copies alone does not

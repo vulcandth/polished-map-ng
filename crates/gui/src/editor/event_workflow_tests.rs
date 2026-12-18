@@ -522,6 +522,53 @@ fn off_map_hover_keeps_topmost_marker_without_an_in_map_cursor_or_guide() {
 }
 
 #[test]
+fn game_boy_guide_preserves_clipping_fill_and_one_point_outlines_at_every_zoom() {
+    let ctx = egui::Context::default();
+    let origin = Pos2::new(100.0, 100.0);
+    let clip = Rect::from_min_max(Pos2::new(80.0, 80.0), Pos2::new(200.0, 200.0));
+    let mut state = event_workflows::EventUi::default();
+    state.game_boy = true;
+    state.hovered_event = Some(0); // Only the guide, without the cell selection.
+    state.cursor = geometry::EventCursor::at(16.0, 16.0, 32.0, 1, 1, None);
+
+    for (factor, zoom) in (1..).zip(MapZoom::ALL) {
+        let scale = factor as f32;
+        let expected = Rect::from_min_size(
+            origin - Vec2::splat(48.0 * scale),
+            Vec2::new(160.0, 144.0) * scale,
+        );
+        ctx.begin_pass(Default::default());
+        let painter = ctx
+            .layer_painter(egui::LayerId::background())
+            .with_clip_rect(clip);
+        event_workflows::draw_event_cursor(&painter, origin, zoom.block_size() / 2.0, &mut state);
+        let mut output = ctx.end_pass();
+        output.textures_delta.clear(); // Shape inspection needs no font atlas upload.
+        assert_eq!(state.screen, Some(expected));
+        assert_eq!(output.shapes.len(), 3);
+        for (index, shape) in output.shapes.iter().enumerate() {
+            assert_eq!(shape.clip_rect, clip);
+            let egui::Shape::Rect(rect) = &shape.shape else {
+                panic!("expected a rectangle for guide layer {index}");
+            };
+            if index == 0 {
+                assert_eq!(rect.rect, expected);
+                assert_eq!(rect.fill, Color32::from_rgba_unmultiplied(224, 255, 0, 64));
+            } else {
+                let (inset, color) = if index == 1 {
+                    (0.0, Color32::BLACK)
+                } else {
+                    (1.0, Color32::WHITE)
+                };
+                assert_eq!(rect.rect, expected.shrink(inset));
+                assert_eq!(rect.stroke, egui::Stroke::new(1.0, color));
+                assert_eq!(rect.stroke_kind, egui::StrokeKind::Inside);
+            }
+        }
+    }
+}
+
+#[test]
 fn game_boy_guide_tracks_scrolled_content_and_clips_at_viewport_edge() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     h.state_mut().apply(Command::Resize {

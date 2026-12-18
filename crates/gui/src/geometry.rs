@@ -276,7 +276,7 @@ mod tests {
     }
     #[test]
     fn event_cursor_halves_margin_quirks_and_screen_geometry() {
-        for size in [32.0, 64.0] {
+        for size in MapZoom::ALL.map(MapZoom::block_size) {
             for (x, y, event, expected) in [
                 (0.0, 0.0, None, Some((0, 0, 0, 0))),
                 (0.5, 0.5, None, Some((0, 0, 1, 1))),
@@ -298,24 +298,18 @@ mod tests {
             }
         }
         let cursor = EventCursor::at(48.0, 16.0, 32.0, 2, 1, None).unwrap();
-        assert_eq!(
-            cursor.game_boy_screen(16.0),
-            Rect {
-                x: -16.0,
-                y: -48.0,
-                width: 160.0,
-                height: 144.0
-            }
-        );
-        assert_eq!(
-            cursor.game_boy_screen(32.0),
-            Rect {
-                x: -32.0,
-                y: -96.0,
-                width: 320.0,
-                height: 288.0
-            }
-        );
+        for factor in 1..=4 {
+            let scale = factor as f32;
+            assert_eq!(
+                cursor.game_boy_screen(16.0 * scale),
+                Rect {
+                    x: -16.0 * scale,
+                    y: -48.0 * scale,
+                    width: 160.0 * scale,
+                    height: 144.0 * scale,
+                }
+            );
+        }
     }
     #[test]
     fn independent_baseline_rectangles() {

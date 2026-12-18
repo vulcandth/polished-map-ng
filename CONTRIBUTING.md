@@ -1,7 +1,7 @@
 # Contributing to Polished Map NG
 
-Work on `main`, which contains the unified editor and the separate parity
-launchers. Start with [build instructions](INSTALL.md), then choose work from
+Work on `main`. Polished Map NG uses one editor for both storage models.
+Start with [build instructions](INSTALL.md), then choose work from
 the [roadmap](docs/roadmap.md). Read [AGENTS.md](AGENTS.md) for the project's
 compatibility, documentation and licensing requirements; they apply to human
 and automated contributions alike. The [documentation index](docs/README.md)
@@ -31,7 +31,7 @@ The implementation uses **classic** for per-tile palettes and **attributed** for
 per-occurrence palette/bank/flip/priority. These are file-storage contracts used
 by the same editor. `attributed` replaces the former `plusplus` implementation
 directories; old Rust imports remain compatibility aliases. Historical names
-remain in launcher identities, serialized values and upstream reference tests.
+remain in compatibility aliases, serialized values and upstream reference tests.
 
 | Change | Start here |
 |---|---|
