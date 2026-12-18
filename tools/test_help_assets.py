@@ -30,9 +30,17 @@ class HelpAdaptationTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         joined = '\n'.join(prose)
         for phrase in ['Monochrome:', '256 Tiles:', '512 Tiles:', 'X flip:', 'Y flip:',
-                       'Priority:', 'Color:', 'Ctrl+Shift+E', 'Polished Map NG']:
+                       'Priority:', 'Color:', 'Polished Map NG']:
             self.assertIn(phrase, joined)
-        for stale in ['implemented with C++', 'FLTK', 'install.bat', 'Ctrl+Shift+T',
+        # The old manual assigned Shift+T to Events. NG uses that chord for
+        # Change Tileset, so check each binding with the action it describes.
+        self.assertIn('Events mode (Ctrl+Shift+E', joined)
+        for key, noun in [('T', 'tilesets'), ('F', 'roofs')]:
+            shortcut = f'Ctrl+Shift+{key}'
+            self.assertIn(f'{shortcut} to change {noun}', joined)
+            for mode in ['Event', 'Events']:
+                self.assertNotIn(f'{mode} mode ({shortcut}', joined)
+        for stale in ['implemented with C++', 'FLTK', 'install.bat',
                       'Polished Map++', 'unified development is in progress']:
             self.assertNotIn(stale, joined)
 

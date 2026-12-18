@@ -307,15 +307,11 @@ fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
         }
         assert!(text.contains("Shift and right-click a block"));
         assert_eq!(text.contains("Hold Ctrl"), !mac);
-        assert!(text.contains(if mac {
-            "Command+Shift+E"
-        } else {
-            "Ctrl+Shift+E"
-        }));
+        assert!(text.contains(&format!("Events mode ({command}+Shift+E")));
         assert!(text.contains(if mac { "Option+X" } else { "Alt+X" }));
-        for key in ["T", "F"] {
-            let prefix = if mac { "Shift+Command+" } else { "Ctrl+Shift+" };
-            assert!(text.contains(&format!("{prefix}{key}")));
+        let prefix = if mac { "Shift+Command+" } else { "Ctrl+Shift+" };
+        for (key, noun) in [("T", "tilesets"), ("F", "roofs")] {
+            assert!(text.contains(&format!("{prefix}{key} to change {noun}")));
         }
         assert_eq!(text.contains("Ctrl+H"), !mac);
         assert_eq!(text.contains("Command+H"), mac);
