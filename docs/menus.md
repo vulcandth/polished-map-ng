@@ -43,8 +43,8 @@ Enter to commit its value before the dialog can be accepted.
 | Copy / Paste / Swap Block | Ctrl/Cmd+C / V / X |
 | Print | Ctrl/Cmd+P |
 | Resize Blockset / Map | Ctrl/Cmd+B / E |
-| Change / Edit Tileset | Ctrl+H / Ctrl+T on Windows and Linux, ⇧⌘T / ⌘T on Mac |
-| Change / Edit Roof | Ctrl+Shift+H / Ctrl+F on Windows and Linux, ⇧⌘F / ⌘F on Mac |
+| Change / Edit Tileset | Ctrl+Shift+T / Ctrl+T |
+| Change / Edit Roof | Ctrl+Shift+F / Ctrl+F |
 | Edit Current Palettes | Ctrl/Cmd+Shift+L |
 | Load / Save Event Script | Ctrl/Cmd+A / Shift+A |
 | View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
@@ -55,6 +55,9 @@ Enter to commit its value before the dialog can be accepted.
 | Blocks / Events / Switch Mode | Ctrl/Cmd+Shift+B / Shift+E / Tab |
 | Dark Theme / Transparent / Full Screen | F9 / F10 / F11 |
 | Help / About | F1 / Ctrl/Cmd+/ |
+
+On Windows and Linux, Ctrl+H and Ctrl+Shift+H still open Change Tileset
+and Change Roof. On macOS use ⇧⌘T and ⇧⌘F. Command+H remains Hide.
 
 Block digit bindings use **physical Ctrl on every platform**: Ctrl+digit assigns
 one digit to the selected block, Ctrl+Shift+digit clears it, and the digit selects

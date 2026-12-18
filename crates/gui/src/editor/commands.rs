@@ -1,17 +1,27 @@
 //! Shared editor command names and accelerators from Main_Window::initialize.
-//! The two Change commands avoid the macOS Hide shortcut. Keep the canonical
-//! accelerator in the menu spec so popups and native items share the mapping.
+//! Menus, hints and dispatch use the same primary binding. Compatibility
+//! aliases work only on hosts where they do not reserve a system shortcut.
 use super::{egui, shortcuts};
 
 #[derive(Clone, Copy)]
 pub(super) struct Command {
     pub name: &'static str,
     pub shortcut: &'static str,
+    non_mac_alias: Option<&'static str>,
 }
 
 impl Command {
     const fn new(name: &'static str, shortcut: &'static str) -> Self {
-        Self { name, shortcut }
+        Self {
+            name,
+            shortcut,
+            non_mac_alias: None,
+        }
+    }
+
+    const fn with_non_mac_alias(mut self, shortcut: &'static str) -> Self {
+        self.non_mac_alias = Some(shortcut);
+        self
     }
 
     pub fn hint(self) -> &'static str {
@@ -26,24 +36,31 @@ impl Command {
     /// Match the normal egui shortcut, including its permitted extra modifiers.
     /// Test shifted commands first when the same key is shared.
     pub fn pressed(self, ctx: &egui::Context) -> bool {
-        let Some((mods, key)) = self.binding(ctx.os() == egui::os::OperatingSystem::Mac) else {
-            return false;
-        };
-        ctx.input_mut(|i| i.consume_key(mods, key))
+        self.consume(ctx, egui::InputState::consume_key)
     }
 
     /// Commands that would intercept another shifted command must match exactly.
     pub fn pressed_exact(self, ctx: &egui::Context) -> bool {
-        let Some((modifiers, key)) = self.binding(ctx.os() == egui::os::OperatingSystem::Mac)
-        else {
-            return false;
-        };
-        ctx.input_mut(|i| shortcuts::consume_exact(i, modifiers, key))
+        self.consume(ctx, shortcuts::consume_exact)
     }
 
-    fn binding(self, mac: bool) -> Option<(egui::Modifiers, egui::Key)> {
-        let source = platform_shortcut(self.shortcut, mac);
-        let (mods, name) = source.split_once('+')?;
+    fn consume(
+        self,
+        ctx: &egui::Context,
+        consume: fn(&mut egui::InputState, egui::Modifiers, egui::Key) -> bool,
+    ) -> bool {
+        let mut bindings = self.bindings(ctx.os().is_mac());
+        ctx.input_mut(|input| bindings.any(|(mods, key)| consume(input, mods, key)))
+    }
+
+    fn bindings(self, mac: bool) -> impl Iterator<Item = (egui::Modifiers, egui::Key)> {
+        std::iter::once(self.shortcut)
+            .chain(self.non_mac_alias.filter(|_| !mac))
+            .filter_map(Self::decode)
+    }
+
+    fn decode(shortcut: &str) -> Option<(egui::Modifiers, egui::Key)> {
+        let (mods, name) = shortcut.split_once('+')?;
         let key = egui::Key::from_name(name)?;
         let modifiers = match mods {
             "C" => egui::Modifiers::COMMAND,
@@ -51,16 +68,6 @@ impl Command {
             _ => return None,
         };
         Some((modifiers, key))
-    }
-}
-
-pub(super) fn platform_shortcut(shortcut: &str, mac: bool) -> &str {
-    if mac && shortcut == CHANGE_TILESET.shortcut {
-        "CS+T"
-    } else if mac && shortcut == CHANGE_ROOF.shortcut {
-        "CS+F"
-    } else {
-        shortcut
     }
 }
 
@@ -87,8 +94,10 @@ pub(super) const LOAD_PALETTES: Command = Command::new("Load Palettes…", "C+L"
 pub(super) const EDIT_PALETTES: Command = Command::new("Edit Current Palettes…", "CS+L");
 pub(super) const RESIZE_BLOCKSET: Command = Command::new("Resize Blockset…", "C+B");
 pub(super) const RESIZE_MAP: Command = Command::new("Resize Map…", "C+E");
-pub(super) const CHANGE_TILESET: Command = Command::new("Change Tileset…", "C+H");
-pub(super) const CHANGE_ROOF: Command = Command::new("Change Roof…", "CS+H");
+pub(super) const CHANGE_TILESET: Command =
+    Command::new("Change Tileset…", "CS+T").with_non_mac_alias("C+H");
+pub(super) const CHANGE_ROOF: Command =
+    Command::new("Change Roof…", "CS+F").with_non_mac_alias("CS+H");
 pub(super) const EDIT_TILESET: Command = Command::new("Edit Tileset…", "C+T");
 pub(super) const EDIT_ROOF: Command = Command::new("Edit Roof…", "C+F");
 
@@ -130,28 +139,33 @@ mod tests {
         for mac in [false, true] {
             let mut assigned = Vec::new();
             for command in commands {
-                let binding = command.binding(mac).expect(command.name);
+                let bindings = command.bindings(mac).collect::<Vec<_>>();
                 assert!(
-                    !assigned.contains(&binding),
-                    "duplicate binding for {}",
+                    !bindings.is_empty(),
+                    "unknown shortcut for {}",
                     command.name
                 );
-                assigned.push(binding);
+                for binding in bindings {
+                    assert!(
+                        !assigned.contains(&binding),
+                        "duplicate binding for {}",
+                        command.name
+                    );
+                    assigned.push(binding);
+                }
             }
             let primary = egui::Modifiers::COMMAND;
             let shifted = primary | egui::Modifiers::SHIFT;
             assert_eq!(
-                CHANGE_TILESET.binding(mac),
-                Some(if mac {
-                    (shifted, egui::Key::T)
-                } else {
-                    (primary, egui::Key::H)
-                })
+                CHANGE_TILESET.bindings(mac).next(),
+                Some((shifted, egui::Key::T))
             );
             assert_eq!(
-                CHANGE_ROOF.binding(mac),
-                Some((shifted, if mac { egui::Key::F } else { egui::Key::H }))
+                CHANGE_ROOF.bindings(mac).next(),
+                Some((shifted, egui::Key::F))
             );
+            assert_eq!(assigned.contains(&(primary, egui::Key::H)), !mac);
+            assert_eq!(assigned.contains(&(shifted, egui::Key::H)), !mac);
         }
     }
 }

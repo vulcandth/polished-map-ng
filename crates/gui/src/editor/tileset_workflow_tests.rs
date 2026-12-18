@@ -22,7 +22,10 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     (dir, h)
 }
 fn open(h: &mut Harness<'_, Editor>) {
-    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::H);
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::T,
+    );
     h.run();
 }
 fn choose(h: &mut Harness<'_, Editor>, old: &str, next: &str) {

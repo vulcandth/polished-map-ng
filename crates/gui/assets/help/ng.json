@@ -974,7 +974,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Use Ctrl+H to change tilesets and Ctrl+Shift+H to change roofs. File → Exit (Alt+F4) closes the application.",
+        "text": "Use Ctrl+Shift+T to change tilesets and Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.",
         "bold": false,
         "italic": false,
         "mono": false,

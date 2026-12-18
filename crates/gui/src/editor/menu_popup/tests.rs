@@ -455,6 +455,16 @@ fn original_width_and_height_vectors() {
 fn shortcut_columns_keep_shift_command_and_function_keys() {
     for (source, windows, mac) in [
         ("CS+S", ("Ctrl+Shift+", "S"), ("⇧⌘", "S")),
+        (
+            commands::CHANGE_TILESET.shortcut,
+            ("Ctrl+Shift+", "T"),
+            ("⇧⌘", "T"),
+        ),
+        (
+            commands::CHANGE_ROOF.shortcut,
+            ("Ctrl+Shift+", "F"),
+            ("⇧⌘", "F"),
+        ),
         ("C+=", ("Ctrl+", "="), ("⌘", "=")),
         ("A+F4", ("Alt+", "F4"), ("⌥", "F4")),
         ("F11", ("", "F11"), ("", "F11")),

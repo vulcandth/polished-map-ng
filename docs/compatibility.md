@@ -109,9 +109,13 @@ in Rulers, Print and tile hints. Check the resolved system or fallback face
 against [About and body text](https://github.com/vulcandth/polished-map-ng/issues/94)
 before adjusting weight or tracking. Try [Edit text services](https://github.com/vulcandth/polished-map-ng/issues/146)
 in Find and again after closing it. The map must receive no text.
-The [dithering investigation](https://github.com/vulcandth/polished-map-ng/issues/141)
-and [Windows shortcut proposal](https://github.com/vulcandth/polished-map-ng/issues/147)
-remain separate.
+
+[Keyboard tests](../crates/gui/src/editor/roof_workflow_tests.rs) exercise
+Edit and Change Tileset and Roof with the same T and F pairs on all three
+host mappings. The Shift variants open Change. Extra Alt/Option must not
+open a dialog. Windows and Linux also accept the earlier H shortcuts.
+[Help tests](../crates/gui/src/editor/help/tests.rs) check the bundled text
+per platform. Physical Hide and actual Mac menu dispatch remain with U3.
 
 ## December editor feedback
 

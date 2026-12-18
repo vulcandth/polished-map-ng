@@ -169,7 +169,6 @@ pub(super) fn test_font_size(ctx: &egui::Context, size: f32) {
 }
 
 fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
-    let shortcut = commands::platform_shortcut(shortcut, mac);
     let Some((mods, key)) = shortcut.rsplit_once('+') else {
         return (String::new(), shortcut.into());
     };

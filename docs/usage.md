@@ -151,14 +151,14 @@ the blockset, events and map.
 Roof dirty state is independent of base graphics. Image paste affects only the selected 8×8 tile;
 larger images are clipped and smaller images retain uncovered pixels.
 
-Tools → Change Roof (Ctrl/Cmd+Shift+H) switches the loaded overlay or removes it
+Tools → Change Roof (Ctrl/Cmd+Shift+F) switches the loaded overlay or removes it
 with `(none)`. Unsaved roof changes require confirmation; canceling either dialog
 preserves them. Map, blockset, base tileset and palette edits stay intact. Selecting
 the current roof reloads it from disk; a failed load retains the previous roof and
 preview. Successful replacement preserves the original sticky roof dirty flag;
 removing the roof clears that domain. Switching alone writes no files.
 
-Tools → Change Tileset (Ctrl/Cmd+H) reloads graphics, block definitions, collisions
+Tools → Change Tileset (Ctrl/Cmd+Shift+T) reloads graphics, block definitions, collisions
 and the current roof. Numbered graphics retain their actual filenames while the
 selector displays names such as `01: JOHTO`. Unsaved blockset/tileset/roof edits
 require confirmation. Map bytes/history, session palette colors and their edited

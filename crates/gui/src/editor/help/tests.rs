@@ -313,7 +313,12 @@ fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
             "Ctrl+Shift+E"
         }));
         assert!(text.contains(if mac { "Option+X" } else { "Alt+X" }));
-        assert!(text.contains(if mac { "Shift+Command+T" } else { "Ctrl+H" }));
+        for key in ["T", "F"] {
+            let prefix = if mac { "Shift+Command+" } else { "Ctrl+Shift+" };
+            assert!(text.contains(&format!("{prefix}{key}")));
+        }
+        assert_eq!(text.contains("Ctrl+H"), !mac);
+        assert_eq!(text.contains("Command+H"), mac);
         assert_eq!(text.contains("Command+Q"), mac);
         assert_eq!(text.contains("Alt+F4"), !mac);
         assert_eq!(text.contains("File Explorer"), platform == "windows");

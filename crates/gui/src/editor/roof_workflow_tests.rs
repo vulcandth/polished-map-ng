@@ -225,7 +225,7 @@ fn roof_shortcut_and_escape_do_not_reload_or_edit_the_map() {
     let (_dir, mut h) = super::roof_editor_tests::fixture();
     h.key_press_modifiers(
         egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-        egui::Key::H,
+        egui::Key::F,
     );
     h.run();
     assert!(h.state().roof_choice_form.is_some());
@@ -242,4 +242,80 @@ fn roof_shortcut_and_escape_do_not_reload_or_edit_the_map() {
     assert!(h.state().roof_choice_form.is_none());
     assert!(!h.state().is_modified());
     assert_eq!(current(&h).roof().unwrap().name(), "demo");
+}
+
+#[test]
+fn change_and_edit_use_exact_pairs_and_keep_hide_free_on_mac() {
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    for os in [
+        OperatingSystem::Windows,
+        OperatingSystem::Nix,
+        OperatingSystem::Mac,
+    ] {
+        let (_dir, mut h) = super::roof_editor_tests::fixture();
+        h.ctx.set_os(os);
+        let command = if os.is_mac() {
+            pointer::MAC_COMMAND
+        } else {
+            Modifiers::COMMAND | Modifiers::CTRL
+        };
+        for (key, shift, expected) in [
+            (Key::T, false, "edit tileset"),
+            (Key::T, true, "change tileset"),
+            (Key::F, false, "edit roof"),
+            (Key::F, true, "change roof"),
+            (
+                Key::H,
+                false,
+                if os.is_mac() { "" } else { "change tileset" },
+            ),
+            (Key::H, true, if os.is_mac() { "" } else { "change roof" }),
+        ] {
+            let mods = if shift {
+                command | Modifiers::SHIFT
+            } else {
+                command
+            };
+            for extra in [Modifiers::ALT, Modifiers::NONE] {
+                h.key_press_modifiers(mods | extra, key);
+                h.run();
+                let e = h.state();
+                let mut dialogs = Vec::new();
+                if e.tileset_form.is_some() {
+                    dialogs.push(if h.query_by_label("Edit Roof").is_some() {
+                        "edit roof"
+                    } else {
+                        h.get_by_label("Edit Tileset");
+                        "edit tileset"
+                    });
+                }
+                if e.tileset_choice_form.is_some() {
+                    dialogs.push("change tileset");
+                }
+                if e.roof_choice_form.is_some() {
+                    dialogs.push("change roof");
+                }
+                let wanted = if extra == Modifiers::NONE {
+                    expected
+                } else {
+                    ""
+                };
+                assert_eq!(
+                    dialogs,
+                    if wanted.is_empty() {
+                        vec![]
+                    } else {
+                        vec![wanted]
+                    },
+                    "{os:?} {mods:?}+{extra:?} {key:?} error={:?}",
+                    e.error
+                );
+                if !dialogs.is_empty() {
+                    h.key_press(Key::Escape);
+                    h.run();
+                }
+                assert!(!h.state().is_modified());
+            }
+        }
+    }
 }
