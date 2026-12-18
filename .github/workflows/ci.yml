@@ -29,6 +29,8 @@ jobs:
         run: rustup show
       - name: Verify production native adapters
         run: python tools/native_features.py
+      - name: Check shared editor conventions
+        run: python tools/ui_conventions.py
       - name: Enforce Rust formatting
         run: cargo fmt --all -- --check
       - name: Enforce Clippy without warnings

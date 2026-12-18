@@ -18,10 +18,11 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 
 On macOS the desktop editor uses the system menu bar. About and Quit
 (Command+Q) are in the application menu. Command+H hides the application.
-Windows and Linux keep File → Exit (Alt+F4). Commands with a matching toolbar
-icon display that artwork in the menu where the mark column is free.
-The color wheel under View opens the palette sets. The swatch under Tools
-opens Edit Current Palettes.
+The Mac menu bar keeps system checkmarks and Help search. It omits
+decorative icons so command titles line up.
+Windows and Linux keep File → Exit (Alt+F4) and show matching toolbar icons
+where the mark column is free. The color wheel under View opens the palette
+sets. The swatch under Tools opens Edit Current Palettes.
 
 Options → Blocks on Right moves the sidebar. View → Mark Unused Blocks
 and View → Mark Unused Tiles control the orange corner marks. See [workspace controls](usage.md#workspace-and-exports).

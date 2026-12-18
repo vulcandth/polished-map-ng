@@ -18,9 +18,9 @@ license files and NOTICE.md.
 - `app.ico`: original Windows bundle with 16/24/32/48/64-pixel frames.
 
 The application artwork's underlying source is not independently established.
-It is reproduced with upstream attribution at the user's explicit direction,
-not represented as newly created NG art or independently cleared third-party
-artwork. Attribution to this repository does not relicense underlying imagery.
+The original artwork is retained with upstream attribution. NG makes no claim
+of authorship or independent third-party clearance for those images.
+Attribution to this repository does not relicense underlying imagery.
 No endorsement by upstream or any underlying rights holder is implied.
 
 NG keeps original source bytes, decodes XPM pixels to RGBA8, and paints message/

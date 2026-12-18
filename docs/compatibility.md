@@ -11,6 +11,65 @@ Earlier detailed measurements and run narratives remain in
 Current behavior is documented in [usage](usage.md), [menus](menus.md) and
 [preferences](preferences.md); intentional differences are in [deviations](deviations.md).
 
+## Shared editor review
+
+- [Exit action tests](../crates/gui/src/editor/message_dialog/tests.rs)
+  compare painted glyph bounds with the inside of each button in both orders,
+  including the palette warning, at 1×, 1.5× and 2×. The minimum is eight
+  points on each side. [Action tests](../crates/gui/src/editor/widgets/actions.rs)
+  cover moving focus between fixed and measured buttons. [Updates](../crates/gui/src/editor/updates.rs)
+  checks first placement, label order, links, long tags, missing downloads,
+  retry and the footer. Confirm actual host fonts and placement on desktop.
+- [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
+  unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
+  send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.
+  Each attributed sheet has 273 points including two one-point edges. Sixteen
+  columns of 16 leave 15 for its scrollbar. The workspace reserves 16.
+- [Popup tests](../crates/gui/src/editor/menu_popup/tests.rs) apply the menu
+  style before inspecting the marks. [Command tests](../crates/gui/src/editor/commands.rs)
+  check both host mappings. The [source check](../tools/ui_conventions.py)
+  catches common ways of bypassing shared owners. It cannot judge appearance
+  or catch new spellings of the same mistake. Use the [review guide](review.md).
+
+## Editor alignment and native menus
+
+[Field tests](../crates/gui/src/editor/widgets.rs) compare the actual text
+line with its input frame in Event Options, Edit Block and number fields.
+The event tests also change the text length and check Enter in both modes.
+Wrapped fields keep their opening height and accept newlines. The previous
+bounds checks could pass with text sitting too high in a correctly sized box.
+[Map Options](../crates/gui/src/editor/map_options/tests.rs) and
+[Edit Tileset](../crates/gui/src/editor/tileset_editor_tests.rs) check that
+Escape dismisses a dropdown before its parent. Enter on Cancel or Print's
+Copy must run only that action. At 1×, 1.5× and 2×, check the
+[Help search bar](../crates/gui/src/editor/help/find.rs) at 300 points wide
+and [update labels and footer](../crates/gui/src/editor/updates.rs) at 330.
+Closing Find returns to Help.
+
+[Shortcut tests](../crates/gui/src/editor/menu_popup/tests.rs) compare the
+ink centers of modifier symbols and their adjacent key within half a device
+pixel in menus and hints, in both themes and at both editor text sizes.
+[Command tests](../crates/gui/src/editor/menus.rs) check native menu items
+recursively for marks, shortcuts and the absence of decorative images.
+[Icon tests](../crates/gui/src/editor/artwork.rs) distinguish a bundle with
+its resource from a standalone executable. Verifying the ICNS alone missed
+the runtime replacement by the single-size window icon.
+
+Native checks remain open under U3. On macOS 11 and current macOS, launch
+the packaged app, then verify the [app switcher margin](https://github.com/vulcandth/polished-map-ng/issues/93)
+before and after opening Help. Inspect View and the title bar for
+[unwanted tab controls](https://github.com/vulcandth/polished-map-ng/issues/144).
+Compare Edit titles with View checkmarks, the selected palette and Help
+search [without menu artwork](https://github.com/vulcandth/polished-map-ng/issues/145).
+Compare [modifier positioning](https://github.com/vulcandth/polished-map-ng/issues/92)
+in Rulers, Print and tile hints. Check the resolved system or fallback face
+against [About and body text](https://github.com/vulcandth/polished-map-ng/issues/94)
+before adjusting weight or tracking. Try [Edit text services](https://github.com/vulcandth/polished-map-ng/issues/146)
+in Find and again after closing it. The map must receive no text.
+The [dithering investigation](https://github.com/vulcandth/polished-map-ng/issues/141)
+and [Windows shortcut proposal](https://github.com/vulcandth/polished-map-ng/issues/147)
+remain separate.
+
 ## December editor feedback
 
 ### Scrollbar arrows
@@ -119,7 +178,6 @@ Their automated contracts are:
 | Product name (#25) | Main title, Help, About and macOS bundle display name use Polished Map NG. Executable, app/bundle IDs and preference keys stay unchanged; [preference restart tests](../crates/gui/src/editor/preferences/unified_tests.rs) and [package tests](../tools/test_development_package.py) cover that boundary. |
 | Cherry-tree application icon (#26) | Maintainer-supplied 32/48-pixel single-tree PNGs replace the application artwork in Windows ICO, macOS ICNS, Linux PNG, window fallback and About. [Provenance](../crates/gui/assets/application/NOTICE.md), source/derived hashes and embedded Windows frames are checked without claiming native shell acceptance. |
 
-The revised guide is available for Sylvie's optional pre-release proofreading.
 Local Windows verification passed format, Clippy (`-D warnings`), workspace
 tests and rustdoc, Python package/help/asset checks, and the unchanged pinned
 radio/color/panel drawing oracle. The published `d099e6e` executable retained
@@ -735,9 +793,9 @@ and Sylvie’s Resize Blockset ± with their source PNGs at both sizes and in
 both themes.
 The same commands use matching 16×16 Fugue artwork at 100%, except Grid,
 which retains both original palettes. Both scales use a 16-point footprint.
-AppKit gets both resolutions of matching menu images, including Close,
-Quit, Switch Mode and Help. View → Palettes uses the color wheel while
-Edit Current Palettes uses a swatch. Palette choices retain their marks. In egui, the grid
+In egui menus, View → Palettes uses the color wheel while Edit Current
+Palettes uses a swatch. Native Mac menus omit decorative artwork. Both
+keep the selected palette marked. In egui, the grid
 uses nearest sampling to keep the original line colors at fractional scales.
 
 Six custom illustrations use the Scale2x neighbor rule above 100%.
@@ -789,7 +847,7 @@ hovered IDs. These surface changes leave project RGB data untouched.
 
 Native verification remains open. Compare View, Mode and Tools at matching
 scale on macOS 11 and current macOS. AppKit draws the system menu. The
-installed_native_fonts test logs the native menu face and size plus egui
+installed_native_fonts test logs the requested system UI face and size plus egui
 layout and ink bounds at 1×, 1.5× and 2× for the fallback. Check the
 [Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
 under home, picker, save/reopen and image clipboard. Confirm the update

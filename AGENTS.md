@@ -1,11 +1,32 @@
 # Polished Map NG contributor instructions
 
-## Objective and order
+## Start here
 
-Implement the complete roadmap in `docs/roadmap.md`. Deliver master parity,
-plusplus parity, unified editing, a stable Rust/JSON interface, measured
-improvements, and distributable Windows/Linux/macOS builds. The core and CI
-exist from day one; a partial slice is not a completed parity milestone.
+Maintain one Polished Map NG editor. The current editor is the functional
+baseline. Preserve file semantics, shortcuts, workflows and licensed artwork.
+Upstream is evidence for compatibility questions. Do not reproduce toolkit
+quirks, legacy launchers or duplicate implementations to match their source.
+Native acceptance remains with human testers. Use the issue or proposed change
+to define scope and [the roadmap](docs/roadmap.md) to check release priorities.
+
+## Reviewing a change
+
+Read [the review guide](docs/review.md) before changing behavior or UI.
+
+1. Describe the action, observed behavior and expected result. Check open and
+   closed issues for related work. Keep each issue focused on one change.
+2. State the rule independently of the reported screen. Look for the same
+   failure in other features, including those with different terminology or
+   implementations. Compare [examples across features](docs/review.md#transfer-a-lesson-between-features).
+3. Identify where the rule belongs. Consolidate shared behavior, remove
+   duplicate paths and preserve intentional platform and format differences.
+   Similar constants alone do not justify a shared abstraction.
+4. Test the reported case and a second affected feature when one exists.
+   For UI changes, include keyboard input, painted bounds and transitions
+   between states. Inspect snapshot differences before accepting new baselines.
+5. When a problem recurs, explain why the previous check missed it. Add a
+   regression test or document a reproducible manual check in the guide.
+   Report what was verified and which platforms still need testing.
 
 ## Documentation ownership and hygiene
 
@@ -15,7 +36,7 @@ exist from day one; a partial slice is not a completed parity milestone.
   Describe only support this port actually provides. Do not copy upstream's
   release claims, project support promises, screenshots or assets unverified.
 - Never append implementation progress, test counts, internal type names,
-  per-turn notes, detailed CLI examples or outstanding-task lists to README.
+  work logs, detailed CLI examples or outstanding-task lists to README.
   Change it only when its user-facing introduction or navigation needs changing.
 - Bundled Help is an adaptation of the original manuals: preserve their prose,
   section order, examples and list structure. Make targeted correctness and
@@ -81,25 +102,19 @@ exist from day one; a partial slice is not a completed parity milestone.
   `codex/plusplus-port`). Application identity/settings stay
   separate from document storage. Detect context without a mode selector or
   silent conversion; preserve both formats' semantics and safe writes.
-- Master/plusplus native acceptance remains open despite the authorized early
-  plusplus/unified implementation. Preserve the sequencing exceptions in
-  `docs/deviations.md`; do not close gates from automated evidence alone.
-- Original-font matching and remaining M4 aesthetics are deferred (user direction,
-  October 30). Keep the preferred rounded egui palette sliders (October 31) and
-  retained functional fixes. Do not resume FLTK painting merely to close M4.
-  Fix reported functional/usability issues; future features, including
-  `paletteswap`, remain in the roadmap for after parity/initial release.
-- Remaining native acceptance testing belongs to human testers (November 8).
-  Do not run autonomous GUI/platform campaigns unless asked. Collect reports and
-  add appropriate automated regressions for functional fixes. Bounded reviewed
-  layout fixes do not authorize general aesthetic redesign.
+- Preserve the sequencing exceptions in [intentional differences](docs/deviations.md).
+  Both storage formats still require human native acceptance. Automated
+  results alone cannot close those gates.
+- Original-font matching and remaining M4 aesthetics are deferred. Preserve
+  rounded palette sliders and their input behavior. Keep usability fixes
+  focused and follow the roadmap for future features.
 - Refactor continuously when needed: simplify functions and consolidate duplicate
   code while preserving behavior. Do not defer structural cleanup to milestone 5
   or confuse it with future feature proposals. Further size/memory changes need
   measurement and must preserve compatibility.
 - Do not claim pokecrystal/Polished Crystal parity from synthetic tests alone.
-- The unified compatibility targets are pokered, pokeyellow, pokegold, pokecrystal
-  and Polished Crystal (user direction, November 7). Pin all external fixtures in
+- Compatibility targets are pokered, pokeyellow, pokegold, pokecrystal
+  and Polished Crystal. Pin all external fixtures in
   `upstream.lock.toml`; keep their assets out of source and release archives.
   Distinguish automated discovery/render/edit-save evidence from native acceptance.
 - Specify UTF-8 explicitly in text tooling (including Python on Windows); use
@@ -126,12 +141,11 @@ exist from day one; a partial slice is not a completed parity milestone.
 - Keep crate roots navigable and feature responsibilities explicit. Split mixed
   responsibilities, not files merely because they are long. Prefer ordinary
   Rust module paths over path overrides or a second parallel source tree.
-- Before fixing a repeated interaction, check other callers and put the
-  behavior and shared dimensions in their common owner. Use
-  `dialog_host::secondary_window` for child windows, `choice_preview::Form`
-  for roof and tileset changes, and `widgets::palette` for color buttons
-  and palette selectors. Keep per-format rules in the owning adapter. Exercise
-  each affected layout and storage model before updating snapshots.
+- Share child window placement, dialog actions, form layout and control
+  styling across editors. Keep format-specific rules in the relevant adapter.
+  Consult the [source map](docs/architecture.md#crate-and-module-layout-review)
+  for current implementations. Describe responsibilities in contributor
+  guidance and update the source map when code moves.
 - New public APIs need useful rustdoc, checked links and examples where they
   teach usage; explain error conditions and units/invariants. Do not add filler
   comments solely to satisfy a lint. All library roots deny `missing_docs`;
@@ -139,6 +153,9 @@ exist from day one; a partial slice is not a completed parity milestone.
   compatibility aliases as such instead of suggesting a second implementation.
 
 ## Verification
+
+For editor changes, run `python tools/ui_conventions.py`. This is a narrow
+check for known duplicate constructors and dimensions. Keep behavioral tests.
 
 For code or build changes, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked
 -- -D warnings`, `cargo test --workspace --locked`, and `cargo doc --workspace
@@ -155,24 +172,22 @@ also affect code, build configuration or executable documentation examples.
 Test behavior, malformed inputs, independent golden vectors, reference outputs,
 and real project integration. Test geometry mathematically and input through
 egui_kittest. Inspect snapshot differences before accepting new baselines.
-Reserve computer use for native windows, clipboard, dialogs, drag/drop, and DPI.
-Report which platform checks actually ran; compilation is not native verification.
+Reserve manual checks for platform behavior such as native windows, clipboard,
+dialogs, drag/drop and DPI. Report separately which targets compiled and which
+were tested on the host.
 
 ## Licensing and delivery
 
 Derivative Rust code is LGPL-3.0-only. Preserve upstream attribution and record
-adaptations in `NOTICE.md`. Audit new assets independently; do not distribute
-project/game fixture graphics. The user specifically authorized the Cherrygrove
-City README screenshot on November 11; preserve its attribution and the narrow
-screenshot exception in `docs/assets.md`. This does not authorize bundling game
-assets or relabeling their license. The user explicitly selected original upstream
-UI artwork with upstream attribution on 2026-10-29, including previously
-unresolved toolbar/application images. Preserve that choice and the provenance
-limitations in `docs/assets.md`; do not replace those images with placeholders
-or claim independently established third-party rights. On November 15 the user
-replaced the application artwork choice with two supplied single-tree PNGs; use
-those for application icons/About while preserving the other upstream UI assets.
-Retain known asset
-licenses separately from the code license. Release matching source, licenses, lockfile, and
-rebuild/relink instructions with every binary. Do not label development builds
-as parity releases. Update the roadmap and compatibility evidence with changes.
+adaptations in [NOTICE.md](NOTICE.md). Keep asset licenses separate from the
+code license. Audit new assets independently. Preserve the existing UI artwork,
+single-tree application icon and About artwork, including the attribution and
+unresolved rights documented in [asset provenance](docs/assets.md).
+
+Exclude game fixtures and graphics from distributions. The attributed
+[Cherrygrove City README screenshot](docs/assets.md#readme-screenshot) is the
+sole documentation exception. It grants no rights to bundle game assets.
+
+Release matching source, licenses, lockfile and rebuild/relink instructions
+with every binary. Keep development builds clearly labeled. Update the
+roadmap and compatibility evidence when behavior or verification changes.

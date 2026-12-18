@@ -48,17 +48,35 @@ with preferences. NG never imports the original editors’ settings.
 The CLI separates argument grammar, command execution and JSON records.
 
 Within [the editor](../crates/gui/src/editor), [dialog_host](../crates/gui/src/editor/dialog_host.rs)
-builds native child windows and manages modal ownership. Help uses the same
-window setup without a modal lease. [Choice dialogs](../crates/gui/src/editor/choice_preview/dialog.rs)
+builds native child windows and manages modal ownership. Help and Check for
+Updates use the same companion window host without a modal lease. Placement
+applies only on opening so a repaint cannot undo a user move. The embedded
+fallback shares placement and minimum sizes. The host routes confirmation
+and cancellation after checking for popups at the start and end of the
+frame. Each form decides whether Enter is available to the default action. [Choice dialogs](../crates/gui/src/editor/choice_preview/dialog.rs)
 own selection, preview layout and confirmation for Change Roof and Change
 Tileset. The workflow modules validate and apply replacements.
 [Palette controls](../crates/gui/src/editor/widgets/palette.rs) own color order,
 names, selectors and swatch frames. [Shortcuts](../crates/gui/src/editor/shortcuts.rs)
 maps digit keys to palettes. [Document adapters](../crates/gui/src/editor/documents.rs)
-upload block textures for both storage models.
+upload block textures for both storage models. Attributed previews take
+[borrowed render inputs](../crates/gui/src/editor/attributed_assets.rs) from
+the active document and replace only the draft component being previewed.
 
-Project `map_document` owns the map lifecycle; `file_io` owns bounded reads,
-observed destinations and single-file publication; `transaction` owns paired
+For a UI change, start with the [review guide](review.md). Shared command
+names and bindings live in [commands](../crates/gui/src/editor/commands.rs).
+Menu and toolbar clients supply presentation and availability. Input routes
+retain their scope, exact-modifier rules and alternate keys.
+[Fonts](../crates/gui/src/editor/fonts.rs) owns text roles and measurement.
+[Widgets](../crates/gui/src/editor/widgets.rs) owns single-line fields, form labels
+and control styles. Its [actions](../crates/gui/src/editor/widgets/actions.rs) module
+owns button order, layout, padding and focus. [Grid](../crates/gui/src/editor/widgets/grid.rs)
+owns cell geometry and keyboard navigation. The caller decides which cells
+are valid and what activation does.
+
+Project `map_document` owns the map lifecycle. [File I/O](../crates/project/src/file_io.rs)
+owns bounded reads, observed destinations, save previews (path, length and
+digest) and single-file publication. `transaction` owns paired
 staging/rollback; `error` owns shared failures and CLI error codes. Attributed
 block persistence lives in `attributed/blockset`, alongside its tile, roof and
 palette adapters, rather than in the module facade.
@@ -262,10 +280,6 @@ Deferred under I3. Before implementation, define supported declarations,
 rectangle coordinates/overlap order, palette/time-of-day interactions and behavior
 for unsupported script expressions. Map and Print must agree without rewriting
 project scripts; verify selected semantics against project/reference outputs.
-
-[Companion windows](../crates/gui/src/editor/dialog_host.rs) handle native
-placement, embedded fallback and close requests for Help and Check for Updates.
-Modal windows use the same secondary builder with their own input guard.
 
 ## Editor action history
 

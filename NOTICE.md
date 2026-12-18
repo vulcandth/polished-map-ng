@@ -254,9 +254,9 @@ replaced by this code license. See `crates/gui/assets/icons/NOTICE.md`,
 `docs/assets.md` and `LICENSES/CC-BY-3.0.txt`, also applicable to icon-containing
 GUI snapshots. Additional original message/application images and the Windows
 ICO retain upstream attribution in `crates/gui/assets/artwork/NOTICE.md` and
-`docs/artwork-inventory.json`. The user selected original upstream UI artwork,
-including previously unresolved images; this attribution does not establish or
-replace independent underlying third-party rights. Reference checkouts are not shipped.
+`docs/artwork-inventory.json`. The upstream UI artwork includes images of
+unresolved origin. Attribution does not establish or replace independent
+underlying third-party rights. Reference checkouts are not shipped.
 
 Rust dependencies retain their own licenses. Dependency notices must accompany
 binary releases. This notice does not relicense third-party assets.

@@ -120,6 +120,11 @@ committed destination; canceling the chooser preserves the current document.
 
 ## Tileset and roof editing
 
+In Edit Tileset, Edit Roof and Edit Block, Tab and Shift+Tab move between
+controls. Each grid is one stop. Use the arrow keys to move within it, then
+Space or Enter to select a tile or paint the focused cell. Moving the cursor
+alone leaves the draft unchanged.
+
 Tools → Edit Tileset (Ctrl/Cmd+T) opens a draft. Click/drag to paint; Shift fills,
 Ctrl replaces a hue, Alt swaps hues, and right-click picks a hue. Keys 1–4 choose
 white/light/dark/black; Alt+1–8 chooses a palette. Ctrl/Cmd+C/V/X copies a tile

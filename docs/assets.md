@@ -2,9 +2,9 @@
 
 Game-project fixtures are excluded from source and binary distributions. The
 attributed [README screenshot](#readme-screenshot) is the sole documentation
-exception. Original UI artwork remains the user's explicit selection; repository
-attribution does not independently establish rights to underlying third-party
-imagery. Known licenses and unresolved origins must remain distinguishable.
+exception. Attribution for upstream UI artwork does not independently establish
+rights to underlying third-party imagery. Known licenses and unresolved
+origins must remain distinguishable.
 
 ## Original artwork selection and provenance
 
@@ -87,7 +87,9 @@ Application icons now use the maintainer's two supplied single-tree PNGs
 ICO, macOS ICNS, Linux launcher PNG, window fallback and About image are generated
 from those images, with Sylvie’s supplied gamma-correct 16×16 PNG used for the
 native 16-pixel Windows frame and as the source for the smallest Mac frame.
-The ICNS frames reserve a transparent margin around the tree. The 64×64 fallback enlarges one 32×32 tree; the previous
+The ICNS frames reserve a transparent margin around the tree. A packaged Mac
+app leaves that icon in place on launch. Standalone runs use the 64×64
+fallback, which enlarges one 32×32 tree. The previous
 upstream 64×64 frame contained four trees and is no longer used by the application.
 The original upstream asset inventory remains unchanged as provenance evidence.
 [Application artwork notice](../crates/gui/assets/application/NOTICE.md) records
@@ -200,18 +202,17 @@ copies; do not edit the checkout, commit fixtures, upload game screenshots/pixel
 outputs, or include them in releases/source packages, except for the explicitly
 authorized README illustration below. CI fetches the immutable
 commit separately and retains only test results. Synthetic differential inputs
-and original-editor algorithm harnesses are distinct from game assets. The user's
-original UI artwork selection does not establish redistribution rights for this
+and original-editor algorithm harnesses are distinct from game assets. The
+upstream UI artwork selection does not establish redistribution rights for this
 fixture. Structural/roundtrip evidence is in the [plusplus audit](compatibility.md#plusplus-source-audit).
 
 
 ## README screenshot
 
-[The application screenshot](images/editor.jpg) shows Cherrygrove City opened
-from the maintainer's `polishedcrystal-up/maps/CherrygroveCity.ablk` checkout in
-the Windows unified editor, with Day palettes. The maintainer explicitly requested
-this illustration on November 11, 2026. It is a native application capture, not
-an upstream screenshot or an independent compatibility test. No map edits were
+[The application screenshot](images/editor.jpg) shows `maps/CherrygroveCity.ablk`
+in Polished Map NG on Windows with Day palettes. The November 11, 2026
+documentation exception covers only this README illustration. This native
+capture provides no independent compatibility evidence. No map edits were
 saved and the underlying project assets are not bundled.
 
 Map and tileset artwork comes from [Polished Crystal](https://github.com/Rangi42/polishedcrystal)

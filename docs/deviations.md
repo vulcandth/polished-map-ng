@@ -5,6 +5,14 @@ or out-of-bounds access; report corruption/conflicts rather than silently discar
 data. Initial theme coverage is default light and dark. OS chrome/font rasterization
 may differ. All other safe observable behavior remains a parity requirement.
 
+## Editor control conventions
+
+The current NG editor is the functional baseline for shared controls.
+Keyboard users can navigate an entire tile sheet as one Tab stop. Dialog
+actions share a focus outline and provide room for long labels. These
+[bounded changes](compatibility.md#shared-editor-review) leave storage
+formats, platform shortcuts and the human acceptance gates intact.
+
 ## Single desktop launcher
 
 The December 12 decision supersedes earlier commitments to ship three launchers.
@@ -372,10 +380,9 @@ Saved intent survives failed requests. Integrated visual acceptance remains open
 
 ## Remaining M4 aesthetics deferred
 
-On 2026-10-30 the user first deferred original-font matching to later manual work,
-then deferred the rest of M4 after the current palette-slider work unless a
-functional issue needs fixing. This is an approved exception to exact aesthetic
-parity for current master acceptance, not evidence that the visuals match.
+The 2026-10-30 scope decision defers original-font matching and remaining M4
+appearance work to manual review. Functional fixes remain in scope. This
+exception leaves exact visual matching unverified.
 
 Retain existing installed-font selection and explicit fallback reports. Original
 font matching/Windows bold synthesis, remaining spinner/dropdown/scrollbar
@@ -435,21 +442,17 @@ them on startup. See [preferences](preferences.md#legacy-import).
 
 ## Palette slider appearance
 
-On 2026-10-31 the user explicitly preferred the earlier rounded egui palette
-sliders to the source-styled rectangular controls. The rounded rail and circular
-handle are restored while retaining source drag/clamping, keyboard, accessibility
-and interrupted-capture fixes. This is an approved visual difference, not an
-unfinished requirement to restore the FLTK appearance. Other M4 aesthetics remain
-deferred. See [slider coverage](compatibility.md#controls-and-geometry).
+Palette sliders use the rounded egui rail and circular handle. This approved
+visual difference preserves drag limits, keyboard and accessibility support,
+and interrupted-capture fixes. Other M4 aesthetics remain deferred.
+See [slider coverage](compatibility.md#controls-and-geometry).
 
 ## Plusplus development before master native acceptance
 
-On 2026-10-31 the user authorized starting the separate plusplus port while master
-is available for testing. This supersedes the original instruction to wait for M7;
-it does not close M3–M7 or assert master parity. The unified application now shares
-both implementations. Functionality and measured layout/sizing take priority; recreating
-FLTK painting is not part of this porting pass. Original fonts and other master M4
-aesthetics remain deferred. PP4 and native delivery gates remain explicit.
+The 2026-10-31 sequencing exception allowed the plusplus port to start before
+M7. M3–M7, PP4 and native delivery retain their own acceptance criteria.
+Both formats now share the editor. Functionality and measured layout take
+priority over reproducing FLTK painting.
 
 ## Plusplus graphics export bounds
 
@@ -503,14 +506,11 @@ explicit window commands. See the [native restart evidence](compatibility.md#way
 
 ## Unified work before native parity acceptance
 
-On November 7, after the refreshed master/plusplus packages were published, the
-user authorized beginning the unified application while retaining both parity
-launchers. U1–U3 may proceed before the remaining master/plusplus native gates;
-this does not close those gates. The unified editor must detect behavior from
-project and tileset context, without a mode selector, and reconcile upstream
-branch drift. Structural refactoring is continuous rather than deferred to the
-later behavior-improvement milestone. Reviewed future-feature suggestions and
-M4 aesthetics remain deferred.
+The November 7 sequencing exception allowed U1–U3 to proceed before native
+acceptance of both formats. Those gates remain open. The editor derives
+behavior from project and tileset context without a mode selector. The
+historical branches retain the fixed launchers. Structural refactoring is
+continuous. The roadmap tracks deferred features and M4 appearance work.
 
 ## Asset path errors during automatic detection
 
@@ -622,7 +622,9 @@ command icons, metatileset export, sidebar placement, native Mac menus,
 signed event rulers and the expanded sheet view into R13. These changes
 leave file formats and native acceptance gates intact. NG remembers the
 manual palette independently of a destination's automatic selection.
-The system menu owns Quit and Hide on macOS. The two Change commands use
+The system menu owns Quit and Hide on macOS. It uses state marks without
+decorative artwork. The editor opts out of automatic window tabs because
+opening a map replaces the current document. The two Change commands use
 shifted variants of their Edit shortcuts. See [menus](menus.md) and
 [review evidence](compatibility.md#editor-and-mac-review).
 

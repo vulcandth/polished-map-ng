@@ -124,10 +124,9 @@ binary and source distributions.
 `undo`, `redo`, `show`, `warp`, `gameboy`, `change`, `blocks`, `blocks-dark`,
 `events`, `roof` and `change-roof` reproduce the pinned upstream XPMs unchanged.
 The original Undo and Redo files are retained as historical sources. NG displays
-the full-color Fugue arrows in their place. These upstream XPMs were selected
-at the user's explicit direction to use original artwork
-with upstream attribution. Their inventory entries record that attribution basis;
-underlying third-party origins are not independently established. The repository
+the full-color Fugue arrows in their place. The inventory records the upstream
+attribution for these XPMs. Underlying third-party origins are not independently
+established. The repository
 LGPL grant is retained without asserting that it replaces underlying rights.
 These files are not asserted to be original NG artwork or confirmed Fugue images.
 The confirmed Fugue components above retain their separate CC BY 3.0 notices.

@@ -51,6 +51,16 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R23:** Center single-line fields, share dialog keyboard handling,
+  align shortcut hints and simplify native Mac menus. Keep the packaged
+  Mac icon and disable automatic window tabs.
+  [Coverage and remaining U3 checks](compatibility.md#editor-alignment-and-native-menus).
+
+- [x] **R22:** Consolidate shared editor controls, keyboard navigation,
+  command definitions, rendering inputs and save previews. Require a
+  [cross-feature review](review.md) and check the shared conventions in CI.
+  [Automated coverage and open native checks](compatibility.md#shared-editor-review).
+
 - [x] **R21:** Group event drags into one undo step, size warning actions to their
   labels, compact the update window, align menu and form controls and retire
   the fixed launchers from `main`. [Review and automated evidence](compatibility.md#editor-controls-and-launcher-review).
@@ -228,7 +238,7 @@ adding improvements. Each completed group below still participates in M7.
 - [x] **M2 — Original icon and application artwork:** all ten toolbar placeholders,
   message symbols, About picture and desktop icon payload use pinned upstream
   artwork with attribution, known third-party notices and recorded provenance
-  limitations, as explicitly selected by the user. Source hashes, decoded pixels,
+  limitations. Source hashes, decoded pixels,
   disabled/theme variants and 1×/2× bounds pass; reviewed snapshots preserve
   existing layout. Evidence: [artwork port](compatibility.md#controls-and-geometry),
   [asset records](assets.md). Broader native icon delivery remains M4/P1; Windows
