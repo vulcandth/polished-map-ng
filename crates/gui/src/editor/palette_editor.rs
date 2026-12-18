@@ -215,55 +215,13 @@ impl Editor {
         ctx: &egui::Context,
         palettes: PaletteDocument,
     ) -> Result<(), String> {
-        if !matches!(
-            (self.storage(), &palettes),
-            (
-                documents::Storage::TilePaletteMap,
-                PaletteDocument::Classic(_)
-            ) | (
-                documents::Storage::BlockOccurrences,
-                PaletteDocument::Attributed(_)
-            )
-        ) {
+        if self.storage() != palettes.storage() {
             return Err("Palette session belongs to a different storage model".into());
         }
-        if let Some(assets) = self
-            .loaded
-            .as_mut()
-            .and_then(|l| l.attributed_assets.as_mut())
-        {
-            let PaletteDocument::Attributed(palettes) = palettes else {
-                return Err("Cannot apply master palettes to plusplus assets".into());
-            };
-            let graphics = attributed_assets::RenderInputs {
-                palettes: &palettes,
-                ..assets.render_inputs()
-            }
-            .graphics();
+        if let Some(loaded) = self.loaded.as_mut().filter(|l| l.palette_view().is_some()) {
+            let graphics = loaded.graphics_with_palettes(palettes.view())?;
             let textures = documents::block_textures(ctx, &graphics)?;
-            assets.palettes = palettes;
-            self.loaded.as_mut().unwrap().graphics = graphics;
-            self.textures = textures;
-            return Ok(());
-        }
-        if let Some(loaded) = &mut self.loaded
-            && let Some(tileset) = &loaded.tileset
-        {
-            let PaletteDocument::Classic(palettes) = palettes else {
-                return Err("Cannot apply plusplus palettes to master assets".into());
-            };
-            let mut draft = tileset.clone();
-            *draft.palettes_mut() = palettes;
-            let blocks = loaded
-                .blockset
-                .as_ref()
-                .ok_or("Block definitions are unavailable")?;
-            let graphics = draft
-                .graphics(blocks.blockset())
-                .map_err(|e| e.to_string())?;
-            let graphics: MapGraphics = graphics.into();
-            let textures = documents::block_textures(ctx, &graphics)?;
-            loaded.tileset = Some(draft);
+            loaded.replace_palettes(palettes)?;
             loaded.graphics = graphics;
             self.textures = textures;
         } else {

@@ -255,7 +255,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev pkg-config
       - name: Fetch five immutable project fixtures
         run: python3 tools/fetch_project_fixtures.py
-      - run: cargo test -p polished-map-project --locked --test unified_detection --test unified_events --test collisions -- --ignored --nocapture
+      - run: cargo test -p polished-map-project --locked --test format_detection --test event_catalog --test collisions -- --ignored --nocapture
       - run: cargo test -p polished-map-project --locked --test real_project --test real_print -- --ignored --nocapture
       - run: cargo test -p polished-map-project --locked --test plusplus --test plusplus_graphics -- --ignored
       - run: cargo test -p polished-map-project --locked --test plusplus_maps real_map_discovery_edit_save_reopen_preserves_bytes -- --ignored

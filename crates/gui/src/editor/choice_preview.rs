@@ -43,10 +43,10 @@ impl Request {
                 }
             })?;
         let tiles = match storage.attribute_storage() {
-            documents::Storage::TilePaletteMap => MasterTilesetDocument::open_in_project(
+            documents::Storage::TilePaletteMap => ClassicTilesetDocument::open_in_project(
                 &self.root,
                 name,
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     monochrome: true,
                     allow_256: true,
                     ..Default::default()

@@ -1,5 +1,5 @@
 //! Complete PNG bytes through unchanged master/FLTK/libpng and Rust project loading.
-use polished_map_project::{MasterGraphicsOptions, MasterTilesetDocument};
+use polished_map_project::{ClassicGraphicsOptions, ClassicTilesetDocument};
 use std::{
     fs,
     io::{Cursor, Read},
@@ -264,10 +264,10 @@ fn png_import_matches_original_depth_color_alpha_and_tile_order() {
                 );
             }
             assert_eq!(status, case.status, "{} windows={windows}", case.name);
-            let doc = MasterTilesetDocument::open_in_project(
+            let doc = ClassicTilesetDocument::open_in_project(
                 temp.path(),
                 "demo",
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     png_platform: if windows {
                         polished_map_project::PngPlatform::Windows
                     } else {

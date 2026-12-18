@@ -2,8 +2,8 @@
 use crate::{args::*, output::*};
 use polished_map_core::{BlockCommand, Command, EventCommand, PaletteCommand, TileCommand};
 use polished_map_project::{
-    BlocksetDocument, EventDocument, MapDocument, MasterGraphicsOptions, MasterTilesetDocument,
-    OpenOptions, PaletteDocument, ProjectError, RoofDocument, load_master_map_graphics,
+    BlocksetDocument, ClassicGraphicsOptions, ClassicTilesetDocument, EventDocument, MapDocument,
+    OpenOptions, PaletteDocument, ProjectError, RoofDocument, load_classic_map_graphics,
     prepare_blockset_save_as, prepare_collision_save_as, prepare_palette_export, prepare_save_as,
     read_bounded, write_new_png,
 };
@@ -38,12 +38,12 @@ impl RoofArgs {
 }
 
 impl TilesetArgs {
-    fn open(&self) -> Result<(MasterTilesetDocument, BlocksetDocument), Failure> {
+    fn open(&self) -> Result<(ClassicTilesetDocument, BlocksetDocument), Failure> {
         Ok((
-            MasterTilesetDocument::open_in_project(
+            ClassicTilesetDocument::open_in_project(
                 &self.root,
                 &self.tileset,
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     png_platform: self.png.platform(),
                     allow_256: self.allow_256,
                     monochrome: self.monochrome,
@@ -418,10 +418,10 @@ pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
                         "no matching tileset found; supply --tileset",
                     )
                 })?;
-            let graphics = load_master_map_graphics(
+            let graphics = load_classic_map_graphics(
                 &doc,
                 tileset,
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     png_platform: png.platform(),
                     allow_256,
                     palette,

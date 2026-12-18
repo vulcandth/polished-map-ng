@@ -1,10 +1,10 @@
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet, Point, TileCommand};
-use polished_map_project::{MasterGraphicsOptions, MasterTilesetDocument, tileset_choices};
+use polished_map_project::{ClassicGraphicsOptions, ClassicTilesetDocument, tileset_choices};
 use std::fs;
 
 #[test]
 fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_files() {
-    use polished_map_project::MasterTileMode;
+    use polished_map_project::ClassicTileMode;
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     fs::create_dir_all(root.join("gfx/tilesets")).unwrap();
@@ -26,7 +26,7 @@ fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_file
     fs::write(&palette_path, &palette).unwrap();
     fs::write(root.join("data/tilesets/demo_metatiles.bin"), [0x60; 16]).unwrap();
     let original =
-        MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_in_project(root, "demo", &ClassicGraphicsOptions::default())
             .unwrap();
     let original_blocks =
         polished_map_project::BlocksetDocument::open_in_project(root, "demo").unwrap();
@@ -36,7 +36,7 @@ fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_file
             let (new, blocks) = original
                 .prepare_replacement_in_mode(
                     "demo",
-                    MasterTileMode {
+                    ClassicTileMode {
                         monochrome,
                         allow_256,
                     },
@@ -74,14 +74,14 @@ fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_file
             assert_eq!(fs::read(&image_path).unwrap(), pixels);
             assert_eq!(fs::read_to_string(&palette_path).unwrap(), palette);
             let (restored, _) = new
-                .prepare_replacement_in_mode("demo", MasterTileMode::default())
+                .prepare_replacement_in_mode("demo", ClassicTileMode::default())
                 .unwrap();
             assert_eq!(restored.content_hash(original_blocks.blockset()), hash);
         }
     }
     fs::remove_file(&palette_path).unwrap();
     let (mono, _) = original
-        .prepare_replacement_in_mode("demo", MasterTileMode::default())
+        .prepare_replacement_in_mode("demo", ClassicTileMode::default())
         .unwrap();
     assert!(
         mono.monochrome(),
@@ -92,7 +92,7 @@ fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_file
         original
             .prepare_replacement_in_mode(
                 "demo",
-                MasterTileMode {
+                ClassicTileMode {
                     monochrome: true,
                     allow_256: true
                 }
@@ -149,10 +149,10 @@ fn replacement_reloads_assets_and_keeps_session_palettes_roof_and_modes() {
     let choices = tileset_choices(root).unwrap();
     assert_eq!((&*choices[0].name, &*choices[0].label), ("01", "01: First"));
     assert_eq!(choices.len(), 2);
-    let mut doc = MasterTilesetDocument::open_in_project(
+    let mut doc = ClassicTilesetDocument::open_in_project(
         root,
         "demo",
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             allow_256: true,
             roof: Some("test".into()),
             ..Default::default()

@@ -1,6 +1,7 @@
 //! Bounded tile/LZ decoding and recognized assembly-data parsers.
 //! Adapted from pinned tiled-image.cpp, parse-asm.cpp and palette-map.cpp.
 //! Decoding preserves file conventions; these functions never access the filesystem.
+use crate::AttributeStorage;
 use polished_map_core::Tile;
 use thiserror::Error;
 
@@ -46,21 +47,30 @@ pub enum CodecError {
 /// Preserve Polished Map's internal bit-plane weighting (first byte * 2).
 /// The source accepts an empty image; the project compositor supplies blank slots.
 pub fn decode_2bpp(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
-    if bytes.len() > 4096 || !bytes.len().is_multiple_of(16) {
-        return Err(CodecError::TileLength);
-    }
-    decode_2bpp_pixels(bytes)
+    decode_tiles(bytes, AttributeStorage::TilePaletteMap)
 }
 
-/// Plusplus uses the same bitplanes but permits two 256-tile banks.
-pub fn decode_plusplus_2bpp(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
-    if bytes.len() > 8192 || !bytes.len().is_multiple_of(16) {
-        return Err(CodecError::ExpandedTileLength);
-    }
-    decode_2bpp_pixels(bytes)
+/// Decode up to two banks using the same plane weighting as [`decode_2bpp`].
+///
+/// # Errors
+/// Rejects partial tiles and data exceeding 512 complete tiles.
+pub fn decode_attributed_2bpp(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
+    decode_tiles(bytes, AttributeStorage::BlockOccurrences)
 }
 
-fn decode_2bpp_pixels(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
+/// Compatibility alias for [`decode_attributed_2bpp`].
+pub use decode_attributed_2bpp as decode_plusplus_2bpp;
+
+pub(crate) fn decode_tiles(
+    bytes: &[u8],
+    storage: AttributeStorage,
+) -> Result<Vec<Tile>, CodecError> {
+    if bytes.len() > storage.tile_capacity() * 16 || !bytes.len().is_multiple_of(16) {
+        return Err(match storage {
+            AttributeStorage::TilePaletteMap => CodecError::TileLength,
+            AttributeStorage::BlockOccurrences => CodecError::ExpandedTileLength,
+        });
+    }
     bytes
         .as_chunks::<16>()
         .0
@@ -161,18 +171,27 @@ pub fn decompress_lz(input: &[u8], limit: usize) -> Result<Vec<u8>, CodecError> 
     }
 }
 
-/// Upstream read_lz_graphics passes its entire zero-initialized output buffer onward.
+/// Decode the upstream zero-initialized buffer, including blank tiles up to 256.
 pub fn decode_lz_tiles(input: &[u8]) -> Result<Vec<Tile>, CodecError> {
-    let mut bytes = decompress_lz(input, 4096)?;
-    bytes.resize(4096, 0);
-    decode_2bpp(&bytes)
+    decode_padded_lz(input, AttributeStorage::TilePaletteMap)
 }
 
-/// Plusplus likewise passes its entire zero-initialized 8192-byte buffer on.
-pub fn decode_plusplus_lz_tiles(input: &[u8]) -> Result<Vec<Tile>, CodecError> {
-    let mut bytes = decompress_lz(input, 8192)?;
-    bytes.resize(8192, 0);
-    decode_plusplus_2bpp(&bytes)
+/// Decode a zero-initialized, two-bank buffer, including blank tiles up to 512.
+///
+/// # Errors
+/// Rejects malformed LZ streams and output beyond 8192 bytes.
+pub fn decode_attributed_lz_tiles(input: &[u8]) -> Result<Vec<Tile>, CodecError> {
+    decode_padded_lz(input, AttributeStorage::BlockOccurrences)
+}
+
+/// Compatibility alias for [`decode_attributed_lz_tiles`].
+pub use decode_attributed_lz_tiles as decode_plusplus_lz_tiles;
+
+fn decode_padded_lz(input: &[u8], storage: AttributeStorage) -> Result<Vec<Tile>, CodecError> {
+    let limit = storage.tile_capacity() * 16;
+    let mut bytes = decompress_lz(input, limit)?;
+    bytes.resize(limit, 0);
+    decode_tiles(&bytes, storage)
 }
 
 /// The original data parser recognizes only indented db/dw statements.

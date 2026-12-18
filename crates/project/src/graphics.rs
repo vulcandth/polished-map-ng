@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use polished_map_core::{Graphics, RgbImage, Tile};
 
-use crate::{MapDocument, MasterGraphicsOptions, ProjectError, codecs, read_bounded};
+use crate::{ClassicGraphicsOptions, MapDocument, ProjectError, codecs, read_bounded};
 
 impl MapDocument {
     pub(crate) fn graphics_root(&self) -> Result<&Path, ProjectError> {
@@ -19,27 +19,27 @@ impl MapDocument {
 }
 
 /// Load graphics with per-project palettes, map metadata and roof colors.
-pub fn load_master_map_graphics(
+pub fn load_classic_map_graphics(
     doc: &MapDocument,
     tileset: &str,
-    options: &MasterGraphicsOptions,
+    options: &ClassicGraphicsOptions,
 ) -> Result<Graphics, ProjectError> {
-    let source = crate::MasterTilesetDocument::open_for_map(doc, tileset, options)?;
+    let source = crate::ClassicTilesetDocument::open_for_map(doc, tileset, options)?;
     let root = doc.graphics_root()?;
     let blocks = crate::BlocksetDocument::open_in_project(root, tileset)?;
     source.graphics(blocks.blockset())
 }
 
-/// Load raw master tilesets with upstream DAY defaults, without map metadata.
-pub fn load_master_graphics(
+/// Load classic tilesets with upstream DAY defaults, without map metadata.
+pub fn load_classic_graphics(
     root: &Path,
     tileset: &str,
     allow_256: bool,
 ) -> Result<Graphics, ProjectError> {
-    let source = crate::MasterTilesetDocument::open_in_project(
+    let source = crate::ClassicTilesetDocument::open_in_project(
         root,
         tileset,
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             allow_256,
             ..Default::default()
         },
@@ -109,8 +109,8 @@ pub(crate) fn palette_map_path(root: &Path, tileset: &str) -> Result<PathBuf, Pr
     crate::asset_paths::AssetKind::PaletteMap.path(root, tileset)
 }
 
-fn text(path: &Path, bytes: &[u8]) -> Result<String, ProjectError> {
-    String::from_utf8(bytes.to_vec()).map_err(|e| ProjectError::Format {
+fn text<'a>(path: &Path, bytes: &'a [u8]) -> Result<&'a str, ProjectError> {
+    std::str::from_utf8(bytes).map_err(|e| ProjectError::Format {
         path: path.into(),
         message: e.to_string(),
     })
@@ -123,8 +123,11 @@ pub fn read_tiles(
     read_tiles_for_storage(path, png_platform, crate::ProjectFormat::Master)
 }
 
-/// Unified graphics syntax with the detected model's physical tile capacity.
-/// Accepts master's CHR import without reducing attributed data to 256 tiles.
+/// Read PNG, 2bpp, CHR or LZ tiles within the detected storage capacity.
+/// Count only decoded tiles so imported data does not define unused slots.
+///
+/// # Errors
+/// Rejects unreadable files, invalid or oversized data and unknown extensions.
 pub fn read_tiles_for_storage(
     path: &Path,
     png_platform: crate::PngPlatform,
@@ -136,33 +139,20 @@ pub fn read_tiles_for_storage(
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    let decode = match format {
-        crate::ProjectFormat::Master => codecs::decode_2bpp,
-        crate::ProjectFormat::PlusPlus => codecs::decode_plusplus_2bpp,
+    let storage = format.attribute_storage();
+    let decode = |bytes: &[u8]| {
+        codecs::decode_tiles(bytes, storage).map_err(|e| ProjectError::codec(path, e))
     };
     match extension.as_str() {
-        "2bpp" => decode(&bytes).map_err(|e| ProjectError::codec(path, e)),
-        "lz" => {
-            let limit = match format {
-                crate::ProjectFormat::Master => 256 * 16,
-                crate::ProjectFormat::PlusPlus => 512 * 16,
-            };
-            codecs::decompress_lz(&bytes, limit)
-                .and_then(|bytes| decode(&bytes))
-                .map_err(|e| ProjectError::codec(path, e))
-        }
+        "2bpp" => decode(&bytes),
+        "lz" => decode(
+            &codecs::decompress_lz(&bytes, storage.tile_capacity() * 16)
+                .map_err(|e| ProjectError::codec(path, e))?,
+        ),
         "chr" => decode(
-            &codecs::parse_asm(&text(path, &bytes)?).map_err(|e| ProjectError::codec(path, e))?,
-        )
-        .map_err(|e| ProjectError::codec(path, e)),
-        "png" => match format {
-            crate::ProjectFormat::Master => {
-                crate::png_import::read_png_tiles(path, &bytes, png_platform)
-            }
-            crate::ProjectFormat::PlusPlus => {
-                crate::png_import::read_png_tiles_bounded(path, &bytes, png_platform, 512)
-            }
-        },
+            &codecs::parse_asm(text(path, &bytes)?).map_err(|e| ProjectError::codec(path, e))?,
+        ),
+        "png" => crate::png_import::read_png_tiles(path, &bytes, png_platform, storage),
         _ => Err(ProjectError::Format {
             path: path.into(),
             message: "unsupported graphics extension".into(),

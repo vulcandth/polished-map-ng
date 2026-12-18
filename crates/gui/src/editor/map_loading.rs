@@ -5,7 +5,7 @@ use polished_map_core::attributed::BankOrder;
 use polished_map_project::{MapMetadata, ProjectError};
 
 pub(super) struct LoadSettings {
-    pub graphics: MasterGraphicsOptions,
+    pub graphics: ClassicGraphicsOptions,
     pub bank_order: BankOrder,
     pub auto_events: bool,
 }
@@ -183,7 +183,7 @@ impl Loaded {
         document: documents::MapDocument,
         name: &str,
         palettes: documents::PaletteDocument,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
         order: BankOrder,
         allow_512: bool,
     ) -> Result<Self, ProjectError> {
@@ -200,7 +200,7 @@ impl Loaded {
         let (graphics, tileset, blockset, attributed_assets, plan) = match (&document, palettes) {
             (MapDocument::Classic(doc), PaletteDocument::Classic(palettes)) => {
                 let (tiles, plan) =
-                    MasterTilesetDocument::begin_for_map(doc, name, options, &palettes)?;
+                    ClassicTilesetDocument::begin_for_map(doc, name, options, &palettes)?;
                 let blocks = BlocksetDocument::open_in_project(root, name)?;
                 let graphics = tiles.graphics(blocks.blockset())?.into();
                 (

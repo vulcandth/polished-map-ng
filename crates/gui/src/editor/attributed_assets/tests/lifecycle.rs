@@ -95,7 +95,7 @@ fn every_plusplus_dirty_domain_guards_open_close_and_exit_without_writes() {
 }
 
 #[test]
-fn plusplus_new_map_create_save_close_and_reopen_reuses_shared_workflow() {
+fn attributed_new_map_create_save_close_and_reopen_reuses_shared_workflow() {
     let (dir, mut h) = fixture();
     let before = bytes(dir.path());
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::N);

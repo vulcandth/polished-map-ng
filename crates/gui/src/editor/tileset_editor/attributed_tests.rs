@@ -457,7 +457,7 @@ fn expanded_raw_sheet_selects_high_ids_and_clips_image_paste_in_both_bank_orders
             !h.get_by_label("Tileset tile $0:60")
                 .accesskit_node()
                 .is_disabled(),
-            "master's tile gap must not apply to raw graphics"
+            "the classic tile gap must not apply to raw graphics"
         );
         wheel(&mut h, -2000.0);
         let id = if extended { 511 } else { 255 };
@@ -742,7 +742,7 @@ fn raw_editor_pixels_and_sheet_use_monochrome_and_undefined_colors() {
 }
 
 #[test]
-fn plusplus_batched_pixel_capture_preserves_press_motion_pick_and_release() {
+fn attributed_batched_pixel_capture_preserves_press_motion_pick_and_release() {
     for roof in [false, true] {
         let (_dir, mut h) = fixture();
         open(&mut h, roof);

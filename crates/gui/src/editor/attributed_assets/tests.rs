@@ -110,7 +110,7 @@ fn edit_color(h: &mut Harness<'_, Editor>, value: &str, accept: bool) {
 }
 
 #[test]
-fn plusplus_open_palette_controls_preview_export_and_closed_session_are_shared() {
+fn attributed_open_palette_controls_preview_export_and_closed_session_are_shared() {
     let (dir, mut h) = fixture();
     let set = h.state().palette_document().selected();
     let before = h.state().palette_document().color_snapshot();
@@ -189,7 +189,7 @@ fn plusplus_open_palette_controls_preview_export_and_closed_session_are_shared()
 }
 
 #[test]
-fn plusplus_import_skip_and_failure_keep_live_assets_and_session_colors() {
+fn attributed_import_skip_and_failure_keep_live_assets_and_session_colors() {
     let (dir, mut h) = fixture();
     edit_color(&mut h, "123456", true);
     let colors = h.state().palette_document().color_snapshot();
@@ -227,7 +227,7 @@ fn plusplus_import_skip_and_failure_keep_live_assets_and_session_colors() {
 }
 
 #[test]
-fn plusplus_save_all_routes_asset_domains_and_stops_on_attribute_conflict() {
+fn attributed_save_all_routes_asset_domains_and_stops_on_attribute_conflict() {
     let (dir, mut h) = fixture();
     let ctx = h.ctx.clone();
     let assets = h
@@ -333,7 +333,7 @@ fn plusplus_save_all_routes_asset_domains_and_stops_on_attribute_conflict() {
 }
 
 #[test]
-fn plusplus_clean_tileset_save_trims_unused_definitions_without_writing() {
+fn attributed_clean_tileset_save_trims_unused_definitions_without_writing() {
     let (dir, mut h) = fixture();
     let path = dir.path().join("gfx/tilesets/demo.2bpp");
     let mut source = fs::read(&path).unwrap();
@@ -372,7 +372,7 @@ fn plusplus_clean_tileset_save_trims_unused_definitions_without_writing() {
 }
 
 #[test]
-fn plusplus_dirty_tileset_conflict_preserves_live_definitions() {
+fn attributed_dirty_tileset_conflict_preserves_live_definitions() {
     let (dir, mut h) = fixture();
     let path = dir.path().join("gfx/tilesets/demo.2bpp");
     let mut source = fs::read(&path).unwrap();

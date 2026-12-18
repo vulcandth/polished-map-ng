@@ -99,11 +99,11 @@ fn minimum_window_width_keeps_every_menu_reachable() {
 
 #[test]
 fn released_alt_in_the_same_native_frame_still_opens_both_profile_menus() {
-    for plusplus in [false, true] {
+    for attributed in [false, true] {
         let mut h = Harness::builder()
             .with_size(Vec2::new(800.0, 600.0))
             .build_eframe(move |cc| {
-                if plusplus {
+                if attributed {
                     Editor::with_attributed_palettes(cc)
                 } else {
                     Editor::new(cc)
@@ -141,7 +141,7 @@ fn released_alt_in_the_same_native_frame_still_opens_both_profile_menus() {
             assert_eq!(
                 h.query_by_label("Save Map").is_some(),
                 opens,
-                "plusplus={plusplus}, {modifiers:?}"
+                "attributed={attributed}, {modifiers:?}"
             );
             h.key_press(egui::Key::Escape);
             h.run();

@@ -3,7 +3,7 @@ use std::{fs, path::Path};
 
 use polished_map_core::{Graphics, day_palettes};
 use polished_map_project::{
-    MapDocument, MasterGraphicsOptions, load_master_graphics, load_master_map_graphics,
+    ClassicGraphicsOptions, MapDocument, load_classic_graphics, load_classic_map_graphics,
 };
 
 fn write(root: &Path, name: &str, data: impl AsRef<[u8]>) {
@@ -46,7 +46,7 @@ fn compound_files_pad_rows_use_full_name_and_apply_global_palette_indices() {
     let mut palettes = "\ttilepal 0, GREEN\n".repeat(32);
     palettes.push_str(&"\ttilepal 0, RED\n".repeat(224));
     write(root, "gfx/tilesets/demo_palette_map.asm", palettes);
-    let gfx = load_master_graphics(root, "demo.before,after", true).unwrap();
+    let gfx = load_classic_graphics(root, "demo.before,after", true).unwrap();
     assert_eq!(pixel(&gfx, 0), day_palettes()[2][1]);
     for slot in [1, 15, 18, 31] {
         assert_eq!(pixel(&gfx, slot), [255; 3], "padding {slot}");
@@ -67,7 +67,7 @@ fn compound_files_pad_rows_use_full_name_and_apply_global_palette_indices() {
         "gfx/tilesets/demo.before,after_palette_map.asm",
         "\ttilepal 0, RED\n".repeat(256),
     );
-    let gfx = load_master_graphics(root, "demo.before,after", true).unwrap();
+    let gfx = load_classic_graphics(root, "demo.before,after", true).unwrap();
     assert_eq!(gfx.block_count(), 1);
     assert_eq!(pixel(&gfx, 0), day_palettes()[1][2]);
 }
@@ -82,11 +82,11 @@ fn missing_companions_are_optional_but_malformed_companions_fail() {
         "gfx/tilesets/demo.missing,absent.2bpp",
         [255, 0].repeat(8),
     );
-    let gfx = load_master_graphics(root, "demo.missing,absent", true).unwrap();
+    let gfx = load_classic_graphics(root, "demo.missing,absent", true).unwrap();
     assert_eq!(pixel(&gfx, 0), day_palettes()[2][2]);
     assert_eq!(pixel(&gfx, 1), day_palettes()[2][0]);
     write(root, "gfx/tilesets/missing.2bpp", [0]);
-    assert!(load_master_graphics(root, "demo.missing,absent", true).is_err());
+    assert!(load_classic_graphics(root, "demo.missing,absent", true).is_err());
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn compound_remapping_and_overflow_match_the_first_256_source_slots() {
         [255, 0].repeat(8 * 128),
     );
     write(root, "gfx/tilesets/after.2bpp", [255; 16 * 64]);
-    let gfx = load_master_graphics(root, "demo.before,after", false).unwrap();
+    let gfx = load_classic_graphics(root, "demo.before,after", false).unwrap();
     for slot in [0, 0x5f] {
         assert_eq!(pixel(&gfx, slot), day_palettes()[2][1]);
     }
@@ -111,7 +111,7 @@ fn compound_remapping_and_overflow_match_the_first_256_source_slots() {
     for slot in [0x60, 0x7f] {
         assert_eq!(pixel(&gfx, slot), day_palettes()[2][3]);
     }
-    let gfx = load_master_graphics(root, "demo.before,after", true).unwrap();
+    let gfx = load_classic_graphics(root, "demo.before,after", true).unwrap();
     assert_eq!(pixel(&gfx, 0x60), day_palettes()[2][2]);
     assert_eq!(pixel(&gfx, 0xe0), day_palettes()[2][3]);
 }
@@ -125,12 +125,12 @@ fn roof_replaces_exactly_nine_slots_and_uses_destination_palettes() {
     write(root, "gfx/tilesets/roofs/roof.2bpp", [255, 0].repeat(8 * 9));
     let doc = MapDocument::new_map(root, 1, 1).unwrap();
     for allow_256 in [false, true] {
-        let options = MasterGraphicsOptions {
+        let options = ClassicGraphicsOptions {
             allow_256,
             roof: Some("roof".into()),
             ..Default::default()
         };
-        let gfx = load_master_map_graphics(&doc, "demo", &options).unwrap();
+        let gfx = load_classic_map_graphics(&doc, "demo", &options).unwrap();
         for slot in 0x0a..=0x12 {
             assert_eq!(pixel(&gfx, slot), day_palettes()[2][2]);
         }
@@ -138,21 +138,21 @@ fn roof_replaces_exactly_nine_slots_and_uses_destination_palettes() {
             assert_eq!(pixel(&gfx, slot), day_palettes()[2][1]);
         }
     }
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         roof: Some("roof".into()),
         ..Default::default()
     };
     for count in [8, 10, 256] {
         write(root, "gfx/tilesets/roofs/roof.2bpp", vec![0; count * 16]);
-        assert!(load_master_map_graphics(&doc, "demo", &options).is_err());
+        assert!(load_classic_map_graphics(&doc, "demo", &options).is_err());
     }
     fs::remove_file(root.join("gfx/tilesets/roofs/roof.2bpp")).unwrap();
     // A stream containing only the terminator has no roof tiles.
     write(root, "gfx/tilesets/roofs/roof.2bpp.lz", [0xff]);
-    assert!(load_master_map_graphics(&doc, "demo", &options).is_err());
-    let options = MasterGraphicsOptions {
+    assert!(load_classic_map_graphics(&doc, "demo", &options).is_err());
+    let options = ClassicGraphicsOptions {
         roof: Some("../demo".into()),
         ..Default::default()
     };
-    assert!(load_master_map_graphics(&doc, "demo", &options).is_err());
+    assert!(load_classic_map_graphics(&doc, "demo", &options).is_err());
 }

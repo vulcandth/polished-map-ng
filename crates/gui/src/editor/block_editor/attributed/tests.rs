@@ -119,7 +119,7 @@ fn attributes_collisions_cancel_accept_and_save_use_shared_block_dialog() {
     h.run();
     assert!(
         h.state().show_priority,
-        "plusplus priority is independent of master Tile Priority"
+        "occurrence priority is independent of classic Tile Priority"
     );
     for accept in [false, true] {
         crate::editor::block_workflow_tests::open_block(&mut h, 0);

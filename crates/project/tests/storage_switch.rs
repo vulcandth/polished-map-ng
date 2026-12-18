@@ -20,7 +20,7 @@ fn storage_rebinding_keeps_edits_history_source_hash_and_explicit_save_boundary(
         })
         .unwrap();
     original.map_mut().undo();
-    let mut attributed = original.with_plusplus_tileset("attributed").unwrap();
+    let mut attributed = original.with_attributed_tileset("attributed").unwrap();
     assert_eq!(attributed.content_hash(), original.content_hash());
     assert!(attributed.map().can_redo());
     attributed.map_mut().redo();
@@ -43,7 +43,7 @@ fn storage_rebinding_keeps_edits_history_source_hash_and_explicit_save_boundary(
     assert!(!attributed.needs_save_as());
     assert_eq!(fs::read(copy).unwrap(), [9, 1]);
     assert_eq!(fs::read(path).unwrap(), [0, 1]);
-    assert!(original.with_plusplus_tileset("../bad").is_err());
+    assert!(original.with_attributed_tileset("../bad").is_err());
 }
 
 #[test]

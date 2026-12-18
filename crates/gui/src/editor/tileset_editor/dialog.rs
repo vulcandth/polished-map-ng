@@ -281,7 +281,7 @@ impl Editor {
                 }
             }
             if !form.roof && !form.draft.is_attributed() {
-                let attribute = form.draft.attribute(form.selected).expect("master tile");
+                let attribute = form.draft.attribute(form.selected).expect("classic tile");
                 let mut palette = attribute & 15;
                 let mut priority = attribute & 0x80 != 0;
                 ui.scope_builder(

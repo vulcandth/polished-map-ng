@@ -188,7 +188,7 @@ impl BlockForm {
                 let mut scroll = std::mem::take(&mut occurrence.scroll);
                 scroll.show(
                     ui,
-                    "plusplus-block-tiles",
+                    "attributed-block-tiles",
                     f32::from(occurrence.count),
                     |ui, panning| {
                         let (sheet, _) = ui.allocate_exact_size(

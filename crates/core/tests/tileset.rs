@@ -242,3 +242,23 @@ fn grayscale_export_keeps_hue_order_padding_gaps_and_rejects_unsafe_offsets() {
         Err(TilesetError::ExportLayout)
     );
 }
+
+#[test]
+fn classic_palette_selection_is_shared_by_tiles_and_roofs() {
+    use polished_map_core::{UNDEFINED_COLORS, tile_palette};
+    let colors = std::array::from_fn(|id| [[id as u8; 3]; 4]);
+    for attr in 0u8..=255 {
+        for monochrome in [false, true] {
+            let expected = match attr {
+                9 => Ok(UNDEFINED_COLORS),
+                0..=8 | 0x80..=0x87 => Ok(colors[if monochrome {
+                    8
+                } else {
+                    usize::from(attr & 0x7f)
+                }]),
+                _ => Err(TilesetError::Palette(attr)),
+            };
+            assert_eq!(tile_palette(attr, &colors, monochrome), expected);
+        }
+    }
+}

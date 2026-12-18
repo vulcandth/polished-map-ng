@@ -470,10 +470,10 @@ fn tileset_success_uses_main_compound_name_and_skips_palette_for_monochrome() {
         ] {
             fs::write(root.join(format!("gfx/tilesets/{name}.2bpp")), bytes).unwrap();
         }
-        let mut doc = MasterTilesetDocument::open_in_project(
+        let mut doc = ClassicTilesetDocument::open_in_project(
             root,
             "demo.before,after",
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 allow_256: true,
                 monochrome,
                 ..Default::default()

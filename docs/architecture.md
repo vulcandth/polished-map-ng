@@ -71,7 +71,9 @@ Tileset. The workflow modules validate and apply replacements.
 [Palette controls](../crates/gui/src/editor/widgets/palette.rs) own color order,
 names, selectors and swatch frames. [Shortcuts](../crates/gui/src/editor/shortcuts.rs)
 maps digit keys to palettes. [Document adapters](../crates/gui/src/editor/documents.rs)
-upload block textures for both storage models. Attributed previews take
+upload block textures for both storage models. [Active assets](../crates/gui/src/editor/documents/assets.rs)
+resolve the tileset, roof and palette session. Both storage models render
+proposed colors before publishing the palette and textures. Attributed previews take
 [borrowed render inputs](../crates/gui/src/editor/attributed_assets.rs) from
 the active document and replace only the draft component being previewed.
 

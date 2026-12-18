@@ -178,10 +178,10 @@ mod tests {
         .unwrap()
         .into();
         loaded.tileset = Some(
-            MasterTilesetDocument::open_in_project(
+            ClassicTilesetDocument::open_in_project(
                 root,
                 "demo",
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     monochrome,
                     ..Default::default()
                 },

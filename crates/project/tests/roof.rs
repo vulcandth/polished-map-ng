@@ -1,6 +1,6 @@
 use polished_map_core::{Blockset, Point, TileCommand};
 use polished_map_project::{
-    MasterGraphicsOptions, MasterTilesetDocument, ProjectError, RoofDocument,
+    ClassicGraphicsOptions, ClassicTilesetDocument, ProjectError, RoofDocument,
 };
 use std::{fs, path::Path};
 
@@ -43,7 +43,7 @@ fn discovery_and_roof_switch_preserve_base_and_palette_state_and_failed_reads() 
     fs::write(roofs.join("notes.txt"), b"ignored").unwrap();
     fs::create_dir(roofs.join("directory.png")).unwrap();
     assert_eq!(list_roofs(dir.path()).unwrap(), ["bad", "other", "test"]);
-    let mut doc = MasterTilesetDocument::open_in_project(dir.path(), "demo", &options()).unwrap();
+    let mut doc = ClassicTilesetDocument::open_in_project(dir.path(), "demo", &options()).unwrap();
     doc.apply_batch(&[paint(0, 2)]).unwrap();
     let base = doc.tileset().tiles().to_vec();
     let bank = doc.palettes().bank().clone();
@@ -81,8 +81,8 @@ fn fixture(root: &Path) {
     .unwrap();
     fs::write(root.join("gfx/tilesets/roofs/test.2bpp"), [255; 9 * 16]).unwrap();
 }
-fn options() -> MasterGraphicsOptions {
-    MasterGraphicsOptions {
+fn options() -> ClassicGraphicsOptions {
+    ClassicGraphicsOptions {
         roof: Some("test".into()),
         ..Default::default()
     }
@@ -92,7 +92,7 @@ fn options() -> MasterGraphicsOptions {
 fn graphics_priority_flags_follow_roof_attributes_without_altering_plain_exports() {
     let dir = tempfile::tempdir().unwrap();
     fixture(dir.path());
-    let mut doc = MasterTilesetDocument::open_in_project(dir.path(), "demo", &options()).unwrap();
+    let mut doc = ClassicTilesetDocument::open_in_project(dir.path(), "demo", &options()).unwrap();
     let blocks = Blockset::from_bytes(&[0x0a; 16]).unwrap();
     let plain = doc.graphics(&blocks).unwrap();
     doc.roof_mut()
@@ -127,7 +127,7 @@ fn roof_save_preserves_base_files_and_dirty_state_and_reopens_in_file_order() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     fixture(root);
-    let mut doc = MasterTilesetDocument::open_in_project(root, "demo", &options()).unwrap();
+    let mut doc = ClassicTilesetDocument::open_in_project(root, "demo", &options()).unwrap();
     let palette_before = fs::read(root.join("gfx/tilesets/demo_palette_map.asm")).unwrap();
     doc.apply_batch(&[paint(0, 2)]).unwrap();
     let roof = doc.roof_mut().unwrap();

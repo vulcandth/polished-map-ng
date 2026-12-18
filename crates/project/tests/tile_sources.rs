@@ -5,7 +5,7 @@ use polished_map_core::{
     attributed::{AttributeBlockset, BankOrder, RawTileCommand},
 };
 use polished_map_project::{
-    MasterGraphicsOptions, MasterTilesetDocument, ProjectError, ProjectFormat, attributed,
+    ClassicGraphicsOptions, ClassicTilesetDocument, ProjectError, ProjectFormat, attributed,
     read_unified_tiles,
 };
 use std::{
@@ -87,12 +87,12 @@ fn selected_asset_controls_directory_and_compound_layout() {
     file(root, "gfx/tilesets/before.CHR", chr(1));
     file(root, "gfx/tilesets/after.CHR", chr(2));
     let name = "demo.before,after";
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         allow_256: true,
         ..Default::default()
     };
-    let classic = MasterTilesetDocument::open_in_project(root, name, &options).unwrap();
-    let master = MasterTilesetDocument::open_unified_in_project(root, name, &options).unwrap();
+    let classic = ClassicTilesetDocument::open_in_project(root, name, &options).unwrap();
+    let master = ClassicTilesetDocument::open_unified_in_project(root, name, &options).unwrap();
     assert_eq!(master.tileset().tiles()[16].hues(), &[2; 64]);
     assert_eq!(classic.tileset().tiles(), master.tileset().tiles());
     let plus = attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())
@@ -214,10 +214,10 @@ fn contextual_palette_import_follows_the_selected_graphics_directory() {
         Some(root),
     )
     .unwrap();
-    let (mut tiles, mut plan) = MasterTilesetDocument::begin_unified_for_map(
+    let (mut tiles, mut plan) = ClassicTilesetDocument::begin_unified_for_map(
         &doc,
         "classic",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
         &Default::default(),
     )
     .unwrap();
@@ -260,10 +260,10 @@ fn classic_ng_map_open_keeps_last_palette_in_both_themes() {
         for selected in PaletteSet::ALL {
             let mut colors = polished_map_project::PaletteDocument::default();
             colors.select(selected);
-            let (mut tiles, mut plan) = MasterTilesetDocument::begin_unified_for_map(
+            let (mut tiles, mut plan) = ClassicTilesetDocument::begin_unified_for_map(
                 &doc,
                 "demo",
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     dark_theme,
                     ..Default::default()
                 },

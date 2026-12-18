@@ -1,14 +1,15 @@
 //! Explicit asset drafts behind the shared tile/roof controls. Adapts the pinned
 //! master/plusplus Tileset_Window and Roof_Window editing domains; LGPL-3.0-only.
 use polished_map_core::{
-    Palette, TileCommand, TileSnapshot, UNDEFINED_COLORS,
+    Palette, TileCommand, TileSnapshot,
     attributed::{BankOrder, RawTileCommand, RawTileSnapshot, TileReference},
+    tile_palette,
 };
-use polished_map_project::{MasterTilesetDocument, attributed};
+use polished_map_project::{ClassicTilesetDocument, attributed};
 
 pub(crate) enum Draft {
     Classic {
-        document: Box<MasterTilesetDocument>,
+        document: Box<ClassicTilesetDocument>,
         roof: bool,
     },
     AttributedTiles {
@@ -26,7 +27,7 @@ pub(crate) enum Snapshot {
 
 const MONO: Palette = [[255; 3], [85; 3], [170; 3], [0; 3]];
 fn small(id: u16) -> Result<u8, String> {
-    u8::try_from(id).map_err(|_| "Master tile index exceeds 255".into())
+    u8::try_from(id).map_err(|_| "Classic tile index exceeds 255".into())
 }
 
 impl Draft {
@@ -61,14 +62,14 @@ impl Draft {
     pub fn is_attributed(&self) -> bool {
         !matches!(self, Self::Classic { .. })
     }
-    pub fn classic(&self) -> Option<&MasterTilesetDocument> {
+    pub fn classic(&self) -> Option<&ClassicTilesetDocument> {
         match self {
             Self::Classic { document, .. } => Some(document),
             _ => None,
         }
     }
     #[cfg(test)]
-    pub fn classic_mut(&mut self) -> Option<&mut MasterTilesetDocument> {
+    pub fn classic_mut(&mut self) -> Option<&mut ClassicTilesetDocument> {
         match self {
             Self::Classic { document, .. } => Some(document),
             _ => None,
@@ -91,7 +92,7 @@ impl Draft {
         match self {
             Self::Classic { .. } => self
                 .classic_model()
-                .expect("validated master draft")
+                .expect("validated classic draft")
                 .tiles()
                 .len(),
             Self::AttributedTiles { document, .. } => document.model().tiles().len(),
@@ -163,11 +164,7 @@ impl Draft {
     pub fn colors(&self, id: u16) -> Palette {
         if let Some(d) = self.classic() {
             let attr = self.attribute(id).expect("selected tile");
-            if attr == 9 {
-                UNDEFINED_COLORS
-            } else {
-                d.colors()[usize::from(attr & 15)]
-            }
+            tile_palette(attr, d.colors(), false).expect("validated tile attribute")
         } else {
             MONO
         }
@@ -176,7 +173,7 @@ impl Draft {
         match self {
             Self::Classic { .. } => *self
                 .classic_model()
-                .expect("validated master draft")
+                .expect("validated classic draft")
                 .tiles()[usize::from(id)]
             .hues(),
             Self::AttributedTiles { document, .. } => {
@@ -189,7 +186,7 @@ impl Draft {
         match self {
             Self::Classic { document, .. } => self
                 .classic_model()
-                .expect("validated master draft")
+                .expect("validated classic draft")
                 .render_tile(small(id)?, document.colors())
                 .map_err(|e| e.to_string()),
             Self::AttributedTiles { document, .. } => {
@@ -202,7 +199,7 @@ impl Draft {
         match self {
             Self::Classic { .. } => self
                 .classic_model()
-                .expect("validated master draft")
+                .expect("validated classic draft")
                 .snapshot(small(id)?)
                 .map(Snapshot::Classic)
                 .map_err(|e| e.to_string()),
@@ -257,7 +254,7 @@ impl Draft {
             Self::AttributedRoof(d) => return d.apply_batch(&[command]).map_err(|e| e.to_string()),
             Self::Classic { .. } => {}
         }
-        // Pixel operations are shared, but master's palette-bearing snapshots
+        // Pixel operations are shared, but classic palette-bearing snapshots
         // use set_snapshot so copy/paste never drops their attributes.
         let command = match command {
             RawTileCommand::Paint { tile, points, hue } => TileCommand::Paint {
@@ -303,7 +300,7 @@ impl Draft {
                 allow_256: self.allow_extended(),
             },
             RawTileCommand::Set { .. } => {
-                return Err("Master Set requires a palette-bearing snapshot".into());
+                return Err("Classic tile replacement requires a palette-bearing snapshot".into());
             }
         };
         self.apply_classic(command)

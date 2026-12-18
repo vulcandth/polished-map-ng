@@ -228,7 +228,7 @@ remain requirements. Human testers own remaining desktop acceptance.
 Polished Map NG's automatic fallback preserves the session palette in both themes
 and storage models. Destination metadata takes priority over inherited Custom,
 while an explicit choice or a fresh single-set import wins. This is tested in
-`plusplus_palettes` and `unified_sources`. The GUI preference regression covers
+`plusplus_palettes` and `tile_sources`. The GUI preference regression covers
 F9, normal restart and a cached storage switch. Existing settings IDs survive the
 main launcher rename. Packaging tests check short archive roots, source/profile
 identity and a Windows path budget including Explorer's extra extraction folder;
@@ -593,7 +593,7 @@ at the pinned revisions. Historical launcher differences describe the sources.
 
 | Source family | Difference and disposition | Implementation and verification |
 |---|---|---|
-| `config.cpp`, `option-dialogs.cpp` | Different root markers, asset directories, map suffixes, metadata macros and legacy pokered layouts. Detection uses union root markers and selected-asset evidence. | The [shared discovery tests](../crates/project/tests/unified_metadata.rs) check both layouts, filename precedence, signed headers and conflicting aliases. The [attributed comparisons](../crates/project/tests/plusplus_maps.rs) verify original behavior and the additional syntax NG supports. |
+| `config.cpp`, `option-dialogs.cpp` | Different root markers, asset directories, map suffixes, metadata macros and legacy pokered layouts. Detection uses union root markers and selected-asset evidence. | The [shared discovery tests](../crates/project/tests/map_metadata.rs) check both layouts, filename precedence, signed headers and conflicting aliases. The [attributed comparisons](../crates/project/tests/plusplus_maps.rs) verify original behavior and the additional syntax NG supports. |
 | `map.cpp`, `parse-asm.*`, `tiled-image.cpp` | Master added ASM `.map`, `.CHR` and `.CEL` imports absent in plusplus. Shared bounded ASM codecs already exist. Detection treats map encoding separately from attributes. | ASM map import retains explicit binary Save As; CHR tiles/roofs now work with either attribute model. CEL stays the classic blockset source adapter, without invented occurrence-attribute conversion. See the unified source tests below. |
 | `metatileset.*`, `metatile.*`, `deep-tile.*`, `tile.*`, `palette-map.*` | Master stores tile palettes; plusplus stores per-occurrence bank/palette/flips/priority and expands to 512 tiles. Both models and guarded persistence remain distinct. | Shared GUI block/pixel workflows dispatch to validated storage-specific commands. `plusplus_reference.rs` checks original rendering strides; block/tileset suites cover banks, attributes, trimming, compound assets and guarded multi-file saves. The unified asset test below checks real saved output. |
 | `tileset.cpp`, `image.*` | Different slot/bank order and undefined-tile/export handling. Plusplus's nonzero-offset export overread is already corrected and documented. | Classic `tileset_export.rs` preserves slot gaps and palette-map lines; plusplus `graphics.rs` preserves linear sheets, interior blank trimming and row padding. Shared image codecs bound allocations. Both exports retain their existing reference/golden tests. |
@@ -607,16 +607,16 @@ at the pinned revisions. Historical launcher differences describe the sources.
 
 ## Unified Open/New and session transitions
 
-[Detection](../crates/project/tests/unified_detection.rs),
-[metadata](../crates/project/tests/unified_metadata.rs),
-[legacy source adapters](../crates/project/tests/unified_sources.rs),
-[ASM imports](../crates/project/tests/unified_import.rs),
-[context changes](../crates/project/tests/unified_context.rs) and
+[Detection](../crates/project/tests/format_detection.rs),
+[metadata](../crates/project/tests/map_metadata.rs),
+[legacy source adapters](../crates/project/tests/tile_sources.rs),
+[ASM imports](../crates/project/tests/assembly_import.rs),
+[context changes](../crates/project/tests/storage_switch.rs) and
 [GUI workflows](../crates/gui/src/editor/project_tests.rs) cover ambiguous/mixed assets,
 canceled/failed adoption, both palette sessions and explicit context-changing
 Save As. Filename hints are emitted only when current inventory resolves them
 uniquely, including compound/numeric aliases. No headers or companion formats
-are silently converted. Combined [event tests](../crates/project/tests/unified_events.rs)
+are silently converted. Combined [event tests](../crates/project/tests/event_catalog.rs)
 retain script `warp` disambiguation and untouched source.
 
 ## Document navigation
@@ -695,11 +695,11 @@ workflows here are headless interaction/persistence tests.
 | [pokecrystal](https://github.com/pret/pokecrystal/tree/bd983395006298e976ae1871ef092e87f3385506) | 236 | 18 | 388 / 3,684 | NewBarkTown passes | Open |
 | [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/1226ea17bb0bdf5de1bad706a688fe89af573981) | 418 | 34 | 607 / 6,518 | NewBarkTown passes | Open |
 
-[Detection tests](../crates/project/tests/unified_detection.rs) assert all counts.
+[Detection tests](../crates/project/tests/format_detection.rs) assert all counts.
 All 846 context-resolved classic maps load/render/edit/save/reopen in temporary
 copies; 418 attributed maps resolve/load their companions, supplemented by
 plusplus rendering/save suites. Maps needing a tileset choice are counted rather
-than silently skipped. [Event tests](../crates/project/tests/unified_events.rs)
+than silently skipped. [Event tests](../crates/project/tests/event_catalog.rs)
 check independent declaration counts and exact source bytes across 1,810 scripts. GUI cycles alternate all
 five projects and verify unchanged reference inputs.
 

@@ -36,7 +36,7 @@ fn choose(h: &mut Harness<'_, Editor>, old: &str, next: &str) {
     h.get_by_label("OK").click();
     h.run();
 }
-fn current<'a>(h: &'a Harness<'_, Editor>) -> &'a MasterTilesetDocument {
+fn current<'a>(h: &'a Harness<'_, Editor>) -> &'a ClassicTilesetDocument {
     h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap()
 }
 

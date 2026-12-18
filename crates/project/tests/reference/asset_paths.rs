@@ -1,6 +1,6 @@
 //! Public-loader observations against unchanged master Config path functions.
 use polished_map_project::{
-    BlocksetDocument, MapDocument, MapPalettePlan, MasterGraphicsOptions, MasterTilesetDocument,
+    BlocksetDocument, ClassicGraphicsOptions, ClassicTilesetDocument, MapDocument, MapPalettePlan,
     OpenOptions, PaletteDocument, RoofDocument, event_script_path, roof_palette_path,
     tileset_choices,
 };
@@ -89,7 +89,7 @@ fn graphics(root: &Path, directory: &str, name: &str, ext: &str, tiles: usize) {
 fn compare_graphics(root: &Path, name: &str) {
     let reference = paths(root, name);
     let actual =
-        MasterTilesetDocument::open_in_project(root, name, &MasterGraphicsOptions::default());
+        ClassicTilesetDocument::open_in_project(root, name, &ClassicGraphicsOptions::default());
     if !path(&reference, "graphics").is_file() {
         assert!(
             actual.is_err(),
@@ -308,7 +308,7 @@ fn roofs_events_constants_and_palette_import_paths_match_source() {
         let check_palettes = || {
             let reference = paths(root, name);
             let mut plan =
-                MapPalettePlan::for_map(&doc, name, &MasterGraphicsOptions::default()).unwrap();
+                MapPalettePlan::for_map(&doc, name, &ClassicGraphicsOptions::default()).unwrap();
             assert_eq!(plan.next_import_path().unwrap(), path(&reference, "bg"));
             plan.advance(&mut PaletteDocument::default(), false)
                 .unwrap();
@@ -438,7 +438,7 @@ fn unsaved_maps_and_missing_landmarks_do_not_invent_palette_sources() {
                     None,
                 );
                 let mut plan =
-                    MapPalettePlan::for_map(doc, name, &MasterGraphicsOptions::default()).unwrap();
+                    MapPalettePlan::for_map(doc, name, &ClassicGraphicsOptions::default()).unwrap();
                 plan.advance(&mut PaletteDocument::default(), false)
                     .unwrap();
                 let special = path(&reference, "special");

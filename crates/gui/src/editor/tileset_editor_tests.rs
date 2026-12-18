@@ -32,10 +32,10 @@ pub(super) fn fixture(
     .unwrap();
     let document = MapDocument::open(&root.join("Map.2x1.blk"), &OpenOptions::default()).unwrap();
     let blocks = BlocksetDocument::open_in_project(root, "demo").unwrap();
-    let tileset = MasterTilesetDocument::open_in_project(
+    let tileset = ClassicTilesetDocument::open_in_project(
         root,
         "demo",
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             allow_256,
             monochrome,
             ..Default::default()
@@ -143,10 +143,10 @@ fn tileset_draft_cancel_accept_preview_save_and_conflict_preserve_map_history() 
     crate::editor::save_feedback::tests::dismiss(&mut h);
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     assert!(!h.state().is_modified());
-    let reopened = MasterTilesetDocument::open_in_project(
+    let reopened = ClassicTilesetDocument::open_in_project(
         dir.path(),
         "demo",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
     )
     .unwrap();
     assert_eq!(reopened.tileset().tiles()[0].hues()[0], 3);
@@ -628,7 +628,7 @@ pub(super) fn verify_batched_pixel_capture(h: &mut Harness<'_, Editor>) {
 }
 
 #[test]
-fn master_batched_pixel_capture_preserves_press_motion_pick_and_release() {
+fn classic_batched_pixel_capture_preserves_press_motion_pick_and_release() {
     let (_dir, mut h) = fixture(false, false);
     open(&mut h);
     verify_batched_pixel_capture(&mut h);

@@ -122,7 +122,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Vec2};
 use polished_map_core::Graphics;
 use polished_map_core::{Command, Point, ResizeAnchor};
 use polished_map_project::{
-    BlocksetDocument, MapDocument, MasterGraphicsOptions, MasterTilesetDocument, OpenOptions,
+    BlocksetDocument, ClassicGraphicsOptions, ClassicTilesetDocument, MapDocument, OpenOptions,
     prepare_blockset_save_as, prepare_collision_save_as,
 };
 
@@ -145,7 +145,7 @@ struct Loaded {
     document: documents::MapDocument,
     graphics: MapGraphics,
     blockset: Option<BlocksetDocument>,
-    tileset: Option<MasterTilesetDocument>,
+    tileset: Option<ClassicTilesetDocument>,
     allow_256: bool,
 }
 type LoadResult = Result<Loaded, String>;

@@ -26,7 +26,7 @@ impl TileAtlas {
                 }
                 _ => return Err("Block and graphics storage do not match".into()),
             };
-            for (row, bytes) in image.pixels.chunks_exact(24).enumerate() {
+            for (row, bytes) in image.pixels.as_chunks::<24>().0.iter().enumerate() {
                 let at = ((id / 16 * 8 + row) * 128 + id % 16 * 8) * 3;
                 pixels[at..at + 24].copy_from_slice(bytes);
             }

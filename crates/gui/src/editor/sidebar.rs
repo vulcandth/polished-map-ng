@@ -136,7 +136,7 @@ impl Editor {
                 self.sidebar_press = None;
             }
             let Some(loaded) = &self.loaded else { return };
-            for id in 0..self.textures.len() {
+            for (id, &in_use) in used.iter().take(self.textures.len()).enumerate() {
                 let cell = Rect::from_min_size(
                     rect.min
                         + Vec2::new((id % 4) as f32 * block_size, (id / 4) as f32 * block_size),
@@ -148,7 +148,7 @@ impl Editor {
                             && self.sidebar_drag.is_some_and(|from| {
                                 id == usize::from(from) || ui.rect_contains_pointer(cell)
                             });
-                    let unused = self.unused_blocks && !used[id];
+                    let unused = self.unused_blocks && !in_use;
                     blocks.paint(
                         ui,
                         cell,

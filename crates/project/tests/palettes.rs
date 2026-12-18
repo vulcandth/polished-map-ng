@@ -2,7 +2,7 @@ use std::{fs, path::Path};
 
 use polished_map_core::{PaletteBank, PaletteSet};
 use polished_map_project::{
-    MapDocument, MasterGraphicsOptions, OpenOptions, load_master_map_graphics, parse_rgb_colors,
+    ClassicGraphicsOptions, MapDocument, OpenOptions, load_classic_map_graphics, parse_rgb_colors,
     parse_rgb_palettes,
 };
 
@@ -65,7 +65,7 @@ fn explicit_session_imports_overlay_only_present_sets_and_select_after_imports()
         "\tRGB 1,1,1, 2,2,2, 3,3,3, 4,4,4\n".repeat(16),
     );
     let mut plan =
-        MapPalettePlan::for_map(&doc, "demo", &MasterGraphicsOptions::default()).unwrap();
+        MapPalettePlan::for_map(&doc, "demo", &ClassicGraphicsOptions::default()).unwrap();
     assert!(plan.next_import_path().unwrap().ends_with("bg_tiles.pal"));
     plan.advance(&mut palettes, true).unwrap();
     assert!(!palettes.is_modified());
@@ -83,10 +83,10 @@ fn explicit_session_imports_overlay_only_present_sets_and_select_after_imports()
     assert!(plan.is_finished());
     assert_eq!(palettes.selected(), PaletteSet::Nite);
     // Fresh loads are deterministic and cannot inherit the caller's Custom edits.
-    let fresh = polished_map_project::MasterTilesetDocument::open_for_map(
+    let fresh = polished_map_project::ClassicTilesetDocument::open_for_map(
         &doc,
         "demo",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
     )
     .unwrap();
     assert_ne!(
@@ -130,7 +130,7 @@ fn only_automatic_special_import_errors_name_the_option() {
     let mut plan = MapPalettePlan::for_map(
         &doc,
         "demo",
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             special_palettes: true,
             ..Default::default()
         },
@@ -162,7 +162,7 @@ fn failed_plan_step_can_be_retried_or_skipped_without_partial_colors_or_cursor_c
         "\tRGB 1,2,3, 32,0,0\n",
     );
     let mut plan =
-        MapPalettePlan::for_map(&doc, "demo", &MasterGraphicsOptions::default()).unwrap();
+        MapPalettePlan::for_map(&doc, "demo", &ClassicGraphicsOptions::default()).unwrap();
     let mut palettes = PaletteDocument::default();
     palettes.mark_modified();
     let path = plan.next_import_path().unwrap().to_path_buf();
@@ -177,8 +177,8 @@ fn failed_plan_step_can_be_retried_or_skipped_without_partial_colors_or_cursor_c
     assert!(plan.is_finished());
 }
 
-fn color(doc: &MapDocument, options: &MasterGraphicsOptions) -> [u8; 3] {
-    let rgb = load_master_map_graphics(doc, "demo", options)
+fn color(doc: &MapDocument, options: &ClassicGraphicsOptions) -> [u8; 3] {
+    let rgb = load_classic_map_graphics(doc, "demo", options)
         .unwrap()
         .render_block(0)
         .unwrap();
@@ -242,7 +242,7 @@ fn labeled_evening_background_and_group_roof_follow_custom_together() {
         "gfx/tilesets/roofs.pal",
         "\tRGB 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0\n\tRGB 1,2,3, 4,5,6, 7,8,9, 10,11,12, 13,14,15, 16,17,18\n",
     );
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         roof_layout: RoofPaletteLayout::DayNiteCustom,
         palette: Some(PaletteSet::Custom),
         ..Default::default()
@@ -410,7 +410,7 @@ fn explicit_time_wins_over_environment_and_theme_unless_overridden() {
         ("TOWN", "PALETTE_AUTO", true, Day),
     ] {
         let doc = setup(root, environment, palette, 0);
-        let options = MasterGraphicsOptions {
+        let options = ClassicGraphicsOptions {
             dark_theme,
             ..Default::default()
         };
@@ -421,7 +421,7 @@ fn explicit_time_wins_over_environment_and_theme_unless_overridden() {
         assert_eq!(
             color(
                 &doc,
-                &MasterGraphicsOptions {
+                &ClassicGraphicsOptions {
                     palette: Some(Darkness),
                     ..options
                 }
@@ -442,12 +442,12 @@ fn special_palette_precedence_and_roof_group_colors_are_isolated() {
     write(root, "gfx/tilesets/demo.pal", palette(1));
     write(root, "gfx/tilesets/landmark_test.pal", palette(2));
     write(root, "maps/Test.pal", palette(3));
-    assert_eq!(color(&doc, &MasterGraphicsOptions::default()), [24; 3]);
+    assert_eq!(color(&doc, &ClassicGraphicsOptions::default()), [24; 3]);
     // A map-specific custom set wins over automatic night/indoor selection.
     assert_eq!(
         color(
             &doc,
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 dark_theme: true,
                 ..Default::default()
             }
@@ -455,20 +455,20 @@ fn special_palette_precedence_and_roof_group_colors_are_isolated() {
         [24; 3]
     );
     fs::remove_file(root.join("maps/Test.pal")).unwrap();
-    assert_eq!(color(&doc, &MasterGraphicsOptions::default()), [16; 3]);
+    assert_eq!(color(&doc, &ClassicGraphicsOptions::default()), [16; 3]);
     fs::remove_file(root.join("gfx/tilesets/landmark_test.pal")).unwrap();
-    assert_eq!(color(&doc, &MasterGraphicsOptions::default()), [8; 3]);
+    assert_eq!(color(&doc, &ClassicGraphicsOptions::default()), [8; 3]);
     fs::remove_file(root.join("gfx/tilesets/demo.pal")).unwrap();
     write(
         root,
         "gfx/tilesets/roofs.pal",
         "\tRGB 0,0,0, 0,0,0, 0,0,0, 0,0,0\n\tRGB 1,2,3, 4,5,6, 7,8,9, 10,11,12\n",
     );
-    assert_eq!(color(&doc, &MasterGraphicsOptions::default()), [8, 16, 24]);
+    assert_eq!(color(&doc, &ClassicGraphicsOptions::default()), [8, 16, 24]);
     assert_eq!(
         color(
             &doc,
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 palette: Some(PaletteSet::Nite),
                 ..Default::default()
             }
@@ -478,7 +478,7 @@ fn special_palette_precedence_and_roof_group_colors_are_isolated() {
     let second = tempfile::tempdir().unwrap();
     let other_doc = setup(second.path(), "TOWN", "PALETTE_AUTO", 0);
     assert_eq!(
-        color(&other_doc, &MasterGraphicsOptions::default()),
+        color(&other_doc, &ClassicGraphicsOptions::default()),
         PaletteBank::default().colors(PaletteSet::Day)[6][2]
     );
 }

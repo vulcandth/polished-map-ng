@@ -123,3 +123,58 @@ fn palette_names_preserve_priority_and_ignore_bank() {
     );
     assert!(parse_palette_map("\ttilepal 0, CYAN").is_err());
 }
+
+#[test]
+fn capacity_and_padding_follow_storage_with_compatible_rust_imports() {
+    use polished_map_project::{ProjectFormat, read_tiles_for_storage};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tiles.2bpp.lz");
+    let read = |format| read_tiles_for_storage(&path, Default::default(), format);
+    // A single repeated-byte command emits exactly one 16-byte tile.
+    let small = [0x2f, 0xaa, 0xff];
+    std::fs::write(&path, small).unwrap();
+    for (format, capacity, expanded) in [
+        (ProjectFormat::Master, 256, decode_lz_tiles(&small).unwrap()),
+        (
+            ProjectFormat::PlusPlus,
+            512,
+            decode_attributed_lz_tiles(&small).unwrap(),
+        ),
+    ] {
+        assert_eq!(expanded.len(), capacity);
+        assert_eq!(read(format).unwrap(), &expanded[..1]);
+        assert!(expanded[1..].iter().all(|tile| tile.hues() == &[0; 64]));
+    }
+    assert_eq!(
+        decode_plusplus_lz_tiles(&small),
+        decode_attributed_lz_tiles(&small)
+    );
+    assert_eq!(decode_plusplus_2bpp(&[0; 8192]).unwrap().len(), 512);
+    assert_eq!(
+        decode_attributed_2bpp(&[0; 8208]),
+        Err(CodecError::ExpandedTileLength)
+    );
+    assert_eq!(decode_2bpp(&[0; 4112]), Err(CodecError::TileLength));
+
+    // Long zero-fill commands each emit 1024 bytes. Check both exact limits
+    // and a complete tile beyond each limit, even through the file reader.
+    for (banks, format) in [(1, ProjectFormat::Master), (2, ProjectFormat::PlusPlus)] {
+        let mut data = [0xef, 0xff].repeat(banks * 4);
+        data.push(0xff);
+        std::fs::write(&path, &data).unwrap();
+        assert_eq!(read(format).unwrap().len(), banks * 256);
+        data.pop();
+        data.extend(small);
+        std::fs::write(&path, &data).unwrap();
+        assert!(read(format).is_err());
+        assert_eq!(decode_lz_tiles(&data), Err(CodecError::Limit(4096)));
+        if banks == 1 {
+            assert_eq!(read(ProjectFormat::PlusPlus).unwrap().len(), 257);
+        } else {
+            assert_eq!(
+                decode_attributed_lz_tiles(&data),
+                Err(CodecError::Limit(8192))
+            );
+        }
+    }
+}

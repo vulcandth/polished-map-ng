@@ -2,8 +2,8 @@
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 use polished_map_project::{
-    MapDocument, MasterGraphicsOptions, OpenOptions, discover_map, load_master_graphics,
-    load_master_map_graphics,
+    ClassicGraphicsOptions, MapDocument, OpenOptions, discover_map, load_classic_graphics,
+    load_classic_map_graphics,
 };
 
 #[test]
@@ -64,7 +64,7 @@ fn pinned_event_scripts_round_trip_and_edit_on_temporary_copies() {
 fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_project() {
     use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
     use polished_map_project::{
-        BlocksetDocument, MasterTilesetDocument, PaletteDocument, prepare_palette_export,
+        BlocksetDocument, ClassicTilesetDocument, PaletteDocument, prepare_palette_export,
     };
     let root = PathBuf::from(
         std::env::var_os("POLISHED_MAP_POKECRYSTAL").expect("set POLISHED_MAP_POKECRYSTAL"),
@@ -76,7 +76,7 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
     )
     .unwrap();
     let mut tiles =
-        MasterTilesetDocument::open_for_map(&doc, "johto", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_for_map(&doc, "johto", &ClassicGraphicsOptions::default())
             .unwrap();
     let blocks = BlocksetDocument::open_in_project(&root, "johto").unwrap();
     let selected = tiles.palettes().selected();
@@ -85,10 +85,10 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
     // without requiring a GUI or changing the on-disk project.
     let roof_path = polished_map_project::roof_palette_path(&root);
     let roof_bytes = fs::read(&roof_path).unwrap();
-    let mut manual = MasterTilesetDocument::open_for_map(
+    let mut manual = ClassicTilesetDocument::open_for_map(
         &doc,
         "johto",
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             roof_colors: false,
             ..Default::default()
         },
@@ -166,7 +166,7 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
         }
     }
     let reloaded =
-        MasterTilesetDocument::open_for_map(&doc, "johto", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_for_map(&doc, "johto", &ClassicGraphicsOptions::default())
             .unwrap();
     assert_eq!(reloaded.palettes().bank(), &bank);
     assert_eq!(
@@ -184,10 +184,10 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
     )
     .unwrap();
     let session = tiles.palettes().clone();
-    let (mut next, mut plan) = MasterTilesetDocument::begin_for_map(
+    let (mut next, mut plan) = ClassicTilesetDocument::begin_for_map(
         &next_map,
         "johto",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
         &session,
     )
     .unwrap();
@@ -199,19 +199,22 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
         session.bank(),
         "skipped imports retain every session set across maps"
     );
-    let (mut fresh_session, mut plan) = MasterTilesetDocument::begin_for_map(
+    let (mut fresh_session, mut plan) = ClassicTilesetDocument::begin_for_map(
         &next_map,
         "johto",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
         &PaletteDocument::default(),
     )
     .unwrap();
     while !plan.is_finished() {
         plan.advance(fresh_session.palettes_mut(), true).unwrap();
     }
-    let fresh =
-        MasterTilesetDocument::open_for_map(&next_map, "johto", &MasterGraphicsOptions::default())
-            .unwrap();
+    let fresh = ClassicTilesetDocument::open_for_map(
+        &next_map,
+        "johto",
+        &ClassicGraphicsOptions::default(),
+    )
+    .unwrap();
     assert_eq!(fresh_session.palettes().bank(), fresh.palettes().bank());
     assert_eq!(
         fresh_session
@@ -266,7 +269,7 @@ fn pinned_roof_edit_save_reopen_preserves_other_pixels_and_reference_source() {
 #[ignore = "requires POLISHED_MAP_POKECRYSTAL; run in the real-project CI job"]
 fn pinned_johto_tileset_edit_save_and_reopen_preserves_other_pixels_and_sources() {
     use polished_map_core::{Point, TileCommand};
-    use polished_map_project::{BlocksetDocument, MasterTilesetDocument};
+    use polished_map_project::{BlocksetDocument, ClassicTilesetDocument};
     let root = PathBuf::from(
         std::env::var_os("POLISHED_MAP_POKECRYSTAL").expect("set POLISHED_MAP_POKECRYSTAL"),
     );
@@ -284,9 +287,9 @@ fn pinned_johto_tileset_edit_save_and_reopen_preserves_other_pixels_and_sources(
         fs::write(target, &bytes).unwrap();
         originals.push((source, bytes));
     }
-    let options = MasterGraphicsOptions::default();
+    let options = ClassicGraphicsOptions::default();
     let blocks = BlocksetDocument::open_in_project(temp.path(), "johto").unwrap();
-    let mut doc = MasterTilesetDocument::open_in_project(temp.path(), "johto", &options).unwrap();
+    let mut doc = ClassicTilesetDocument::open_in_project(temp.path(), "johto", &options).unwrap();
     let mut expected = doc.tileset().tiles().to_vec();
     let mut first = *expected[0].hues();
     let hue = (first[0] + 1) % 4;
@@ -305,7 +308,7 @@ fn pinned_johto_tileset_edit_save_and_reopen_preserves_other_pixels_and_sources(
     let preview = doc.preview_save(blocks.blockset()).unwrap();
     assert_eq!(preview.len(), 2);
     doc.save(blocks.blockset()).unwrap();
-    let reopened = MasterTilesetDocument::open_in_project(temp.path(), "johto", &options).unwrap();
+    let reopened = ClassicTilesetDocument::open_in_project(temp.path(), "johto", &options).unwrap();
     assert_eq!(reopened.tileset().tiles(), expected);
     assert_eq!(reopened.tileset().attributes()[0], palette);
     assert_eq!(
@@ -333,24 +336,24 @@ fn pinned_pokecrystal_roofs_load_without_changing_base_graphics() {
         Some(&root),
     )
     .unwrap();
-    let base = load_master_map_graphics(&doc, "johto", &MasterGraphicsOptions::default())
+    let base = load_classic_map_graphics(&doc, "johto", &ClassicGraphicsOptions::default())
         .unwrap()
         .render_map(doc.map())
         .unwrap();
     let blocks_for_switch =
         polished_map_project::BlocksetDocument::open_in_project(&root, "johto").unwrap();
-    let mut switching = polished_map_project::MasterTilesetDocument::open_for_map(
+    let mut switching = polished_map_project::ClassicTilesetDocument::open_for_map(
         &doc,
         "johto",
-        &MasterGraphicsOptions::default(),
+        &ClassicGraphicsOptions::default(),
     )
     .unwrap();
     for roof in ["azalea", "goldenrod", "new_bark", "olivine", "violet"] {
-        let options = MasterGraphicsOptions {
+        let options = ClassicGraphicsOptions {
             roof: Some(roof.into()),
             ..Default::default()
         };
-        let image = load_master_map_graphics(&doc, "johto", &options)
+        let image = load_classic_map_graphics(&doc, "johto", &options)
             .unwrap()
             .render_map(doc.map())
             .unwrap();
@@ -388,7 +391,7 @@ fn pinned_pokecrystal_roofs_load_without_changing_base_graphics() {
             .unwrap(),
         base
     );
-    let reloaded = load_master_map_graphics(&doc, "johto", &MasterGraphicsOptions::default())
+    let reloaded = load_classic_map_graphics(&doc, "johto", &ClassicGraphicsOptions::default())
         .unwrap()
         .render_map(doc.map())
         .unwrap();
@@ -439,7 +442,7 @@ fn pinned_pokecrystal_roofs_load_without_changing_base_graphics() {
 #[ignore = "requires POLISHED_MAP_POKECRYSTAL; run in the real-project CI job"]
 fn pinned_pokecrystal_tileset_switch_matches_fresh_assets_and_preserves_session_colors() {
     use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
-    use polished_map_project::{BlocksetDocument, MasterTilesetDocument};
+    use polished_map_project::{BlocksetDocument, ClassicTilesetDocument};
     let root = PathBuf::from(
         std::env::var_os("POLISHED_MAP_POKECRYSTAL").expect("set POLISHED_MAP_POKECRYSTAL"),
     );
@@ -449,11 +452,11 @@ fn pinned_pokecrystal_tileset_switch_matches_fresh_assets_and_preserves_session_
         Some(&root),
     )
     .unwrap();
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         roof: Some("new_bark".into()),
         ..Default::default()
     };
-    let mut current = MasterTilesetDocument::open_for_map(&map, "johto", &options).unwrap();
+    let mut current = ClassicTilesetDocument::open_for_map(&map, "johto", &options).unwrap();
     current
         .palettes_mut()
         .apply_batch(&[PaletteCommand::SetRgb {
@@ -468,7 +471,7 @@ fn pinned_pokecrystal_tileset_switch_matches_fresh_assets_and_preserves_session_
     let palette_hash = current.palettes().content_hash();
     for name in ["kanto", "house", "johto"] {
         let (new, blocks) = current.prepare_replacement(name).unwrap();
-        let mut fresh = MasterTilesetDocument::open_for_map(&map, name, &options).unwrap();
+        let mut fresh = ClassicTilesetDocument::open_for_map(&map, name, &options).unwrap();
         *fresh.palettes_mut() = current.palettes().clone();
         let fresh_blocks = BlocksetDocument::open_in_project(&root, name).unwrap();
         assert_eq!(blocks.blockset().blocks(), fresh_blocks.blockset().blocks());
@@ -497,16 +500,16 @@ fn pinned_pokecrystal_tileset_switch_matches_fresh_assets_and_preserves_session_
         let (new, blocks) = current
             .prepare_replacement_in_mode(
                 "johto",
-                polished_map_project::MasterTileMode {
+                polished_map_project::ClassicTileMode {
                     monochrome,
                     allow_256,
                 },
             )
             .unwrap();
-        let mut fresh = MasterTilesetDocument::open_for_map(
+        let mut fresh = ClassicTilesetDocument::open_for_map(
             &map,
             "johto",
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 monochrome,
                 allow_256,
                 ..options.clone()
@@ -572,7 +575,7 @@ fn pinned_pokecrystal_maps_discover_open_and_render() {
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let tileset = meta.tileset.unwrap();
         if !graphics.contains_key(&tileset) {
-            let value = load_master_graphics(&root, &tileset, false)
+            let value = load_classic_graphics(&root, &tileset, false)
                 .unwrap_or_else(|e| panic!("{tileset}: {e}"));
             graphics.insert(tileset.clone(), value);
         }
@@ -581,7 +584,7 @@ fn pinned_pokecrystal_maps_discover_open_and_render() {
         assert_eq!(image.height, u32::from(doc.map().height()) * 32);
         assert_eq!(fs::read(&path).unwrap(), doc.map().blocks());
         // Also exercise project-specific palette files and roof colors for every map.
-        let colored = load_master_map_graphics(&doc, &tileset, &MasterGraphicsOptions::default())
+        let colored = load_classic_map_graphics(&doc, &tileset, &ClassicGraphicsOptions::default())
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         colored.render_map(doc.map()).unwrap();
         opened += 1;
@@ -631,7 +634,7 @@ fn pinned_pokecrystal_maps_discover_open_and_render() {
         )
         .unwrap();
         let graphics =
-            load_master_graphics(&root, metadata.tileset.as_deref().unwrap(), false).unwrap();
+            load_classic_graphics(&root, metadata.tileset.as_deref().unwrap(), false).unwrap();
         graphics.render_map(doc.map()).unwrap();
         assert_eq!(fs::read(&path).unwrap(), doc.map().blocks());
     }

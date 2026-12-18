@@ -19,7 +19,7 @@ pub(super) enum Step {
     Events(Box<documents::EventDocument>),
     Blocks(Box<polished_map_core::Blockset>),
     Attributes(Box<polished_map_core::attributed::AttributeBlockset>),
-    Classic(Box<MasterTilesetDocument>),
+    Classic(Box<ClassicTilesetDocument>),
     Tiles(Box<attributed::TilesetDocument>),
     Roof(Box<Option<attributed::RoofDocument>>),
     Palette(Box<documents::PaletteDocument>),

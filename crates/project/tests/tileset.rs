@@ -1,5 +1,5 @@
 use polished_map_core::{Blockset, Point, TileCommand};
-use polished_map_project::{MasterGraphicsOptions, MasterTilesetDocument, ProjectError};
+use polished_map_project::{ClassicGraphicsOptions, ClassicTilesetDocument, ProjectError};
 use std::{fs, path::Path};
 
 fn write(root: &Path, name: &str, bytes: impl AsRef<[u8]>) {
@@ -19,7 +19,7 @@ fn setup(root: &Path) {
         "; header\r\nTable:\r\n\ttilepal 0, GRAY, RED, GREEN, TEXT ; retain\r\nFooter:\r\n\tdb 42\r\n",
     );
 }
-fn edit(doc: &mut MasterTilesetDocument) {
+fn edit(doc: &mut ClassicTilesetDocument) {
     doc.apply_batch(&[
         TileCommand::Paint {
             tile: 0,
@@ -41,9 +41,12 @@ fn empty_raw_and_chr_images_compose_blank_slots_then_edit_save_and_reopen() {
         let root = dir.path();
         let name = format!("gfx/tilesets/demo.{extension}");
         write(root, &name, bytes);
-        let mut doc =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let mut doc = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         assert_eq!(doc.tileset().tiles().len(), 256);
         assert!(doc.tileset().tiles().iter().all(|t| t.hues() == &[0; 64]));
         assert!(!doc.tileset().is_modified());
@@ -64,9 +67,12 @@ fn empty_raw_and_chr_images_compose_blank_slots_then_edit_save_and_reopen() {
         assert_eq!(png.dimensions(), (128, 8));
         assert_eq!(png.get_pixel(0, 0).0, [0; 3]);
         assert_eq!(png.get_pixel(1, 0).0, [255; 3]);
-        let reopened =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let reopened = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         assert_eq!(reopened.tileset().tiles(), doc.tileset().tiles());
     }
 }
@@ -83,12 +89,12 @@ fn duplicate_compound_outputs_and_nonlocal_names_are_rejected_without_writes() {
         "gfx/tilesets/demo_palette_map.asm",
         "\ttilepal 0, GRAY\n".repeat(48),
     );
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         allow_256: true,
         ..Default::default()
     };
     let mut doc =
-        MasterTilesetDocument::open_in_project(root, "demo.shared,shared", &options).unwrap();
+        ClassicTilesetDocument::open_in_project(root, "demo.shared,shared", &options).unwrap();
     edit(&mut doc);
     assert!(matches!(
         doc.preview_save(&Blockset::from_bytes(&[0; 16]).unwrap()),
@@ -98,7 +104,7 @@ fn duplicate_compound_outputs_and_nonlocal_names_are_rejected_without_writes() {
     assert!(!root.join("gfx/tilesets/demo.shared,shared.png").exists());
     for name in ["C:escape", "../escape", "demo.C:escape", "demo.,../escape"] {
         assert!(matches!(
-            MasterTilesetDocument::open_in_project(root, name, &options),
+            ClassicTilesetDocument::open_in_project(root, name, &options),
             Err(ProjectError::Format { .. })
         ));
     }
@@ -112,7 +118,7 @@ fn preview_then_save_creates_png_preserves_import_and_assembly_and_reopens() {
     let source = fs::read(root.join("gfx/tilesets/demo.2bpp")).unwrap();
     let blocks = Blockset::from_bytes(&[2; 16]).unwrap();
     let mut doc =
-        MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_in_project(root, "demo", &ClassicGraphicsOptions::default())
             .unwrap();
     let before_hash = doc.content_hash(&blocks);
     edit(&mut doc);
@@ -141,7 +147,7 @@ fn preview_then_save_creates_png_preserves_import_and_assembly_and_reopens() {
     assert_eq!(png.get_pixel(0, 0).0, [0; 3]);
     assert_eq!(png.get_pixel(1, 0).0, [85; 3]);
     let reopened =
-        MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_in_project(root, "demo", &ClassicGraphicsOptions::default())
             .unwrap();
     assert_eq!(doc.content_hash(&blocks), reopened.content_hash(&blocks));
     assert_eq!(
@@ -161,9 +167,12 @@ fn every_source_and_destination_conflict_prevents_all_writes() {
         let root = dir.path();
         setup(root);
         let blocks = Blockset::from_bytes(&[2; 16]).unwrap();
-        let mut doc =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let mut doc = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         edit(&mut doc);
         let path = root.join("gfx/tilesets").join(changed);
         fs::write(&path, "external change").unwrap();
@@ -201,19 +210,19 @@ fn compound_png_outputs_reopen_in_the_same_order_and_unsafe_layout_never_writes(
             "gfx/tilesets/demo_palette_map.asm",
             "\ttilepal 0, GRAY\n".repeat(before_count + 32),
         );
-        let options = MasterGraphicsOptions {
+        let options = ClassicGraphicsOptions {
             allow_256,
             ..Default::default()
         };
         let mut doc =
-            MasterTilesetDocument::open_in_project(root, "demo.before,after", &options).unwrap();
+            ClassicTilesetDocument::open_in_project(root, "demo.before,after", &options).unwrap();
         let blocks = Blockset::from_bytes(&[0; 16]).unwrap();
         edit(&mut doc);
         if allow_256 {
             assert_eq!(doc.preview_save(&blocks).unwrap().len(), 4);
             doc.save(&blocks).unwrap();
             let reopened =
-                MasterTilesetDocument::open_in_project(root, "demo.before,after", &options)
+                ClassicTilesetDocument::open_in_project(root, "demo.before,after", &options)
                     .unwrap();
             assert_eq!(doc.tileset().tiles(), reopened.tileset().tiles());
             assert_eq!(doc.tileset().attributes(), reopened.tileset().attributes());
@@ -238,11 +247,11 @@ fn roof_overlay_does_not_replace_base_pixels_in_saved_png() {
         "gfx/tilesets/demo_palette_map.asm",
         "\ttilepal 0, GRAY\n".repeat(16),
     );
-    let options = MasterGraphicsOptions {
+    let options = ClassicGraphicsOptions {
         roof: Some("test".into()),
         ..Default::default()
     };
-    let mut doc = MasterTilesetDocument::open_in_project(root, "demo", &options).unwrap();
+    let mut doc = ClassicTilesetDocument::open_in_project(root, "demo", &options).unwrap();
     let blocks = Blockset::from_bytes(&[0x0a; 16]).unwrap();
     let before = doc.graphics(&blocks).unwrap().render_block(0).unwrap();
     doc.apply_batch(&[TileCommand::Paint {
@@ -257,7 +266,7 @@ fn roof_overlay_does_not_replace_base_pixels_in_saved_png() {
     );
     doc.save(&blocks).unwrap();
     let base =
-        MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_in_project(root, "demo", &ClassicGraphicsOptions::default())
             .unwrap();
     assert_eq!(base.tileset().tiles()[0x0a].hues()[0], 2);
     assert_eq!(
@@ -281,9 +290,12 @@ fn resizing_palette_rows_preserves_comments_but_refuses_ambiguous_assembly() {
             }
         );
         write(root, "gfx/tilesets/demo_palette_map.asm", &raw);
-        let mut doc =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let mut doc = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         doc.apply_batch(&[TileCommand::Delete { tile: 2 }]).unwrap();
         let blocks = Blockset::from_bytes(&[0; 16]).unwrap();
         if ambiguous {
@@ -324,7 +336,7 @@ fn priority_updates_preserve_unrelated_asm_and_resize_owned_bank_gap() {
     );
     write(root, "gfx/tilesets/demo_palette_map.asm", &raw);
     let mut doc =
-        MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
+        ClassicTilesetDocument::open_in_project(root, "demo", &ClassicGraphicsOptions::default())
             .unwrap();
     doc.set_allow_priority(true);
     doc.apply_batch(&[TileCommand::Palette {
@@ -354,9 +366,12 @@ fn explicit_priority_option_preserves_bits_and_changes_owned_gap_even_for_pixel_
             "\ttilepal 1, RED\n".repeat(96)
         );
         write(root, "gfx/tilesets/demo_palette_map.asm", &raw);
-        let mut doc =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let mut doc = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         let blocks = Blockset::from_bytes(&[0; 16]).unwrap();
         assert!(
             doc.allow_priority(),
@@ -399,9 +414,12 @@ fn explicit_priority_option_preserves_bits_and_changes_owned_gap_even_for_pixel_
             enabled,
             "saving does not silently enable the option"
         );
-        let reopened =
-            MasterTilesetDocument::open_in_project(root, "demo", &MasterGraphicsOptions::default())
-                .unwrap();
+        let reopened = ClassicTilesetDocument::open_in_project(
+            root,
+            "demo",
+            &ClassicGraphicsOptions::default(),
+        )
+        .unwrap();
         assert!(
             reopened.allow_priority(),
             "reading priority names enables it again"
@@ -410,10 +428,10 @@ fn explicit_priority_option_preserves_bits_and_changes_owned_gap_even_for_pixel_
     let dir = tempfile::tempdir().unwrap();
     setup(dir.path());
     for enabled in [false, true] {
-        let doc = MasterTilesetDocument::open_in_project(
+        let doc = ClassicTilesetDocument::open_in_project(
             dir.path(),
             "demo",
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 allow_priority: enabled,
                 ..Default::default()
             },

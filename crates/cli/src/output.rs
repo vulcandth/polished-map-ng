@@ -1,7 +1,7 @@
 //! JSON result records and stable error codes. LGPL-3.0-only.
 use polished_map_core::PaletteSet;
 use polished_map_project::{
-    BlocksetDocument, EventDocument, MasterTilesetDocument, PaletteDocument, ProjectError,
+    BlocksetDocument, ClassicTilesetDocument, EventDocument, PaletteDocument, ProjectError,
     RoofDocument,
 };
 use serde_json::{Value, json};
@@ -22,7 +22,7 @@ pub(crate) fn roof_summary(doc: &RoofDocument) -> Value {
     json!({"name":doc.name(),"png_platform":doc.png_platform(),"content_hash":doc.content_hash(),"pixels":doc.roof().tileset().tiles().iter().map(|t|t.hues().as_slice()).collect::<Vec<_>>(),"source":doc.source().path(),"output":doc.output().path()})
 }
 
-pub(crate) fn tileset_summary(doc: &MasterTilesetDocument, blocks: &BlocksetDocument) -> Value {
+pub(crate) fn tileset_summary(doc: &ClassicTilesetDocument, blocks: &BlocksetDocument) -> Value {
     json!({"name":doc.name(), "png_platform":doc.png_platform(), "content_hash":doc.content_hash(blocks.blockset()), "allow_256":doc.allow_256(), "monochrome":doc.monochrome(), "allow_priority":doc.allow_priority(),
         "pixels":doc.tileset().tiles().iter().map(|t| t.hues().as_slice()).collect::<Vec<_>>(), "attributes":doc.tileset().attributes(),
         "sources":doc.source_files().iter().map(|s| json!({"path":s.path(),"content_hash":s.content_hash()})).collect::<Vec<_>>(),

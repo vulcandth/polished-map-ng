@@ -223,7 +223,7 @@ fn premap_colors_survive_new_and_second_map_when_default_import_is_skipped() {
     h.state_mut().loaded = None;
     h.state_mut().textures.clear();
     let documents::PaletteDocument::Classic(palettes) = &mut h.state_mut().unloaded_palettes else {
-        panic!("master fixture")
+        panic!("classic fixture")
     };
     edit(palettes);
     h.state_mut().preferred_palette = Some(PaletteSet::Custom);

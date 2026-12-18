@@ -28,7 +28,7 @@ fn preferences_survive_restart_with_both_capability_sets_and_separate_identity()
     editor.bank_order = polished_map_core::attributed::BankOrder::Bank0First;
     editor.recent_maps.remember("master.blk".into());
     editor.recent_maps.remember("plus.ablk".into());
-    // Saving while plusplus is active must still use the unified app's key.
+    // Saving an attributed map must still use the same application key.
     editor.unloaded_palettes = polished_map_project::attributed::PaletteDocument::default().into();
     assert!(editor.storage() == documents::Storage::BlockOccurrences);
     let expected = Preferences::capture(editor);

@@ -1,7 +1,9 @@
 //! Pinned master/plusplus Main_Window::open_map/load_palettes/load_roof_colors.
 //! LGPL-3.0-only; path/import rules follow the explicit document entry point.
 //! Explicit session transitions let GUI and headless callers make the same import decisions.
-use crate::{MapDocument, MasterGraphicsOptions, PaletteDocument, ProjectError, RoofPaletteLayout};
+use crate::{
+    ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError, RoofPaletteLayout,
+};
 use polished_map_core::PaletteSet;
 use std::{
     collections::VecDeque,
@@ -44,7 +46,7 @@ impl MapPalettePlan {
     pub fn for_map(
         doc: &MapDocument,
         tileset: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
         crate::graphics::validate_tileset(doc.path(), tileset)?;
         let metadata = doc.metadata();

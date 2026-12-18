@@ -265,7 +265,7 @@ fn assert_blocks(h: &Harness<'_, Editor>, ids: &[u8]) {
     for (i, &id) in ids.iter().enumerate() {
         let image = loaded.graphics.render_block(i as u8).unwrap();
         let MapGraphics::Classic(graphics) = &loaded.graphics else {
-            panic!("master fixture")
+            panic!("classic fixture")
         };
         assert_eq!(
             &image.pixels[..3],

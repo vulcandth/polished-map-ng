@@ -168,6 +168,25 @@ fn palette(value: u8) -> Result<(), TilesetError> {
     }
 }
 
+/// Resolve a classic palette-map attribute for a tile or roof preview.
+/// The priority bit does not change RGB. Monochrome overrides assigned colors
+/// while unassigned tiles retain [`UNDEFINED_COLORS`].
+///
+/// # Errors
+/// Returns [`TilesetError::Palette`] for an invalid palette or priority byte.
+pub fn tile_palette(
+    attribute: u8,
+    colors: &[Palette; 9],
+    monochrome: bool,
+) -> Result<Palette, TilesetError> {
+    palette(attribute)?;
+    Ok(match attribute {
+        UNDEFINED_PALETTE => UNDEFINED_COLORS,
+        _ if monochrome => colors[8],
+        _ => colors[usize::from(attribute & 0x0f)],
+    })
+}
+
 impl Tileset {
     /// Construct a clean tileset.
     ///
@@ -391,12 +410,7 @@ impl Tileset {
     /// Returns [`TilesetError::Tile`] when the slot is absent.
     pub fn render_tile(&self, tile: u8, colors: &[Palette; 9]) -> Result<RgbImage, TilesetError> {
         let index = self.index(tile)?;
-        let attribute = self.attributes[index];
-        let palette = if attribute == UNDEFINED_PALETTE {
-            UNDEFINED_COLORS
-        } else {
-            colors[usize::from(attribute & 15)]
-        };
+        let palette = tile_palette(self.attributes[index], colors, false)?;
         Ok(RgbImage {
             width: 8,
             height: 8,

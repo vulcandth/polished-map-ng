@@ -25,10 +25,10 @@ pub(super) fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
         [[0x10; 16], [0x0a; 16]].concat(),
     )
     .unwrap();
-    let tileset = MasterTilesetDocument::open_in_project(
+    let tileset = ClassicTilesetDocument::open_in_project(
         root,
         "demo",
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             roof: Some("demo".into()),
             ..Default::default()
         },

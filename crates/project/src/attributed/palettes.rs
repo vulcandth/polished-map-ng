@@ -2,7 +2,9 @@
 //! Reuses master RGB editing/export, roof overlays and import continuations,
 //! restricting the session to eight game palettes. LGPL-3.0-only.
 use super::MapDocument;
-use crate::{MasterGraphicsOptions, ProjectError, RoofPaletteLayout, SaveTarget, discovery::Rules};
+use crate::{
+    ClassicGraphicsOptions, ProjectError, RoofPaletteLayout, SaveTarget, discovery::Rules,
+};
 use polished_map_core::{ColorSlot, Palette, PaletteCommand, PaletteSet};
 use std::path::Path;
 
@@ -150,7 +152,7 @@ impl MapPalettePlan {
         tileset: &str,
         options: &PaletteOptions,
     ) -> Result<Self, ProjectError> {
-        let shared = MasterGraphicsOptions {
+        let shared = ClassicGraphicsOptions {
             palette: options.palette,
             special_palettes: options.special_palettes,
             roof_colors: options.roof_colors,

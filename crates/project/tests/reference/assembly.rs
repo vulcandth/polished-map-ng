@@ -199,10 +199,10 @@ fn assembly_numbers_and_chr_tiles_match_original_with_explicit_safety_errors() {
             );
             hues_compared += hues.len();
             fs::write(&tiles_path, &case.text).unwrap();
-            let document = polished_map_project::MasterTilesetDocument::open_in_project(
+            let document = polished_map_project::ClassicTilesetDocument::open_in_project(
                 temp.path(),
                 "demo",
-                &polished_map_project::MasterGraphicsOptions {
+                &polished_map_project::ClassicGraphicsOptions {
                     allow_256: true,
                     monochrome: true,
                     ..Default::default()

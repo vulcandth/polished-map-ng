@@ -54,7 +54,8 @@ fn check_project(root: &Path, extension: &str, format: ProjectFormat) -> (usize,
 
 fn verify_master_map(root: &Path, path: &Path, tileset: &str, copies: &Path) {
     use polished_map_project::{
-        MapDocument, MasterGraphicsOptions, OpenOptions, load_master_map_graphics, prepare_save_as,
+        ClassicGraphicsOptions, MapDocument, OpenOptions, load_classic_map_graphics,
+        prepare_save_as,
     };
     let metadata = polished_map_project::discover_map(path, Some(root)).unwrap();
     let mut options = OpenOptions::default();
@@ -74,8 +75,9 @@ fn verify_master_map(root: &Path, path: &Path, tileset: &str, copies: &Path) {
     }
     let mut document = MapDocument::open_in_project(path, &options, Some(root))
         .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let graphics = load_master_map_graphics(&document, tileset, &MasterGraphicsOptions::default())
-        .unwrap_or_else(|error| panic!("{} ({tileset}): {error}", path.display()));
+    let graphics =
+        load_classic_map_graphics(&document, tileset, &ClassicGraphicsOptions::default())
+            .unwrap_or_else(|error| panic!("{} ({tileset}): {error}", path.display()));
     let image = graphics.render_map(document.map()).unwrap();
     assert_eq!(
         image.pixels.len(),

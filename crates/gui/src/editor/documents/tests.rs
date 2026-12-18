@@ -64,7 +64,7 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
 }
 
 #[test]
-fn plusplus_map_gui_keeps_history_save_formats_conflicts_and_print_names() {
+fn attributed_map_gui_keeps_history_save_formats_conflicts_and_print_names() {
     let (dir, mut h) = fixture();
     let original = dir.path().join("Map.2x1.ablk");
     assert_eq!(
@@ -237,7 +237,7 @@ fn all_event_macros_use_shared_options_and_survive_save_and_reload() {
 }
 
 #[test]
-fn plusplus_resize_and_event_reload_keep_atomicity_and_dirty_guards() {
+fn attributed_resize_and_event_reload_keep_atomicity_and_dirty_guards() {
     let (dir, mut h) = fixture();
     let path = dir.path().join("Map.asm");
     fs::write(&path, "\tpokemon_event 249, 0, PIKACHU\n").unwrap();
@@ -318,7 +318,7 @@ fn plusplus_resize_and_event_reload_keep_atomicity_and_dirty_guards() {
 }
 
 #[test]
-fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
+fn attributed_automatic_events_and_warp_paths_follow_the_owning_document() {
     let (dir, h) = fixture();
     fs::create_dir_all(dir.path().join("maps")).unwrap();
     fs::write(
@@ -385,7 +385,7 @@ fn plusplus_automatic_events_and_warp_paths_follow_the_owning_document() {
 }
 
 #[test]
-fn plusplus_canvas_and_print_copy_keep_upper_bank_flips_and_occurrence_palette() {
+fn attributed_canvas_and_print_copy_keep_upper_bank_flips_and_occurrence_palette() {
     use crate::editor::{egui, printing};
     let (_dir, mut h) = fixture();
     let loaded = h.state().loaded.as_ref().unwrap();

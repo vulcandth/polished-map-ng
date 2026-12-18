@@ -36,10 +36,7 @@ pub fn roof_palette_path(root: &Path) -> PathBuf {
 
 #[derive(Clone, Debug)]
 /// Classic per-tile palette loading and rendering options.
-///
-/// The historical public type name is retained; unified editing also uses
-/// these options when the selected assets have per-tile palettes.
-pub struct MasterGraphicsOptions {
+pub struct ClassicGraphicsOptions {
     /// PNG alpha handling; defaults to the host's original-platform behavior.
     pub png_platform: crate::PngPlatform,
     /// Use all tile slots instead of reserved classic bank gaps.
@@ -62,7 +59,7 @@ pub struct MasterGraphicsOptions {
     pub roof: Option<String>,
 }
 
-impl Default for MasterGraphicsOptions {
+impl Default for ClassicGraphicsOptions {
     fn default() -> Self {
         Self {
             png_platform: crate::PngPlatform::default(),
@@ -162,7 +159,7 @@ fn text(path: &Path) -> Result<String, ProjectError> {
 pub(crate) fn map_palette_bank(
     doc: &MapDocument,
     tileset: &str,
-    options: &MasterGraphicsOptions,
+    options: &ClassicGraphicsOptions,
 ) -> Result<(PaletteBank, PaletteSet), ProjectError> {
     let mut palettes = crate::PaletteDocument::default();
     let mut plan = crate::MapPalettePlan::for_map(doc, tileset, options)?;

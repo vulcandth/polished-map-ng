@@ -140,7 +140,7 @@ impl Editor {
                 let (tiles, blocks) = previous
                     .prepare_replacement_in_mode(
                         name,
-                        polished_map_project::MasterTileMode {
+                        polished_map_project::ClassicTileMode {
                             monochrome: false,
                             allow_256: self.allow_256,
                         },

@@ -178,7 +178,10 @@ impl MapDocument {
 
     /// Preserve byte-map history while changing the selected asset model.
     /// Companion assets must be loaded/validated before the caller adopts this candidate.
-    pub fn with_plusplus_tileset(
+    ///
+    /// # Errors
+    /// Rejects invalid tileset names without changing the active document.
+    pub fn with_attributed_tileset(
         &self,
         name: &str,
     ) -> Result<crate::attributed::MapDocument, ProjectError> {
@@ -187,8 +190,15 @@ impl MapDocument {
         ))
     }
 
+    /// Compatibility alias for [`Self::with_attributed_tileset`].
+    pub fn with_plusplus_tileset(
+        &self,
+        name: &str,
+    ) -> Result<crate::attributed::MapDocument, ProjectError> {
+        self.with_attributed_tileset(name)
+    }
+
     pub(crate) fn with_storage(&self, rules: Rules, name: &str) -> Result<Self, ProjectError> {
-        crate::graphics::validate_tileset(self.path(), name)?;
         let mut document = self.clone();
         document.require_new_destination |= self.rules != rules && self.has_backing_file();
         document.rules = rules;

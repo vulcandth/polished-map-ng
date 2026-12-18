@@ -28,7 +28,7 @@ fn compressed_compound_prefix_preserves_following_tiles_in_both_models() {
     component(root, "main.before,after", 1, 2);
     component(root, "after", 1, 1);
     fs::write(root.join("gfx/tilesets/before.2bpp.lz"), [0x2f, 0xff, 0xff]).unwrap();
-    let classic = polished_map_project::MasterTilesetDocument::open_in_project(
+    let classic = polished_map_project::ClassicTilesetDocument::open_in_project(
         root,
         "main.before,after",
         &Default::default(),

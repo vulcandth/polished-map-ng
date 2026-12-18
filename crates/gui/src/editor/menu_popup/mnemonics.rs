@@ -45,7 +45,7 @@ const MENUS: [(&str, Key); 8] = [
 ];
 
 fn id(name: &str) -> Id {
-    Id::unique(("master-menu-mnemonic", name))
+    Id::unique(("menu-mnemonic", name))
 }
 
 pub(super) fn remember(ctx: &Context, name: &str, popup: Id) {

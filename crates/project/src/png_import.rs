@@ -31,16 +31,9 @@ pub(crate) fn read_png_tiles(
     path: &Path,
     bytes: &[u8],
     platform: PngPlatform,
+    storage: crate::AttributeStorage,
 ) -> Result<Vec<Tile>, ProjectError> {
-    read_png_tiles_bounded(path, bytes, platform, 256)
-}
-
-pub(crate) fn read_png_tiles_bounded(
-    path: &Path,
-    bytes: &[u8],
-    platform: PngPlatform,
-    max_tiles: u32,
-) -> Result<Vec<Tile>, ProjectError> {
+    let max_tiles = storage.tile_capacity() as u64;
     let invalid = |message: String| ProjectError::Format {
         path: path.into(),
         message,
@@ -60,11 +53,9 @@ pub(crate) fn read_png_tiles_bounded(
     let (width, height) = (reader.info().width, reader.info().height);
     if width == 0
         || height == 0
-        || width > max_tiles * 8
-        || height > max_tiles * 8
         || width % 8 != 0
         || height % 8 != 0
-        || width * height > max_tiles * 64
+        || u64::from(width) * u64::from(height) > max_tiles * 64
     {
         return Err(invalid(format!(
             "PNG must contain 1..={max_tiles} complete 8×8 tiles"

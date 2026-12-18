@@ -2,7 +2,7 @@
 //! Base tiles and roof overlays remain separate; edits never bake a roof into
 //! the base sheet. Multi-file output is staged before any destination is changed.
 use crate::{
-    BlocksetDocument, MapDocument, MasterGraphicsOptions, PaletteDocument, ProjectError,
+    BlocksetDocument, ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError,
     RoofDocument, SaveTarget, TilesetOutput, codecs,
     file_io::{optional_hash, prepare_target},
     graphics::{palette_map_path, tile_slot, validate_tileset},
@@ -11,9 +11,7 @@ use crate::{
     tile_sources::{Part, TileSources, encode_parts},
     transaction::{Change, persist_pair},
 };
-use polished_map_core::{
-    Blockset, Graphics, Palette, Tile, TileCommand, Tileset, UNDEFINED_COLORS,
-};
+use polished_map_core::{Blockset, Graphics, Palette, Tile, TileCommand, Tileset, tile_palette};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -27,10 +25,9 @@ struct Prepared {
 #[derive(Clone, Debug)]
 /// Classic tile/palette document with separate roof overlay and guarded output.
 ///
-/// Unified editing uses this model for per-tile attributes. The historical
-/// public name is retained for callers; base pixels are never saved with a
-/// roof baked in, and palette color exports remain separate.
-pub struct MasterTilesetDocument {
+/// Base pixels are never saved with a roof baked in. Palette colors
+/// are exported separately from the per-tile palette map.
+pub struct ClassicTilesetDocument {
     png_platform: crate::PngPlatform,
     root: PathBuf,
     name: String,
@@ -47,23 +44,23 @@ pub struct MasterTilesetDocument {
     allow_priority: bool,
 }
 
-/// Interpretation used when reloading master's graphics and palette map.
+/// Interpretation used when reloading classic graphics and palette map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct MasterTileMode {
+pub struct ClassicTileMode {
     /// Use the monochrome palette when reloading graphics.
     pub monochrome: bool,
     /// Use all tile slots rather than reserved bank gaps.
     pub allow_256: bool,
 }
 
-impl MasterTilesetDocument {
+impl ClassicTilesetDocument {
     /// Begin a GUI-style open from an explicit palette session. Resolve the
     /// returned plan against `palettes_mut` before publishing the final preview.
     /// Neither the supplied session nor any project files are modified.
     pub fn begin_for_map(
         doc: &MapDocument,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
         session: &PaletteDocument,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
         let root = doc.graphics_root()?;
@@ -77,7 +74,7 @@ impl MasterTilesetDocument {
     pub fn begin_unified_for_map(
         doc: &MapDocument,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
         session: &PaletteDocument,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
         Self::begin_for_map(doc, name, options, session)
@@ -93,7 +90,7 @@ impl MasterTilesetDocument {
     pub fn open_for_map(
         doc: &MapDocument,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
         let root = doc.graphics_root()?;
         validate_tileset(root, name)?;
@@ -107,7 +104,7 @@ impl MasterTilesetDocument {
     pub fn open_in_project(
         root: &Path,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
         Self::open_colors(root, name, options, PaletteDocument::default())
     }
@@ -119,7 +116,7 @@ impl MasterTilesetDocument {
     pub fn open_unified_in_project(
         root: &Path,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
         Self::open_in_project(root, name, options)
     }
@@ -127,7 +124,7 @@ impl MasterTilesetDocument {
     fn open_colors(
         root: &Path,
         name: &str,
-        options: &MasterGraphicsOptions,
+        options: &ClassicGraphicsOptions,
         palettes: PaletteDocument,
     ) -> Result<Self, ProjectError> {
         let TileSources {
@@ -226,7 +223,7 @@ impl MasterTilesetDocument {
     pub fn root(&self) -> &Path {
         &self.root
     }
-    /// Prepare master's Change Tileset operation without modifying the caller.
+    /// Prepare the Change Tileset operation without modifying the caller.
     /// Retains session palettes, tile mode and roof name; reloads base/roof pixels,
     /// block definitions and collisions with clean dirty flags. The caller resolves
     /// unsaved asset edits before replacing its documents. Map bytes/history are
@@ -237,7 +234,7 @@ impl MasterTilesetDocument {
     ) -> Result<(Self, BlocksetDocument), ProjectError> {
         self.prepare_replacement_in_mode(
             name,
-            MasterTileMode {
+            ClassicTileMode {
                 monochrome: self.monochrome,
                 allow_256: self.allow_256,
             },
@@ -250,9 +247,9 @@ impl MasterTilesetDocument {
     pub fn prepare_replacement_in_mode(
         &self,
         name: &str,
-        mode: MasterTileMode,
+        mode: ClassicTileMode,
     ) -> Result<(Self, BlocksetDocument), ProjectError> {
-        let options = MasterGraphicsOptions {
+        let options = ClassicGraphicsOptions {
             png_platform: self.png_platform,
             allow_256: mode.allow_256,
             monochrome: mode.monochrome,
@@ -332,7 +329,7 @@ impl MasterTilesetDocument {
     pub fn allow_priority(&self) -> bool {
         self.allow_priority
     }
-    /// Change master's session option without clearing attributes or dirtying pixels.
+    /// Change the session's Tile Priority option without clearing attributes or dirtying pixels.
     /// Controls editor availability and subsequent palette-map gap/padding output.
     pub fn set_allow_priority(&mut self, enabled: bool) {
         self.allow_priority = enabled;
@@ -408,6 +405,20 @@ impl MasterTilesetDocument {
     /// # Errors
     /// Invalid block references or inconsistent graphics lengths are rejected.
     pub fn graphics(&self, blocks: &Blockset) -> Result<Graphics, ProjectError> {
+        self.graphics_with_palettes(blocks, &self.palettes)
+    }
+
+    /// Preview the map with a proposed palette session, including roof tiles.
+    /// The document, palette selection and edit history remain unchanged.
+    ///
+    /// # Errors
+    /// Rejects invalid graphics lengths, block references or palette attributes.
+    pub fn graphics_with_palettes(
+        &self,
+        blocks: &Blockset,
+        session: &PaletteDocument,
+    ) -> Result<Graphics, ProjectError> {
+        let colors = session.bank().colors(session.selected());
         let mut tiles = self.model.tiles().to_vec();
         let mut priorities: Vec<_> = self
             .model
@@ -422,14 +433,8 @@ impl MasterTilesetDocument {
                 && attr == self.initial.attributes()[i];
             palettes.push(if self.clear_slots[i] && unchanged {
                 [[255; 3]; 4]
-            } else if attr == 9 {
-                UNDEFINED_COLORS
             } else {
-                self.colors()[if self.monochrome {
-                    8
-                } else {
-                    usize::from(attr & 15)
-                }]
+                tile_palette(attr, colors, self.monochrome)?
             });
         }
         if let Some(roof) = &self.roof {
@@ -438,22 +443,14 @@ impl MasterTilesetDocument {
                 tiles[slot] = tile.clone();
                 let attr = roof.roof().tileset().attributes()[i];
                 priorities[slot] = attr & 0x80 != 0;
-                palettes[slot] = if attr == 9 {
-                    UNDEFINED_COLORS
-                } else {
-                    self.colors()[if self.monochrome {
-                        8
-                    } else {
-                        usize::from(attr & 15)
-                    }]
-                };
+                palettes[slot] = tile_palette(attr, colors, self.monochrome)?;
             }
         }
         Ok(Graphics::new(tiles, palettes, blocks.blocks().to_vec())?
             .with_tile_priorities(priorities)?)
     }
 
-    /// Save uses master's PNG destinations even for 2bpp/CHR/LZ imports. The
+    /// Save uses the classic PNG destinations even for 2bpp/CHR/LZ imports. The
     /// original source remains intact. All observed sources and destinations are
     /// conflict-checked, and all output bytes are prepared before replacement.
     fn prepare_save(&self, blocks: &Blockset) -> Result<Prepared, ProjectError> {

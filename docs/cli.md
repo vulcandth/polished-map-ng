@@ -38,7 +38,7 @@ pass `--png-platform unix` or `--png-platform windows` to `render`,
 `inspect-tileset`, `edit-tileset`, `inspect-roof` or `edit-roof`. The default is
 the current host. JSON results report the resolved `png_platform`; tileset/roof
 preflight hashes include it, so preview and apply must use the same choice.
-Rust callers use `MasterGraphicsOptions::png_platform` or
+Rust callers use `ClassicGraphicsOptions::png_platform` or
 `RoofDocument::open_in_project_with_png_platform`.
 
 `render` defaults to plain pixels. Print overlays are independent:
@@ -153,7 +153,7 @@ does not mutate the draft, so its fingerprint can differ after reopening.
 Palette files are exported separately from map/tileset saves.
 
 Headless map opens start from default palette colors. Rust callers can explicitly
-share a session with `MasterTilesetDocument::begin_for_map` and advance its
+share a session with `ClassicTilesetDocument::begin_for_map` and advance its
 `MapPalettePlan`; the GUI carries its current palette session between maps.
 
 ## Events

@@ -2,8 +2,8 @@
 use super::*;
 
 impl Editor {
-    pub(super) fn graphics_options(&self) -> MasterGraphicsOptions {
-        MasterGraphicsOptions {
+    pub(super) fn graphics_options(&self) -> ClassicGraphicsOptions {
+        ClassicGraphicsOptions {
             allow_256: self.allow_256,
             allow_priority: self.allow_priority,
             roof_layout: self.roof_palette_layout,
@@ -94,7 +94,7 @@ impl Editor {
             palettes.select(preferred);
         }
         let settings = map_loading::LoadSettings {
-            graphics: MasterGraphicsOptions {
+            graphics: ClassicGraphicsOptions {
                 roof_layout: form.roof_layout.unwrap_or(self.roof_palette_layout),
                 ..self.graphics_options()
             },

@@ -10,17 +10,17 @@
 //! | Responsibility | API |
 //! |---|---|
 //! | Context and discovery | [`DetectedFormat`], [`discover_map`] |
-//! | Classic maps/blocks/graphics | [`MapDocument`], [`BlocksetDocument`], [`MasterTilesetDocument`] |
+//! | Classic maps/blocks/graphics | [`MapDocument`], [`BlocksetDocument`], [`ClassicTilesetDocument`] |
 //! | Per-occurrence attributes | [`attributed`] |
 //! | Source-preserving events | [`EventDocument`] |
 //! | Shared decoding and bounded reads | [`codecs`], [`read_bounded`] |
 //! | Observed destinations and guarded writes | [`SaveTarget`], [`prepare_save_as`] |
 //! | CPU Print font adapters | [`PrintFonts`], [`NativeFonts`] |
 //!
-//! Constructors named `open_unified_in_project` accept the combined supported
-//! source layouts. Fixed-format entry points retain their discovery precedence.
-//! The old `plusplus` module import remains an alias for existing Rust callers;
-//! implementation lives in [`attributed`]. These APIs are not yet stabilized.
+//! Open and discovery share the supported source layouts. The historical
+//! `plusplus` module and `Master*` imports remain aliases for existing Rust
+//! callers. See [`attributed`] for per-occurrence assets and
+//! [`ClassicTilesetDocument`] for tile palette maps.
 //!
 //! # Example: inspect context without opening a window or writing files
 //!
@@ -98,7 +98,7 @@ pub use format::{
     MapEncoding, ProjectFormat, detect_map_format, detect_tileset_format, try_find_project_root,
 };
 pub use graphics::{
-    load_master_graphics, load_master_map_graphics, read_tiles_for_storage,
+    load_classic_graphics, load_classic_map_graphics, read_tiles_for_storage,
     read_tiles_for_storage as read_unified_tiles, write_new_png, write_png, write_png_export,
 };
 pub use legacy_preferences::{
@@ -111,7 +111,7 @@ pub use map_sizes::{MapSizeOptions, inspect_map_sizes};
 pub use native_fonts::{FontPlatform, NativeFontFace, NativeFonts};
 pub use palette_document::{PaletteDocument, prepare_palette_export};
 pub use palettes::{
-    MasterGraphicsOptions, RoofPaletteLayout, parse_rgb_colors, parse_rgb_palettes,
+    ClassicGraphicsOptions, RoofPaletteLayout, parse_rgb_colors, parse_rgb_palettes,
     roof_palette_path,
 };
 pub use png_export::{PngExportTarget, prepare_png_export};
@@ -119,4 +119,16 @@ pub use png_import::PngPlatform;
 pub use print_fonts::{PrintFontFace, PrintFonts};
 pub use roof::{RoofDocument, list_roofs};
 pub use roof_layout::infer_roof_palette_layout;
-pub use tileset::{MasterTileMode, MasterTilesetDocument};
+pub use tileset::{ClassicTileMode, ClassicTilesetDocument};
+
+/// Compatibility aliases for the original classic graphics API.
+pub use graphics::{
+    load_classic_graphics as load_master_graphics,
+    load_classic_map_graphics as load_master_map_graphics,
+};
+/// Compatibility alias for [`ClassicGraphicsOptions`].
+pub use palettes::ClassicGraphicsOptions as MasterGraphicsOptions;
+/// Compatibility aliases for [`ClassicTileMode`] and [`ClassicTilesetDocument`].
+pub use tileset::{
+    ClassicTileMode as MasterTileMode, ClassicTilesetDocument as MasterTilesetDocument,
+};

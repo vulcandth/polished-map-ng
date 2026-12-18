@@ -65,5 +65,6 @@ pub use raster::{Graphics, Palette, RasterError, RgbImage, Tile, day_palettes};
 pub use roof::Roof;
 pub use tileset::{
     TileCommand, TileSnapshot, Tileset, TilesetError, UNDEFINED_COLORS, UNDEFINED_PALETTE,
+    tile_palette,
 };
 pub use warp_label::{WarpDigit, WarpIdLabel};

@@ -7,6 +7,7 @@ pub(super) use polished_map_project::{AttributeStorage as Storage, EventDocument
 use polished_map_project::{MapMetadata, ProjectError, attributed};
 use std::path::{Path, PathBuf};
 
+mod assets;
 mod graphics;
 pub(super) use graphics::MapGraphics;
 mod palettes;
@@ -110,7 +111,7 @@ impl MapDocument {
     /// Ordinary tileset changes update the selected name in place.
     pub fn with_other_storage(&self, name: &str) -> Result<Self, ProjectError> {
         match self {
-            Self::Classic(d) => d.with_plusplus_tileset(name).map(Self::Attributed),
+            Self::Classic(d) => d.with_attributed_tileset(name).map(Self::Attributed),
             Self::Attributed(d) => d.with_classic_tileset(name).map(Self::Classic),
         }
     }

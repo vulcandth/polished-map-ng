@@ -1,7 +1,7 @@
 //! Print integration against the pinned project without distributing its assets.
 use polished_map_core::{PrintOptions, PrintStyle, PrintTextMask};
 use polished_map_project::{
-    EventScript, MapDocument, MasterGraphicsOptions, OpenOptions, load_master_map_graphics,
+    ClassicGraphicsOptions, EventScript, MapDocument, OpenOptions, load_classic_map_graphics,
 };
 use std::{fs, path::PathBuf};
 
@@ -19,10 +19,10 @@ fn pinned_map_print_composes_real_roofs_palettes_and_events() {
     assert!(!script.events().entries().is_empty());
     let doc = MapDocument::open_in_project(&path, &OpenOptions::default(), Some(&root)).unwrap();
     for roof in [None, Some("new_bark"), Some("goldenrod")] {
-        let graphics = load_master_map_graphics(
+        let graphics = load_classic_map_graphics(
             &doc,
             "johto",
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 roof: roof.map(str::to_owned),
                 ..Default::default()
             },

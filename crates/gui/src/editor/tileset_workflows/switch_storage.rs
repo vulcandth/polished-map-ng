@@ -23,7 +23,7 @@ impl Editor {
             document,
             name,
             palettes,
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 roof,
                 ..self.graphics_options()
             },

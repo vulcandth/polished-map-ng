@@ -129,7 +129,7 @@ impl Editor {
                             collision: collision.clone(),
                         })
                     }
-                    _ => Err("Plusplus block edits require occurrence attributes"),
+                    _ => Err("This block requires per-occurrence attributes"),
                 })
                 .collect::<Result<Vec<_>, _>>();
             return match translated {
@@ -195,11 +195,11 @@ impl Editor {
         if loaded.document.storage() != documents::Storage::BlockOccurrences
             || loaded.graphics.storage() != documents::Storage::BlockOccurrences
         {
-            self.error = Some("Attribute commands require a plusplus map and renderer".into());
+            self.error = Some("Attribute commands require an attributed map and renderer".into());
             return false;
         }
         let Some(assets) = &mut loaded.attributed_assets else {
-            self.error = Some("Attribute commands require plusplus assets".into());
+            self.error = Some("Attribute commands require per-occurrence attributes".into());
             return false;
         };
         let result = (|| {

@@ -1,5 +1,5 @@
 use polished_map_project::{
-    BlocksetDocument, MasterGraphicsOptions, MasterTilesetDocument, PngPlatform,
+    BlocksetDocument, ClassicGraphicsOptions, ClassicTilesetDocument, PngPlatform,
 };
 use std::{fs, path::Path};
 
@@ -14,11 +14,11 @@ fn encode(color: png::ColorType, depth: png::BitDepth, samples: &[u8], height: u
     bytes
 }
 
-fn open(root: &Path, name: &str, platform: PngPlatform) -> MasterTilesetDocument {
-    MasterTilesetDocument::open_in_project(
+fn open(root: &Path, name: &str, platform: PngPlatform) -> ClassicTilesetDocument {
+    ClassicTilesetDocument::open_in_project(
         root,
         name,
-        &MasterGraphicsOptions {
+        &ClassicGraphicsOptions {
             png_platform: platform,
             allow_256: true,
             monochrome: true,
@@ -125,10 +125,10 @@ fn platform_policy_reaches_compound_parts_roof_and_reloads_and_binds_preflight_h
     let mut hashes = Vec::new();
     let mut roof_hashes = Vec::new();
     for (platform, hue) in [(PngPlatform::Unix, 0), (PngPlatform::Windows, 3)] {
-        let mut doc = MasterTilesetDocument::open_in_project(
+        let mut doc = ClassicTilesetDocument::open_in_project(
             root,
             "demo.before,after",
-            &MasterGraphicsOptions {
+            &ClassicGraphicsOptions {
                 png_platform: platform,
                 allow_256: true,
                 monochrome: true,
@@ -173,13 +173,37 @@ fn truncated_pngs_are_rejected_without_publishing_partial_tiles() {
     for end in [0, 8, 29, bytes.len() / 2, bytes.len() - 12, bytes.len() - 1] {
         fs::write(gfx.join("demo.png"), &bytes[..end]).unwrap();
         assert!(
-            MasterTilesetDocument::open_in_project(
+            ClassicTilesetDocument::open_in_project(
                 dir.path(),
                 "demo",
-                &MasterGraphicsOptions::default()
+                &ClassicGraphicsOptions::default()
             )
             .is_err(),
             "accepted prefix {end}"
         );
+    }
+}
+
+#[test]
+fn png_import_uses_the_same_capacity_as_the_selected_raw_tiles() {
+    use polished_map_project::{ProjectFormat, read_tiles_for_storage};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("tiles.png");
+    for count in [256, 257, 512, 513] {
+        let png = encode(
+            png::ColorType::Grayscale,
+            png::BitDepth::Eight,
+            &vec![0; count * 64],
+            count as u32 * 8,
+        );
+        fs::write(&path, png).unwrap();
+        for (format, limit) in [(ProjectFormat::Master, 256), (ProjectFormat::PlusPlus, 512)] {
+            let result = read_tiles_for_storage(&path, PngPlatform::Windows, format);
+            if count <= limit {
+                assert_eq!(result.unwrap().len(), count);
+            } else {
+                assert!(result.is_err());
+            }
+        }
     }
 }
