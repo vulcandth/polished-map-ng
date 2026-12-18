@@ -282,7 +282,7 @@ fn toolbar_controls_toggle_real_state() {
     assert!(harness.state().grid);
     harness.get_by_label("Zoom").click();
     harness.run();
-    assert!(harness.state().zoom);
+    assert!(harness.state().zoom.enlarged());
 }
 
 #[test]

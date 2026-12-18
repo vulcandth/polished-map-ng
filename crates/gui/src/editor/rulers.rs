@@ -216,7 +216,7 @@ mod tests {
         assert_eq!(h.state().event_ui.cursor, h.state().ruler_cursor);
         #[cfg(feature = "visual-tests")]
         h.snapshot("rulers-events");
-        h.state_mut().zoom = true;
+        h.state_mut().zoom = true.into();
         h.hover_at(Pos2::new(528.0, 303.0));
         h.run();
         assert_eq!(
@@ -237,7 +237,7 @@ mod tests {
         h.get_by_label("Cancel").click();
         h.run();
         assert!(!h.state().is_modified());
-        h.state_mut().zoom = false;
+        h.state_mut().zoom = false.into();
         h.state_mut().apply(Command::Resize {
             width: 20,
             height: 20,

@@ -4,13 +4,23 @@ use super::*;
 use pointer::{Input, PaintAction};
 
 impl Editor {
-    pub(super) fn canvas(&mut self, ui: &mut egui::Ui, layout: &geometry::Layout) {
-        if self.reset_canvas_scroll || self.initial_canvas_scroll || self.canvas_zoom != self.zoom {
+    pub(super) fn canvas(
+        &mut self,
+        ui: &mut egui::Ui,
+        layout: &geometry::Layout,
+        blocks: &map_buttons::BlockStyle,
+    ) {
+        let transitioning =
+            self.reset_canvas_scroll || self.initial_canvas_scroll || self.canvas_zoom != self.zoom;
+        if transitioning {
             self.canvas_pan.reset();
+            self.stroke.clear();
+            self.event_ui.drag = None;
         }
         let content = self.loaded.as_ref().map_or(Vec2::ZERO, |loaded| {
             let map = loaded.document.map();
-            Vec2::new(f32::from(map.width()) + 6.0, f32::from(map.height()) + 6.0)
+            (Vec2::new(f32::from(map.width()), f32::from(map.height()))
+                + Vec2::splat(2.0 * geometry::MAP_MARGIN))
                 * layout.block_size
         });
         let pan = self
@@ -20,9 +30,6 @@ impl Editor {
             self.stroke.clear();
             self.event_ui.drag = None;
         }
-        let priority = self
-            .priority_visible()
-            .then(|| priority::Textures::get(ui.ctx()));
         self.ruler_cursor = None;
         self.signed_marker = None;
         self.ruler_scroll = Vec2::ZERO;
@@ -63,7 +70,7 @@ impl Editor {
                     ..egui::scroll_area::ScrollSource::NONE
                 });
         }
-        if self.reset_canvas_scroll || self.initial_canvas_scroll || self.canvas_zoom != self.zoom {
+        if transitioning {
             // egui starts physics against the previous frame's bounds. A source
             // zoom/reset is immediate, even when it exceeds those old bounds.
             ui.spacing_mut().scroll.kinetic.rubber_band = false;
@@ -92,23 +99,23 @@ impl Editor {
             scroll = scroll.scroll_offset(retained_scroll);
             self.initial_canvas_scroll = false;
         } else if self.canvas_zoom != self.zoom {
-            retained_scroll = Vec2::new(
-                geometry::zoom_scroll(self.canvas_scroll.x, self.zoom),
-                geometry::zoom_scroll(self.canvas_scroll.y, self.zoom),
+            retained_scroll = workspace_pan::zoom_offset(
+                self.canvas_zoom,
+                self.zoom,
+                self.canvas_scroll,
+                content,
+                ui.max_rect().size(),
+                ui.spacing().scroll.bar_width,
             );
             scroll = scroll.scroll_offset(retained_scroll);
         }
         let viewport_origin = ui.max_rect().min;
         let output = widgets::scrollbar::show(ui, scroll, "map", size, |ui, viewport| {
-            let extent = Vec2::new(
-                (f32::from(map.width()) + 6.0) * size,
-                (f32::from(map.height()) + 6.0) * size,
-            )
             // FLTK 1.4.5 Fl_Slider::scrollvalue extends the range to include
             // pos + page size. Zooming out can therefore leave blank space at
             // the far edge. Retain only the last committed offset, not rubber
             // band overscroll, and let the range contract as the user returns.
-            .max(retained_scroll + viewport.size());
+            let extent = content.max(retained_scroll + viewport.size());
             let (rect, _) = ui.allocate_exact_size(extent, Sense::click_and_drag());
             self.ruler_scroll = viewport_origin - rect.min;
             let clip = ui.clip_rect();
@@ -135,40 +142,18 @@ impl Editor {
                         origin + Vec2::new(x as f32 * size, y as f32 * size),
                         Vec2::splat(size),
                     );
-                    if let Some(texture) = self.textures.get(usize::from(id)) {
-                        ui.painter().image(
-                            texture.id(),
-                            cell,
-                            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                            Color32::WHITE,
-                        );
-                    } else {
-                        ui.painter()
-                            .rect_filled(cell, 0.0, Color32::from_rgb(0xab, 0xcd, 0xef));
-                    }
-                    if let Some(priority) = &priority {
-                        priority.block(
-                            ui.painter(),
-                            cell,
-                            loaded.graphics.block_priorities(id),
-                            self.zoom,
-                        );
-                    }
                     let hovered = !self.event_ui.mode
                         && !pan.handled
                         && ui.is_enabled()
                         && ui.rect_contains_pointer(cell.intersect(clip));
-                    map_buttons::decorate(
-                        ui.painter(),
+                    blocks.paint(
+                        ui,
                         cell,
-                        self.zoom,
-                        self.grid,
-                        hovered,
-                        ui.visuals().dark_mode,
+                        id,
+                        &self.textures,
+                        &loaded.graphics,
+                        map_buttons::Highlight::Map { hovered },
                     );
-                    if self.ids {
-                        map_labels::draw_id(ui.painter(), cell, id, self.hex, self.zoom, hovered);
-                    }
                 }
             }
             if let Some(events) = &loaded.events {

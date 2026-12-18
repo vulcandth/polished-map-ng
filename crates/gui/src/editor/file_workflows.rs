@@ -393,7 +393,7 @@ mod tests {
         editor.stroke.push(Point { x: 0, y: 0 });
         editor.canvas_scroll = Vec2::new(35.0, 47.0);
         editor.ruler_scroll = editor.canvas_scroll;
-        editor.zoom = true;
+        editor.zoom = true.into();
         editor.rulers = true;
         editor.ids = true;
         editor.hex = true;
@@ -420,7 +420,9 @@ mod tests {
         assert_eq!(editor.ruler_scroll, Vec2::ZERO);
         assert!(editor.reset_canvas_scroll && editor.reset_sidebar_scroll);
         assert!(editor.event_ui.drag.is_none() && editor.event_ui.hovered_event.is_none());
-        assert!(editor.zoom && editor.rulers && editor.ids && editor.hex && !editor.grid);
+        assert!(
+            editor.zoom.enlarged() && editor.rulers && editor.ids && editor.hex && !editor.grid
+        );
         assert!(editor.event_ui.mode && editor.event_ui.game_boy);
         assert!(!editor.event_ui.show && !editor.event_ui.warp_ids && !editor.event_ui.auto_load);
         assert_eq!(editor.palette_document().content_hash(), palette_hash);

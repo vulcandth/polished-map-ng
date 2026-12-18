@@ -23,7 +23,8 @@ struct Preferences {
     grid: bool,
     rulers: bool,
     sidebar_right: bool,
-    zoom: bool,
+    #[serde(with = "stored_zoom")]
+    zoom: MapZoom,
     ids: bool,
     hex: bool,
     game_boy: bool,
@@ -49,6 +50,43 @@ struct Preferences {
     blockset_print: printing::BlocksetPrint,
     resize_anchor: ResizeAnchor,
     recent_maps: recent_maps::RecentMaps,
+}
+
+// Keep the two established values byte-compatible. As with other unknown
+// settings, an unsupported zoom must preserve the record for a newer build.
+mod stored_zoom {
+    use super::*;
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Value {
+        Toggle(bool),
+        Percent(u16),
+    }
+
+    pub(super) fn serialize<S: serde::Serializer>(
+        zoom: &MapZoom,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match zoom {
+            MapZoom::Normal | MapZoom::Double => serializer.serialize_bool(zoom.enlarged()),
+            MapZoom::Triple => serializer.serialize_u16(300),
+            MapZoom::Quadruple => serializer.serialize_u16(400),
+        }
+    }
+
+    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<MapZoom, D::Error> {
+        match Value::deserialize(deserializer)? {
+            Value::Toggle(value) => Ok(value.into()),
+            Value::Percent(300) => Ok(MapZoom::Triple),
+            Value::Percent(400) => Ok(MapZoom::Quadruple),
+            Value::Percent(value) => Err(serde::de::Error::custom(format!(
+                "unsupported map zoom {value}"
+            ))),
+        }
+    }
 }
 
 impl Default for Preferences {
@@ -273,7 +311,7 @@ mod tests {
         editor.grid = false;
         editor.rulers = true;
         editor.sidebar_right = true;
-        editor.zoom = true;
+        editor.zoom = true.into();
         editor.ids = true;
         editor.hex = true;
         editor.event_ui.game_boy = true;
@@ -386,6 +424,37 @@ mod tests {
     }
 
     #[test]
+    fn zoom_settings_accept_legacy_toggles_and_preserve_unknown_scales() {
+        let mut storage = MemoryStorage::default();
+        for (zoom, raw) in [
+            (MapZoom::Normal, "false"),
+            (MapZoom::Double, "true"),
+            (MapZoom::Triple, "300"),
+            (MapZoom::Quadruple, "400"),
+        ] {
+            storage.values.insert(
+                KEY.into(),
+                format!(r#"{{"version":1,"zoom":{raw},"grid":false}}"#),
+            );
+            let mut editor = Editor::default();
+            editor.restore_preferences(Some(&storage));
+            assert!(!editor.grid);
+            assert_eq!(editor.zoom, zoom);
+            editor.store_preferences(&mut storage);
+            let value: serde_json::Value = serde_json::from_str(&storage.values[KEY]).unwrap();
+            assert_eq!(value["zoom"].to_string(), raw);
+        }
+        let future = r#"{"version":1,"zoom":500,"grid":false}"#;
+        storage.values.insert(KEY.into(), future.into());
+        let mut editor = Editor::default();
+        editor.restore_preferences(Some(&storage));
+        assert_eq!(editor.zoom, MapZoom::Normal);
+        editor.store_preferences(&mut storage);
+        assert_eq!(storage.values[KEY], future);
+        assert_eq!(storage.writes, 4);
+    }
+
+    #[test]
     fn missing_fields_use_source_defaults_and_all_saved_enum_values_round_trip() {
         let mut storage = MemoryStorage::default();
         storage
@@ -395,7 +464,7 @@ mod tests {
         let editor = restored.state();
         assert!(editor.hex && editor.grid);
         assert_eq!(editor.blockset_print, printing::BlocksetPrint::default());
-        assert!(!editor.dark && !editor.rulers && !editor.zoom && !editor.ids);
+        assert!(!editor.dark && !editor.rulers && !editor.zoom.enlarged() && !editor.ids);
         assert!(!editor.event_ui.mode && !editor.event_ui.game_boy);
         assert!(editor.event_ui.show && editor.event_ui.warp_ids && editor.event_ui.auto_load);
         assert!(editor.auto_special_palettes && editor.auto_roof_colors);

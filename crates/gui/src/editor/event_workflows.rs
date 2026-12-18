@@ -1,5 +1,5 @@
 //! master event.cpp, main-window.cpp and Event_Options_Dialog adaptations.
-//! LGPL-3.0-only. Logical cells are 16/32 points with six event cells of margin.
+//! LGPL-3.0-only. Event cells span half a map block with six cells of margin.
 mod canvas;
 mod dialog;
 #[cfg(test)]

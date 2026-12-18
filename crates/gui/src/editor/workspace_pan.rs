@@ -74,21 +74,49 @@ impl SheetScroll {
 
 /// Workspace bounds exclude each visible perpendicular scrollbar. Visibility
 /// is coupled: introducing one scrollbar may make the other necessary.
-fn maximum(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bool) -> Vec2 {
+fn viewport(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bool) -> Vec2 {
     let mut horizontal = !vertical_only && (content.x > outer.x || offset.x > 0.0);
     let mut vertical = vertical_only || content.y > outer.y || offset.y > 0.0;
     for _ in 0..2 {
         horizontal |= !vertical_only && content.x > outer.x - if vertical { bar } else { 0.0 };
         vertical |= content.y > outer.y - if horizontal { bar } else { 0.0 };
     }
-    Vec2::new(
-        if vertical_only {
-            0.0
-        } else {
-            (content.x - outer.x + if vertical { bar } else { 0.0 }).max(0.0)
-        },
-        (content.y - outer.y + if horizontal { bar } else { 0.0 }).max(0.0),
-    )
+    (outer - Vec2::new(f32::from(vertical), f32::from(horizontal)) * bar).max(Vec2::ZERO)
+}
+
+fn maximum(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bool) -> Vec2 {
+    let mut limit =
+        (content - viewport(content, outer, offset, bar, vertical_only)).max(Vec2::ZERO);
+    if vertical_only {
+        limit.x = 0.0;
+    }
+    limit
+}
+
+/// Preserve the original two endpoint offsets, including a retained far edge.
+/// Above 2×, anchor the center of the visible content and stay within the new
+/// scroll range. A previously fitting axis must not center on empty space.
+pub(super) fn zoom_offset(
+    previous: MapZoom,
+    next: MapZoom,
+    offset: Vec2,
+    content: Vec2,
+    outer: Vec2,
+    bar: f32,
+) -> Vec2 {
+    if previous <= MapZoom::Double && next <= MapZoom::Double {
+        return Vec2::new(
+            geometry::zoom_scroll(offset.x, next.enlarged()),
+            geometry::zoom_scroll(offset.y, next.enlarged()),
+        );
+    }
+    let ratio = next.block_size() / previous.block_size();
+    let before = content / ratio;
+    let old_outer = outer + Vec2::X * (next.sidebar_width() - previous.sidebar_width());
+    let old_view = viewport(before, old_outer, offset, bar, false);
+    let view = viewport(content, outer, Vec2::ZERO, bar, false);
+    let center = (offset + (offset + old_view).min(before)) * 0.5;
+    (center * ratio - view * 0.5).clamp(Vec2::ZERO, (content - view).max(Vec2::ZERO))
 }
 
 fn integer_position(pos: Pos2) -> Pos2 {

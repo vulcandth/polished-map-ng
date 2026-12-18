@@ -37,22 +37,16 @@ impl Textures {
         );
     }
 
-    pub(super) fn block(
-        &self,
-        painter: &egui::Painter,
-        rect: Rect,
-        flags: Option<[bool; 16]>,
-        zoom: bool,
-    ) {
+    pub(super) fn block(&self, painter: &egui::Painter, rect: Rect, flags: Option<[bool; 16]>) {
         let Some(flags) = flags else {
             return;
         };
-        let pattern = if zoom {
+        let size = rect.width() / 4.0;
+        let pattern = if size > PriorityPattern::Small.size() as f32 {
             PriorityPattern::Large
         } else {
             PriorityPattern::Small
         };
-        let size = pattern.size() as f32;
         for (slot, flag) in flags.into_iter().enumerate() {
             if flag {
                 self.tile(
@@ -73,6 +67,31 @@ mod tests {
     use super::*;
     use egui_kittest::kittest::{NodeT, Queryable};
     use polished_map_core::BlockCommand;
+
+    #[test]
+    fn priority_tiles_cover_the_same_slots_on_picker_and_enlarged_map() {
+        let (_dir, mut h) = super::super::tileset_editor_tests::fixture(false, false);
+        let ctx = h.ctx.clone();
+        let tiles = std::array::from_fn(|i| if i == 15 { 2 } else { 1 });
+        assert!(
+            h.state_mut()
+                .apply_block_commands(&ctx, &[BlockCommand::Set { block: 0, tiles }])
+        );
+        let textures = Textures::get(&ctx);
+        for (level, tile) in MapZoom::ALL.into_iter().zip([8.0_f32, 16.0, 24.0, 32.0]) {
+            h.state_mut().zoom = level;
+            h.run();
+            let layout = h.state().workspace_layout(ctx.content_rect());
+            let map_min = Pos2::new(layout.canvas.x, layout.canvas.y) - h.state().ruler_scroll
+                + Vec2::splat(12.0 * tile);
+            let picker_min = Pos2::new(layout.sidebar.x, layout.sidebar.y);
+            let id = textures.0[usize::from(level.enlarged())].id();
+            for (origin, unit) in [(map_min, tile), (picker_min, tile.min(16.0))] {
+                let last = Rect::from_min_size(origin + Vec2::splat(unit * 3.0), Vec2::splat(unit));
+                assert!(h.output().shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Mesh(m) if m.texture_id==id && m.calc_bounds()==last)), "{level:?} {last:?}");
+            }
+        }
+    }
 
     #[test]
     fn priority_controls_keep_bits_and_export_pixels_and_respect_disabled_and_modal_states() {

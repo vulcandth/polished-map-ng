@@ -446,7 +446,7 @@ fn event_cursor_and_game_boy_guide_follow_hover_zoom_and_modal_guards() {
     );
     #[cfg(feature = "visual-tests")]
     h.snapshot("gameboy-screen-normal");
-    h.state_mut().zoom = true;
+    h.state_mut().zoom = true.into();
     h.hover_at(Pos2::new(512.0, 287.0));
     h.run();
     assert_eq!(h.state().event_ui.cursor.unwrap().event_x, 1);
@@ -871,7 +871,7 @@ fn event_drag_survives_pointer_batches() {
             h.state_mut().event_ui.mode = true;
             h.state_mut().event_ui.game_boy = true;
             h.state_mut().event_ui.warp_ids = true;
-            h.state_mut().zoom = zoom;
+            h.state_mut().zoom = zoom.into();
             h.run();
             let from = h.get_by_label("Event 0: warp_event").rect().center();
             let to = from + Vec2::new(if zoom { 32.0 } else { 16.0 }, 0.0);
@@ -1094,7 +1094,7 @@ fn event_options_geometry_fields_and_actual_canvas_drag_match_source() {
         h.remove_cursor();
         h.run();
         h.snapshot("event-overlays");
-        h.state_mut().zoom = true;
+        h.state_mut().zoom = true.into();
         h.run();
         assert_eq!(
             h.get_by_label("Event 0: person_event").rect().center(),
@@ -1351,4 +1351,55 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
         std::fs::read_to_string(root.join("Map.asm")).unwrap(),
         "\twarp_event 0, 0, DEST, 1\n"
     );
+}
+
+#[test]
+fn event_overlays_follow_scaled_cells_and_zoom_cancels_captured_moves() {
+    let (dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    let path = dir.path().join("Map.asm");
+    std::fs::write(&path, "\twarp_event 1, 0, OTHER, 1\n").unwrap();
+    h.state_mut().request_event_change(EventChange::Load(path));
+    h.state_mut().event_ui.mode = true;
+    h.state_mut().event_ui.game_boy = true;
+    h.state_mut().rulers = true;
+    for (level, cell) in MapZoom::ALL.into_iter().zip([16.0, 32.0, 48.0, 64.0]) {
+        h.state_mut().zoom = level;
+        h.run();
+        let layout = h.state().workspace_layout(h.ctx.content_rect());
+        let origin = Pos2::new(layout.canvas.x, layout.canvas.y) - h.state().ruler_scroll
+            + Vec2::splat(6.0 * cell);
+        let marker = h.get_by_label("Event 0: warp_event").rect();
+        let pos = origin + Vec2::new(1.5, 0.5) * cell;
+        assert_eq!(marker.size(), Vec2::splat(cell));
+        assert!(marker.center().distance(pos) < 1.0);
+        h.hover_at(pos);
+        h.run();
+        assert_eq!(h.state().event_ui.hovered_event, Some(0));
+        assert_eq!(h.state().ruler_cursor, h.state().event_ui.cursor);
+        assert_eq!(h.state().event_ui.cursor.unwrap().event_x, 1);
+        let screen = h.state().event_ui.screen.unwrap();
+        assert_eq!(screen.size(), Vec2::new(10.0, 9.0) * cell);
+        assert!(screen.min.distance(origin - Vec2::new(3.0, 4.0) * cell) < 1.0);
+    }
+    let start = h.get_by_label("Event 0: warp_event").rect().center();
+    h.drag_at(start);
+    h.run();
+    assert_eq!(h.state().event_ui.drag, Some(0));
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::OpenBracket);
+    h.run();
+    h.drop_at(start + Vec2::X * 60.0);
+    h.run();
+    assert!(!h.state().is_modified());
+    assert_eq!(h.state().zoom, MapZoom::Triple);
+    let start = h.get_by_label("Event 0: warp_event").rect().center();
+    let end = start + Vec2::X * 48.0;
+    h.drag_at(start);
+    h.run();
+    h.drop_at(end);
+    h.run();
+    assert_eq!(h.get_by_label("Event 0: warp_event").rect().center(), end);
+    assert!(h.state().is_modified());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    h.run();
+    assert!(!h.state().is_modified());
 }

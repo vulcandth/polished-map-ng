@@ -4,7 +4,7 @@ use super::*;
 impl Editor {
     /// File drops and painting must agree even with a right sidebar or system menu.
     pub(super) fn workspace_layout(&self, bounds: Rect) -> geometry::Layout {
-        geometry::Layout::new(
+        geometry::Layout::for_zoom(
             bounds.width(),
             bounds.height(),
             self.zoom,
@@ -71,17 +71,18 @@ impl Editor {
                 self.prepare_print();
             }
             self.recent_shortcuts(&ctx);
-            if ctx.input_mut(|i| {
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::Plus,
-                ) || i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::Equals,
-                ) || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Equals)
-                    || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Plus)
-            }) {
-                self.zoom = !self.zoom;
+            // Layouts can report the shifted equals key as either Plus or Equals.
+            if commands::ZOOM.pressed(&ctx)
+                || ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Plus))
+            {
+                self.zoom = self.zoom.toggled();
+            }
+            for (command, level) in self.zoom.steps() {
+                if command.pressed_exact(&ctx)
+                    && let Some(level) = level
+                {
+                    self.zoom = level;
+                }
             }
             if commands::GRID.pressed(&ctx) {
                 self.grid = !self.grid;
@@ -187,20 +188,22 @@ impl Editor {
             // Controls can change zoom/rulers during this frame. Size content
             // before applying the scaled offset, so the old extent cannot clamp it.
             let layout = self.workspace_layout(bounds);
-            if self.canvas_zoom != self.zoom {
-                // update_layout repositions sidebar children at its origin;
-                // FLTK derives a zero scroll position from those child bounds.
+            if self.canvas_zoom.sidebar_size() != self.zoom.sidebar_size() {
                 self.reset_sidebar_scroll = true;
+                self.sidebar_press = None;
+                self.sidebar_drag_press = None;
+                self.sidebar_drag = None;
             }
+            let blocks = map_buttons::BlockStyle::new(self, &ctx);
             let rect = |r| Self::workspace_rect(bounds, r);
             ui.scope_builder(
                 egui::UiBuilder::new().max_rect(rect(layout.sidebar)),
                 |ui| {
-                    self.sidebar(ui, layout.block_size);
+                    self.sidebar(ui, self.zoom.sidebar_size(), &blocks);
                 },
             );
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.canvas)), |ui| {
-                self.canvas(ui, &layout);
+                self.canvas(ui, &layout, &blocks);
             });
             self.draw_rulers(ui, &layout, bounds.min);
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.status)), |ui| {

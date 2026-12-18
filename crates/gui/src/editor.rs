@@ -101,7 +101,7 @@ mod unified_tests;
 #[cfg(test)]
 mod zoom_tests;
 
-use crate::geometry;
+use crate::geometry::{self, MapZoom};
 pub use artwork::application_icon;
 use block_editor::BlockForm;
 #[cfg(test)]
@@ -272,7 +272,7 @@ pub struct Editor {
     resize_anchor: ResizeAnchor,
     reset_canvas_scroll: bool,
     initial_canvas_scroll: bool,
-    canvas_zoom: bool,
+    canvas_zoom: MapZoom,
     canvas_scroll: Vec2,
     sidebar_scroll: f32,
     canvas_pan: workspace_pan::WorkspacePan,
@@ -281,7 +281,7 @@ pub struct Editor {
     error: Option<String>,
     selected: u8,
     stroke: Vec<Point>,
-    zoom: bool,
+    zoom: MapZoom,
     rulers: bool,
     sidebar_right: bool,
     unused_blocks: bool,

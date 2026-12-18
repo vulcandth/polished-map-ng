@@ -3,7 +3,12 @@
 use super::*;
 
 impl Editor {
-    pub(super) fn sidebar(&mut self, ui: &mut egui::Ui, block_size: f32) {
+    pub(super) fn sidebar(
+        &mut self,
+        ui: &mut egui::Ui,
+        block_size: f32,
+        blocks: &map_buttons::BlockStyle,
+    ) {
         if self.reset_sidebar_scroll || self.sidebar_reveal.is_some() {
             self.sidebar_pan.reset();
         }
@@ -20,9 +25,6 @@ impl Editor {
             self.sidebar_press = None;
             self.sidebar_drag = None;
         }
-        let priority = self
-            .priority_visible()
-            .then(|| priority::Textures::get(ui.ctx()));
         let mut used = [false; 256];
         if self.unused_blocks
             && let Some(loaded) = &self.loaded
@@ -127,53 +129,28 @@ impl Editor {
             if !ui.is_enabled() || !ui.input(|i| i.pointer.any_down()) {
                 self.sidebar_press = None;
             }
-            for (id, texture) in self.textures.iter().enumerate() {
+            let Some(loaded) = &self.loaded else { return };
+            for id in 0..self.textures.len() {
                 let cell = Rect::from_min_size(
                     rect.min
                         + Vec2::new((id % 4) as f32 * block_size, (id / 4) as f32 * block_size),
                     Vec2::splat(block_size),
                 );
                 if ui.is_rect_visible(cell) {
-                    ui.painter().image(
-                        texture.id(),
-                        cell,
-                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                        Color32::WHITE,
-                    );
-                    if let (Some(priority), Some(loaded)) = (&priority, &self.loaded) {
-                        priority.block(
-                            ui.painter(),
-                            cell,
-                            loaded.graphics.block_priorities(id as u8),
-                            self.zoom,
-                        );
-                    }
-                    if self.unused_blocks && !used[id] {
-                        usage::flag(ui, cell);
-                    }
                     let outlined = id == usize::from(self.selected)
                         || ui.is_enabled()
                             && self.sidebar_drag.is_some_and(|from| {
                                 id == usize::from(from) || ui.rect_contains_pointer(cell)
                             });
-                    map_buttons::decorate(
-                        ui.painter(),
+                    let unused = self.unused_blocks && !used[id];
+                    blocks.paint(
+                        ui,
                         cell,
-                        self.zoom,
-                        self.grid,
-                        outlined,
-                        ui.visuals().dark_mode,
+                        id as u8,
+                        &self.textures,
+                        &loaded.graphics,
+                        map_buttons::Highlight::Picker { outlined, unused },
                     );
-                    if self.ids {
-                        map_labels::draw_id(
-                            ui.painter(),
-                            cell,
-                            id as u8,
-                            self.hex,
-                            self.zoom,
-                            false,
-                        );
-                    }
                     if let Some(digit) = self.block_hotkeys.digit(id as u8) {
                         block_hotkeys::draw(ui.painter(), cell, digit, id as u8, self);
                     }

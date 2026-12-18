@@ -98,7 +98,7 @@ fn open_and_new_position_each_map_from_its_size_zoom_rulers_and_current_viewport
                 h.set_pixels_per_point(scale);
                 h.run();
                 h.set_size(Vec2::from(client));
-                h.state_mut().zoom = zoom;
+                h.state_mut().zoom = zoom.into();
                 h.state_mut().rulers = rulers;
                 h.run();
                 options(&mut h, dir.path(), width, height, new);

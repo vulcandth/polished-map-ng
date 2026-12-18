@@ -74,13 +74,7 @@ mod tests {
         std::fs::write(&first, [0, 1]).unwrap();
         std::fs::write(&second, [1, 0]).unwrap();
         let bounds = h.ctx.content_rect();
-        let layout = geometry::Layout::new(
-            bounds.width(),
-            bounds.height(),
-            h.state().zoom,
-            h.state().rulers,
-            16.0,
-        );
+        let layout = h.state().workspace_layout(bounds);
         let x = f64::from(bounds.left() + layout.canvas.x);
         let y = f64::from(bounds.top() + layout.canvas.y);
         for point in [

@@ -461,7 +461,7 @@ native font equivalence.
 | Area | Contract / evidence |
 |---|---|
 | Main client | Baseline 800×600; menu 21, toolbar 26, current reviewed status 26 (source status was 23). Buttons 24×24, eight six-point toolbar separators. [Toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [status tests](../crates/gui/src/editor/status_bar/tests.rs). |
-| Workspace | 32-point blocks, 64 zoomed; four-column sidebar plus scrollbar; inset pan bounds, initial strict-margin centering, fractional-scroll rulers. [Open scrolling](../crates/gui/src/editor/open_scroll_tests.rs), [pan](../crates/gui/src/editor/workspace_pan/tests.rs), [zoom](../crates/gui/src/editor/zoom_tests.rs). |
+| Workspace | [Map scale](#map-scale) from 32 to 128 points per block, four-column sidebar plus scrollbar, inset pan bounds, initial strict-margin centering, fractional-scroll rulers. [Open scrolling](../crates/gui/src/editor/open_scroll_tests.rs), [pan](../crates/gui/src/editor/workspace_pan/tests.rs), [zoom](../crates/gui/src/editor/zoom_tests.rs). |
 | Numeric/default controls | Arrow wrap/repeat, typed clamp, Enter consumption, signed hex and middle-release reset. Palette baseline changes on swatch selection, not each channel edit. [Numeric](../crates/gui/src/editor/widgets/numeric_input/tests.rs), [defaults](../crates/gui/src/editor/widgets/default_value/tests.rs), [slider](../crates/gui/src/editor/widgets/nice_slider/tests.rs). |
 | Map Options | Measured labels/control rows, ten-point right inset, staged folder/roof overrides and bounded dropdowns. [Map Options tests](../crates/gui/src/editor/map_options/tests.rs). |
 | Asset previews | Stale background results cannot replace current selection; dropdown and preview scroll independently; tileset client fits available screen space. [Preview geometry](../crates/gui/src/editor/choice_preview.rs). |
@@ -618,6 +618,24 @@ Save As. Filename hints are emitted only when current inventory resolves them
 uniquely, including compound/numeric aliases. No headers or companion formats
 are silently converted. Combined [event tests](../crates/project/tests/unified_events.rs)
 retain script `warp` disambiguation and untouched source.
+
+## Map scale
+
+[Map scale tests](../crates/gui/src/editor/zoom_tests.rs) exercise the toolbar,
+keyboard, embedded and system menu model, modal guard, anchor and scroll limits.
+The 1× ↔ 2× toggle retains the pinned integer scroll calculation. Transitions
+involving 3× or 4× scale the visible center and clamp it against the new viewport,
+including both scrollbars. The picker keeps its scroll offset while its cell size
+is unchanged. [Settings](../crates/gui/src/editor/preferences.rs) still encode
+100% and 200% as booleans. Higher settings use integer percentages. Earlier builds
+preserve an unreadable record and use defaults until reopened in a newer build.
+
+[Gesture tests](../crates/gui/src/editor/unified_tests/gestures.rs) compare
+pointer hits with painted cells on both sides and in both formats.
+[Priority](../crates/gui/src/editor/priority.rs) and
+[event checks](../crates/gui/src/editor/event_workflow_tests.rs) measure the
+last quarter-tile slot, half-block markers and 10×9-cell screen overlay at
+all four scales. Test keyboard layouts and native menu delivery on hardware.
 
 ## Collision suggestions
 

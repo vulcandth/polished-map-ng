@@ -1348,7 +1348,7 @@ fn review_resize_shortcut_and_right_sidebar_hit_testing() {
     h.run();
     assert!(h.state().sidebar_right);
     for zoom in [false, true] {
-        h.state_mut().zoom = zoom;
+        h.state_mut().zoom = zoom.into();
         h.state_mut().rulers = true;
         h.run();
         let layout = geometry::Layout::new(800., 600., zoom, true, 16.).sidebar_on_right(true);

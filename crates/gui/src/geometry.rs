@@ -1,5 +1,8 @@
 //! Formulas from pinned upstream main-window.cpp::update_layout and event.h.
 
+mod zoom;
+pub(crate) use zoom::MapZoom;
+
 /// Menu strip height in logical points.
 pub const MENU_HEIGHT: f32 = 21.0;
 /// Toolbar strip height in logical points.
@@ -32,7 +35,7 @@ pub struct Layout {
     pub canvas: Rect,
     /// Bottom status strip.
     pub status: Rect,
-    /// Map block extent: 32 points normally or 64 when zoomed.
+    /// Map block extent in logical points, independent of the picker size.
     pub block_size: f32,
     /// Ruler regions when rulers are enabled.
     pub rulers: Option<RulerRects>,
@@ -85,10 +88,20 @@ impl Layout {
     /// Compute regions from client width/height and scrollbar width in logical points.
     /// Negative remaining body dimensions are clamped to zero.
     pub fn new(width: f32, height: f32, zoom: bool, rulers: bool, scrollbar: f32) -> Self {
-        let block_size = if zoom { 64.0 } else { 32.0 };
+        Self::for_zoom(width, height, zoom.into(), rulers, scrollbar)
+    }
+
+    pub(crate) fn for_zoom(
+        width: f32,
+        height: f32,
+        zoom: MapZoom,
+        rulers: bool,
+        scrollbar: f32,
+    ) -> Self {
+        let block_size = zoom.block_size();
         let top = MENU_HEIGHT + TOOLBAR_HEIGHT;
         let body = (height - top - STATUS_HEIGHT).max(0.0);
-        let sidebar_width = 4.0 * block_size + scrollbar;
+        let sidebar_width = zoom.sidebar_width() + scrollbar;
         let ruler = if rulers { scrollbar } else { 0.0 };
         Self {
             sidebar: Rect {

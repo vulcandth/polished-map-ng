@@ -534,7 +534,9 @@ changes, not a resumption of deferred FLTK aesthetic matching.
 Implicit egui whole-interface keyboard zoom is disabled: its Ctrl+- reduced UI
 scale while Ctrl+= was consumed by the original map zoom action, preventing the
 inverse operation. Ctrl+0 also belongs to block assignment. Startup also recovers UI scale saved by that old shortcut. OS DPI scaling and
-map zoom remain intact; additional zoom controls are planned under I3.
+map zoom are independent. [Map Scale](usage.md#map-scale) adds 300% and 400%
+with center anchoring. The original quick toggle between 100% and 200%
+keeps its integer scroll behavior. The four-column picker caps at 200%.
 
 ## Fullscreen startup request ordering
 

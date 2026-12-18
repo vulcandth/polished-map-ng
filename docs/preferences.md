@@ -12,7 +12,8 @@ recent maps and native window state.
 | Transparent / Full Screen | Off |
 | Editing mode | Blocks |
 | Grid | On |
-| Rulers, zoom, block IDs, hexadecimal, Game Boy screen | Off |
+| Rulers, block IDs, hexadecimal, Game Boy screen | Off |
+| [Map scale](usage.md#map-scale) | 100% |
 | Show Events, Show Warp IDs | On |
 | Blocks on Right | Off (sidebar on the left) |
 | Selected palette set | Last manual choice in NG, Day on first launch |

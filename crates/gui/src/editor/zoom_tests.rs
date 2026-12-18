@@ -1,5 +1,8 @@
 use super::*;
-use egui_kittest::{Harness, kittest::Queryable};
+use egui_kittest::{
+    Harness,
+    kittest::{NodeT, Queryable},
+};
 
 fn wheel(h: &mut Harness<'_, Editor>, position: Pos2, delta: Vec2) {
     h.hover_at(position);
@@ -79,7 +82,7 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
     h.snapshot("zoom-scrolled-normal");
     h.get_by_label("Zoom").click();
     h.run();
-    assert!(h.state().zoom && h.state().canvas_zoom);
+    assert!(h.state().zoom.enlarged() && h.state().canvas_zoom.enlarged());
     // Both targets exceed the old viewport's scroll limits. Applying the old
     // layout before the new offset would incorrectly clamp this transition.
     assert_eq!(h.state().canvas_scroll, Vec2::new(1402.0, 1206.0));
@@ -96,7 +99,7 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
     h.get_by_role_and_label(egui::Role::CheckBox, "Zoom")
         .click();
     h.run();
-    assert!(!h.state().zoom);
+    assert!(!h.state().zoom.enlarged());
     assert_eq!(h.state().canvas_scroll, Vec2::new(701.0, 603.0));
     for (modifiers, key) in [
         (egui::Modifiers::COMMAND, egui::Key::Equals),
@@ -113,10 +116,10 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
         let old = h.state().zoom;
         h.key_press_modifiers(modifiers, key);
         h.run();
-        assert_eq!(h.state().zoom, !old);
+        assert_eq!(h.state().zoom, old.toggled());
         assert_eq!(
             h.state().canvas_scroll,
-            if old {
+            if old.enlarged() {
                 Vec2::new(701.0, 603.0)
             } else {
                 Vec2::new(1402.0, 1206.0)
@@ -127,7 +130,7 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
     h.run();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Equals);
     h.run();
-    assert!(!h.state().zoom);
+    assert!(!h.state().zoom.enlarged());
     h.get_by_label("Cancel").click();
     h.run();
     assert_eq!(
@@ -147,7 +150,7 @@ fn zoom_out_retains_far_edge_space_until_scrolling_back() {
         height: 40,
         anchor: ResizeAnchor::TopLeft,
     });
-    h.state_mut().zoom = true;
+    h.state_mut().zoom = true.into();
     h.state_mut().status = "Zoom far-edge fixture".into();
     h.run();
     for _ in 0..4 {
@@ -181,16 +184,162 @@ fn explicit_scroll_reset_wins_over_zoom_and_empty_view_can_toggle() {
     wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::new(-57.0, -115.0));
     assert_eq!(h.state().canvas_scroll, Vec2::new(57.0, 115.0));
     h.state_mut().reset_canvas_scroll = true;
-    h.state_mut().zoom = true;
+    h.state_mut().zoom = true.into();
     h.run();
     assert_eq!(h.state().canvas_scroll, Vec2::ZERO);
-    assert!(h.state().canvas_zoom);
+    assert!(h.state().canvas_zoom.enlarged());
     let mut empty = Harness::builder()
         .with_size(Vec2::new(800.0, 600.0))
         .build_eframe(|cc| Editor::new(cc));
     empty.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Equals);
     empty.run();
-    assert!(empty.state().zoom && empty.state().canvas_zoom);
+    assert!(empty.state().zoom.enlarged() && empty.state().canvas_zoom.enlarged());
     assert_eq!(empty.state().canvas_scroll, Vec2::ZERO);
     assert!(!empty.state().is_modified());
+}
+
+#[test]
+fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
+    use MapZoom::*;
+    use egui::{Key, Modifiers, Role};
+
+    for os in [
+        egui::os::OperatingSystem::Windows,
+        egui::os::OperatingSystem::Mac,
+    ] {
+        let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+        h.ctx.set_os(os);
+        let ctx = h.ctx.clone();
+        let dpi = ctx.pixels_per_point();
+        for (key, zoom) in [
+            (Key::OpenBracket, Normal),
+            (Key::CloseBracket, Double),
+            (Key::CloseBracket, Triple),
+            (Key::CloseBracket, Quadruple),
+            (Key::CloseBracket, Quadruple),
+            (Key::OpenBracket, Triple),
+        ] {
+            h.key_press_modifiers(Modifiers::COMMAND, key);
+            h.run();
+            assert_eq!(h.state().zoom, zoom);
+            assert_eq!(h.state().canvas_zoom, zoom);
+            assert_eq!(ctx.pixels_per_point(), dpi);
+            let items = h.state_mut().system_items(&ctx, None, true);
+            let view = items.iter().find(|item| item.title == "View").unwrap();
+            let levels = &view
+                .children
+                .iter()
+                .find(|item| item.title == "Map Scale")
+                .unwrap()
+                .children;
+            assert_eq!(levels.len(), 6);
+            assert_eq!(levels[0].shortcut, "⌘]");
+            assert_eq!(levels[0].enabled, zoom != Quadruple);
+            assert_eq!(levels[1].shortcut, "⌘[");
+            assert_eq!(levels[1].enabled, zoom != Normal);
+            let selected: Vec<_> = levels.iter().filter(|item| item.checked).collect();
+            assert_eq!(selected.len(), 1);
+            assert_eq!(selected[0].title, zoom.label());
+        }
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("Map Scale").focus();
+        h.run();
+        h.key_press(Key::ArrowRight);
+        h.run();
+        assert_eq!(
+            h.get_by_role_and_label(Role::RadioButton, "300%")
+                .accesskit_node()
+                .toggled(),
+            Some(egui::accesskit::Toggled::True)
+        );
+        h.get_by_label("400%").focus();
+        h.run();
+        #[cfg(feature = "visual-tests")]
+        if !os.is_mac() {
+            h.snapshot("map-scale-menu");
+        }
+        h.key_press(Key::Enter);
+        h.run();
+        assert_eq!(h.state().zoom, Quadruple);
+        assert!(h.query_by_label("Map Scale").is_none());
+        h.get_by_label("Zoom").click();
+        h.run();
+        assert_eq!(h.state().zoom, Normal);
+        h.state_mut()
+            .system_items(&ctx, Some("Map Scale/300%"), true);
+        h.run();
+        assert_eq!(h.state().zoom, Triple);
+        h.state_mut()
+            .system_items(&ctx, Some("Map Scale/Zoom Out"), true);
+        h.run();
+        assert_eq!(h.state().zoom, Double);
+        h.state_mut().prepare_resize();
+        h.run();
+        h.key_press_modifiers(Modifiers::COMMAND, Key::CloseBracket);
+        h.run();
+        assert_eq!(h.state().zoom, Double);
+        assert!(!h.state().is_modified());
+    }
+}
+
+#[test]
+fn higher_scales_keep_the_map_center_and_picker_scroll_on_either_side() {
+    for right in [false, true] {
+        let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+        h.state_mut().apply(Command::Resize {
+            width: 40,
+            height: 40,
+            anchor: ResizeAnchor::TopLeft,
+        });
+        let ctx = h.ctx.clone();
+        assert!(h.state_mut().apply_block_commands(
+            &ctx,
+            &[polished_map_core::BlockCommand::Resize { count: 128 }]
+        ));
+        h.state_mut().sidebar_right = right;
+        h.state_mut().rulers = true;
+        h.state_mut().zoom = MapZoom::Double;
+        h.run();
+        wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::new(-333.0, -511.0));
+        wheel(
+            &mut h,
+            Pos2::new(if right { 650.0 } else { 64.0 }, 180.0),
+            Vec2::new(0.0, -137.0),
+        );
+        assert_eq!(h.state().sidebar_scroll, 137.0);
+        // 800×600 minus 272 picker, 21/26/26 chrome, 16 rulers, 16 bars.
+        let center = Vec2::new(496.0, 495.0) * 0.5;
+        let anchor = (h.state().canvas_scroll + center) / 64.0;
+        for (zoom, size) in [
+            (MapZoom::Triple, 96.0),
+            (MapZoom::Quadruple, 128.0),
+            (MapZoom::Double, 64.0),
+        ] {
+            h.state_mut().zoom = zoom;
+            h.run();
+            let layout = h.state().workspace_layout(ctx.content_rect());
+            assert_eq!(layout.block_size, size);
+            assert_eq!(layout.sidebar.width, 272.0);
+            assert_eq!(h.state().sidebar_scroll, 137.0);
+            assert!((h.state().canvas_scroll + center - anchor * size).length() < 1.0);
+            assert!((h.state().canvas_scroll - h.state().ruler_scroll).length() < 1.0);
+        }
+        // A 4× map reduced to 3× must not inherit unreachable scroll space.
+        h.state_mut().zoom = MapZoom::Quadruple;
+        h.run();
+        for _ in 0..10 {
+            wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::splat(-640.0));
+        }
+        assert_eq!(
+            h.state().canvas_scroll,
+            Vec2::splat(46.0 * 128.0) - center * 2.0
+        );
+        h.state_mut().zoom = MapZoom::Triple;
+        h.run();
+        assert_eq!(
+            h.state().canvas_scroll,
+            Vec2::splat(46.0 * 96.0) - center * 2.0
+        );
+    }
 }

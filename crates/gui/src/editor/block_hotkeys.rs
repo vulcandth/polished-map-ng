@@ -120,7 +120,7 @@ fn label_position(area: Rect, id: u8, zoom: bool, ids: bool, hex: bool) -> Pos2 
 }
 
 pub(super) fn draw(painter: &egui::Painter, area: Rect, digit: usize, id: u8, editor: &Editor) {
-    let position = label_position(area, id, editor.zoom, editor.ids, editor.hex);
+    let position = label_position(area, id, editor.zoom.enlarged(), editor.ids, editor.hex);
     map_labels::outlined_number(
         painter,
         position,

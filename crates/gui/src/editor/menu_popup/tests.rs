@@ -308,7 +308,7 @@ fn held_alt_prefers_open_items_and_submenus_fall_back_to_the_parent() {
     // Palettes has no Z: search its parent and toggle map zoom.
     h.key_press(egui::Key::Z);
     h.run();
-    assert!(h.state().zoom);
+    assert!(h.state().zoom.enlarged());
     h.key_combination_modifiers(egui::Modifiers::ALT, &[egui::Key::V]);
     h.run();
     h.key_press(egui::Key::L);

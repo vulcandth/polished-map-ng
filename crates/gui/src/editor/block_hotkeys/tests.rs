@@ -283,7 +283,7 @@ fn hotkey_selection_reveals_last_and_first_rows_at_both_zoom_sizes() {
             h.state_mut()
                 .apply_block_commands(&ctx, &[BlockCommand::Resize { count: 256 }])
         );
-        h.state_mut().zoom = zoom;
+        h.state_mut().zoom = zoom.into();
         h.state_mut().block_hotkeys.assign(9, 255);
         h.state_mut().block_hotkeys.assign(0, 0);
         h.set_size(Vec2::new(600.0, 326.0));
@@ -416,7 +416,7 @@ fn hotkey_badge_atlas_covers_ids_zoom_hex_and_dpi() {
                     let editor = Editor {
                         ids,
                         hex,
-                        zoom,
+                        zoom: zoom.into(),
                         ..Default::default()
                     };
                     let origin = Pos2::new(10.0, 10.0 + group as f32 * 80.0);

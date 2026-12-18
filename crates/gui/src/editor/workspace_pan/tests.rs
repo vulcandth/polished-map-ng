@@ -50,7 +50,7 @@ fn map_middle_pan_uses_press_anchor_integer_deltas_and_source_bounds_without_edi
             // A runtime DPI change scales the old logical viewport. Restore
             // the same 800x600 logical client size before comparing bounds.
             h.set_size(Vec2::new(800.0, 600.0));
-            h.state_mut().zoom = zoom;
+            h.state_mut().zoom = zoom.into();
             h.state_mut().rulers = rulers;
             h.run();
             let before = h
@@ -119,7 +119,7 @@ fn sidebar_middle_pan_preempts_child_selection_and_transfer_in_both_modes() {
                 &ctx,
                 &[polished_map_core::BlockCommand::Resize { count: 128 }]
             ));
-            h.state_mut().zoom = zoom;
+            h.state_mut().zoom = zoom.into();
             h.state_mut().drag_and_drop = transfers;
             h.state_mut().selected = 1;
             h.run();
@@ -172,7 +172,7 @@ fn panning_cancels_on_pointer_loss_modals_focus_loss_zoom_reset_and_close() {
             0 => h.event(egui::Event::PointerGone),
             1 => h.state_mut().prepare_resize(),
             2 => h.input_mut().focused = false,
-            3 => h.state_mut().zoom = !h.state().zoom,
+            3 => h.state_mut().zoom = h.state().zoom.toggled(),
             4 => h.state_mut().reset_canvas_scroll = true,
             _ => h.state_mut().close_map(),
         }
@@ -287,7 +287,7 @@ fn minimum_window_pan_uses_the_actual_narrow_viewport() {
     ] {
         let (_dir, mut h) = large_map();
         h.set_size(Vec2::new(335.0, 262.0));
-        h.state_mut().zoom = true;
+        h.state_mut().zoom = true.into();
         h.state_mut().rulers = rulers;
         h.run();
         let bars: Vec<_> = h.get_all_by_role(egui::Role::ScrollBar).collect();
@@ -317,7 +317,7 @@ fn minimum_window_pan_uses_the_actual_narrow_viewport() {
 #[test]
 fn pan_clamps_zoom_retained_blank_space_to_the_natural_content() {
     let (_dir, mut h) = large_map();
-    h.state_mut().zoom = true;
+    h.state_mut().zoom = true.into();
     h.run();
     let start = Pos2::new(400.0, 300.0);
     button(&mut h, start, true);

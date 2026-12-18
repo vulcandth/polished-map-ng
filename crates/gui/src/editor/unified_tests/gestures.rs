@@ -48,6 +48,13 @@ fn send(
     });
 }
 
+fn click_at(h: &mut Harness<'_, Editor>, pos: Pos2) {
+    for pressed in [true, false] {
+        send(h, pos, PointerButton::Primary, pressed, Modifiers::NONE);
+        h.run();
+    }
+}
+
 fn assert_map(h: &Harness<'_, Editor>, cells: [u8; 4], undo: bool) {
     let map = h.state().loaded.as_ref().unwrap().document.map();
     assert_eq!(map.blocks(), cells);
@@ -203,6 +210,55 @@ fn shift_pick_opens_the_revealed_block_with_normal_cancel_accept_and_undo() {
             h.run();
             assert_eq!(last_tiles(&h), [15; 16]);
             assert!(!h.state().is_modified());
+        }
+    }
+}
+
+#[test]
+fn scaled_map_brush_and_picker_hit_the_painted_cells_in_both_formats() {
+    for storage in [Storage::Classic, Storage::Attributed] {
+        for right in [false, true] {
+            let (_dir, mut h) = gesture_map(storage, right);
+            h.state_mut().rulers = true;
+            h.state_mut().ids = true;
+            h.state_mut().event_ui.show = false;
+            for (level, size) in MapZoom::ALL.into_iter().zip([32.0_f32, 64.0, 96.0, 128.0]) {
+                h.state_mut().zoom = level;
+                h.run();
+                let layout = h.state().workspace_layout(h.ctx.content_rect());
+                let pick = Pos2::new(layout.sidebar.x, layout.sidebar.y)
+                    + Vec2::new(2.5, 0.5) * size.min(64.0);
+                click_at(&mut h, pick);
+                assert_eq!(h.state().selected, 2);
+                let p = center(&h, 1) + Vec2::splat(size * 0.25);
+                h.hover_at(p);
+                h.run();
+                let cursor = h.state().ruler_cursor.unwrap();
+                assert_eq!((cursor.block_x, cursor.event_x, cursor.event_y), (1, 3, 1));
+                let expected = Rect::from_center_size(center(&h, 1), Vec2::splat(size));
+                let texture = h.state().textures[1].id();
+                assert!(h.output().shapes.iter().any(|s| {
+                    matches!(&s.shape, egui::Shape::Mesh(m) if m.texture_id == texture &&
+                        m.calc_bounds().center().distance(expected.center()) < 1.0 && m.calc_bounds().size() == expected.size())
+                }));
+                click_at(&mut h, p);
+                assert_map(&h, [0, 2, 0, 255], true);
+                h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+                h.run();
+                assert_map(&h, [0, 1, 0, 255], false);
+                h.state_mut().selected = 0;
+            }
+            h.state_mut().selected = 2;
+            let start = center(&h, 1);
+            h.drag_at(start);
+            h.run();
+            assert!(!h.state().stroke.is_empty());
+            h.key_press_modifiers(Modifiers::COMMAND, Key::OpenBracket);
+            h.run();
+            h.drop_at(start + Vec2::X * 80.0);
+            h.run();
+            assert_eq!(h.state().zoom, MapZoom::Triple);
+            assert_map(&h, [0, 1, 0, 255], false);
         }
     }
 }

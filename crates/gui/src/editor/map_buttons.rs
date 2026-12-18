@@ -3,6 +3,81 @@
 //! LGPL-3.0-only. Explicit quads retain opaque one-point FLTK edges in egui.
 use super::*;
 
+/// The map highlights a hovered ID. The picker outlines a selection or drop
+/// target and can additionally mark unused blocks below the grid.
+pub(super) enum Highlight {
+    Map { hovered: bool },
+    Picker { outlined: bool, unused: bool },
+}
+
+/// One set of display options for both views in the same frame. Textures and
+/// graphics are looked up at paint time because a drop can change them.
+pub(super) struct BlockStyle {
+    priority: Option<priority::Textures>,
+    grid: bool,
+    ids: bool,
+    hex: bool,
+}
+
+impl BlockStyle {
+    pub(super) fn new(editor: &Editor, ctx: &egui::Context) -> Self {
+        Self {
+            priority: editor
+                .priority_visible()
+                .then(|| priority::Textures::get(ctx)),
+            grid: editor.grid,
+            ids: editor.ids,
+            hex: editor.hex,
+        }
+    }
+
+    pub(super) fn paint(
+        &self,
+        ui: &egui::Ui,
+        cell: Rect,
+        id: u8,
+        textures: &[egui::TextureHandle],
+        graphics: &MapGraphics,
+        highlight: Highlight,
+    ) {
+        let painter = ui.painter();
+        if let Some(texture) = textures.get(usize::from(id)) {
+            painter.image(
+                texture.id(),
+                cell,
+                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                Color32::WHITE,
+            );
+        } else {
+            painter.rect_filled(cell, 0.0, Color32::from_rgb(0xab, 0xcd, 0xef));
+        }
+        if let Some(priority) = &self.priority {
+            priority.block(painter, cell, graphics.block_priorities(id));
+        }
+        let (outlined, hovered) = match highlight {
+            Highlight::Map { hovered } => (hovered, hovered),
+            Highlight::Picker { outlined, unused } => {
+                if unused {
+                    usage::flag(ui, cell);
+                }
+                (outlined, false)
+            }
+        };
+        let enlarged = cell.width() > MapZoom::Normal.block_size();
+        decorate(
+            painter,
+            cell,
+            enlarged,
+            self.grid,
+            outlined,
+            ui.visuals().dark_mode,
+        );
+        if self.ids {
+            map_labels::draw_id(painter, cell, id, self.hex, enlarged, hovered);
+        }
+    }
+}
+
 pub(super) fn grid_color(dark: bool) -> Color32 {
     // themes.cpp: Greybird (the upstream Unix default) and Dark inactive color.
     // Complete native theme selection remains separate from this renderer.
@@ -22,16 +97,25 @@ pub(super) fn grid(painter: &egui::Painter, area: Rect, color: Color32) {
     painter.add(egui::Shape::mesh(mesh));
 }
 
-pub(super) fn selection(painter: &egui::Painter, area: Rect, zoom: bool) {
-    let mut mesh = egui::Mesh::default();
-    let last = if zoom { 3 } else { 2 };
-    for inset in 0..=last {
-        let area = area.shrink(inset as f32);
+pub(super) fn selection_colors(
+    enlarged: bool,
+    accent: Color32,
+) -> impl Iterator<Item = (usize, Color32)> {
+    let last = if enlarged { 3 } else { 2 };
+    (0..=last).map(move |inset| {
         let color = if inset == 0 || inset == last {
             Color32::BLACK
         } else {
-            Color32::WHITE
+            accent
         };
+        (inset, color)
+    })
+}
+
+pub(super) fn selection(painter: &egui::Painter, area: Rect, zoom: bool) {
+    let mut mesh = egui::Mesh::default();
+    for (inset, color) in selection_colors(zoom, Color32::WHITE) {
+        let area = area.shrink(inset as f32);
         for edge in [
             Rect::from_min_size(area.min, Vec2::new(area.width(), 1.0)),
             Rect::from_min_max(area.left_bottom() - Vec2::Y, area.right_bottom()),

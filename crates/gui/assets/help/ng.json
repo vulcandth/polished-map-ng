@@ -1397,6 +1397,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "View → Map Scale lets you zoom in ({{cmd}}+]) or out ({{cmd}}+[) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "The arrow keys, or the mouse's scrolling function if it has one, will scroll the sidebar array or the map area (whichever one the cursor is over).",
         "bold": false,
         "italic": false,

@@ -82,6 +82,16 @@ pub(super) const REDO: Command = Command::new("Redo", "C+Y");
 pub(super) const GRID: Command = Command::new("Grid", "C+G");
 pub(super) const RULERS: Command = Command::new("Rulers", "CS+R");
 pub(super) const ZOOM: Command = Command::new("Zoom", "C+=");
+pub(super) const ZOOM_IN: Command = Command::new("Zoom In", "C+]");
+pub(super) const ZOOM_OUT: Command = Command::new("Zoom Out", "C+[");
+
+/// Share enabled states between the menu model and keyboard dispatch.
+impl super::MapZoom {
+    pub(super) fn steps(self) -> [(Command, Option<Self>); 2] {
+        [(ZOOM_IN, self.larger()), (ZOOM_OUT, self.smaller())]
+    }
+}
+
 pub(super) const IDS: Command = Command::new("Block IDs", "C+I");
 pub(super) const HEX: Command = Command::new("Hexadecimal", "CS+4");
 pub(super) const PRIORITY: Command = Command::new("Show Priority", "CS+P");
@@ -119,6 +129,8 @@ mod tests {
             GRID,
             RULERS,
             ZOOM,
+            ZOOM_IN,
+            ZOOM_OUT,
             IDS,
             HEX,
             PRIORITY,

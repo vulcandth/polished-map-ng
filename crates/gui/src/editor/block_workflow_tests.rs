@@ -17,7 +17,7 @@ fn pointer(h: &mut Harness<'_, Editor>, pos: Pos2, button: egui::PointerButton, 
 }
 
 pub(super) fn open_block(h: &mut Harness<'_, Editor>, id: u8) {
-    let size = if h.state().zoom { 64.0 } else { 32.0 };
+    let size = h.state().zoom.sidebar_size();
     let pos = Pos2::new(
         (f32::from(id % 4) + 0.5) * size,
         geometry::MENU_HEIGHT + geometry::TOOLBAR_HEIGHT + (f32::from(id / 4) + 0.5) * size
@@ -56,7 +56,7 @@ fn sidebar_releases_match_original_buttons_and_right_click_edits_the_released_bl
     for zoom in [false, true] {
         for transfers in [false, true] {
             let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-            h.state_mut().zoom = zoom;
+            h.state_mut().zoom = zoom.into();
             h.state_mut().drag_and_drop = transfers;
             h.run();
             let size = if zoom { 64.0 } else { 32.0 };

@@ -72,10 +72,11 @@ impl Editor {
             }
         }
         icons::separator(ui);
+        let mut enlarged = self.zoom.enlarged();
         for (icon, label, command, value) in [
             (Icon::Grid, "Grid", commands::GRID, &mut self.grid),
             (Icon::Rulers, "Rulers", commands::RULERS, &mut self.rulers),
-            (Icon::Zoom, "Zoom", commands::ZOOM, &mut self.zoom),
+            (Icon::Zoom, "Zoom", commands::ZOOM, &mut enlarged),
             (Icon::Ids, "IDs", commands::IDS, &mut self.ids),
             (Icon::Hex, "Hex", commands::HEX, &mut self.hex),
         ] {
@@ -86,6 +87,9 @@ impl Editor {
             {
                 *value = !*value;
             }
+        }
+        if enlarged != self.zoom.enlarged() {
+            self.zoom = self.zoom.toggled();
         }
         if ui
             .add_enabled(

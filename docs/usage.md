@@ -22,6 +22,18 @@ the block and tileset editors. Middle dragging pans without selecting or editing
 tiles. Common pixel tools, palette editing, event workflows and save guards are
 shared with classic tilesets. See the [roadmap](roadmap.md) for remaining acceptance gates.
 
+## Map scale
+
+Choose **View → Map Scale** for 100%, 200%, 300% or 400%. Use Ctrl+`]` to
+zoom in and Ctrl+`[` to zoom out (Command on macOS). The Zoom button,
+View → Zoom and Ctrl/Cmd+= switch from 100% to 200% or return any enlarged
+view to 100%. The editor remembers the selected scale when you quit.
+
+The sidebar stops growing at 200%. Larger scales keep the center of the
+visible map in view where possible. Finish a brush stroke or event drag
+before zooming. Changing scale cancels the unfinished drag. Menus, dialogs
+and exported images keep their own sizes.
+
 ## Development editor
 
 The `polished-map-ng` launcher uses its own preferences and
@@ -321,7 +333,7 @@ first if the external editor should see them. Reload explicitly after editing
 externally. Launcher failures are reported without discarding the current draft.
 In Events Mode, hovering a block shows its 16px event cell and coordinates.
 View → Game Boy Screen (Ctrl/Cmd+Shift+M) toggles a translucent 160×144 guide around
-that cell, doubling with zoom. It works without a loaded event script and stays
+that cell at 100%. It scales with the map. It works without a loaded event script and stays
 clipped to the map viewport. Hovering markers uses the original underlying-block
 rules; the guide disappears over margins without an underlying block and while
 dialogs are active. This option is persisted with the other view preferences.

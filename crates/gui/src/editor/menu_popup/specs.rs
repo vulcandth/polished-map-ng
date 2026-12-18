@@ -1,6 +1,6 @@
 //! Visible subset of Main_Window::initialize. Missing commands are not rendered.
 use super::{Mark::*, Spec};
-use crate::editor::{commands, egui};
+use crate::editor::{MapZoom, commands, egui};
 
 pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
     match name {
@@ -55,6 +55,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::GRID, Check, false).mnemonic(egui::Key::G),
                     Spec::command(commands::RULERS, Check, false).mnemonic(egui::Key::R),
                     Spec::command(commands::ZOOM, Check, false).mnemonic(egui::Key::Z),
+                    Spec::new("Map Scale", Submenu, "", false).mnemonic(egui::Key::C),
                     Spec::command(commands::IDS, Check, false).mnemonic(egui::Key::I),
                     Spec::command(commands::HEX, Check, false).mnemonic(egui::Key::H),
                     Spec::command(commands::PRIORITY, Check, false).mnemonic(egui::Key::P),
@@ -67,6 +68,19 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Dark Theme", Check, "F9", false).mnemonic(egui::Key::T),
                     Spec::new("Transparent", Check, "F10", false).mnemonic(egui::Key::A),
                     Spec::new("Full Screen", Check, "F11", false).mnemonic(egui::Key::S),
+                ]
+            }
+        }
+        "Map Scale" => {
+            const {
+                &[
+                    Spec::command(commands::ZOOM_IN, Blank, false).mnemonic(egui::Key::I),
+                    Spec::command(commands::ZOOM_OUT, Blank, true).mnemonic(egui::Key::O),
+                    Spec::new(MapZoom::Normal.label(), Radio, "", false).mnemonic(egui::Key::Num1),
+                    Spec::new(MapZoom::Double.label(), Radio, "", false).mnemonic(egui::Key::Num2),
+                    Spec::new(MapZoom::Triple.label(), Radio, "", false).mnemonic(egui::Key::Num3),
+                    Spec::new(MapZoom::Quadruple.label(), Radio, "", false)
+                        .mnemonic(egui::Key::Num4),
                 ]
             }
         }

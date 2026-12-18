@@ -99,7 +99,7 @@ mod tests {
         h.get_by_label("ID: $00");
         h.get_by_label("X/Y ($0, $0)");
         h.get_by_label("Event: X/Y ($1, $1)");
-        h.state_mut().zoom = true;
+        h.state_mut().zoom = true.into();
         h.hover_at(Pos2::new(528.0, 303.0));
         h.run();
         #[cfg(feature = "visual-tests")]

@@ -157,7 +157,24 @@ impl Editor {
         ui.group("View", |ui| {
             ui.checkbox(true, &mut self.grid, "Grid");
             ui.checkbox(true, &mut self.rulers, "Rulers");
-            ui.checkbox(true, &mut self.zoom, "Zoom");
+            if ui.checkbox(true, &mut self.zoom.enlarged(), commands::ZOOM.name) {
+                self.zoom = self.zoom.toggled();
+            }
+            ui.child("Map Scale", |ui| {
+                for (command, level) in self.zoom.steps() {
+                    if ui.action(level.is_some(), command.name)
+                        && let Some(level) = level
+                    {
+                        self.zoom = level;
+                    }
+                }
+                for level in MapZoom::ALL {
+                    if ui.radio(self.zoom == level, level.label()) {
+                        self.zoom = level;
+                        ui.close();
+                    }
+                }
+            });
             ui.checkbox(true, &mut self.ids, "Block IDs");
             ui.checkbox(true, &mut self.hex, "Hexadecimal");
             let mut visible = self.priority_visible();

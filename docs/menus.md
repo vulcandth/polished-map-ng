@@ -10,7 +10,7 @@ or asset is unavailable. See the [editing guide](usage.md) for workflows and
 | File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Export Tilemap, Exit |
 | Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
 | Edit | Undo, Redo, Copy/Paste/Swap Block |
-| View | Grid, Rulers, Zoom, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Mark Unused Blocks, Mark Unused Tiles, Dark Theme, Transparent, Full Screen |
+| View | Grid, Rulers, Zoom, Map Scale, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Mark Unused Blocks, Mark Unused Tiles, Dark Theme, Transparent, Full Screen |
 | Mode | Blocks, Events, Switch Mode |
 | Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
 | Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size |
@@ -43,13 +43,14 @@ Enter to commit its value before the dialog can be accepted.
 | Copy / Paste / Swap Block | Ctrl/Cmd+C / V / X |
 | Print | Ctrl/Cmd+P |
 | Resize Blockset / Map | Ctrl/Cmd+B / E |
-| Change / Edit Tileset | Ctrl+Shift+T / Ctrl+T |
-| Change / Edit Roof | Ctrl+Shift+F / Ctrl+F |
+| Change / Edit Tileset | Ctrl/Cmd+Shift+T / T |
+| Change / Edit Roof | Ctrl/Cmd+Shift+F / F |
 | Edit Current Palettes | Ctrl/Cmd+Shift+L |
 | Load / Save Event Script | Ctrl/Cmd+A / Shift+A |
 | View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
 | Load Palettes | Ctrl/Cmd+L |
 | Grid / Zoom / Block IDs | Ctrl/Cmd+G / = / I |
+| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl/Cmd+`]` / Ctrl/Cmd+`[` |
 | Rulers / Hexadecimal / Show Priority | Ctrl/Cmd+Shift+R / Shift+4 / Shift+P |
 | Game Boy Screen / Show Events / Show Warp IDs | Ctrl/Cmd+Shift+M / Shift+V / Shift+3 |
 | Blocks / Events / Switch Mode | Ctrl/Cmd+Shift+B / Shift+E / Tab |

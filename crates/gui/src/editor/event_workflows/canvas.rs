@@ -6,6 +6,10 @@ pub(in crate::editor) fn drag_coordinate(position: f32, cell: f32, dimension: u8
     coordinate.clamp(-6, i32::from(Events::drag_max(dimension))) as i16
 }
 
+fn enlarged_cell(cell: f32) -> bool {
+    cell > MapZoom::Normal.block_size() / 2.0
+}
+
 fn marker_colors(kind: EventKind) -> (Color32, Color32) {
     // Original embedded PNGs contain a one-pixel border and flat interior,
     // both at alpha 128. Reconstruct geometry; do not ship bitmap assets.
@@ -31,7 +35,7 @@ pub(in crate::editor) fn draw_event_cursor(
             origin + Vec2::new(f32::from(cursor.event_x), f32::from(cursor.event_y)) * cell,
             Vec2::splat(cell),
         );
-        map_buttons::selection(ui.painter(), area, cell == 32.0);
+        map_buttons::selection(ui.painter(), area, enlarged_cell(cell));
     }
     if state.game_boy {
         let r = cursor.game_boy_screen(cell);
@@ -218,24 +222,22 @@ pub(in crate::editor) fn canvas_events(
             area.center(),
             egui::Align2::CENTER_CENTER,
             d.kind.symbol(),
-            fonts::sans_bold(painter.ctx(), if cell == 32.0 { 24.0 } else { 14.0 }),
+            fonts::sans_bold(painter.ctx(), (cell * 0.75).max(14.0)),
             Color32::WHITE,
         );
         if state.warp_ids
             && let Some(id) = event.warp_id()
             && let Some(label) = polished_map_core::WarpIdLabel::new(id, d.hex_coordinates)
         {
-            draw_warp_label(painter, area, label, cell == 32.0);
+            draw_warp_label(painter, area, label, enlarged_cell(cell));
         }
         if hovered == Some(index) || destination == Some(index) {
-            for inset in 0..if cell == 32.0 { 4 } else { 3 } {
-                let color = if inset == 0 || inset == if cell == 32.0 { 3 } else { 2 } {
-                    Color32::BLACK
-                } else if destination == Some(index) {
-                    Color32::YELLOW
-                } else {
-                    Color32::WHITE
-                };
+            let accent = if destination == Some(index) {
+                Color32::YELLOW
+            } else {
+                Color32::WHITE
+            };
+            for (inset, color) in map_buttons::selection_colors(enlarged_cell(cell), accent) {
                 painter.rect_stroke(
                     area.shrink(inset as f32),
                     0.0,

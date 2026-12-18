@@ -51,6 +51,9 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R28:** Offer [four map scales](https://github.com/vulcandth/polished-map-ng/issues/32)
+  independently of UI scale. Preserve the quick toggle, picking, markers and
+  view settings. [Map scale checks](compatibility.md#map-scale).
 - [x] **R27:** Offer [searchable collision choices](https://github.com/vulcandth/polished-map-ng/issues/18)
   in Edit Block while preserving custom expressions and binary controls.
   [Discovery, keyboard and save checks](compatibility.md#collision-suggestions).
@@ -417,7 +420,6 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [field-specific event controls](https://github.com/vulcandth/polished-map-ng/issues/31),
   [interface scaling](https://github.com/vulcandth/polished-map-ng/issues/102),
   [tile editor layout review after mockups](https://github.com/vulcandth/polished-map-ng/issues/128),
-  [more map zoom levels](https://github.com/vulcandth/polished-map-ng/issues/32),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10) after [pret settles its layout](https://github.com/pret/pokered/issues/498),
   [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35),
