@@ -859,14 +859,7 @@ fn event_draft_cancel_accept_reload_unload_and_save_are_independent() {
             .windows_buttons = true;
         h.remove_cursor();
         h.run();
-        // Inspected Linux CI artifact 40780636085: one dimmed glyph pixel
-        // differs by 2/255 RGB; the rest differ by at most 1/255. Keep the
-        // default elsewhere and permit only this small perceptual-color delta.
-        h.snapshot_options(
-            "event-options-warp",
-            &egui_kittest::SnapshotOptions::default()
-                .threshold(egui_kittest::OsThreshold::<f32>::default().linux(1.0)),
-        );
+        snapshot::check(&mut h, "event-options-warp").unwrap();
     }
     h.get_by_label("Cancel").click();
     h.run();

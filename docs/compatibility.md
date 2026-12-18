@@ -264,6 +264,22 @@ and general aesthetic matching remain deferred. These fixes do not complete
 native acceptance. Fresh packages from `7b3fd7a` passed full CI and the
 [publication audit](releases.md#unified-development-packaging).
 
+## Comparing shared snapshots
+
+The [visual comparisons](../crates/gui/src/editor/snapshot.rs) use the
+default on unlisted images and outside Linux. Two checks on the same
+frame bound both the number and the magnitude of edge differences.
+The [reviewed Linux output](https://github.com/vulcandth/polished-map-ng/actions/runs/50381687390)
+differed by at most two RGB levels. One pixel crossed the default threshold
+in each of two images, at the Map Scale shadow (357, 221) and a collision
+field glyph (480, 461). Earlier checks found the same rounding at
+[menu edges](https://github.com/vulcandth/polished-map-ng/actions/runs/40801569788),
+[toolbar lettering](https://github.com/vulcandth/polished-map-ng/actions/runs/40833843444),
+[recent file shadows](https://github.com/vulcandth/polished-map-ng/actions/runs/40808925173)
+and [an event label](https://github.com/vulcandth/polished-map-ng/actions/runs/40780636085).
+Inspect new differences before changing a limit. Host-specific fonts and
+button order are fixture inputs, not rasterization differences.
+
 ## Reproducing automated evidence
 
 [CI](../.github/workflows/ci.yml) is authoritative for commands, prerequisites,

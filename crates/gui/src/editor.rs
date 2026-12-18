@@ -88,6 +88,8 @@ mod project_tests;
 mod roof_editor_tests;
 #[cfg(test)]
 mod roof_workflow_tests;
+#[cfg(all(test, feature = "visual-tests"))]
+mod snapshot;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

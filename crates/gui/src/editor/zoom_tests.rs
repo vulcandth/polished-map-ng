@@ -257,7 +257,7 @@ fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
         h.run();
         #[cfg(feature = "visual-tests")]
         if !os.is_mac() {
-            h.snapshot("map-scale-menu");
+            snapshot::check(&mut h, "map-scale-menu").unwrap();
         }
         h.key_press(Key::Enter);
         h.run();

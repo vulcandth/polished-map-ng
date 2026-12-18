@@ -215,7 +215,10 @@ fn collision_popup_beside_the_bottom_quadrant_keeps_the_input_visible() {
         h.get_by_label(QUADRANTS[3]).click();
         h.remove_cursor();
         h.run();
-        snapshots.add(h.try_snapshot(format!("collision-dropdown-{tiles}")));
+        snapshots.add(snapshot::check(
+            &mut h,
+            &format!("collision-dropdown-{tiles}"),
+        ));
     }
     snapshots.unwrap();
 }
