@@ -54,3 +54,29 @@ fn unified_asm_import_rejects_short_or_malformed_input_without_writes() {
         assert_eq!(fs::read(&path).unwrap(), bytes);
     }
 }
+
+#[test]
+#[cfg(unix)]
+fn map_links_cannot_mix_source_and_binary_interpretations() {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir().unwrap();
+    for (name, alias, bytes) in [
+        ("Original.map", "Alias.blk", b"\tdb 1,2\n".as_slice()),
+        ("Original.blk", "Alias.map", &[1, 2]),
+    ] {
+        let path = dir.path().join(name);
+        let alias = dir.path().join(alias);
+        fs::write(&path, bytes).unwrap();
+        symlink(&path, &alias).unwrap();
+        let options = OpenOptions {
+            width: Some(2),
+            height: Some(1),
+        };
+        assert!(polished_map_project::inspect_map_sizes(&alias, None).is_err());
+        assert!(polished_map_project::MapDocument::open(&alias, &options).is_err());
+        assert!(
+            attributed::MapDocument::open_in_project_with_report(&alias, &options, None).is_err()
+        );
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+}

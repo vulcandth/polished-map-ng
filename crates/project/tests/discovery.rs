@@ -251,7 +251,7 @@ fn suggested_context_paths_roundtrip_hints_without_inventing_tileset_aliases() {
 }
 
 #[test]
-fn legacy_macros_and_path_precedence_match_upstream() {
+fn legacy_metadata_keeps_precedence_while_choices_span_both_directories() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let path = root.join("maps/OldTown.blk");
@@ -280,7 +280,7 @@ fn legacy_macros_and_path_precedence_match_upstream() {
     let meta = discover_map(&path, Some(root)).unwrap();
     assert_eq!(meta.dimensions, Some((9, 7)));
     assert_eq!(meta.tileset.as_deref(), Some("10"));
-    assert_eq!(meta.available_tilesets, ["10"]);
+    assert_eq!(meta.available_tilesets, ["10", "wrong"]);
 }
 
 #[test]

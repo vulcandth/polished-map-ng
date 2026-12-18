@@ -14,18 +14,20 @@ of the document format. Historical launchers live on `codex/master-review` and
 Detection separates **map encoding** (binary/ASM) from **attribute storage**
 (per raw tile/per occurrence). `project::detect_map_format` uses metadata and the
 selected tileset, returning evidence or a typed missing-context/conflict error.
-Project markers locate roots; they do not decide storage. Detection and loaders
-share asset resolution. A malformed selected asset fails instead of retrying
-another interpretation.
+A single [discovery path](../crates/project/src/discovery.rs) reads the nearest
+supported root or an explicit override, metadata macros, filename hints and
+both graphics inventories. Root markers do not select storage. A malformed
+preferred asset fails without retrying another interpretation. The project
+format supplies binary extensions to the chooser and guarded Save As.
 
-Open prepares a complete candidate before adoption. Unified retains one palette
+Open prepares a complete candidate before adoption. NG retains one palette
 session per storage model, including import consent for edited colors. Change
 Tileset stages graphics, blocks, collisions, roof and previews while retaining
 map history, events and palette sessions. It never converts companion files or
 rewrites headers. Crossing storage models requires explicit Save As, even after
 switching back; cancellation retains both edits and that requirement.
 
-Unified accepts the combined source layouts and event catalog, with storage-
+NG accepts the combined source layouts and event catalog, with storage-
 appropriate bounds and persistence. Both formats share one Options menu.
 Only controls relevant to the loaded assets are enabled.
 
@@ -97,7 +99,7 @@ can access private parent state without exposing it to library callers.
 
 Events need no GUI storage enum: the shared project document retains the catalog
 selected at parse time, source spans, dirty state and conflict hash. Map and
-palette adapters still enforce different extension/discovery and palette-slot
+palette adapters still enforce different output extension and palette-slot
 constraints, so their typed boundaries remain. Tile drafts name their actual
 storage (`Classic`, `AttributedTiles`, `AttributedRoof`), not source branches.
 The editor registry lists production modules separately from regression tests.
@@ -108,7 +110,7 @@ The editor registry lists production modules separately from regression tests.
 |---|---|
 | Core | Validated models, commands, history and deterministic CPU pixels. No filesystem, egui, GPU or unsafe code. Validate whole command batches before mutation. |
 | Project | Discovery, bounded codecs, source-span preservation, hashes and staged persistence. Public APIs are experimental until objective 4. |
-| GUI / CLI | Presentation and orchestration over shared backend commands. The current CLI exposes master adapters, not the complete unified/plusplus workflow. |
+| GUI / CLI | Presentation and orchestration over shared backend commands. The current CLI exposes classic map and asset workflows and shared event operations. |
 | Platform / native patches | Narrow OS operations, borrowed live handles, typed failures, explicit lifetimes and target-specific features. |
 
 Attributed occurrences own palette, bank, flips and priority; raw tiles own pixels

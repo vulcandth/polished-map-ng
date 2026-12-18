@@ -82,7 +82,7 @@ impl Editor {
         let Some((root, name)) = self.loaded.as_ref().and_then(|l| l.tileset_location()) else {
             return;
         };
-        let choices = polished_map_project::unified_tileset_choices(root);
+        let choices = polished_map_project::tileset_choices(root);
         match choices {
             Ok(choices) if !choices.is_empty() => {
                 let selected = choices.iter().position(|c| c.name == name).unwrap_or(0);

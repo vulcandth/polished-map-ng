@@ -4,7 +4,7 @@
 //! identity belongs to `application`; an uncommitted picker cannot change storage.
 use polished_map_core::Map;
 pub(super) use polished_map_project::EventDocument;
-use polished_map_project::{MapMetadata, ProjectError, attributed};
+use polished_map_project::{MapMetadata, ProjectError, ProjectFormat, attributed};
 use std::path::{Path, PathBuf};
 
 mod graphics;
@@ -29,18 +29,31 @@ pub(super) fn block_textures(
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-/// Current document storage, independent of the application's launcher identity.
+/// Storage model of the open document.
 pub(super) enum Storage {
     #[default]
     Classic,
     Attributed,
 }
-impl Storage {
-    pub fn extension(self) -> &'static str {
-        match self {
-            Self::Classic => "blk",
-            Self::Attributed => "ablk",
+impl From<ProjectFormat> for Storage {
+    fn from(format: ProjectFormat) -> Self {
+        match format {
+            ProjectFormat::Master => Self::Classic,
+            ProjectFormat::PlusPlus => Self::Attributed,
         }
+    }
+}
+
+impl Storage {
+    fn format(self) -> ProjectFormat {
+        match self {
+            Self::Classic => ProjectFormat::Master,
+            Self::Attributed => ProjectFormat::PlusPlus,
+        }
+    }
+
+    pub fn extension(self) -> &'static str {
+        self.format().binary_extensions()[0]
     }
 }
 
@@ -186,10 +199,7 @@ impl MapDocument {
         }
     }
     pub fn save_extensions(&self) -> &'static [&'static str] {
-        match self {
-            Self::Classic(_) => &["blk"],
-            Self::Attributed(_) => &["ablk", "blk"],
-        }
+        self.storage().format().binary_extensions()
     }
     pub fn default_extension(&self) -> &'static str {
         self.save_extensions()[0]

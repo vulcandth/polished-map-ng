@@ -4,7 +4,7 @@
 use crate::{
     MapMetadata, ProjectError, SaveTarget,
     codecs::parse_asm,
-    discovery::{Rules, discover_with_rules},
+    discovery::Rules,
     file_io::{hex_hash, persist_bytes, prepare_target},
     read_bounded,
 };
@@ -51,7 +51,6 @@ pub struct MapDocument {
     map: Map,
     metadata: MapMetadata,
     rules: Rules,
-    unified: bool,
     require_new_destination: bool,
 }
 
@@ -70,35 +69,70 @@ pub struct MapOpenReport {
 /// Prepare a binary-map destination; no filesystem writes occur here.
 /// An omitted extension gets `.blk`, as in upstream Save As.
 pub fn prepare_save_as(path: &Path) -> Result<SaveTarget, ProjectError> {
-    let mut path = path.to_path_buf();
-    if path.extension().is_none() {
-        path.set_extension("blk");
-    }
-    if !path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("blk"))
-    {
-        return Err(ProjectError::Format {
-            path,
-            message: "choose a .blk destination for binary map data".into(),
-        });
-    }
-    prepare_target(&path)
+    Rules::Master.prepare_map_target(path)
 }
 
-pub(crate) fn decode_map_blocks(path: &Path, bytes: &[u8]) -> Result<Vec<u8>, ProjectError> {
-    if path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("map"))
-    {
-        let text = std::str::from_utf8(bytes).map_err(|e| ProjectError::Format {
+impl Rules {
+    pub(crate) fn validate_binary_path(self, path: &Path) -> Result<(), ProjectError> {
+        if path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|extension| self.binary_extension(extension))
+        {
+            return Ok(());
+        }
+        Err(ProjectError::Format {
             path: path.into(),
-            message: e.to_string(),
-        })?;
-        parse_asm(text).map_err(|e| ProjectError::codec(path, e))
-    } else {
-        Ok(bytes.to_vec())
+            message: format!(
+                "binary maps require .{} files",
+                self.binary_extensions().join(" or .")
+            ),
+        })
     }
+
+    pub(crate) fn prepare_map_target(self, path: &Path) -> Result<SaveTarget, ProjectError> {
+        let path = if path.extension().is_none() {
+            path.with_extension(self.default_extension())
+        } else {
+            path.into()
+        };
+        self.validate_binary_path(&path)?;
+        prepare_target(&path)
+    }
+}
+
+fn is_assembly(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("map"))
+}
+
+/// The size inspector and document loader must interpret symlinks the same
+/// way. A .map link to binary data (or the reverse) is not a conversion.
+pub(crate) fn resolve_source(path: &Path) -> Result<PathBuf, ProjectError> {
+    let resolved = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
+    validate_encoding(path, &resolved)?;
+    Ok(resolved)
+}
+
+fn validate_encoding(path: &Path, resolved: &Path) -> Result<(), ProjectError> {
+    if is_assembly(path) != is_assembly(resolved) {
+        return Err(ProjectError::Format {
+            path: path.into(),
+            message: "the map link and its target disagree on assembly or binary encoding".into(),
+        });
+    }
+    Ok(())
+}
+
+pub(crate) fn decode_map_blocks(path: &Path, bytes: Vec<u8>) -> Result<Vec<u8>, ProjectError> {
+    if !is_assembly(path) {
+        return Ok(bytes);
+    }
+    let text = std::str::from_utf8(&bytes).map_err(|e| ProjectError::Format {
+        path: path.into(),
+        message: e.to_string(),
+    })?;
+    parse_asm(text).map_err(|e| ProjectError::codec(path, e))
 }
 
 #[derive(Debug, Serialize)]
@@ -122,35 +156,18 @@ pub struct MapSummary<'a> {
     pub metadata: &'a MapMetadata,
 }
 
-struct ReadPolicy {
-    rules: Rules,
-    encoding: crate::MapEncoding,
-    unified: bool,
-}
-
 impl MapDocument {
     /// Create an unsaved zero-filled map. This never creates or overwrites a file.
     pub fn new_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {
         Self::new_with_rules(root, width, height, Rules::Master)
     }
 
-    /// Create an unsaved zero-filled map using unified project discovery.
+    /// Compatibility alias for [`Self::new_map`].
     ///
     /// # Errors
     /// Invalid roots or dimensions outside 1..=255 blocks are rejected.
     pub fn new_unified_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {
-        Self::new_unified_with_rules(root, width, height, Rules::Master)
-    }
-
-    pub(crate) fn new_unified_with_rules(
-        root: &Path,
-        width: u16,
-        height: u16,
-        rules: Rules,
-    ) -> Result<Self, ProjectError> {
-        let mut document = Self::new_with_rules(root, width, height, rules)?;
-        document.unified = true;
-        Ok(document)
+        Self::new_map(root, width, height)
     }
 
     /// Preserve byte-map history while changing the selected asset model.
@@ -169,7 +186,6 @@ impl MapDocument {
         let mut document = self.clone();
         document.require_new_destination |= self.rules != rules && self.has_backing_file();
         document.rules = rules;
-        document.unified = true;
         document.select_tileset(name)?;
         Ok(document)
     }
@@ -183,12 +199,7 @@ impl MapDocument {
 
     /// Whether an unsaved map, imported ASM, or storage change needs a destination.
     pub fn needs_save_as(&self) -> bool {
-        self.require_new_destination
-            || !self.has_backing_file()
-            || self
-                .path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("map"))
+        self.require_new_destination || !self.has_backing_file() || is_assembly(&self.path)
     }
 
     pub(crate) fn new_with_rules(
@@ -208,7 +219,6 @@ impl MapDocument {
         Ok(Self {
             path: root.join(format!("NewMap.{}", rules.default_extension())),
             rules,
-            unified: false,
             require_new_destination: false,
             hash: None,
             map,
@@ -230,8 +240,7 @@ impl MapDocument {
 
     /// Open an exact-length map with an optional explicit project root.
     ///
-    /// Explicit dimensions override metadata. This preserves the fixed storage
-    /// discovery rules; use the unified report method for combined source layouts.
+    /// Explicit dimensions override metadata in either supported project layout.
     ///
     /// # Errors
     /// Invalid paths, reads, decoded bytes, dimensions, or length are rejected.
@@ -255,6 +264,15 @@ impl MapDocument {
         Self::read_in_project(path, options, root, true, Rules::Master)
     }
 
+    /// Compatibility alias for [`Self::open_in_project_with_report`].
+    pub fn open_unified_in_project_with_report(
+        path: &Path,
+        options: &OpenOptions,
+        root: Option<&Path>,
+    ) -> Result<MapOpenReport, ProjectError> {
+        Self::open_in_project_with_report(path, options, root)
+    }
+
     pub(crate) fn read_in_project(
         path: &Path,
         options: &OpenOptions,
@@ -262,98 +280,14 @@ impl MapDocument {
         allow_trailing: bool,
         rules: Rules,
     ) -> Result<MapOpenReport, ProjectError> {
-        let encoding = if rules == Rules::Master
-            && path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("map"))
-        {
-            crate::MapEncoding::Assembly
-        } else {
-            crate::MapEncoding::Binary
-        };
-        Self::read_encoded(path, options, root, allow_trailing, rules, encoding)
-    }
-
-    pub(crate) fn read_encoded(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-        allow_trailing: bool,
-        rules: Rules,
-        encoding: crate::MapEncoding,
-    ) -> Result<MapOpenReport, ProjectError> {
-        Self::read_source(
-            path,
-            options,
-            root,
-            allow_trailing,
-            ReadPolicy {
-                rules,
-                encoding,
-                unified: false,
-            },
-        )
-    }
-
-    /// Unified metadata syntax with classic storage. Attribute selection remains
-    /// the caller's validated context; this does not convert any companion files.
-    pub fn open_unified_in_project_with_report(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-    ) -> Result<MapOpenReport, ProjectError> {
-        Self::read_unified(path, options, root, Rules::Master)
-    }
-
-    pub(crate) fn read_unified(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-        rules: Rules,
-    ) -> Result<MapOpenReport, ProjectError> {
-        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-        let encoding = if extension.eq_ignore_ascii_case("map") {
-            crate::MapEncoding::Assembly
-        } else if rules.binary_extension(extension) {
-            crate::MapEncoding::Binary
-        } else {
-            return Err(ProjectError::Format {
-                path: path.into(),
-                message: "map extension does not match the selected storage".into(),
-            });
-        };
-        Self::read_source(
-            path,
-            options,
-            root,
-            true,
-            ReadPolicy {
-                rules,
-                encoding,
-                unified: true,
-            },
-        )
-    }
-
-    fn read_source(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-        allow_trailing: bool,
-        policy: ReadPolicy,
-    ) -> Result<MapOpenReport, ProjectError> {
-        let ReadPolicy {
-            rules,
-            encoding,
-            unified,
-        } = policy;
-        let path = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
+        let resolved = resolve_source(path)?;
+        if !is_assembly(path) {
+            rules.validate_binary_path(path)?;
+            rules.validate_binary_path(&resolved)?;
+        }
+        let path = resolved;
         let bytes = read_bounded(&path, 4 * 1024 * 1024)?;
-        let metadata = if unified {
-            crate::discover_unified_map(&path, root)?
-        } else {
-            discover_with_rules(&path, root, rules)?
-        };
+        let metadata = crate::discover_map(&path, root)?;
         let dimensions = metadata.dimensions;
         let width = options
             .width
@@ -363,10 +297,8 @@ impl MapDocument {
             .height
             .or(dimensions.map(|d| d.1))
             .ok_or(ProjectError::DimensionsRequired)?;
-        let mut blocks = match encoding {
-            crate::MapEncoding::Assembly => decode_map_blocks(&path, &bytes)?,
-            crate::MapEncoding::Binary => bytes.clone(),
-        };
+        let hash = Sha256::digest(&bytes).into();
+        let mut blocks = decode_map_blocks(&path, bytes)?;
         let mut trailing_blocks = 0;
         if allow_trailing && (1..=255).contains(&width) && (1..=255).contains(&height) {
             let expected = usize::from(width) * usize::from(height);
@@ -374,12 +306,11 @@ impl MapDocument {
             blocks.truncate(expected);
         }
         let document = Self {
-            hash: Some(Sha256::digest(&bytes).into()),
+            hash: Some(hash),
             map: Map::from_bytes(width, height, blocks)?,
             path,
             metadata,
             rules,
-            unified,
             require_new_destination: false,
         };
         Ok(MapOpenReport {
@@ -431,27 +362,9 @@ impl MapDocument {
     /// Save to a reviewed target, updating this document only after replacement succeeds.
     /// Existing targets require the caller's overwrite decision after preparation.
     pub fn save_as(&mut self, target: &SaveTarget) -> Result<(), ProjectError> {
-        if !target
-            .path
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| self.rules.binary_extension(e))
-        {
-            return Err(ProjectError::Format {
-                path: target.path.clone(),
-                message: match self.rules {
-                    Rules::Master => "binary maps require a .blk destination",
-                    Rules::PlusPlus => "plusplus binary maps require a .ablk or .blk destination",
-                }
-                .into(),
-            });
-        }
-        let root = if self.unified {
-            crate::find_unified_project_root(&target.path)?
-        } else {
-            self.rules.find_root(&target.path)
-        }
-        .or_else(|| self.metadata.root.clone());
+        self.rules.validate_binary_path(&target.path)?;
+        let root =
+            crate::try_find_project_root(&target.path)?.or_else(|| self.metadata.root.clone());
         persist_bytes(&target.path, target.hash, self.map.blocks())?;
         self.path.clone_from(&target.path);
         self.hash = Some(Sha256::digest(self.map.blocks()).into());
@@ -469,11 +382,7 @@ impl MapDocument {
         }
         let expected = self.hash.ok_or(ProjectError::DestinationRequired)?;
         // ASM import is allowed, but silently writing binary over its source is unsafe.
-        if self
-            .path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("map"))
-        {
+        if is_assembly(&self.path) {
             return Err(ProjectError::Format {
                 path: self.path.clone(),
                 message: format!(
@@ -494,5 +403,25 @@ impl MapDocument {
         self.hash = Some(Sha256::digest(self.map.blocks()).into());
         self.map.mark_saved();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn link_and_resolved_map_must_agree_about_encoding() {
+        for (source, resolved, valid) in [
+            ("Alias.map", "Original.MAP", true),
+            ("Alias.ablk", "Original.blk", true),
+            ("Alias.map", "Original.blk", false),
+            ("Alias.ablk", "Original.map", false),
+        ] {
+            assert_eq!(
+                validate_encoding(Path::new(source), Path::new(resolved)).is_ok(),
+                valid
+            );
+        }
     }
 }

@@ -49,8 +49,7 @@ impl OpenForm {
             return error;
         };
         let root = Some(std::path::Path::new(&self.root));
-        let metadata =
-            polished_map_project::discover_unified_map(&self.path, root).unwrap_or_default();
+        let metadata = polished_map_project::discover_map(&self.path, root).unwrap_or_default();
         let discovered = metadata.dimensions.unwrap_or_default();
         let opts = self.dimensions();
         ProjectError::Format {
@@ -98,15 +97,15 @@ impl OpenForm {
         use polished_map_project::attributed;
         let document = match (self.storage, self.new_map) {
             (Storage::Classic, true) => (
-                MapDocument::new_unified_map(root, self.width, self.height)?.into(),
+                MapDocument::new_map(root, self.width, self.height)?.into(),
                 0,
             ),
             (Storage::Attributed, true) => (
-                attributed::MapDocument::new_unified_map(root, self.width, self.height)?.into(),
+                attributed::MapDocument::new_map(root, self.width, self.height)?.into(),
                 0,
             ),
             (Storage::Classic, false) => {
-                let report = MapDocument::open_unified_in_project_with_report(
+                let report = MapDocument::open_in_project_with_report(
                     &self.path,
                     &self.dimensions(),
                     Some(root),
@@ -115,7 +114,7 @@ impl OpenForm {
                 (report.document.into(), report.trailing_blocks)
             }
             (Storage::Attributed, false) => {
-                let report = attributed::MapDocument::open_unified_in_project_with_report(
+                let report = attributed::MapDocument::open_in_project_with_report(
                     &self.path,
                     &self.dimensions(),
                     Some(root),

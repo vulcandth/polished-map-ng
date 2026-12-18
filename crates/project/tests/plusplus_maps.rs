@@ -13,17 +13,19 @@ fn write(root: &Path, name: &str, contents: impl AsRef<[u8]>) -> PathBuf {
 }
 
 #[test]
-fn discovery_keeps_roots_macros_asset_directories_and_formats_separate() {
+fn both_models_share_nearest_root_metadata_and_tileset_choices() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write(root, "main.asm", "");
     write(root, "nested/Makefile", "");
     let map = write(root, "nested/maps/Route10North.ablk", [7; 6]);
-    assert_eq!(find_project_root(&map).as_deref(), Some(root));
+    assert_eq!(find_project_root(&map), Some(root.join("nested")));
     assert_eq!(
         polished_map_project::find_project_root(&map),
         Some(root.join("nested"))
     );
+    fs::remove_file(root.join("nested/Makefile")).unwrap();
+    assert_eq!(find_project_root(&map).as_deref(), Some(root));
     write(root, "nested/layout.link", "");
     assert_eq!(find_project_root(&map), Some(root.join("nested")));
     fs::remove_file(root.join("nested/layout.link")).unwrap();
@@ -54,16 +56,20 @@ fn discovery_keeps_roots_macros_asset_directories_and_formats_separate() {
     }
     write(root, "MAPDATA/other.png", "");
     let metadata = discover_map(&map, None).unwrap();
-    assert_eq!(metadata.dimensions, Some((3, 2)));
+    // The first recognized definition wins. mapconst stores height first.
+    assert_eq!(metadata.dimensions, Some((98, 99)));
     assert_eq!(metadata.group, 1);
     assert_eq!(metadata.tileset.as_deref(), Some("01"));
-    assert_eq!(metadata.available_tilesets, ["01", "02", "10"]);
+    assert_eq!(
+        metadata.available_tilesets,
+        ["other", "01", "02", "03", "10"]
+    );
     assert_eq!(metadata.landmark, "landmark_test");
     assert_eq!(metadata.palette, "PALETTE_NITE");
-    assert_eq!(tileset_choices(root).unwrap()[0].label, "01: JOHTO");
+    assert_eq!(tileset_choices(root).unwrap()[1].label, "01: JOHTO");
     assert_eq!(
         polished_map_project::list_tilesets(root).unwrap(),
-        ["other"]
+        metadata.available_tilesets
     );
     for file in [
         "roof2.png",
@@ -88,7 +94,10 @@ fn discovery_keeps_roots_macros_asset_directories_and_formats_separate() {
         "data/maps/headers/Route10North.asm",
         "\tdb OVERWORLD\n",
     );
-    assert!(discover_map(&map, None).unwrap().tileset_hint.is_none());
+    assert_eq!(
+        discover_map(&map, None).unwrap().tileset_hint.as_deref(),
+        Some("overworld")
+    );
     assert_eq!(
         polished_map_project::discover_map(&map, Some(root))
             .unwrap()
@@ -188,7 +197,13 @@ fn binary_map_lifecycle_uses_shared_history_and_guarded_saves() {
     );
 }
 
-fn compare(root: &Path, filename: &str) {
+enum HeaderCase {
+    Shared,
+    LegacyMapconst,
+    SignColumn,
+}
+
+fn compare(root: &Path, filename: &str, case: HeaderCase) {
     let map = write(root, filename, [0; 6]);
     // Ask the unchanged source about the bare map. Filename overrides in NG
     // replace individual fields while retaining the independently discovered context.
@@ -214,6 +229,22 @@ fn compare(root: &Path, filename: &str) {
     // In these fixtures missing dimensions mean the source found no matching declaration.
     if expected["dimensions"].is_null() {
         expected["group"] = 0.into();
+    }
+    // Check the original interpretation before accounting for NG's two
+    // additional syntaxes. Keep comparing every other field to the C++ reader.
+    match case {
+        HeaderCase::Shared => {}
+        HeaderCase::LegacyMapconst => {
+            assert!(expected["dimensions"].is_null());
+            expected["dimensions"] = serde_json::json!([2, 3]);
+            expected["group"] = 1.into();
+        }
+        HeaderCase::SignColumn => {
+            assert_eq!(expected["landmark"], "sign_wood");
+            assert_eq!(expected["palette"], "0");
+            expected["landmark"] = "new_bark_town".into();
+            expected["palette"] = "PALETTE_AUTO".into();
+        }
     }
     if filename.contains(".2x3.johto.") {
         expected["dimensions"] = serde_json::json!([2, 3]);
@@ -263,7 +294,15 @@ fn metadata_matches_original_plusplus_functions() {
                             "Town.2x3.johto.ABLK",
                             "Town.3x2.BLK",
                         ] {
-                            compare(dir.path(), file);
+                            compare(
+                                dir.path(),
+                                file,
+                                if macro_name == "mapconst" {
+                                    HeaderCase::LegacyMapconst
+                                } else {
+                                    HeaderCase::Shared
+                                },
+                            );
                         }
                     }
                 }
@@ -277,7 +316,7 @@ fn metadata_matches_original_plusplus_functions() {
             "constants/map_constants.asm",
             "\tnewgroup\n".repeat(groups) + "\tmap_const TOWN, 3, 2\n",
         );
-        compare(dir.path(), "Town.ablk");
+        compare(dir.path(), "Town.ablk", HeaderCase::Shared);
     }
     let dir = tempfile::tempdir().unwrap();
     write(
@@ -285,7 +324,7 @@ fn metadata_matches_original_plusplus_functions() {
         "data/maps/maps.asm",
         "map Town, TILESET_JOHTO, TOWN, SIGN_WOOD, NEW_BARK_TOWN, MUSIC, 0, PALETTE_AUTO\n",
     );
-    compare(dir.path(), "Town.ablk");
+    compare(dir.path(), "Town.ablk", HeaderCase::SignColumn);
     write(
         dir.path(),
         "constants/map_dimension_constants.asm",
@@ -301,7 +340,7 @@ fn metadata_matches_original_plusplus_functions() {
         "maps/map_headers.asm",
         "map Town, TILESET_OTHER, INDOOR, OTHER, MUSIC, FALSE, PALETTE_NITE\n",
     );
-    compare(dir.path(), "Town.ablk");
+    compare(dir.path(), "Town.ablk", HeaderCase::SignColumn);
 }
 
 #[test]
@@ -317,9 +356,8 @@ fn real_map_discovery_edit_save_reopen_preserves_bytes() {
         doc.metadata().tileset.as_deref(),
         Some("johto_traditional.johto_common")
     );
-    // The pinned application's fixed field positions predate the SIGN column.
-    assert_eq!(doc.metadata().landmark, "sign_wood");
-    assert_eq!(doc.metadata().palette, "0");
+    assert_eq!(doc.metadata().landmark, "new_bark_town");
+    assert_eq!(doc.metadata().palette, "PALETTE_AUTO");
     let tileset = doc.metadata().tileset.as_deref().unwrap();
     let mut palettes = PaletteDocument::default();
     let mut plan = MapPalettePlan::for_map(&doc, tileset, &PaletteOptions::default()).unwrap();

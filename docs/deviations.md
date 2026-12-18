@@ -5,6 +5,19 @@ or out-of-bounds access; report corruption/conflicts rather than silently discar
 data. Initial theme coverage is default light and dark. OS chrome/font rasterization
 may differ. All other safe observable behavior remains a parity requirement.
 
+## Project discovery and map input
+
+NG applies the same root markers, header grammar and graphics inventory to
+both attribute models. The nearest supported marker wins unless a root is
+provided explicitly. The original branch-specific discovery differences are
+kept in [source comparisons](compatibility.md#plusplus-source-audit).
+
+The file chooser and map reader use the selected model's binary extensions.
+A link whose target changes the encoding between ASM and binary is rejected
+during size inspection and opening. Reading through such a link used to let
+the chosen name and the resolved path disagree about the decoder. Source
+imports continue to require an explicit binary Save As.
+
 ## Editor control conventions
 
 The current NG editor is the functional baseline for shared controls.

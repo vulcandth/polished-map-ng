@@ -154,7 +154,7 @@ fn nearest_union_root_and_explicit_root_are_independent_of_format() {
     file(root, "nested/layout.link", b"");
     let map = file(root, "nested/maps/Demo.blk", &[0]);
     assert_eq!(
-        find_unified_project_root(&map).unwrap(),
+        try_find_project_root(&map).unwrap(),
         Some(root.join("nested"))
     );
     file(root, "data/tilesets/demo_metatiles.bin", &[0; 16]);

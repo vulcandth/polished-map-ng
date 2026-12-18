@@ -97,7 +97,12 @@ pub(crate) fn graphics_directory(
             return Ok(directory.clone());
         }
     }
-    Ok(format.graphics_directory(root))
+    // Keep the expected path in missing-asset diagnostics.
+    if format == crate::ProjectFormat::Master && directories[0].is_dir() {
+        Ok(directories[0].clone())
+    } else {
+        Ok(root.join("gfx/tilesets"))
+    }
 }
 
 pub(crate) fn palette_map_path(root: &Path, tileset: &str) -> Result<PathBuf, ProjectError> {

@@ -9,7 +9,7 @@
 //!
 //! | Responsibility | API |
 //! |---|---|
-//! | Context and discovery | [`DetectedFormat`], [`discover_unified_map`] |
+//! | Context and discovery | [`DetectedFormat`], [`discover_map`] |
 //! | Classic maps/blocks/graphics | [`MapDocument`], [`BlocksetDocument`], [`MasterTilesetDocument`] |
 //! | Per-occurrence attributes | [`attributed`] |
 //! | Source-preserving events | [`EventDocument`] |
@@ -77,9 +77,12 @@ mod transaction;
 pub use blockset::{BlocksetDocument, prepare_blockset_save_as};
 pub use collisions::prepare_collision_save_as;
 pub use discovery::{
-    MapMetadata, TilesetChoice, TilesetOptions, discover_map, discover_unified_map,
-    find_project_root, list_tilesets, map_constant, map_path_with_context, tileset_choices,
-    tileset_options,
+    MapMetadata, TilesetChoice, TilesetOptions, discover_map, find_project_root, list_tilesets,
+    map_constant, map_path_with_context, tileset_choices, tileset_options,
+};
+/// Compatibility aliases for the original NG discovery API.
+pub use discovery::{
+    discover_map as discover_unified_map, tileset_choices as unified_tileset_choices,
 };
 pub use error::ProjectError;
 pub use events::{
@@ -87,10 +90,11 @@ pub use events::{
 };
 pub use file_io::TilesetOutput;
 pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
+/// Compatibility alias for [`try_find_project_root`].
+pub use format::try_find_project_root as find_unified_project_root;
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
-    MapEncoding, ProjectFormat, detect_map_format, detect_tileset_format,
-    find_unified_project_root, unified_tileset_choices,
+    MapEncoding, ProjectFormat, detect_map_format, detect_tileset_format, try_find_project_root,
 };
 pub use graphics::{
     load_master_graphics, load_master_map_graphics, read_tiles_for_storage,

@@ -41,7 +41,7 @@ fn validate_binary(path: &Path) -> Result<(), ProjectError> {
     {
         return Err(ProjectError::Format {
             path: path.into(),
-            message: "plusplus block offsets and attributes require .bin files".into(),
+            message: "block offsets and attributes require .bin files".into(),
         });
     }
     Ok(())

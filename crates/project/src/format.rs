@@ -1,4 +1,4 @@
-//! Automatic project context for the unified editor.
+//! Automatic project context for Polished Map NG.
 //!
 //! Asset evidence follows both pinned config.cpp implementations (see
 //! upstream.lock.toml). Root markers locate a project, not its format: both
@@ -14,7 +14,7 @@ use thiserror::Error;
 use crate::{
     MapMetadata, ProjectError,
     asset_paths::{AssetKind, is_file},
-    discovery::discover_unified_context,
+    discovery::discover_context,
 };
 
 /// The on-disk attribute model, independent of application identity/preferences.
@@ -37,8 +37,7 @@ pub enum AttributeStorage {
     BlockOccurrences,
 }
 
-/// Map byte decoding is independent of tileset attribute storage. In particular,
-/// master's ASM import is useful in the unified application with either model.
+/// Map encoding is independent of tile attributes. Both models can import ASM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MapEncoding {
@@ -49,6 +48,25 @@ pub enum MapEncoding {
 }
 
 impl ProjectFormat {
+    /// Valid binary map extensions, without the dot. The first is the default
+    /// for New and Save As. ASM imports always require a binary destination.
+    pub fn binary_extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::Master => &["blk"],
+            Self::PlusPlus => &["ablk", "blk"],
+        }
+    }
+
+    pub(crate) fn binary_extension(self, extension: &str) -> bool {
+        self.binary_extensions()
+            .iter()
+            .any(|suffix| suffix.eq_ignore_ascii_case(extension))
+    }
+
+    pub(crate) fn default_extension(self) -> &'static str {
+        self.binary_extensions()[0]
+    }
+
     /// Attribute ownership implied by this format, independent of map encoding.
     pub fn attribute_storage(self) -> AttributeStorage {
         match self {
@@ -79,7 +97,7 @@ pub enum FormatEvidenceKind {
     /// A classic `.bst` or assembly `.CEL` blockset.
     LegacyBlockset,
     /// Binary block definitions without an occurrence-attribute companion are
-    /// also valid master monochrome data; a palette map is not required.
+    /// also valid classic monochrome data; a palette map is not required.
     UnattributedBlocks,
 }
 
@@ -148,7 +166,7 @@ pub enum FormatDetectionError {
         plusplus: String,
     },
     #[error(
-        "{path}: conflicting master and plusplus asset evidence; check the project folder and selected tileset"
+        "{path}: conflicting classic and attributed assets; check the project folder and selected tileset"
     )]
     /// The selected files indicate incompatible storage models.
     ConflictingEvidence {
@@ -162,7 +180,7 @@ pub enum FormatDetectionError {
 /// Nearest ancestor containing any supported root marker. An explicit root in
 /// `detect_map_format` bypasses this search. IO failures are never treated as
 /// evidence that an ancestor or asset does not exist.
-pub fn find_unified_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectError> {
+pub fn try_find_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectError> {
     let absolute = if map.is_absolute() {
         map.to_path_buf()
     } else {
@@ -180,16 +198,9 @@ pub fn find_unified_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectE
     Ok(None)
 }
 
-/// Inventory both graphics layouts without choosing storage from the first item.
-pub fn unified_tileset_choices(root: &Path) -> Result<Vec<crate::TilesetChoice>, ProjectError> {
-    Ok(crate::discovery::unified_tileset_options(root, None)?
-        .choices()
-        .to_vec())
-}
-
 /// Determine the storage model using the map's actual metadata or an explicitly
 /// selected *tileset*, never a global mode or the first directory-list entry.
-/// Missing/broken attributes do not trigger a fallback after choosing plusplus.
+/// Missing/broken attributes do not trigger a fallback after choosing attributed storage.
 pub fn detect_map_format(
     map: &Path,
     root: Option<&Path>,
@@ -211,11 +222,7 @@ pub fn detect_map_format(
             .into());
         }
     };
-    let root = match root {
-        Some(root) => Some(root.to_path_buf()),
-        None => find_unified_project_root(map)?,
-    };
-    let discovered = discover_unified_context(map, root.as_deref())?;
+    let discovered = discover_context(map, root)?;
     let mut metadata = discovered.metadata;
     let selected = if let Some(name) = tileset {
         Some(name.to_owned())
@@ -236,7 +243,7 @@ pub fn detect_map_format(
             path: map.into(),
         });
     }
-    if let (Some(root), Some(tileset)) = (root.as_deref(), selected.as_deref()) {
+    if let (Some(root), Some(tileset)) = (metadata.root.as_deref(), selected.as_deref()) {
         collect_asset_evidence(root, tileset, &mut evidence)?;
     }
     let format = consistent_format(map, &evidence)?;

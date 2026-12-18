@@ -87,8 +87,9 @@ pub fn inspect_map_sizes(
     path: &Path,
     preferred: Option<(u16, u16)>,
 ) -> Result<MapSizeOptions, ProjectError> {
-    let bytes = read_bounded(path, 4 * 1024 * 1024)?;
-    let blocks = decode_map_blocks(path, &bytes)?;
+    let source = crate::map_document::resolve_source(path)?;
+    let bytes = read_bounded(&source, 4 * 1024 * 1024)?;
+    let blocks = decode_map_blocks(&source, bytes)?;
     let options = MapSizeOptions::from_block_count(blocks.len());
     Ok(match preferred {
         Some((width, height)) => options.with_preferred(width, height)?,

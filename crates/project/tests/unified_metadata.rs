@@ -49,9 +49,16 @@ fn legacy_dimensions_and_headers_apply_to_occurrence_attributes() {
     .document;
     assert_eq!((doc.map().width(), doc.map().height()), (2, 1));
     assert_eq!(doc.metadata().tileset.as_deref(), Some("overworld"));
-    assert!(attributed::MapDocument::open(&map, &Default::default()).is_err());
-    let parity = attributed::discover_map(&map, Some(root)).unwrap();
-    assert!(parity.dimensions.is_none() && parity.header_source.is_none());
+    let exact = attributed::MapDocument::open(&map, &Default::default()).unwrap();
+    let found = attributed::discover_map(&map, Some(root)).unwrap();
+    for metadata in [exact.metadata(), &found] {
+        assert_eq!(metadata.dimensions, doc.metadata().dimensions);
+        assert_eq!(
+            fs::canonicalize(metadata.header_source.as_ref().unwrap()).unwrap(),
+            fs::canonicalize(doc.metadata().header_source.as_ref().unwrap()).unwrap()
+        );
+        assert_eq!(metadata.tileset, doc.metadata().tileset);
+    }
 }
 
 #[test]
