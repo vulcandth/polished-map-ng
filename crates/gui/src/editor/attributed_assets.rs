@@ -193,7 +193,7 @@ impl Editor {
         ctx: &egui::Context,
         order: BankOrder,
     ) -> Result<(), String> {
-        if self.storage() != documents::Storage::Attributed {
+        if self.storage() != documents::Storage::BlockOccurrences {
             return Err("Bank ordering requires attributed tiles".into());
         }
         if let Some(loaded) = &mut self.loaded {

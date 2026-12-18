@@ -224,7 +224,7 @@ mod tests {
         h.key_press(egui::Key::Escape);
         h.run();
         assert!(h.state().about.is_none());
-        assert!(h.state().storage() == documents::Storage::Attributed);
+        assert!(h.state().storage() == documents::Storage::BlockOccurrences);
     }
 
     #[test]

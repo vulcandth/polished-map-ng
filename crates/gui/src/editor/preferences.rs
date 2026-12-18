@@ -10,7 +10,7 @@ const KEY: &str = "polished-map-ng-unified.preferences";
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 pub(super) mod native_startup;
 #[cfg(test)]
-mod unified_tests;
+mod restart_tests;
 
 /// Versioned app settings, deliberately excluding documents, colors and UI drafts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

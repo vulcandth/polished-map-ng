@@ -3,6 +3,8 @@
 use super::*;
 use choice_preview::{Choices, Form};
 
+mod switch_storage;
+
 impl Editor {
     pub(super) fn request_tileset_change(&mut self) {
         self.pending_tileset_reload = false;
@@ -105,68 +107,74 @@ impl Editor {
             .ok_or("No tileset is loaded")?;
         let storage = polished_map_project::detect_tileset_format(root, name)
             .map_err(|e| e.to_string())?
-            .into();
-        if storage != self.storage() {
-            self.change_storage_tileset(ctx, name, storage)?;
-            self.finish_tileset_change(name);
-            self.status
-                .push_str(" — Save As required for the new map context");
-            return Ok(());
+            .attribute_storage();
+        let storage_changed = storage != self.storage();
+        if storage_changed {
+            self.change_storage_tileset(ctx, name)?;
+        } else {
+            self.replace_tileset(ctx, name)?;
         }
-        let loaded = self.loaded.as_mut().ok_or("No map is loaded")?;
-        if let Some(previous) = &loaded.attributed_assets {
-            let assets = previous
-                .replacement(name, self.allow_512, self.bank_order)
-                .map_err(|e| e.to_string())?;
-            let graphics = assets.render_inputs().graphics();
-            let textures = documents::block_textures(ctx, &graphics)?;
-            loaded
-                .document
-                .select_tileset(name)
-                .map_err(|e| e.to_string())?;
-            self.allow_512 = assets.allow_512;
-            loaded.attributed_assets = Some(assets);
-            loaded.graphics = graphics;
-            self.textures = textures;
-            self.finish_tileset_change(name);
-            return Ok(());
-        }
-        let previous = loaded.tileset.as_ref().ok_or("No tileset is loaded")?;
-        let (tileset, blocks) = previous
-            .prepare_replacement_in_mode(
-                name,
-                polished_map_project::MasterTileMode {
-                    monochrome: false,
-                    allow_256: self.allow_256,
-                },
-            )
-            .map_err(|e| e.to_string())?;
-        let graphics: MapGraphics = tileset
-            .graphics(blocks.blockset())
-            .map_err(|e| e.to_string())?
-            .into();
-        let textures = documents::block_textures(ctx, &graphics)?;
-        loaded
-            .document
-            .select_tileset(name)
-            .map_err(|e| e.to_string())?;
-        // Preserve all map IDs/history, even when some IDs no longer have definitions.
-        self.allow_priority = tileset.allow_priority();
-        self.monochrome = tileset.monochrome();
-        loaded.allow_256 = tileset.allow_256();
-        loaded.tileset = Some(tileset);
-        loaded.blockset = Some(blocks);
-        loaded.graphics = graphics;
-        self.textures = textures;
-        self.finish_tileset_change(name);
-        Ok(())
-    }
-
-    fn finish_tileset_change(&mut self, name: &str) {
         self.history.blocks_saved();
         self.history.graphics_changed();
         self.reconcile_block_selection();
         self.status = format!("Tileset: {name} ({} blocks)", self.textures.len());
+        if storage_changed {
+            self.status
+                .push_str(" — Save As required for the new map context");
+        }
+        Ok(())
+    }
+
+    // Prepare the complete replacement before touching the document. Keep
+    // in-range clipboard data and bindings within a single storage model.
+    fn replace_tileset(&mut self, ctx: &egui::Context, name: &str) -> Result<(), String> {
+        let loaded = self.loaded.as_mut().ok_or("No map is loaded")?;
+        let (graphics, tileset, blockset, attributed) =
+            if let Some(previous) = &loaded.attributed_assets {
+                let assets = previous
+                    .replacement(name, self.allow_512, self.bank_order)
+                    .map_err(|e| e.to_string())?;
+                (assets.render_inputs().graphics(), None, None, Some(assets))
+            } else {
+                let previous = loaded.tileset.as_ref().ok_or("No tileset is loaded")?;
+                let (tiles, blocks) = previous
+                    .prepare_replacement_in_mode(
+                        name,
+                        polished_map_project::MasterTileMode {
+                            monochrome: false,
+                            allow_256: self.allow_256,
+                        },
+                    )
+                    .map_err(|e| e.to_string())?;
+                let graphics = tiles
+                    .graphics(blocks.blockset())
+                    .map_err(|e| e.to_string())?;
+                (graphics.into(), Some(tiles), Some(blocks), None)
+            };
+        let textures = documents::block_textures(ctx, &graphics)?;
+        let (root, _) = loaded.tileset_location().ok_or("No tileset is loaded")?;
+        let suggestions = Loaded::collision_suggestions(root);
+        loaded
+            .document
+            .select_tileset(name)
+            .map_err(|e| e.to_string())?;
+        if let Some(tiles) = &tileset {
+            self.allow_priority = tiles.allow_priority();
+            self.monochrome = tiles.monochrome();
+            loaded.allow_256 = tiles.allow_256();
+        }
+        if let Some(assets) = &attributed {
+            self.allow_512 = assets.allow_512;
+        }
+        loaded.collision_catalog = suggestions;
+        loaded.tileset = tileset;
+        loaded.blockset = blockset;
+        loaded.attributed_assets = attributed;
+        loaded.graphics = graphics;
+        self.textures = textures;
+        self.cancel_sidebar_gesture();
+        self.stroke.clear();
+        Ok(())
     }
 
     pub(super) fn tileset_choice_dialog(&mut self, ctx: &egui::Context) {

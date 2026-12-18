@@ -59,8 +59,6 @@ mod tileset_editor;
 mod tileset_workflows;
 mod toolbar;
 mod transparency;
-mod unified_open;
-mod unified_tileset;
 mod updates;
 mod usage;
 mod widgets;
@@ -85,6 +83,8 @@ mod palette_editor_tests;
 #[cfg(test)]
 mod palette_session_tests;
 #[cfg(test)]
+mod project_tests;
+#[cfg(test)]
 mod roof_editor_tests;
 #[cfg(test)]
 mod roof_workflow_tests;
@@ -96,8 +96,6 @@ mod tileset_editor_tests;
 mod tileset_workflow_tests;
 #[cfg(test)]
 mod toolbar_tests;
-#[cfg(test)]
-mod unified_tests;
 #[cfg(test)]
 mod zoom_tests;
 

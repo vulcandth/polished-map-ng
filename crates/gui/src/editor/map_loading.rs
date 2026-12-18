@@ -96,15 +96,15 @@ impl OpenForm {
         use documents::Storage;
         use polished_map_project::attributed;
         let document = match (self.storage, self.new_map) {
-            (Storage::Classic, true) => (
+            (Storage::TilePaletteMap, true) => (
                 MapDocument::new_map(root, self.width, self.height)?.into(),
                 0,
             ),
-            (Storage::Attributed, true) => (
+            (Storage::BlockOccurrences, true) => (
                 attributed::MapDocument::new_map(root, self.width, self.height)?.into(),
                 0,
             ),
-            (Storage::Classic, false) => {
+            (Storage::TilePaletteMap, false) => {
                 let report = MapDocument::open_in_project_with_report(
                     &self.path,
                     &self.dimensions(),
@@ -113,7 +113,7 @@ impl OpenForm {
                 .map_err(|e| self.size_error(e))?;
                 (report.document.into(), report.trailing_blocks)
             }
-            (Storage::Attributed, false) => {
+            (Storage::BlockOccurrences, false) => {
                 let report = attributed::MapDocument::open_in_project_with_report(
                     &self.path,
                     &self.dimensions(),
@@ -128,6 +128,14 @@ impl OpenForm {
 }
 
 impl Loaded {
+    // Suggestions are optional. Missing or unreadable constants must never
+    // prevent opening a map, changing tilesets or editing literal expressions.
+    pub(super) fn collision_suggestions(
+        root: &std::path::Path,
+    ) -> polished_map_project::CollisionCatalog {
+        polished_map_project::CollisionCatalog::discover(root).unwrap_or_default()
+    }
+
     pub(super) fn open(
         form: OpenForm,
         palettes: documents::PaletteDocument,
@@ -239,10 +247,7 @@ impl Loaded {
             }
         };
         Ok(Self {
-            // Suggestions are optional. Absent or unreadable constants must
-            // never prevent opening a map or editing its literal expressions.
-            collision_catalog: polished_map_project::CollisionCatalog::discover(root)
-                .unwrap_or_default(),
+            collision_catalog: Self::collision_suggestions(root),
             roof_layout: None,
             recent_path: None,
             trailing_blocks: 0,

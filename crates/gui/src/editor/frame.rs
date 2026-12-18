@@ -195,9 +195,7 @@ impl Editor {
             let layout = self.workspace_layout(bounds);
             if self.canvas_zoom.sidebar_size() != self.zoom.sidebar_size() {
                 self.reset_sidebar_scroll = true;
-                self.sidebar_press = None;
-                self.sidebar_drag_press = None;
-                self.sidebar_drag = None;
+                self.cancel_sidebar_gesture();
             }
             let blocks = map_buttons::BlockStyle::new(self, &ctx);
             let rect = |r| Self::workspace_rect(bounds, r);

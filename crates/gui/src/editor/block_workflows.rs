@@ -192,8 +192,8 @@ impl Editor {
         let Some(loaded) = &mut self.loaded else {
             return false;
         };
-        if loaded.document.storage() != documents::Storage::Attributed
-            || loaded.graphics.storage() != documents::Storage::Attributed
+        if loaded.document.storage() != documents::Storage::BlockOccurrences
+            || loaded.graphics.storage() != documents::Storage::BlockOccurrences
         {
             self.error = Some("Attribute commands require a plusplus map and renderer".into());
             return false;

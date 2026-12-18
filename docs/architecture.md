@@ -26,12 +26,16 @@ warps may skip confirmed options, and only Exit needs to protect palette
 sessions across shutdown. Consume document shortcuts in input order after
 block bindings. A transition ends editor shortcut dispatch for that frame.
 
-Open prepares a complete candidate before adoption. NG retains one palette
-session per storage model, including import consent for edited colors. Change
-Tileset stages graphics, blocks, collisions, roof and previews while retaining
-map history, events and palette sessions. It never converts companion files or
-rewrites headers. Crossing storage models requires explicit Save As, even after
-switching back; cancellation retains both edits and that requirement.
+Open and New share [project context](../crates/gui/src/editor/map_options/context.rs)
+and prepare a complete candidate before adoption. Replacing or closing a map
+resets input, view and event targets together. NG retains one palette session
+per storage model, including import consent for edited colors.
+[Change Tileset](../crates/gui/src/editor/tileset_workflows.rs) stages graphics,
+blocks, collision suggestions, roof and previews while retaining map history,
+events and palette sessions. [Switching storage](../crates/gui/src/editor/tileset_workflows/switch_storage.rs)
+requires explicit Save As even after switching back. It never converts
+companion files or rewrites headers. Cancellation retains edits and any
+existing Save As requirement.
 
 NG accepts the combined source layouts and event catalog, with storage-
 appropriate bounds and persistence. Both formats share one Options menu.
@@ -100,8 +104,9 @@ Implementation names describe storage, not upstream branches. Core/project
 and persistence remain shared. Event macro catalogs describe source syntax and
 are independent of attribute storage. `plusplus` is only a compatibility import
 alias in the public libraries. Existing public type/variant names, serialized
-values, preference keys and provenance stay intact. Their
-historical spelling does not imply a second implementation of the unified app.
+values, preference keys and provenance stay intact. The editor uses
+[attribute storage](../crates/project/src/format.rs) directly for file suffixes
+and tile capacity. Public format names remain available for existing clients.
 
 Avoid a trait layer solely to hide two storage models: enum dispatch in GUI
 `documents` makes the supported cases explicit. `Loaded` is the publication

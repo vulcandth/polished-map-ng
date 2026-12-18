@@ -185,14 +185,14 @@ fn edit_blocks(h: &mut Harness<'_, Editor>, before: &Assets) {
     let storage = h.state().storage();
     crate::editor::block_workflow_tests::open_block(h, 0);
     let id = if before.blocks[0] == 0 { 1 } else { 0 };
-    let label = if storage == Storage::Attributed {
+    let label = if storage == Storage::BlockOccurrences {
         format!("Tile $0:{id:02X}")
     } else {
         format!("Tile ${id:02X}")
     };
     h.get_by_label(&label).click();
     h.run();
-    if storage == Storage::Attributed {
+    if storage == Storage::BlockOccurrences {
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num8);
         h.run();
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::X);
@@ -203,7 +203,7 @@ fn edit_blocks(h: &mut Harness<'_, Editor>, before: &Assets) {
     h.get_by_label("OK").click();
     h.run();
     assert_eq!(assets(h).blocks[0], id);
-    if storage == Storage::Attributed {
+    if storage == Storage::BlockOccurrences {
         assert_eq!(assets(h).attributes[0], 0x27);
     }
     if let Some(rows) = &before.collisions {
@@ -326,7 +326,7 @@ fn assert_assets(h: &Harness<'_, Editor>, expected: &Assets, label: &str) {
 
 #[test]
 #[ignore = "requires all five pinned project fixture environment variables"]
-fn unified_pinned_projects_asset_edits_save_and_reopen_without_touching_fixtures() {
+fn pinned_projects_asset_edits_save_and_reopen_without_touching_fixtures() {
     let mut h = editor();
     for (variable, name, extension, storage) in PINNED_PROJECTS {
         let root = PathBuf::from(std::env::var_os(variable).expect("set pinned project fixture"));
@@ -356,7 +356,7 @@ fn unified_pinned_projects_asset_edits_save_and_reopen_without_touching_fixtures
 
 #[test]
 #[ignore = "requires pinned POLISHED_MAP_POKECRYSTAL and POLISHED_CRYSTAL_FIXTURE"]
-fn unified_pinned_projects_cross_storage_asset_saves_follow_selected_context() {
+fn pinned_projects_cross_storage_asset_saves_follow_selected_context() {
     let classic = PathBuf::from(std::env::var_os("POLISHED_MAP_POKECRYSTAL").unwrap());
     let modern = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
     let copy = tempfile::tempdir().unwrap();
@@ -379,7 +379,7 @@ fn unified_pinned_projects_cross_storage_asset_saves_follow_selected_context() {
     fs::write(&source, [0, 1]).unwrap();
     fs::write(root.join("maps/Mixed.asm"), "\twarp_event 0, 0, MAP, 1\n").unwrap();
     let mut h = editor();
-    open(&mut h, &source, Storage::Classic);
+    open(&mut h, &source, Storage::TilePaletteMap);
     select_roof(&mut h, "NewBarkTown");
     h.state_mut().apply(Command::Paint {
         points: vec![Point { x: 0, y: 0 }],
@@ -395,13 +395,13 @@ fn unified_pinned_projects_cross_storage_asset_saves_follow_selected_context() {
         (
             "johto",
             "johto_traditional.johto_common",
-            Storage::Attributed,
+            Storage::BlockOccurrences,
             classic_files.as_slice(),
         ),
         (
             "johto_traditional.johto_common",
             "johto",
-            Storage::Classic,
+            Storage::TilePaletteMap,
             attributed_files.as_slice(),
         ),
     ] {
@@ -445,7 +445,7 @@ fn unified_pinned_projects_cross_storage_asset_saves_follow_selected_context() {
         let filename = format!(
             "Mixed.2x1.{}.{}",
             to.split('.').next().unwrap(),
-            storage.extension()
+            storage.default_extension()
         );
         assert_eq!(suggested.file_name().unwrap(), filename.as_str());
         let path = root.join("maps").join(suggested.file_name().unwrap());

@@ -217,11 +217,13 @@ impl Editor {
     ) -> Result<(), String> {
         if !matches!(
             (self.storage(), &palettes),
-            (documents::Storage::Classic, PaletteDocument::Classic(_))
-                | (
-                    documents::Storage::Attributed,
-                    PaletteDocument::Attributed(_)
-                )
+            (
+                documents::Storage::TilePaletteMap,
+                PaletteDocument::Classic(_)
+            ) | (
+                documents::Storage::BlockOccurrences,
+                PaletteDocument::Attributed(_)
+            )
         ) {
             return Err("Palette session belongs to a different storage model".into());
         }

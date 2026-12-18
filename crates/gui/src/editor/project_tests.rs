@@ -21,31 +21,31 @@ const PINNED_PROJECTS: [(&str, &str, &str, Storage); 5] = [
         "POLISHED_MAP_POKERED",
         "PalletTown",
         "blk",
-        Storage::Classic,
+        Storage::TilePaletteMap,
     ),
     (
         "POLISHED_MAP_POKEYELLOW",
         "PalletTown",
         "blk",
-        Storage::Classic,
+        Storage::TilePaletteMap,
     ),
     (
         "POLISHED_MAP_POKEGOLD",
         "NewBarkTown",
         "blk",
-        Storage::Classic,
+        Storage::TilePaletteMap,
     ),
     (
         "POLISHED_MAP_POKECRYSTAL",
         "NewBarkTown",
         "blk",
-        Storage::Classic,
+        Storage::TilePaletteMap,
     ),
     (
         "POLISHED_CRYSTAL_FIXTURE",
         "NewBarkTown",
         "ablk",
-        Storage::Attributed,
+        Storage::BlockOccurrences,
     ),
 ];
 
@@ -59,7 +59,7 @@ fn editor_at_scale(scale: f32) -> Harness<'static, Editor> {
         .with_size(Vec2::new(800.0, 600.0))
         .with_max_steps(16)
         .with_theme(egui::Theme::Light)
-        .build_eframe(|cc| Editor::new_ng(cc))
+        .build_eframe(|cc| Editor::new(cc))
 }
 
 fn fixture() -> tempfile::TempDir {
@@ -184,7 +184,7 @@ fn ng_history_tracks_attributed_drafts_and_clears_on_reopen() {
     open(
         &mut h,
         &dir.path().join("Modern.2x1.modern.ablk"),
-        Storage::Attributed,
+        Storage::BlockOccurrences,
     );
     assert!(h.state_mut().apply_block_commands(
         &ctx,
@@ -201,7 +201,7 @@ fn ng_history_tracks_attributed_drafts_and_clears_on_reopen() {
     open(
         &mut h,
         &dir.path().join("Classic.2x1.classic.blk"),
-        Storage::Classic,
+        Storage::TilePaletteMap,
     );
     assert!(!h.state().can_history(true));
 }
@@ -226,8 +226,8 @@ fn native_print_copy_works_after_automatic_storage_changes() {
     let dir = fixture();
     let mut h = editor();
     for (filename, storage) in [
-        ("Classic.2x1.classic.blk", Storage::Classic),
-        ("Modern.2x1.modern.ablk", Storage::Attributed),
+        ("Classic.2x1.classic.blk", Storage::TilePaletteMap),
+        ("Modern.2x1.modern.ablk", Storage::BlockOccurrences),
     ] {
         open(&mut h, &dir.path().join(filename), storage);
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::P);
@@ -260,12 +260,12 @@ fn native_print_copy_works_after_automatic_storage_changes() {
 }
 
 #[test]
-fn unified_tileset_change_adapts_both_ways_preserving_map_events_and_palette_sessions() {
+fn tileset_change_adapts_both_ways_preserving_map_events_and_palette_sessions() {
     let dir = fixture();
     let root = dir.path();
     let mut h = editor();
     let path = root.join("Classic.2x1.classic.blk");
-    open(&mut h, &path, Storage::Classic);
+    open(&mut h, &path, Storage::TilePaletteMap);
     color(&mut h, [17, 34, 51]);
     let classic_colors = h.state().palette_document().color_snapshot();
     h.state_mut().apply(Command::Paint {
@@ -297,9 +297,9 @@ fn unified_tileset_change_adapts_both_ways_preserving_map_events_and_palette_ses
     let event_edits = events.script().events().clone();
     choose_tileset(&mut h, "classic", "modern");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
-    assert!(h.state().storage() == Storage::Attributed);
+    assert!(h.state().storage() == Storage::BlockOccurrences);
     color(&mut h, [68, 85, 102]);
-    let plus_colors = h.state().palette_document().color_snapshot();
+    let attributed_colors = h.state().palette_document().color_snapshot();
     let doc = &mut h.state_mut().loaded.as_mut().unwrap().document;
     assert!(doc.map().can_redo());
     doc.map_mut().redo();
@@ -309,14 +309,17 @@ fn unified_tileset_change_adapts_both_ways_preserving_map_events_and_palette_ses
     assert_eq!(doc.default_extension(), "ablk");
     choose_tileset(&mut h, "modern", "classic");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
-    assert!(h.state().storage() == Storage::Classic);
+    assert!(h.state().storage() == Storage::TilePaletteMap);
     assert_eq!(
         h.state().palette_document().color_snapshot(),
         classic_colors
     );
     assert!(h.state().loaded.as_ref().unwrap().document.map().can_undo());
     choose_tileset(&mut h, "classic", "modern");
-    assert_eq!(h.state().palette_document().color_snapshot(), plus_colors);
+    assert_eq!(
+        h.state().palette_document().color_snapshot(),
+        attributed_colors
+    );
     let loaded = h.state_mut().loaded.as_mut().unwrap();
     assert_eq!(
         loaded.events.as_ref().unwrap().script().events(),
@@ -333,7 +336,7 @@ fn unified_tileset_change_adapts_both_ways_preserving_map_events_and_palette_ses
 }
 
 #[test]
-fn unified_storage_change_save_suggestion_reopens_with_the_selected_assets() {
+fn storage_change_save_suggestion_reopens_with_the_selected_assets() {
     let dir = fixture();
     let mut h = editor();
     for (name, from, to, source_profile, target_profile) in [
@@ -341,20 +344,21 @@ fn unified_storage_change_save_suggestion_reopens_with_the_selected_assets() {
             "Classic",
             "classic",
             "modern",
-            Storage::Classic,
-            Storage::Attributed,
+            Storage::TilePaletteMap,
+            Storage::BlockOccurrences,
         ),
         (
             "Modern",
             "modern",
             "classic",
-            Storage::Attributed,
-            Storage::Classic,
+            Storage::BlockOccurrences,
+            Storage::TilePaletteMap,
         ),
     ] {
-        let source = dir
-            .path()
-            .join(format!("{name}.2x1.{from}.{}", source_profile.extension()));
+        let source = dir.path().join(format!(
+            "{name}.2x1.{from}.{}",
+            source_profile.default_extension()
+        ));
         open(&mut h, &source, source_profile);
         h.state_mut().apply(Command::Paint {
             points: vec![Point { x: 0, y: 0 }],
@@ -374,7 +378,7 @@ fn unified_storage_change_save_suggestion_reopens_with_the_selected_assets() {
 }
 
 #[test]
-fn unified_compound_tileset_save_suggestion_reopens_without_context_correction() {
+fn compound_tileset_save_suggestion_reopens_without_context_correction() {
     let dir = fixture();
     let root = dir.path();
     fs::rename(
@@ -385,7 +389,7 @@ fn unified_compound_tileset_save_suggestion_reopens_without_context_correction()
     fs::write(root.join("gfx/tilesets/common.2bpp"), [0; 16 * 16]).unwrap();
     let source = root.join("Classic.2x1.classic.blk");
     let mut h = editor();
-    open(&mut h, &source, Storage::Classic);
+    open(&mut h, &source, Storage::TilePaletteMap);
     h.state_mut().apply(Command::Paint {
         points: vec![Point { x: 0, y: 0 }],
         block: 1,
@@ -395,7 +399,7 @@ fn unified_compound_tileset_save_suggestion_reopens_without_context_correction()
     let suggested = doc.save_path_suggestion();
     assert_eq!(suggested.file_name().unwrap(), "Classic.2x1.modern.ablk");
     doc.save_as(&suggested).unwrap();
-    open(&mut h, &suggested, Storage::Attributed);
+    open(&mut h, &suggested, Storage::BlockOccurrences);
     let doc = &h.state().loaded.as_ref().unwrap().document;
     assert_eq!(doc.metadata().tileset.as_deref(), Some("modern.common"));
     assert_eq!(doc.map().blocks(), [1, 1]);
@@ -403,13 +407,13 @@ fn unified_compound_tileset_save_suggestion_reopens_without_context_correction()
 }
 
 #[test]
-fn unified_failed_cross_storage_tileset_change_preserves_all_live_domains() {
+fn failed_cross_storage_tileset_change_preserves_all_live_domains() {
     let dir = fixture();
     let mut h = editor();
     open(
         &mut h,
         &dir.path().join("Classic.2x1.classic.blk"),
-        Storage::Classic,
+        Storage::TilePaletteMap,
     );
     color(&mut h, [17, 34, 51]);
     let colors = h.state().palette_document().color_snapshot();
@@ -420,7 +424,7 @@ fn unified_failed_cross_storage_tileset_change_preserves_all_live_domains() {
     fs::write(dir.path().join("data/tilesets/modern_attributes.bin"), [0]).unwrap();
     choose_tileset(&mut h, "classic", "modern");
     assert!(h.state().error.is_some());
-    assert!(h.state().storage() == Storage::Classic);
+    assert!(h.state().storage() == Storage::TilePaletteMap);
     assert_eq!(h.state().palette_document().color_snapshot(), colors);
     assert!(h.state().inactive_palettes.is_none());
     let loaded = h.state().loaded.as_ref().unwrap();
@@ -431,13 +435,13 @@ fn unified_failed_cross_storage_tileset_change_preserves_all_live_domains() {
 }
 
 #[test]
-fn unified_cross_storage_change_obeys_unsaved_asset_cancel_and_discard() {
+fn cross_storage_change_obeys_unsaved_asset_cancel_and_discard() {
     let dir = fixture();
     let mut h = editor();
     open(
         &mut h,
         &dir.path().join("Classic.2x1.classic.blk"),
-        Storage::Classic,
+        Storage::TilePaletteMap,
     );
     h.state_mut()
         .loaded
@@ -480,12 +484,12 @@ fn unified_cross_storage_change_obeys_unsaved_asset_cancel_and_discard() {
     h.get_by_label("OK").click();
     h.run();
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
-    assert!(h.state().storage() == Storage::Attributed);
+    assert!(h.state().storage() == Storage::BlockOccurrences);
     assert!(!dir.path().join("gfx/tilesets/classic.png").exists());
 }
 
 #[test]
-fn unified_cross_storage_change_warns_and_keeps_optional_roof_color_failure() {
+fn cross_storage_change_warns_and_keeps_optional_roof_color_failure() {
     let dir = fixture();
     let root = dir.path();
     fs::create_dir_all(root.join("constants")).unwrap();
@@ -503,11 +507,11 @@ fn unified_cross_storage_change_warns_and_keeps_optional_roof_color_failure() {
     fs::write(root.join("Classic.blk"), [0, 1]).unwrap();
     let mut h = editor();
     h.state_mut().auto_roof_colors = false;
-    open(&mut h, &root.join("Classic.blk"), Storage::Classic);
+    open(&mut h, &root.join("Classic.blk"), Storage::TilePaletteMap);
     h.state_mut().auto_roof_colors = true;
     choose_tileset(&mut h, "classic", "modern");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
-    assert!(h.state().storage() == Storage::Attributed);
+    assert!(h.state().storage() == Storage::BlockOccurrences);
     assert!(
         h.state()
             .open_palette_warning
@@ -522,7 +526,7 @@ fn unified_cross_storage_change_warns_and_keeps_optional_roof_color_failure() {
 }
 
 #[test]
-fn unified_chr_assets_roof_previews_and_reload_use_the_same_source_policy() {
+fn chr_assets_roof_previews_and_reload_use_the_same_source_policy() {
     let dir = fixture();
     let root = dir.path();
     fs::create_dir_all(root.join("MAPDATA")).unwrap();
@@ -535,7 +539,7 @@ fn unified_chr_assets_roof_previews_and_reload_use_the_same_source_policy() {
     let map = root.join("Modern.2x1.modern.ablk");
     fs::write(&map, [0, 1]).unwrap();
     let mut h = editor();
-    open(&mut h, &map, Storage::Attributed);
+    open(&mut h, &map, Storage::BlockOccurrences);
     assert!(h.state().can_change_roof());
     h.state_mut().request_roof_change();
     h.run();
@@ -577,30 +581,30 @@ fn unified_chr_assets_roof_previews_and_reload_use_the_same_source_policy() {
     open(
         &mut h,
         &root.join("Classic.2x1.classic.blk"),
-        Storage::Classic,
+        Storage::TilePaletteMap,
     );
     assert!(!h.state().palette_monochrome());
 }
 
 #[test]
-fn unified_alternating_documents_preserves_palette_sessions_and_uses_union_events() {
+fn alternating_documents_preserves_palette_sessions_and_uses_union_events() {
     let dir = fixture();
     let mut h = editor();
     let classic = dir.path().join("Classic.2x1.classic.blk");
     let modern = dir.path().join("Modern.2x1.modern.ablk");
-    open(&mut h, &classic, Storage::Classic);
+    open(&mut h, &classic, Storage::TilePaletteMap);
     color(&mut h, [17, 34, 51]);
-    let master_colors = h.state().palette_document().color_snapshot();
-    open(&mut h, &modern, Storage::Attributed);
+    let classic_colors = h.state().palette_document().color_snapshot();
+    open(&mut h, &modern, Storage::BlockOccurrences);
     assert_eq!(
         h.state().palette_document().colors(PaletteSet::Day).len(),
         8
     );
     color(&mut h, [68, 85, 102]);
-    let plus_colors = h.state().palette_document().color_snapshot();
+    let attributed_colors = h.state().palette_document().color_snapshot();
     for (path, storage, colors) in [
-        (&classic, Storage::Classic, &master_colors),
-        (&modern, Storage::Attributed, &plus_colors),
+        (&classic, Storage::TilePaletteMap, &classic_colors),
+        (&modern, Storage::BlockOccurrences, &attributed_colors),
     ] {
         open(&mut h, path, storage);
         assert_eq!(&h.state().palette_document().color_snapshot(), colors);
@@ -621,7 +625,9 @@ fn unified_alternating_documents_preserves_palette_sessions_and_uses_union_event
             points: vec![Point { x: 0, y: 0 }],
             block: 1,
         });
-        let target = dir.path().join(format!("saved.{}", storage.extension()));
+        let target = dir
+            .path()
+            .join(format!("saved.{}", storage.default_extension()));
         let loaded = h.state_mut().loaded.as_mut().unwrap();
         loaded.document.save_as(&target).unwrap();
         assert_eq!(fs::read(target).unwrap(), [1, 1]);
@@ -633,12 +639,58 @@ fn unified_alternating_documents_preserves_palette_sessions_and_uses_union_event
 }
 
 #[test]
-fn unified_failed_or_cancelled_open_preserves_active_document_and_history() {
+fn replacing_or_closing_a_map_releases_old_event_targets_and_scroll_state() {
+    let dir = fixture();
+    let mut h = editor();
+    let mut next = editor();
+    open(
+        &mut h,
+        &dir.path().join("Classic.2x1.classic.blk"),
+        Storage::TilePaletteMap,
+    );
+    open(
+        &mut next,
+        &dir.path().join("Modern.2x1.modern.ablk"),
+        Storage::BlockOccurrences,
+    );
+    let editor = h.state_mut();
+    for replacing in [true, false] {
+        editor.event_ui.mode = true;
+        editor.event_ui.change = Some(event_workflows::EventChange::Unload);
+        editor.event_ui.hovered_event = Some(1);
+        editor.event_ui.drag = Some(0);
+        editor.event_ui.screen = Some(Rect::EVERYTHING);
+        editor.paste_shortcut_handled = true;
+        editor.canvas_scroll = Vec2::splat(128.0);
+        editor.ruler_scroll = Vec2::splat(128.0);
+        if replacing {
+            editor.pending_open = next.state_mut().loaded.take();
+            editor.advance_open_palettes(&egui::Context::default());
+            assert!(editor.storage() == Storage::BlockOccurrences);
+            assert!(editor.loaded.as_ref().unwrap().events.is_some());
+        } else {
+            editor.close_map();
+        }
+        assert!(editor.event_ui.mode);
+        assert!(editor.event_ui.change.is_none());
+        assert!(editor.event_ui.hovered_event.is_none());
+        assert!(editor.event_ui.drag.is_none());
+        assert!(editor.event_ui.screen.is_none());
+        assert!(!editor.paste_shortcut_handled);
+        assert_eq!(editor.canvas_scroll, Vec2::ZERO);
+        assert_eq!(editor.ruler_scroll, Vec2::ZERO);
+        assert_eq!(editor.initial_canvas_scroll, replacing);
+        assert_eq!(editor.reset_canvas_scroll, !replacing);
+    }
+}
+
+#[test]
+fn failed_or_cancelled_open_preserves_active_document_and_history() {
     let dir = fixture();
     let mut h = editor();
     let classic = dir.path().join("Classic.2x1.classic.blk");
     let modern = dir.path().join("Modern.2x1.modern.ablk");
-    open(&mut h, &classic, Storage::Classic);
+    open(&mut h, &classic, Storage::TilePaletteMap);
     color(&mut h, [17, 34, 51]);
     let colors = h.state().palette_document().color_snapshot();
     h.state_mut().apply(Command::Paint {
@@ -655,7 +707,7 @@ fn unified_failed_or_cancelled_open_preserves_active_document_and_history() {
     h.state_mut().prepare_open(modern);
     submit(&mut h);
     assert!(h.state().error.is_some());
-    assert!(h.state().storage() == Storage::Classic);
+    assert!(h.state().storage() == Storage::TilePaletteMap);
     assert_eq!(h.state().palette_document().color_snapshot(), colors);
     let doc = &h.state().loaded.as_ref().unwrap().document;
     assert_eq!(doc.path(), classic.canonicalize().unwrap());
@@ -667,8 +719,8 @@ fn unified_failed_or_cancelled_open_preserves_active_document_and_history() {
 fn unchanged_dialogs_and_undo_preserve_the_saved_state() {
     let dir = fixture();
     for (path, storage) in [
-        ("Classic.2x1.classic.blk", Storage::Classic),
-        ("Modern.2x1.modern.ablk", Storage::Attributed),
+        ("Classic.2x1.classic.blk", Storage::TilePaletteMap),
+        ("Modern.2x1.modern.ablk", Storage::BlockOccurrences),
     ] {
         let mut h = editor();
         open(&mut h, &dir.path().join(path), storage);
@@ -717,7 +769,7 @@ fn unchanged_dialogs_and_undo_preserve_the_saved_state() {
 }
 
 #[test]
-fn unified_monochrome_and_priority_follow_each_tileset() {
+fn monochrome_and_priority_follow_each_tileset() {
     let dir = fixture();
     let root = dir.path();
     for (source, target) in [
@@ -733,7 +785,7 @@ fn unified_monochrome_and_priority_follow_each_tileset() {
     fs::write(&legacy, [0, 1]).unwrap();
     let classic = root.join("Classic.2x1.classic.blk");
     let mut h = editor();
-    open(&mut h, &legacy, Storage::Classic);
+    open(&mut h, &legacy, Storage::TilePaletteMap);
     assert!(h.state().palette_monochrome());
     h.state_mut().allow_priority = true;
     let before = h.state().show_priority;
@@ -758,7 +810,7 @@ fn unified_monochrome_and_priority_follow_each_tileset() {
     );
     h.key_press(egui::Key::Escape);
     h.run();
-    open(&mut h, &classic, Storage::Classic);
+    open(&mut h, &classic, Storage::TilePaletteMap);
     assert!(!h.state().palette_monochrome());
     assert!(h.state().can_show_priority());
     let modern = root.join("Modern.2x1.modern.ablk");
@@ -768,10 +820,10 @@ fn unified_monochrome_and_priority_follow_each_tileset() {
     h.get_by_label("Tile Priority").click();
     h.run();
     for (file, storage, capable, editable) in [
-        (&modern, Storage::Attributed, true, false),
-        (&legacy, Storage::Classic, false, false),
-        (&modern, Storage::Attributed, true, false),
-        (&classic, Storage::Classic, true, true),
+        (&modern, Storage::BlockOccurrences, true, false),
+        (&legacy, Storage::TilePaletteMap, false, false),
+        (&modern, Storage::BlockOccurrences, true, false),
+        (&classic, Storage::TilePaletteMap, true, true),
     ] {
         open(&mut h, file, storage);
         // Classic priority may be opt-in until the project supplies priority tiles.
@@ -807,12 +859,12 @@ fn unified_monochrome_and_priority_follow_each_tileset() {
 }
 
 #[test]
-fn unified_new_map_uses_selected_assets_and_shared_map_requires_actual_context() {
+fn new_map_uses_selected_assets_and_shared_map_requires_actual_context() {
     let dir = fixture();
     let mut h = editor();
     for (tileset, storage) in [
-        ("modern", Storage::Attributed),
-        ("classic", Storage::Classic),
+        ("modern", Storage::BlockOccurrences),
+        ("classic", Storage::TilePaletteMap),
     ] {
         h.state_mut().prepare_new_in(dir.path().into());
         let form = h.state_mut().open_form.as_mut().unwrap();
@@ -825,7 +877,7 @@ fn unified_new_map_uses_selected_assets_and_shared_map_requires_actual_context()
         let doc = &h.state().loaded.as_ref().unwrap().document;
         assert!(!doc.has_backing_file());
         assert!(doc.storage() == storage);
-        assert_eq!(doc.path().extension().unwrap(), storage.extension());
+        assert_eq!(doc.path().extension().unwrap(), storage.default_extension());
         let suggested = doc.save_path_suggestion();
         h.state_mut()
             .loaded
@@ -867,12 +919,12 @@ fn unified_new_map_uses_selected_assets_and_shared_map_requires_actual_context()
     assert!(form.ready());
     submit(&mut h);
     let document = &h.state().loaded.as_ref().unwrap().document;
-    assert!(document.storage() == Storage::Attributed);
+    assert!(document.storage() == Storage::BlockOccurrences);
     assert_eq!(document.metadata().tileset.as_deref(), Some("modern"));
 }
 
 #[test]
-fn unified_asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_target() {
+fn asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_target() {
     let dir = fixture();
     let mut h = editor();
     let path = dir.path().join("Source.2x1.modern.map");
@@ -885,7 +937,7 @@ fn unified_asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_targ
     form.resolve_storage();
     assert!(form.ready());
     submit(&mut h);
-    assert!(h.state().storage() == Storage::Attributed);
+    assert!(h.state().storage() == Storage::BlockOccurrences);
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     h.state_mut().apply(Command::Paint {
         points: vec![Point { x: 0, y: 0 }],
@@ -896,7 +948,7 @@ fn unified_asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_targ
     let target = document.save_path_suggestion();
     document.save_as(&target).unwrap();
     assert_eq!(fs::read(&target).unwrap(), [1, 1]);
-    open(&mut h, &target, Storage::Attributed);
+    open(&mut h, &target, Storage::BlockOccurrences);
     assert_eq!(
         h.state().loaded.as_ref().unwrap().document.map().blocks(),
         [1, 1]
@@ -906,7 +958,7 @@ fn unified_asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_targ
 
 #[test]
 #[ignore = "requires all five pinned project fixture environment variables"]
-fn unified_pinned_projects_alternate_open_edit_save_and_reopen() {
+fn pinned_projects_alternate_open_edit_save_and_reopen() {
     let mut h = editor();
     let output = tempfile::tempdir().unwrap();
     for (variable, name, extension, storage) in PINNED_PROJECTS.into_iter().cycle().take(10) {
@@ -950,7 +1002,7 @@ fn unified_pinned_projects_alternate_open_edit_save_and_reopen() {
 
 #[test]
 #[ignore = "requires pinned POLISHED_MAP_POKERED and POLISHED_MAP_POKEYELLOW"]
-fn unified_pinned_projects_short_gen1_map_requires_explicit_size_choice() {
+fn pinned_projects_short_gen1_map_requires_explicit_size_choice() {
     for variable in ["POLISHED_MAP_POKERED", "POLISHED_MAP_POKEYELLOW"] {
         let root = PathBuf::from(std::env::var_os(variable).expect("set pinned project fixture"));
         let path = root.join("maps/UndergroundPathNorthSouth.blk");
@@ -982,12 +1034,16 @@ fn unified_pinned_projects_short_gen1_map_requires_explicit_size_choice() {
 }
 
 #[test]
-fn unified_options_keep_both_format_groups_and_disable_inapplicable_actions() {
+fn options_keep_both_format_groups_and_disable_inapplicable_actions() {
     let dir = fixture();
     let mut h = editor();
-    for storage in [None, Some(Storage::Classic), Some(Storage::Attributed)] {
+    for storage in [
+        None,
+        Some(Storage::TilePaletteMap),
+        Some(Storage::BlockOccurrences),
+    ] {
         if let Some(storage) = storage {
-            let path = if storage == Storage::Classic {
+            let path = if storage == Storage::TilePaletteMap {
                 "Classic.2x1.classic.blk"
             } else {
                 "Modern.2x1.modern.ablk"
@@ -1010,9 +1066,9 @@ fn unified_options_keep_both_format_groups_and_disable_inapplicable_actions() {
         h.get_by_label("Options").click();
         h.run();
         for (label, family) in [
-            ("Tile Priority", Storage::Classic),
-            ("256 Tiles", Storage::Classic),
-            ("512 Tiles", Storage::Attributed),
+            ("Tile Priority", Storage::TilePaletteMap),
+            ("256 Tiles", Storage::TilePaletteMap),
+            ("512 Tiles", Storage::BlockOccurrences),
         ] {
             assert_eq!(
                 h.get_by_label(label).accesskit_node().is_disabled(),
@@ -1106,7 +1162,7 @@ fn project_options_align_labels_controls_and_keep_roof_override_on_cancel() {
 }
 
 #[test]
-fn unified_open_exposes_context_and_keeps_roof_override_transactional() {
+fn open_exposes_context_and_keeps_roof_override_transactional() {
     let dir = fixture();
     fs::create_dir_all(dir.path().join("constants")).unwrap();
     fs::write(
@@ -1190,7 +1246,7 @@ fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
             )
             .unwrap();
         }
-        open(&mut h, &indoor, Storage::Attributed);
+        open(&mut h, &indoor, Storage::BlockOccurrences);
         assert_eq!(
             h.state().palette_document().selected(),
             if expected == PaletteSet::Day {
@@ -1199,7 +1255,7 @@ fn review_palette_round_trips_leave_the_manual_outdoor_choice_intact() {
                 PaletteSet::Custom
             }
         );
-        open(&mut h, &outdoor, Storage::Classic);
+        open(&mut h, &outdoor, Storage::TilePaletteMap);
         assert_eq!(h.state().palette_document().selected(), expected);
     }
 }
@@ -1256,7 +1312,7 @@ fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
     for special in [true, false, true] {
         h.state_mut().auto_special_palettes = special;
         let day = if special { 99 } else { 16 };
-        open(&mut h, &modern, Storage::Attributed);
+        open(&mut h, &modern, Storage::BlockOccurrences);
         check(&h, "Day", day);
         h.get_by_label("View").click();
         h.run();
@@ -1280,7 +1336,7 @@ fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num2);
         submit(&mut h);
         check(&h, "Day", day);
-        open(&mut h, &classic, Storage::Classic);
+        open(&mut h, &classic, Storage::TilePaletteMap);
         h.state_mut().open_warp(modern.clone(), &ctx);
         wait(&mut h);
         check(&h, "Day", day);
@@ -1314,7 +1370,7 @@ fn review_real_palette_warp_destinations() {
         open(
             &mut h,
             &root.join(format!("maps/{map}.ablk")),
-            Storage::Attributed,
+            Storage::BlockOccurrences,
         );
         assert_eq!(h.state().palette_document().selected(), expected, "{map}");
     }
@@ -1334,7 +1390,7 @@ fn review_resize_shortcut_and_right_sidebar_hit_testing() {
     open(
         &mut h,
         &dir.path().join("Classic.2x1.classic.blk"),
-        Storage::Classic,
+        Storage::TilePaletteMap,
     );
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
     h.run();
@@ -1375,8 +1431,8 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
     let dir = fixture();
     let mut h = editor();
     for (file, storage) in [
-        ("Classic.2x1.classic.blk", Storage::Classic),
-        ("Modern.2x1.modern.ablk", Storage::Attributed),
+        ("Classic.2x1.classic.blk", Storage::TilePaletteMap),
+        ("Modern.2x1.modern.ablk", Storage::BlockOccurrences),
     ] {
         open(&mut h, &dir.path().join(file), storage);
         let used = h
@@ -1393,8 +1449,8 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
             h.state_mut().system_items(&ctx, Some(name), true);
         }
         h.run();
-        assert_eq!(h.state().unused_blocks, storage == Storage::Classic);
-        assert_eq!(h.state().unused_tiles, storage == Storage::Classic);
+        assert_eq!(h.state().unused_blocks, storage == Storage::TilePaletteMap);
+        assert_eq!(h.state().unused_tiles, storage == Storage::TilePaletteMap);
         assert!(!h.state().is_modified());
     }
 }

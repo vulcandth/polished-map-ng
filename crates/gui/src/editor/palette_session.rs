@@ -107,11 +107,7 @@ impl Editor {
             self.allow_priority |= tileset.allow_priority();
             tileset.set_allow_priority(self.allow_priority);
         }
-        self.block_clipboard = None;
-        self.sidebar_drag = None;
-        self.sidebar_drag_press = None;
-        self.sidebar_press = None;
-        self.stroke.clear();
+        self.reset_block_input();
         Ok(textures)
     }
 
@@ -136,25 +132,15 @@ impl Editor {
         self.roof_choices_available = loaded.tileset_location().is_some_and(|(root, _)| {
             polished_map_project::list_roofs(root).is_ok_and(|names| !names.is_empty())
         });
-        self.event_ui.drag = None;
-        self.event_ui.form = None;
         if let Some(layout) = loaded.roof_layout {
             self.roof_palette_layout = layout;
         }
         if self.preferred_palette.is_none() {
             self.preferred_palette = Some(self.palette_document().selected());
         }
-        self.history = Default::default();
         self.loaded = Some(loaded);
         self.textures = textures;
-        self.selected = 0;
-        self.canvas_pan.reset();
-        self.sidebar_pan.reset();
-        self.block_hotkeys = Default::default();
-        self.sidebar_reveal = None;
-        self.reset_sidebar_scroll = true;
-        self.reset_canvas_scroll = false;
-        self.initial_canvas_scroll = true;
+        self.reset_document_view();
         if !self.pending_palette_warnings.is_empty() {
             self.open_palette_warning =
                 Some(std::mem::take(&mut self.pending_palette_warnings).join("\n\n"));

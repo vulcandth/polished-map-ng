@@ -3,6 +3,12 @@
 use super::*;
 
 impl Editor {
+    pub(super) fn cancel_sidebar_gesture(&mut self) {
+        self.sidebar_press = None;
+        self.sidebar_drag_press = None;
+        self.sidebar_drag = None;
+    }
+
     pub(super) fn sidebar(
         &mut self,
         ui: &mut egui::Ui,

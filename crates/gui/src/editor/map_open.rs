@@ -37,49 +37,39 @@ impl Editor {
     /// Prepare New Map options for a project directory without creating files.
     /// The normal dialog validation and adoption guards still apply.
     pub fn prepare_new_in(&mut self, root: PathBuf) {
-        let mut form = OpenForm {
-            roof_layout: Some(self.roof_palette_layout),
-            new_map: true,
-            storage: self.storage(),
-            allow_512: self.allow_512,
-            path: root.join(format!("NewMap.{}", self.storage().extension())),
-            root: root.to_string_lossy().into_owned(),
-            width: 10,
-            height: 9,
-            allow_256: self.allow_256,
-            ..Default::default()
-        };
-        match form.refresh_choices() {
-            Ok(()) => self.open_form = Some(form),
-            Err(error) => self.error = Some(error.to_string()),
-        }
+        self.prepare_map_options(root, None);
     }
 
-    /// Prepare Open options for a selected path; do not replace the active map yet.
-    /// Errors are shown in the session and a successful load is adopted separately.
+    /// Prepare Open options for a selected path without replacing the active map.
     pub fn prepare_open(&mut self, path: PathBuf) {
-        let metadata = match self.open_metadata(&path) {
-            Ok(metadata) => metadata,
+        let root = match polished_map_project::try_find_project_root(&path) {
+            Ok(Some(root)) => root,
+            Ok(None) => path.parent().unwrap_or(&path).to_owned(),
             Err(error) => {
                 self.error = Some(error.to_string());
                 return;
             }
         };
+        self.prepare_map_options(root, Some(path));
+    }
+
+    fn prepare_map_options(&mut self, root: PathBuf, path: Option<PathBuf>) {
+        let storage = self.storage();
         let mut form = OpenForm {
             roof_layout: Some(self.roof_palette_layout),
-            storage: self.storage(),
+            storage,
             allow_512: self.allow_512,
-            root: metadata
-                .root
-                .as_deref()
-                .or_else(|| path.parent())
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .into_owned(),
-            path,
             allow_256: self.allow_256,
+            root: root.to_string_lossy().into_owned(),
             ..Default::default()
         };
+        if let Some(path) = path {
+            form.path = path;
+        } else {
+            form.new_map = true;
+            form.path = root.join(format!("NewMap.{}", storage.default_extension()));
+            (form.width, form.height) = (10, 9);
+        }
         match form.refresh_choices() {
             Ok(()) => self.open_form = Some(form),
             Err(error) => self.error = Some(error.to_string()),

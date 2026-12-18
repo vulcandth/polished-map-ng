@@ -36,7 +36,7 @@ composition, monitor profiles and mixed-display movement.
 
 ## Editing gestures
 
-[Map tests](../crates/gui/src/editor/unified_tests/gestures.rs) open both
+[Map tests](../crates/gui/src/editor/project_tests/gestures.rs) open both
 storage formats. Shift-right-clicking an offscreen block reveals it and
 opens the shared editor. Tests cover both sidebar positions, cancel, accept,
 undo, Events mode and entering the map from outside. Replacement, fill and
@@ -61,7 +61,7 @@ stroke. Confirm the actual native title, menus and Help on that host.
 [Selection](../crates/project/src/map_palette_plan.rs) applies a destination's
 explicit time before checking the environment. A previous test expected Indoor
 for a building marked Day. Checking only the return journey hid the wrong
-arrival. [The editor tests](../crates/gui/src/editor/unified_tests.rs) now
+arrival. [The editor tests](../crates/gui/src/editor/project_tests.rs) now
 inspect arrival via Open, warp and Recent. They exercise the menu, toolbar,
 map and block previews while disabling and re-enabling special palettes.
 [Import tests](../crates/project/tests/palettes.rs) distinguish four and
@@ -161,7 +161,7 @@ press, hold, release, page steps, Shift-click jumps and horizontal wheel events.
 They inject wheel input at 1× and 2×, so physical tilt-wheel hardware remains a
 native check. The [event canvas test](../crates/gui/src/editor/event_workflow_tests.rs)
 checks that moving within the marker’s cell preserves a clean script and that
-crossing into the next cell marks the move. The [map-switch test](../crates/gui/src/editor/unified_tests.rs)
+crossing into the next cell marks the move. The [map-switch test](../crates/gui/src/editor/project_tests.rs)
 reads both the checked and enabled states of the Priority controls after opening
 monochrome, classic color and attributed maps.
 
@@ -169,7 +169,7 @@ monochrome, classic color and attributed maps.
 
 The NG dialog regression accepts unchanged palettes, blocks, tiles and events and
 checks map edits, undo and redo against the saved state in both formats.
-The [NG editing tests](../crates/gui/src/editor/unified_tests.rs) switch from a tileset
+The [NG editing tests](../crates/gui/src/editor/project_tests.rs) switch from a tileset
 without a palette map to a color tileset and check priority controls and shortcuts.
 Edit Block identifies the active tileset, and Change Tileset uses the available
 preview height for its list. Menu labels share a text column and toolbar shortcuts
@@ -247,7 +247,7 @@ Their automated contracts are:
 | Dropdown hit areas (#21) | [Shared full-width rows](../crates/gui/src/editor/widgets/dropdown.rs) retain text padding, selection and disabled behavior; both edges and keyboard activation are checked with a scrollable 40-item list at 1×/1.5×/2×. Existing long-list dialog checks retain bounded height. |
 | Menubar padding (#22, #76) | Six points per label side, reduced uniformly only to fit narrow windows; [geometry, navigation and minimum-width checks](../crates/gui/src/editor/menu_popup/tests.rs). |
 | Help content/spacing (#23–24) | The [restored upstream manual with targeted NG edits](../crates/gui/assets/help/ng-help.html), converted by [help_assets.py](../tools/help_assets.py); [GUI tests](../crates/gui/src/editor/help/tests.rs) cover attribution, current controls, list/rule separation, wrapping, links, scrolling and dismissal. [Preservation checks](../tools/test_help_assets.py) retain original prose, section order and merged controls. Pinned original sources remain verified evidence. |
-| Product name (#25) | Main title, Help, About and macOS bundle display name use Polished Map NG. Executable, app/bundle IDs and preference keys stay unchanged; [preference restart tests](../crates/gui/src/editor/preferences/unified_tests.rs) and [package tests](../tools/test_development_package.py) cover that boundary. |
+| Product name (#25) | Main title, Help, About and macOS bundle display name use Polished Map NG. Executable, app/bundle IDs and preference keys stay unchanged; [preference restart tests](../crates/gui/src/editor/preferences/restart_tests.rs) and [package tests](../tools/test_development_package.py) cover that boundary. |
 | Cherry-tree application icon (#26) | Maintainer-supplied 32/48-pixel single-tree PNGs replace the application artwork in Windows ICO, macOS ICNS, Linux PNG, window fallback and About. [Provenance](../crates/gui/assets/application/NOTICE.md), source/derived hashes and embedded Windows frames are checked without claiming native shell acceptance. |
 
 Local Windows verification passed format, Clippy (`-D warnings`), workspace
@@ -520,7 +520,7 @@ CI runs it on Windows/macOS and isolated Linux Xvfb.
 It does not check unified legacy import (there is none), default OS directory
 discovery, moved/maximized/fullscreen windows, mixed DPI, Wayland placement,
 power loss or interactive canceled exits with documents. Unified setting isolation
-has [dedicated tests](../crates/gui/src/editor/preferences/unified_tests.rs). M5/PP3/U3
+has [dedicated tests](../crates/gui/src/editor/preferences/restart_tests.rs). M5/PP3/U3
 remain open for integrated lifecycle acceptance.
 
 ## Plusplus source audit
@@ -575,7 +575,7 @@ No palette-map file belongs to a plusplus blockset.
 | Metadata, maps and palette sessions | [Map tests](../crates/project/tests/plusplus_maps.rs), [palette oracle](../crates/project/tests/plusplus_palettes.rs) |
 | Catalog, scripts, warp rules and punctuation | [Events](../crates/project/tests/plusplus_events.rs), [all-macro GUI adapters](../crates/gui/src/editor/documents/tests.rs) |
 | Asset drafts, transfer/resize, switching and bank controls | [Session lifecycle](../crates/gui/src/editor/attributed_assets/tests.rs), [switching](../crates/gui/src/editor/attributed_assets/switching_tests.rs), [block](../crates/gui/src/editor/block_editor/attributed/tests.rs), [tile/roof](../crates/gui/src/editor/tileset_editor/attributed_tests.rs) |
-| Shared identity, settings and Help | [Application](../crates/gui/src/editor/application.rs), [settings tests](../crates/gui/src/editor/preferences/unified_tests.rs), [Help tests](../crates/gui/src/editor/help/tests.rs) |
+| Shared identity, settings and Help | [Application](../crates/gui/src/editor/application.rs), [settings tests](../crates/gui/src/editor/preferences/restart_tests.rs), [Help tests](../crates/gui/src/editor/help/tests.rs) |
 
 Baseline plusplus block client is 477×432: tile viewport (10,36,273,258),
 block grid (337,36,130,130), attribute rows y=176/202/228 and collision fields
@@ -612,7 +612,7 @@ at the pinned revisions. Historical launcher differences describe the sources.
 [legacy source adapters](../crates/project/tests/unified_sources.rs),
 [ASM imports](../crates/project/tests/unified_import.rs),
 [context changes](../crates/project/tests/unified_context.rs) and
-[GUI workflows](../crates/gui/src/editor/unified_tests.rs) cover ambiguous/mixed assets,
+[GUI workflows](../crates/gui/src/editor/project_tests.rs) cover ambiguous/mixed assets,
 canceled/failed adoption, both palette sessions and explicit context-changing
 Save As. Filename hints are emitted only when current inventory resolves them
 uniquely, including compound/numeric aliases. No headers or companion formats
@@ -654,7 +654,7 @@ is unchanged. [Settings](../crates/gui/src/editor/preferences.rs) still encode
 100% and 200% as booleans. Higher settings use integer percentages. Earlier builds
 preserve an unreadable record and use defaults until reopened in a newer build.
 
-[Gesture tests](../crates/gui/src/editor/unified_tests/gestures.rs) compare
+[Gesture tests](../crates/gui/src/editor/project_tests/gestures.rs) compare
 pointer hits with painted cells on both sides and in both formats.
 [Priority](../crates/gui/src/editor/priority.rs) and
 [event checks](../crates/gui/src/editor/event_workflow_tests.rs) measure the
@@ -670,7 +670,11 @@ loading treats absent or unreadable suggestions as free text. The
 [pinned fixture check](../crates/project/tests/collisions.rs) expects 115
 suffixes for Gold, 109 for Crystal and 73 for Polished Crystal.
 
-[Interaction tests](../crates/gui/src/editor/unified_tests/collisions.rs)
+[Tileset changes](../crates/gui/src/editor/project_tests/collisions.rs)
+reload suggestions for both storage models only after successful validation.
+The [map lifecycle tests](../crates/gui/src/editor/project_tests.rs) compare
+open and close with an outstanding event action and a scrolled view.
+[Interaction tests](../crates/gui/src/editor/project_tests/collisions.rs)
 open both block layouts with 304 choices. They check all four fields at 1×,
 1.5× and 2×, the last result, narrow hosts, keyboard dismissal and exact saved
 assembly with custom expressions and comments. Binary spinners keep their
@@ -706,7 +710,7 @@ metadata. Context-specific acceptance for unresolved shared maps remains U3.
 
 ## Unified cross-storage asset persistence
 
-The [real-asset GUI suite](../crates/gui/src/editor/unified_tests/real_assets.rs) edits,
+The [real-asset GUI suite](../crates/gui/src/editor/project_tests/real_assets.rs) edits,
 saves and reopens copied block definitions, supported collisions, tile/roof
 pixels, colors and events. It compares actual bytes/pixels, preserving maps during
 asset saves and all reference originals. Red/Yellow cover monochrome palettes and
@@ -957,7 +961,7 @@ The [mixed-action tests](../crates/gui/src/editor/file_workflows.rs) walk a
 classic map through paint, move, resize, blocks, tiles, roof and palette changes
 in both directions. They also exercise the saved dimensions baseline and
 Save and Exit with single and multiple writes and a disk conflict. The
-[attributed case](../crates/gui/src/editor/unified_tests.rs) checks dirty flags
+[attributed case](../crates/gui/src/editor/project_tests.rs) checks dirty flags
 and replacement on Open. [Tilemap vectors](../crates/core/src/tilemap.rs)
 span both axes, missing blocks, maximum dimensions and interleaved GBC bytes.
 [Release fixtures](../crates/gui/src/editor/updates.rs) cover channel and CPU

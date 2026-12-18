@@ -14,7 +14,7 @@ impl Editor {
 
     pub(super) fn can_show_priority(&self) -> bool {
         self.loaded.is_some()
-            && (self.storage() == Storage::Attributed
+            && (self.storage() == Storage::BlockOccurrences
                 || (self.allow_priority && self.supports_classic_priority()))
     }
 
@@ -40,8 +40,8 @@ impl Editor {
             palettes
         } else {
             let mut palettes = match storage {
-                Storage::Classic => PaletteDocument::default(),
-                Storage::Attributed => {
+                Storage::TilePaletteMap => PaletteDocument::default(),
+                Storage::BlockOccurrences => {
                     polished_map_project::attributed::PaletteDocument::default().into()
                 }
             };

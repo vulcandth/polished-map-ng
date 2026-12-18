@@ -1,19 +1,10 @@
 //! Automatic Open/New context for both project formats.
 use super::*;
-use polished_map_project::{FormatDetectionError, MapMetadata, ProjectError, detect_map_format};
+use polished_map_project::{FormatDetectionError, ProjectError, detect_map_format};
 use std::path::Path;
 
-impl Editor {
-    pub(super) fn open_metadata(&self, path: &Path) -> Result<MapMetadata, ProjectError> {
-        Ok(MapMetadata {
-            root: polished_map_project::try_find_project_root(path)?,
-            ..Default::default()
-        })
-    }
-}
-
 impl OpenForm {
-    pub(super) fn ready(&self) -> bool {
+    pub(in crate::editor) fn ready(&self) -> bool {
         self.root == self.choices_root
             && self.detection_error.is_none()
             && self
@@ -22,7 +13,7 @@ impl OpenForm {
                 .any(|choice| choice.name == self.tileset)
     }
 
-    pub(super) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
+    pub(in crate::editor) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
         let choices = polished_map_project::tileset_choices(root)?;
         let metadata = if self.new_map {
@@ -71,7 +62,7 @@ impl OpenForm {
         Ok(())
     }
 
-    pub(super) fn resolve_storage(&mut self) {
+    pub(in crate::editor) fn resolve_storage(&mut self) {
         let path = if self.new_map {
             self.path.with_extension("")
         } else {
@@ -83,19 +74,19 @@ impl OpenForm {
             (!self.tileset.is_empty()).then_some(self.tileset.as_str()),
         ) {
             Ok(detected) => {
-                self.storage = detected.format().into();
+                self.storage = detected.format().attribute_storage();
                 self.detected_context = match self.storage {
-                    documents::Storage::Attributed => {
+                    documents::Storage::BlockOccurrences => {
                         "Per-block attributes · 512-tile capacity (Polished Crystal style)"
                     }
-                    documents::Storage::Classic
+                    documents::Storage::TilePaletteMap
                         if detected.evidence().iter().any(|e| {
                             e.kind == polished_map_project::FormatEvidenceKind::PaletteMap
                         }) =>
                     {
                         "Tile palette map · 256-tile capacity (pokecrystal style)"
                     }
-                    documents::Storage::Classic => {
+                    documents::Storage::TilePaletteMap => {
                         "Monochrome tiles · 256-tile capacity (pokered style)"
                     }
                 }

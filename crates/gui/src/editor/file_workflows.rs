@@ -187,30 +187,39 @@ impl Editor {
         self.save_ui = Default::default();
         // Upstream colors and selected set are global, outside Tileset::clear.
         self.unloaded_palettes = self.palette_document().to_owned();
-        self.history = Default::default();
         self.loaded = None;
         self.roof_choices_available = false;
         self.textures.clear();
-        self.selected = 0;
+        self.reset_block_input();
+        self.reset_document_view();
+        self.status = "Map closed".into();
+    }
+
+    /// Gestures and copied occurrences never cross document or storage boundaries.
+    pub(super) fn reset_block_input(&mut self) {
         self.block_clipboard = None;
-        self.sidebar_drag = None;
-        self.sidebar_drag_press = None;
-        self.sidebar_press = None;
-        self.block_hotkeys = Default::default();
-        self.sidebar_reveal = None;
+        self.cancel_sidebar_gesture();
         self.paste_shortcut_handled = false;
         self.stroke.clear();
+    }
+
+    /// Run after replacing or removing the document. A new map starts at the
+    /// configured margin, while an empty workspace scrolls to the origin.
+    pub(super) fn reset_document_view(&mut self) {
+        self.history = Default::default();
+        self.pending_document = None;
+        self.selected = 0;
+        self.block_hotkeys = Default::default();
+        self.sidebar_reveal = None;
         self.reset_sidebar_scroll = true;
-        self.reset_canvas_scroll = true;
-        self.initial_canvas_scroll = false;
+        self.reset_canvas_scroll = self.loaded.is_none();
+        self.initial_canvas_scroll = self.loaded.is_some();
         self.canvas_scroll = Vec2::ZERO;
         self.canvas_pan.reset();
         self.sidebar_pan.reset();
         self.ruler_scroll = Vec2::ZERO;
         self.ruler_cursor = None;
         self.event_ui.clear_document_state();
-        self.pending_document = None;
-        self.status = "Map closed".into();
     }
 
     pub(super) fn modified_filename(&self) -> String {
@@ -776,7 +785,7 @@ mod tests {
         let target = prepare_palette_export(&dir.path().join("active-copy.pal")).unwrap();
         editor.write_exit_palettes(active, mono, &target).unwrap();
         let (other, mono) = editor.unexported_palettes().unwrap();
-        assert!(other == documents::Storage::Attributed && !mono);
+        assert!(other == documents::Storage::BlockOccurrences && !mono);
         let target = prepare_palette_export(&dir.path().join("cached.pal")).unwrap();
         editor.write_exit_palettes(other, mono, &target).unwrap();
         assert!(editor.unexported_palettes().is_none());
@@ -784,7 +793,7 @@ mod tests {
 
     #[test]
     fn system_quit_checks_unsaved_palettes_and_allows_cancel() {
-        let mut h = egui_kittest::Harness::builder().build_eframe(|cc| Editor::new_ng(cc));
+        let mut h = egui_kittest::Harness::builder().build_eframe(|cc| Editor::new(cc));
         let ctx = h.ctx.clone();
         edit_palettes(h.state_mut(), &ctx);
         h.state_mut().system_items(&ctx, Some("File/Exit"), false);

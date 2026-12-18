@@ -320,9 +320,9 @@ impl Editor {
         let value = form.draft.snapshot(0)?;
         form.draft.set_snapshot(0, value)?;
         let storage = if form.draft.is_attributed() {
-            documents::Storage::Attributed
+            documents::Storage::BlockOccurrences
         } else {
-            documents::Storage::Classic
+            documents::Storage::TilePaletteMap
         };
         if loaded.document.storage() != storage || loaded.graphics.storage() != storage {
             return Err("Tile draft belongs to a different storage model".into());

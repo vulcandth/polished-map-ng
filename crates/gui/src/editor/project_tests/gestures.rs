@@ -7,8 +7,8 @@ fn gesture_map(storage: Storage, right: bool) -> (tempfile::TempDir, Harness<'st
     let dir = fixture();
     let root = dir.path();
     let (file, sheet) = match storage {
-        Storage::Classic => ("Classic.4x1.classic.blk", "classic"),
-        Storage::Attributed => ("Modern.4x1.modern.ablk", "modern"),
+        Storage::TilePaletteMap => ("Classic.4x1.classic.blk", "classic"),
+        Storage::BlockOccurrences => ("Modern.4x1.modern.ablk", "modern"),
     };
     fs::write(root.join(file), [0, 1, 0, 255]).unwrap();
     let blocks = (0u8..=255).flat_map(|id| [id % 16; 16]).collect::<Vec<_>>();
@@ -17,7 +17,7 @@ fn gesture_map(storage: Storage, right: bool) -> (tempfile::TempDir, Harness<'st
         blocks,
     )
     .unwrap();
-    if storage == Storage::Attributed {
+    if storage == Storage::BlockOccurrences {
         fs::write(root.join("data/tilesets/modern_attributes.bin"), [0; 4096]).unwrap();
     }
     let mut h = editor();
@@ -64,7 +64,7 @@ fn assert_map(h: &Harness<'_, Editor>, cells: [u8; 4], undo: bool) {
 
 #[test]
 fn modified_map_presses_are_one_edit_even_after_modifier_release_and_motion() {
-    for storage in [Storage::Classic, Storage::Attributed] {
+    for storage in [Storage::TilePaletteMap, Storage::BlockOccurrences] {
         let (_dir, mut h) = gesture_map(storage, false);
         let first = center(&h, 0);
         let last = center(&h, 3);
@@ -170,7 +170,7 @@ fn last_tiles(h: &Harness<'_, Editor>) -> [u8; 16] {
 
 #[test]
 fn shift_pick_opens_the_revealed_block_with_normal_cancel_accept_and_undo() {
-    for storage in [Storage::Classic, Storage::Attributed] {
+    for storage in [Storage::TilePaletteMap, Storage::BlockOccurrences] {
         for right in [false, true] {
             let (_dir, mut h) = gesture_map(storage, right);
             h.ctx.set_os(OperatingSystem::Mac);
@@ -216,7 +216,7 @@ fn shift_pick_opens_the_revealed_block_with_normal_cancel_accept_and_undo() {
 
 #[test]
 fn scaled_map_brush_and_picker_hit_the_painted_cells_in_both_formats() {
-    for storage in [Storage::Classic, Storage::Attributed] {
+    for storage in [Storage::TilePaletteMap, Storage::BlockOccurrences] {
         for right in [false, true] {
             let (_dir, mut h) = gesture_map(storage, right);
             h.state_mut().rulers = true;

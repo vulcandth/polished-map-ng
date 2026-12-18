@@ -3,8 +3,8 @@
 //! The owning document fixes its parsing and persistence rules. Application
 //! identity belongs to `application`; an uncommitted picker cannot change storage.
 use polished_map_core::Map;
-pub(super) use polished_map_project::EventDocument;
-use polished_map_project::{MapMetadata, ProjectError, ProjectFormat, attributed};
+pub(super) use polished_map_project::{AttributeStorage as Storage, EventDocument};
+use polished_map_project::{MapMetadata, ProjectError, attributed};
 use std::path::{Path, PathBuf};
 
 mod graphics;
@@ -26,35 +26,6 @@ pub(super) fn block_textures(
             ))
         })
         .collect()
-}
-
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-/// Storage model of the open document.
-pub(super) enum Storage {
-    #[default]
-    Classic,
-    Attributed,
-}
-impl From<ProjectFormat> for Storage {
-    fn from(format: ProjectFormat) -> Self {
-        match format {
-            ProjectFormat::Master => Self::Classic,
-            ProjectFormat::PlusPlus => Self::Attributed,
-        }
-    }
-}
-
-impl Storage {
-    fn format(self) -> ProjectFormat {
-        match self {
-            Self::Classic => ProjectFormat::Master,
-            Self::Attributed => ProjectFormat::PlusPlus,
-        }
-    }
-
-    pub fn extension(self) -> &'static str {
-        self.format().binary_extensions()[0]
-    }
 }
 
 pub(super) enum PalettePlan {
@@ -135,31 +106,19 @@ impl MapDocument {
             Self::Attributed(d) => d.select_tileset(name),
         }
     }
-    pub fn with_storage(&self, storage: Storage, name: &str) -> Result<Self, ProjectError> {
-        match (self, storage) {
-            (Self::Classic(d), Storage::Attributed) => {
-                d.with_plusplus_tileset(name).map(Self::Attributed)
-            }
-            (Self::Attributed(d), Storage::Classic) => {
-                d.with_classic_tileset(name).map(Self::Classic)
-            }
-            (Self::Classic(d), Storage::Classic) => {
-                let mut d = d.clone();
-                d.select_tileset(name)?;
-                Ok(Self::Classic(d))
-            }
-            (Self::Attributed(d), Storage::Attributed) => {
-                let mut d = d.clone();
-                d.select_tileset(name)?;
-                Ok(Self::Attributed(d))
-            }
+    /// Preserve the map and its history when a tileset changes storage.
+    /// Ordinary tileset changes update the selected name in place.
+    pub fn with_other_storage(&self, name: &str) -> Result<Self, ProjectError> {
+        match self {
+            Self::Classic(d) => d.with_plusplus_tileset(name).map(Self::Attributed),
+            Self::Attributed(d) => d.with_classic_tileset(name).map(Self::Classic),
         }
     }
 
     pub fn storage(&self) -> Storage {
         match self {
-            Self::Classic(_) => Storage::Classic,
-            Self::Attributed(_) => Storage::Attributed,
+            Self::Classic(_) => Storage::TilePaletteMap,
+            Self::Attributed(_) => Storage::BlockOccurrences,
         }
     }
     pub fn path(&self) -> &Path {
@@ -193,10 +152,10 @@ impl MapDocument {
         }
     }
     pub fn save_extensions(&self) -> &'static [&'static str] {
-        self.storage().format().binary_extensions()
+        self.storage().binary_extensions()
     }
     pub fn default_extension(&self) -> &'static str {
-        self.save_extensions()[0]
+        self.storage().default_extension()
     }
     pub fn auto_load_events(&self) -> Result<Option<EventDocument>, ProjectError> {
         EventDocument::open_for_map(self)

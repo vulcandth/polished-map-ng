@@ -81,7 +81,7 @@ fn every_plusplus_dirty_domain_guards_open_close_and_exit_without_writes() {
         h.get_by_label("OK").click();
         h.run();
         assert!(h.state().loaded.is_none());
-        assert!(h.state().storage() == documents::Storage::Attributed);
+        assert!(h.state().storage() == documents::Storage::BlockOccurrences);
         assert_eq!(
             h.state().palette_document().colors(PaletteSet::Day).len(),
             8
@@ -101,7 +101,7 @@ fn plusplus_new_map_create_save_close_and_reopen_reuses_shared_workflow() {
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::N);
     h.run();
     let form = h.state().open_form.as_ref().unwrap();
-    assert!(form.new_map && form.storage == documents::Storage::Attributed);
+    assert!(form.new_map && form.storage == documents::Storage::BlockOccurrences);
     assert_eq!((form.width, form.height), (10, 9));
     assert!(form.path.ends_with("NewMap.ablk"));
     h.get_by_label("Width").set_value_accesskit(3.0);

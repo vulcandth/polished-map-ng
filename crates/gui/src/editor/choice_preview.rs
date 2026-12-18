@@ -42,8 +42,8 @@ impl Request {
                     message: e.to_string(),
                 }
             })?;
-        let tiles = match documents::Storage::from(storage) {
-            documents::Storage::Classic => MasterTilesetDocument::open_in_project(
+        let tiles = match storage.attribute_storage() {
+            documents::Storage::TilePaletteMap => MasterTilesetDocument::open_in_project(
                 &self.root,
                 name,
                 &MasterGraphicsOptions {
@@ -55,7 +55,7 @@ impl Request {
             .tileset()
             .tiles()
             .to_vec(),
-            documents::Storage::Attributed => {
+            documents::Storage::BlockOccurrences => {
                 polished_map_project::attributed::TilesetDocument::open_in_project(
                     &self.root,
                     name,

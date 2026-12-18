@@ -16,7 +16,7 @@ fn menubar_labels_have_six_point_side_padding_and_adjacent_menu_navigation() {
                 } else {
                     egui::Theme::Light
                 })
-                .build_eframe(|cc| Editor::new_ng(cc));
+                .build_eframe(|cc| Editor::new(cc));
             h.run();
             let file = h.get_by_label("File").rect();
             let mut right = file.right();
@@ -60,7 +60,7 @@ fn palettes_stays_highlighted_while_the_pointer_is_over_day() {
     ] {
         let mut h = Harness::builder()
             .with_size(Vec2::new(800.0, 600.0))
-            .build_eframe(|cc| Editor::new_ng(cc));
+            .build_eframe(|cc| Editor::new(cc));
         h.state_mut().dark = theme == egui::Theme::Dark;
         h.ctx.set_theme(theme);
         h.run();
@@ -85,7 +85,7 @@ fn palettes_stays_highlighted_while_the_pointer_is_over_day() {
 fn minimum_window_width_keeps_every_menu_reachable() {
     let mut h = Harness::builder()
         .with_size(Vec2::new(335.0, 262.0))
-        .build_eframe(|cc| Editor::new_ng(cc));
+        .build_eframe(|cc| Editor::new(cc));
     h.run();
     let help = h.get_by_label("Help").rect();
     assert!(help.right() <= 335.0, "{help:?}");
@@ -800,7 +800,7 @@ fn short_windows_leave_the_menubar_and_last_command_reachable() {
     for (name, first, last) in [("View", "Grid", "Full Screen"), ("File", "New…", "Exit")] {
         let mut h = Harness::builder()
             .with_size(Vec2::new(335.0, 262.0))
-            .build_eframe(|cc| Editor::new_ng(cc));
+            .build_eframe(|cc| Editor::new(cc));
         h.get_by_label(name).click();
         h.run();
         let start = h.get_by_role_and_label(
@@ -848,7 +848,7 @@ fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
             } else {
                 egui::Theme::Light
             })
-            .build_eframe(|cc| Editor::new_ng(cc));
+            .build_eframe(|cc| Editor::new(cc));
         h.state_mut().dark = dark;
         h.run();
         h.get_by_label("View").click();

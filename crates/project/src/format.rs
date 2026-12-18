@@ -28,10 +28,12 @@ pub enum ProjectFormat {
 }
 
 /// Where the project stores palette, flip and priority information.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+/// Unconfigured sessions start with the single-bank tile palette model.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AttributeStorage {
     /// Palette and priority are associated with a raw tile through a palette map.
+    #[default]
     TilePaletteMap,
     /// Each tile occurrence stores palette, bank, flips and priority in a companion row.
     BlockOccurrences,
@@ -47,14 +49,34 @@ pub enum MapEncoding {
     Assembly,
 }
 
-impl ProjectFormat {
+impl AttributeStorage {
     /// Valid binary map extensions, without the dot. The first is the default
     /// for New and Save As. ASM imports always require a binary destination.
     pub fn binary_extensions(self) -> &'static [&'static str] {
         match self {
-            Self::Master => &["blk"],
-            Self::PlusPlus => &["ablk", "blk"],
+            Self::TilePaletteMap => &["blk"],
+            Self::BlockOccurrences => &["ablk", "blk"],
         }
+    }
+
+    /// Preferred binary suffix for a new map, without a leading dot.
+    pub fn default_extension(self) -> &'static str {
+        self.binary_extensions()[0]
+    }
+
+    /// Physical tile capacity before editor settings narrow the visible range.
+    pub fn tile_capacity(self) -> usize {
+        match self {
+            Self::TilePaletteMap => 256,
+            Self::BlockOccurrences => 512,
+        }
+    }
+}
+
+impl ProjectFormat {
+    /// Valid binary map suffixes, with the preferred one first.
+    pub fn binary_extensions(self) -> &'static [&'static str] {
+        self.attribute_storage().binary_extensions()
     }
 
     pub(crate) fn binary_extension(self, extension: &str) -> bool {
@@ -64,7 +86,7 @@ impl ProjectFormat {
     }
 
     pub(crate) fn default_extension(self) -> &'static str {
-        self.binary_extensions()[0]
+        self.attribute_storage().default_extension()
     }
 
     /// Attribute ownership implied by this format, independent of map encoding.
@@ -77,10 +99,7 @@ impl ProjectFormat {
 
     /// Physical tile capacity; editing limits/settings can be narrower.
     pub fn tile_capacity(self) -> usize {
-        match self {
-            Self::Master => 256,
-            Self::PlusPlus => 512,
-        }
+        self.attribute_storage().tile_capacity()
     }
 }
 

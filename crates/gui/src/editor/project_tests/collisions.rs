@@ -11,8 +11,16 @@ const QUADRANTS: [&str; 4] = [
 ];
 const SOURCE: &str = "\ttilecoll WALL, WALL, OLD + 2, WALL ; preserve\r\n\ttilecoll FLOOR, WALL, WALL, WALL ; second\r\n";
 const CASES: [(Storage, &str, &str); 2] = [
-    (Storage::Classic, "Classic.2x1.classic.blk", "classic"),
-    (Storage::Attributed, "Modern.2x1.modern.ablk", "modern"),
+    (
+        Storage::TilePaletteMap,
+        "Classic.2x1.classic.blk",
+        "classic",
+    ),
+    (
+        Storage::BlockOccurrences,
+        "Modern.2x1.modern.ablk",
+        "modern",
+    ),
 ];
 
 fn load(
@@ -121,7 +129,7 @@ fn collision_list_fits_each_quadrant_and_tab_or_escape_dismisses_only_the_list()
                     (field.left() - first.left()).abs() <= 2.0,
                     "{scale}: {first:?} vs {field:?}"
                 );
-                let y = if storage == Storage::Classic {
+                let y = if storage == Storage::TilePaletteMap {
                     144.0
                 } else {
                     279.0
@@ -194,7 +202,7 @@ fn collision_popup_beside_the_bottom_quadrant_keeps_the_input_visible() {
     for (storage, map, tiles) in CASES {
         let (_dir, mut h, _) = load(storage, map, tiles, 1.0);
         h.state_mut().status = "Collision choices".into();
-        let dark = storage == Storage::Attributed;
+        let dark = storage == Storage::BlockOccurrences;
         h.state_mut().dark = dark;
         h.ctx.set_theme(if dark {
             egui::Theme::Dark
@@ -208,4 +216,46 @@ fn collision_popup_beside_the_bottom_quadrant_keeps_the_input_visible() {
         snapshots.add(h.try_snapshot(format!("collision-dropdown-{tiles}")));
     }
     snapshots.unwrap();
+}
+
+#[test]
+fn only_a_successful_tileset_change_refreshes_suggestions() {
+    let dir = fixture();
+    let root = dir.path();
+    let mut h = editor();
+    open(
+        &mut h,
+        &root.join("Classic.2x1.classic.blk"),
+        Storage::TilePaletteMap,
+    );
+    fs::create_dir(root.join("constants")).unwrap();
+    let ctx = egui::Context::default();
+    let mut expected = Vec::new();
+    for (tileset, suggestion) in [
+        ("classic", "LAND"),
+        ("modern", "WATER"),
+        ("modern", "WALL"),
+        ("classic", "FLOOR"),
+    ] {
+        fs::write(
+            root.join("constants/collision_constants.asm"),
+            format!("DEF COLL_{suggestion} EQU 0\n"),
+        )
+        .unwrap();
+        assert!(
+            h.state_mut()
+                .change_loaded_tileset(&ctx, "missing")
+                .is_err()
+        );
+        assert_eq!(
+            h.state().loaded.as_ref().unwrap().collision_catalog.names(),
+            expected
+        );
+        h.state_mut().change_loaded_tileset(&ctx, tileset).unwrap();
+        expected = vec![suggestion.to_owned()];
+        assert_eq!(
+            h.state().loaded.as_ref().unwrap().collision_catalog.names(),
+            expected
+        );
+    }
 }

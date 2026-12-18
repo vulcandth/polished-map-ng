@@ -5,12 +5,12 @@ use egui_kittest::Harness;
 fn restore(storage: &dyn Storage) -> Harness<'_, Editor> {
     Harness::builder().build_eframe(|cc| {
         cc.storage = Some(storage);
-        Editor::new_ng(cc)
+        Editor::new(cc)
     })
 }
 
 #[test]
-fn unified_preferences_survive_restart_with_both_capability_sets_and_separate_identity() {
+fn preferences_survive_restart_with_both_capability_sets_and_separate_identity() {
     let mut storage = tests::MemoryStorage::default();
     storage.set_string(CLASSIC_KEY, r#"{"dark":true,"monochrome":true}"#.into());
     storage.set_string(PLUSPLUS_KEY, r#"{"allow_512":true}"#.into());
@@ -30,7 +30,7 @@ fn unified_preferences_survive_restart_with_both_capability_sets_and_separate_id
     editor.recent_maps.remember("plus.ablk".into());
     // Saving while plusplus is active must still use the unified app's key.
     editor.unloaded_palettes = polished_map_project::attributed::PaletteDocument::default().into();
-    assert!(editor.storage() == documents::Storage::Attributed);
+    assert!(editor.storage() == documents::Storage::BlockOccurrences);
     let expected = Preferences::capture(editor);
     let mut editor = std::mem::take(h.state_mut());
     drop(h);
@@ -57,7 +57,7 @@ fn last_palette_survives_theme_changes_restart_and_cached_storage_switches() {
         assert_eq!(h.state().palette_document().selected(), selected);
         assert_eq!(
             h.state()
-                .palettes_for_open(documents::Storage::Attributed)
+                .palettes_for_open(documents::Storage::BlockOccurrences)
                 .selected(),
             selected
         );

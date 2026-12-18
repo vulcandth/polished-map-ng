@@ -243,7 +243,7 @@ impl Editor {
                 self.prepare_palettes();
             }
         });
-        let attributed = self.storage() == documents::Storage::Attributed;
+        let attributed = self.storage() == documents::Storage::BlockOccurrences;
         let has_context = self.loaded.is_some();
         ui.group("Options", |ui| {
             let enabled = has_context && !attributed;
@@ -293,8 +293,7 @@ impl Editor {
             ui.checkbox(true, &mut self.auto_roof_colors, "Auto-Load Roof Colors");
             ui.checkbox(true, &mut self.sidebar_right, "Blocks on Right");
             if ui.checkbox(true, &mut self.drag_and_drop, "Drag and Drop") {
-                self.sidebar_drag = None;
-                self.sidebar_drag_press = None;
+                self.cancel_sidebar_gesture();
             }
             if ui.action(true, "Overworld Map Size…") {
                 self.prepare_overworld();
@@ -324,7 +323,7 @@ mod tests {
 
     #[test]
     fn native_commands_share_checks_shortcuts_and_disabled_guards() {
-        let mut h = Harness::builder().build_eframe(|cc| Editor::new_ng(cc));
+        let mut h = Harness::builder().build_eframe(|cc| Editor::new(cc));
         let ctx = h.ctx.clone();
         let editor = h.state_mut();
         let items = editor.system_items(&ctx, Some("Tools/Resize Map…"), true);

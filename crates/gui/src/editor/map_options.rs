@@ -1,5 +1,6 @@
 //! Master Option_Dialog::refresh and Map_Options_Dialog::refresh_content.
 //! LGPL-3.0-only. The caption/advanced section are outside the source client.
+mod context;
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -317,7 +318,7 @@ impl Editor {
                             });
                             ui.end_row();
                             ui.label("Tile capacity:");
-                            if form.storage == documents::Storage::Attributed {
+                            if form.storage == documents::Storage::BlockOccurrences {
                                 ui.checkbox(&mut form.allow_512, "Allow all 512 tiles");
                             } else {
                                 ui.checkbox(&mut form.allow_256, "Allow all 256 tiles");

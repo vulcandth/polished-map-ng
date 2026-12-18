@@ -102,8 +102,8 @@ impl PaletteRef<'_> {
 impl PaletteDocument {
     pub fn storage(&self) -> super::Storage {
         match self {
-            Self::Classic(_) => super::Storage::Classic,
-            Self::Attributed(_) => super::Storage::Attributed,
+            Self::Classic(_) => super::Storage::TilePaletteMap,
+            Self::Attributed(_) => super::Storage::BlockOccurrences,
         }
     }
     #[cfg(test)]
