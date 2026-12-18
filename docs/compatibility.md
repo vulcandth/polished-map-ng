@@ -595,7 +595,7 @@ at the pinned revisions. Historical launcher differences describe the sources.
 | `map.cpp`, `parse-asm.*`, `tiled-image.cpp` | Master added ASM `.map`, `.CHR` and `.CEL` imports absent in plusplus. Shared bounded ASM codecs already exist. Detection treats map encoding separately from attributes. | ASM map import retains explicit binary Save As; CHR tiles/roofs now work with either attribute model. CEL stays the classic blockset source adapter, without invented occurrence-attribute conversion. See the unified source tests below. |
 | `metatileset.*`, `metatile.*`, `deep-tile.*`, `tile.*`, `palette-map.*` | Master stores tile palettes; plusplus stores per-occurrence bank/palette/flips/priority and expands to 512 tiles. Both models and guarded persistence remain distinct. | Shared GUI block/pixel workflows dispatch to validated storage-specific commands. `plusplus_reference.rs` checks original rendering strides; block/tileset suites cover banks, attributes, trimming, compound assets and guarded multi-file saves. The unified asset test below checks real saved output. |
 | `tileset.cpp`, `image.*` | Different slot/bank order and undefined-tile/export handling. Plusplus's nonzero-offset export overread is already corrected and documented. | Classic `tileset_export.rs` preserves slot gaps and palette-map lines; plusplus `graphics.rs` preserves linear sheets, interior blank trimming and row padding. Shared image codecs bound allocations. Both exports retain their existing reference/golden tests. |
-| `map-events.cpp` | Master includes pokered `warp/sign/object/warp_to`; plusplus adds Pokémon/PC/base macros. Master distinguishes a four-argument map `warp` from a three-argument script command. Shared parser already contains this guard; parity catalogs stay distinct. | Backend `parse_unified`/`open_unified` now recognize their union with the same script guard and source-span persistence. Unified GUI automatic/manual event loading now uses this catalog. |
+| `map-events.cpp` | Master includes pokered `warp/sign/object/warp_to`; plusplus adds Pokémon/PC/base macros. Master distinguishes a four-argument map `warp` from a three-argument script command. | One parser recognizes all 30 macros for GUI, CLI and backend. The original subsets are fixtures only in the source comparisons. [CLI tests](../crates/cli/tests/commands.rs) reject obsolete file-only edit preconditions and verify source-preserving changes in mixed scripts. |
 | `main-window.*`, `map.h` palette loading/saving | Master monochrome fallback, priority palette-map output and suppressed monochrome roof-color import are intentional storage capabilities. Master also recognizes numeric outdoor environments `1`/`2`; plusplus accepts only `TOWN`/`ROUTE`. | NG accepts both numeric and named outdoor environments with either storage model. Palette sessions and monochrome fallback are document-sensitive as verified below. |
 | `config.cpp` collisions | Master also checks `data/tilesets/*_collision.bin`; plusplus omits that candidate. Both already support binary collision codecs. | Both storage models use one ordered list of collision candidates. |
 | `main-window.cpp` save warning | Master's one-time 128-block engine warning is absent in plusplus. | Shared save feedback checks active storage. Classic warning and attributed saves are covered by save-feedback tests; bank-display options do not determine engine limits. |
@@ -623,20 +623,20 @@ Counts below are asserted for immutable [fixture revisions](../upstream.lock.tom
 not support claims for every fork or current upstream head. Representative GUI
 workflows here are headless interaction/persistence tests.
 
-| Pinned project | Maps with resolved asset context | Maps requiring a tileset choice | Exact-source event scripts | Unified representative GUI workflow | Native acceptance |
+| Pinned project | Maps with resolved asset context | Maps requiring a tileset choice | Scripts / parsed events | Representative GUI workflow | Native acceptance |
 |---|---:|---:|---:|---|---|
-| [pokered](https://github.com/pret/pokered/tree/0dbf95cd12f5b1511c62ce69efe283000f780a8f) | 202 | 23 | 223 | PalletTown passes | Open |
-| [pokeyellow](https://github.com/pret/pokeyellow/tree/b452f2ab07185075140061c5084ab866d5e4a794) | 203 | 23 | 224 | PalletTown passes | Open |
-| [pokegold](https://github.com/pret/pokegold/tree/f2cde36f49b994c143bfd18582182302fdc76492) | 205 | 34 | 368 | NewBarkTown passes | Open |
-| [pokecrystal](https://github.com/pret/pokecrystal/tree/bd983395006298e976ae1871ef092e87f3385506) | 236 | 18 | 388 | NewBarkTown passes | Open |
-| [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/1226ea17bb0bdf5de1bad706a688fe89af573981) | 418 | 34 | 607 | NewBarkTown passes | Open |
+| [pokered](https://github.com/pret/pokered/tree/0dbf95cd12f5b1511c62ce69efe283000f780a8f) | 202 | 23 | 223 / 1,931 | PalletTown passes | Open |
+| [pokeyellow](https://github.com/pret/pokeyellow/tree/b452f2ab07185075140061c5084ab866d5e4a794) | 203 | 23 | 224 / 1,964 | PalletTown passes | Open |
+| [pokegold](https://github.com/pret/pokegold/tree/f2cde36f49b994c143bfd18582182302fdc76492) | 205 | 34 | 368 / 3,447 | NewBarkTown passes | Open |
+| [pokecrystal](https://github.com/pret/pokecrystal/tree/bd983395006298e976ae1871ef092e87f3385506) | 236 | 18 | 388 / 3,684 | NewBarkTown passes | Open |
+| [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/1226ea17bb0bdf5de1bad706a688fe89af573981) | 418 | 34 | 607 / 6,518 | NewBarkTown passes | Open |
 
 [Detection tests](../crates/project/tests/unified_detection.rs) assert all counts.
 All 846 context-resolved classic maps load/render/edit/save/reopen in temporary
 copies; 418 attributed maps resolve/load their companions, supplemented by
 plusplus rendering/save suites. Maps needing a tileset choice are counted rather
 than silently skipped. [Event tests](../crates/project/tests/unified_events.rs)
-preserve source/catalog entries across 1,810 scripts. GUI cycles alternate all
+check independent declaration counts and exact source bytes across 1,810 scripts. GUI cycles alternate all
 five projects and verify unchanged reference inputs.
 
 Red/Yellow each have an intentional size mismatch: `UndergroundPathNorthSouth.blk`

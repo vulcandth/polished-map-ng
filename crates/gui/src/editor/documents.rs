@@ -87,6 +87,15 @@ impl From<attributed::MapDocument> for MapDocument {
     }
 }
 
+impl AsRef<polished_map_project::MapDocument> for MapDocument {
+    fn as_ref(&self) -> &polished_map_project::MapDocument {
+        match self {
+            Self::Classic(document) => document,
+            Self::Attributed(document) => document.as_ref(),
+        }
+    }
+}
+
 impl MapDocument {
     // Cross-format changes
     // need current hints: changing only .blk to .ablk would retain stale assets.
@@ -118,10 +127,7 @@ impl MapDocument {
     }
 
     pub fn needs_save_as(&self) -> bool {
-        match self {
-            Self::Classic(d) => d.needs_save_as(),
-            Self::Attributed(d) => d.needs_save_as(),
-        }
+        self.as_ref().needs_save_as()
     }
     pub fn select_tileset(&mut self, name: &str) -> Result<(), ProjectError> {
         match self {
@@ -157,28 +163,16 @@ impl MapDocument {
         }
     }
     pub fn path(&self) -> &Path {
-        match self {
-            Self::Classic(d) => d.path(),
-            Self::Attributed(d) => d.path(),
-        }
+        self.as_ref().path()
     }
     pub fn has_backing_file(&self) -> bool {
-        match self {
-            Self::Classic(d) => d.has_backing_file(),
-            Self::Attributed(d) => d.has_backing_file(),
-        }
+        self.as_ref().has_backing_file()
     }
     pub fn metadata(&self) -> &MapMetadata {
-        match self {
-            Self::Classic(d) => d.metadata(),
-            Self::Attributed(d) => d.metadata(),
-        }
+        self.as_ref().metadata()
     }
     pub fn map(&self) -> &Map {
-        match self {
-            Self::Classic(d) => d.map(),
-            Self::Attributed(d) => d.map(),
-        }
+        self.as_ref().map()
     }
     pub fn map_mut(&mut self) -> &mut Map {
         match self {
@@ -204,33 +198,8 @@ impl MapDocument {
     pub fn default_extension(&self) -> &'static str {
         self.save_extensions()[0]
     }
-    pub fn open_events(&self, path: &Path) -> Result<EventDocument, ProjectError> {
-        EventDocument::open_unified(path)
-    }
     pub fn auto_load_events(&self) -> Result<Option<EventDocument>, ProjectError> {
-        if !self.has_backing_file() {
-            return Ok(None);
-        }
-
-        let discovered = self
-            .metadata()
-            .root
-            .as_deref()
-            .map(|root| polished_map_project::event_script_path(root, &self.metadata().name))
-            .transpose()?;
-        let path = discovered
-            .filter(|p| p.is_file())
-            .unwrap_or_else(|| self.path().with_extension("asm"));
-        let opened = self.open_events(&path);
-        match opened {
-            Ok(document) => Ok(Some(document)),
-            Err(ProjectError::Io { source, .. })
-                if source.kind() == std::io::ErrorKind::NotFound =>
-            {
-                Ok(None)
-            }
-            Err(error) => Err(error),
-        }
+        EventDocument::open_for_map(self)
     }
     pub fn warp_path(&self, destination: &str) -> Result<PathBuf, String> {
         polished_map_project::resolve_warp_path(self.path(), destination).map_err(|e| e.to_string())

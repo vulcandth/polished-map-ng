@@ -2,8 +2,7 @@
 use crate::output::Failure;
 use clap::Args;
 use polished_map_core::{Graphics, PrintFont, PrintOptions, PrintStyle, RgbImage};
-use polished_map_project::{EventDocument, MapDocument, read_bounded};
-use polished_map_project::{PrintFontFace, PrintFonts, event_script_path};
+use polished_map_project::{EventDocument, MapDocument, PrintFontFace, PrintFonts, read_bounded};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -50,19 +49,10 @@ impl PrintArgs {
             events: self.print_events,
             warp_ids: self.print_warp_ids,
         };
-        let events = if self.print_events {
-            let path = if let Some(path) = &self.events_file {
-                Some(path.clone())
-            } else {
-                let root = doc.metadata().root.as_deref().ok_or_else(|| {
-                    Failure::new("root_required", "event discovery requires a project root")
-                })?;
-                let path = event_script_path(root, &doc.metadata().name)?;
-                path.is_file().then_some(path)
-            };
-            path.map(|path| EventDocument::open(&path)).transpose()?
-        } else {
-            None
+        let events = match (self.print_events, &self.events_file) {
+            (false, _) => None,
+            (true, Some(path)) => Some(EventDocument::open(path)?),
+            (true, None) => EventDocument::open_for_map(doc)?,
         };
         let needs_fonts = options.ids
             || events

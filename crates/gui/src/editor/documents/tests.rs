@@ -4,7 +4,7 @@ use crate::editor::{
     event_workflows::{EventAction, EventChange},
 };
 use egui_kittest::{Harness, kittest::Queryable};
-use polished_map_core::{Command, Point, ResizeAnchor, event_catalog::EVENT_KINDS};
+use polished_map_core::{Command, EventKind, Point, ResizeAnchor};
 use std::fs;
 
 // The shared editor loads a real plusplus map and attribute-aware renderer.
@@ -141,12 +141,12 @@ fn plusplus_map_gui_keeps_history_save_formats_conflicts_and_print_names() {
 }
 
 #[test]
-fn all_plusplus_events_use_shared_options_and_save_reload_without_changing_catalog() {
+fn all_event_macros_use_shared_options_and_survive_save_and_reload() {
     let (dir, mut h) = fixture();
     let path = dir.path().join("Map.asm");
     let untouched = "Header:\r\n\tunknown_macro 1, 2, 1, OTHER\r\n\tdb 99\r\n";
     let mut source = untouched.to_owned();
-    for kind in EVENT_KINDS {
+    for kind in EventKind::ALL {
         source.push_str(&format!(
             "\t{} {}1, 2, {}, {} ; keep\r\n",
             kind.macro_name(),
@@ -167,7 +167,7 @@ fn all_plusplus_events_use_shared_options_and_save_reload_without_changing_catal
     h.state_mut()
         .request_event_change(EventChange::Load(path.clone()));
     let ctx = h.ctx.clone();
-    for (index, kind) in EVENT_KINDS.into_iter().enumerate() {
+    for (index, kind) in EventKind::ALL.into_iter().enumerate() {
         assert_eq!(
             h.state()
                 .loaded
@@ -214,14 +214,20 @@ fn all_plusplus_events_use_shared_options_and_save_reload_without_changing_catal
     crate::editor::save_feedback::tests::dismiss(&mut h);
     let saved = fs::read_to_string(&path).unwrap();
     assert!(saved.starts_with(untouched));
-    assert_eq!(saved.matches("; keep\r\n").count(), 26);
+    assert_eq!(saved.matches("; keep\r\n").count(), 30);
     h.state_mut().request_event_change(EventChange::Unload);
     assert!(h.state().loaded.as_ref().unwrap().events.is_none());
     h.state_mut().request_event_change(EventChange::Load(path));
     h.state_mut().request_event_change(EventChange::Reload);
     let events = h.state().loaded.as_ref().unwrap().events.as_ref().unwrap();
-    assert_eq!(events.script().events().entries().len(), 26);
-    for (event, kind) in events.script().events().entries().iter().zip(EVENT_KINDS) {
+    assert_eq!(events.script().events().entries().len(), 30);
+    for (event, kind) in events
+        .script()
+        .events()
+        .entries()
+        .iter()
+        .zip(EventKind::ALL)
+    {
         let d = event.definition();
         assert_eq!(d.kind, kind);
         assert_eq!((d.x, d.y), (4, 5));

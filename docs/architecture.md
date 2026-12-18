@@ -97,8 +97,8 @@ boundary for a fully prepared candidate; failed open/preview/save operations
 must not partially replace the current document. Feature `impl Editor` blocks
 can access private parent state without exposing it to library callers.
 
-Events need no GUI storage enum: the shared project document retains the catalog
-selected at parse time, source spans, dirty state and conflict hash. Map and
+Events use one parser and source-span serializer. The document retains the
+original macro, source spans, dirty state and conflict hash. Map and
 palette adapters still enforce different output extension and palette-slot
 constraints, so their typed boundaries remain. Tile drafts name their actual
 storage (`Classic`, `AttributedTiles`, `AttributedRoof`), not source branches.
@@ -122,9 +122,11 @@ resolve compound graphics, keep the row offsets and prepare PNG changes for
 both storage types. The classic adapter handles reserved slots and palette
 maps. The attributed adapter enforces its bank limit and definition flags.
 
-Events share a semantic model and source-span serializer, with explicit master,
-plusplus and combined parsing catalogs. Editing does not change a parsed macro's
-kind. [Asset preparation](../crates/gui/src/editor/map_loading.rs) stages
+Script discovery tries project directories before the adjacent script for
+both map types. Loading, reloading and CLI inspection use the same 30 macros.
+The edit precondition binds the source checksum to the recognized lines and
+macro names so an older list of indices cannot silently redirect a command.
+[Asset preparation](../crates/gui/src/editor/map_loading.rs) stages
 Open, New and cross-storage tileset changes. [Palette sessions](../crates/gui/src/editor/palette_session.rs)
 resolve import decisions, warn about missing roof colors and validate the
 rendered candidate before changing the active document. Only the classic

@@ -374,10 +374,7 @@ mod tests {
                 assert_eq!(mask.layout_size()[1], 17);
             }
         }
-        for kind in polished_map_core::EventKind::ALL
-            .into_iter()
-            .chain(polished_map_core::event_catalog::EVENT_KINDS)
-        {
+        for kind in polished_map_core::EventKind::ALL {
             let mask = fonts
                 .rasterize(PrintFont::HelveticaBold14, &kind.symbol().to_string())
                 .unwrap();
@@ -469,10 +466,7 @@ mod tests {
         for text in ["012", "345", "678", "9AB", "CDE", "FF"] {
             fonts.rasterize(PrintFont::CourierBold14, text).unwrap();
         }
-        for kind in polished_map_core::EventKind::ALL
-            .into_iter()
-            .chain(polished_map_core::event_catalog::EVENT_KINDS)
-        {
+        for kind in polished_map_core::EventKind::ALL {
             fonts
                 .rasterize(PrintFont::HelveticaBold14, &kind.symbol().to_string())
                 .unwrap();

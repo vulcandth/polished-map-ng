@@ -12,7 +12,7 @@ pub(crate) fn palette_summary(doc: &PaletteDocument) -> Value {
 
 pub(crate) fn event_summary(doc: &EventDocument) -> Value {
     json!({"source":doc.source().path(), "content_hash":doc.source().content_hash(),
-        "modified":doc.script().events().is_modified(),
+        "edit_hash":doc.edit_hash(),"modified":doc.script().events().is_modified(),
         "events":doc.script().events().entries().iter().enumerate().map(|(index,e)|
             json!({"index":index,"definition":e.definition(),"warp_id":e.warp_id(),
                 "warp_destination":e.warp_destination(),"edited_text":e.is_rewritten().then(|| e.text())})).collect::<Vec<_>>()})

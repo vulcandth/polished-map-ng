@@ -65,14 +65,14 @@ pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
             expected_hash,
         } => {
             let mut doc = EventDocument::open(&input)?;
-            let before = doc.source().content_hash();
+            let before = doc.edit_hash();
             if expected_hash
                 .as_ref()
                 .is_some_and(|hash| Some(hash) != before.as_ref())
             {
                 return Err(Failure::new(
                     "conflict",
-                    "event script differs from the observed state",
+                    "event source or index has changed; preview again with this version",
                 ));
             }
             if apply && expected_hash.is_none() {

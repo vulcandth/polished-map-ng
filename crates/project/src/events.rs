@@ -3,7 +3,7 @@
 //! LGPL-3.0-only; see upstream.lock.toml and NOTICE.md.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
-    discovery::Rules,
+    asset_paths::is_file,
     file_io::{persist_bytes, prepare_target},
     read_bounded,
 };
@@ -94,18 +94,52 @@ pub enum EventScriptError {
     Model(#[from] EventError),
 }
 
-/// Upstream search order. A missing script returns the final fallback path.
+/// Return the first project script in discovery order, or the final candidate
+/// path for diagnostics when no script exists.
+///
+/// # Errors
+/// Rejects invalid names and I/O failures while looking for scripts.
 pub fn event_script_path(root: &Path, map_name: &str) -> Result<PathBuf, ProjectError> {
-    validate_map_name(root, map_name)?;
-    let candidates = ["maps", "SXY", "data/maps/objects", "data/mapObjects"];
-    Ok(candidates
-        .iter()
-        .map(|dir| root.join(dir).join(format!("{map_name}.asm")))
-        .find(|path| path.is_file())
-        .unwrap_or_else(|| root.join(candidates[3]).join(format!("{map_name}.asm"))))
+    Ok(project_script(root, map_name)?
+        .unwrap_or_else(|| root.join(SCRIPT_FALLBACK).join(format!("{map_name}.asm"))))
 }
 
-pub(crate) fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
+const SCRIPT_FALLBACK: &str = "data/mapObjects";
+
+fn project_script(root: &Path, map_name: &str) -> Result<Option<PathBuf>, ProjectError> {
+    validate_map_name(root, map_name)?;
+    let name = format!("{map_name}.asm");
+    for dir in ["maps", "SXY", "data/maps/objects", SCRIPT_FALLBACK] {
+        let path = root.join(dir).join(&name);
+        if is_file(&path)? {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
+}
+
+/// Locate an existing event script, trying project directories before an
+/// adjacent file. A map without a backing file has no automatic script.
+///
+/// # Errors
+/// Invalid map names and filesystem errors stop discovery.
+pub fn event_script_for_map(
+    map: &impl AsRef<crate::MapDocument>,
+) -> Result<Option<PathBuf>, ProjectError> {
+    let map = map.as_ref();
+    if !map.has_backing_file() {
+        return Ok(None);
+    }
+    if let Some(root) = map.metadata().root.as_deref()
+        && let Some(path) = project_script(root, &map.metadata().name)?
+    {
+        return Ok(Some(path));
+    }
+    let path = map.path().with_extension("asm");
+    Ok(is_file(&path)?.then_some(path))
+}
+
+fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
     if map_name.is_empty()
         || !map_name
             .bytes()
@@ -126,7 +160,7 @@ pub(crate) fn validate_map_name(root: &Path, map_name: &str) -> Result<(), Proje
 /// use polished_map_core::EventCommand;
 /// use polished_map_project::EventScript;
 /// let source = "MapEvents:\r\n\twarp_event 1, 2, NEXT_MAP, 1 ; keep\r\n\tdb 99\r\n";
-/// let mut script = EventScript::parse_unified(source)?;
+/// let mut script = EventScript::parse(source)?;
 /// script.apply(&[EventCommand::Move { index: 0, x: 3, y: 4 }])?;
 /// let edited = script.render();
 /// assert!(edited.starts_with("MapEvents:\r\n\twarp_event "));
@@ -140,35 +174,17 @@ pub struct EventScript {
     events: Events,
 }
 impl EventScript {
-    /// Parse the classic event catalog, preserving all other source text.
+    /// Compatibility alias for [`Self::parse`].
+    pub fn parse_unified(source: &str) -> Result<Self, EventScriptError> {
+        Self::parse(source)
+    }
+
+    /// Parse all supported event macros, retaining other assembly verbatim.
+    /// Four-argument map warps are distinct from three-argument script warps.
     ///
     /// # Errors
     /// Rejects oversized/NUL-containing text and malformed recognized events.
     pub fn parse(source: &str) -> Result<Self, EventScriptError> {
-        Self::parse_with_rules(source, Rules::Master)
-    }
-    /// Recognize both pinned catalogs without coupling event syntax to a
-    /// tileset's attribute storage. The four-argument map-warp guard is shared
-    /// with master; script commands and unknown assembly remain untouched.
-    pub fn parse_unified(source: &str) -> Result<Self, EventScriptError> {
-        Self::parse_catalog(source, |name| {
-            EventKind::from_macro(name)
-                .or_else(|| polished_map_core::event_catalog::event_kind_from_macro(name))
-        })
-    }
-    pub(crate) fn parse_with_rules(source: &str, rules: Rules) -> Result<Self, EventScriptError> {
-        Self::parse_catalog(
-            source,
-            match rules {
-                Rules::Master => EventKind::from_macro,
-                Rules::PlusPlus => polished_map_core::event_catalog::event_kind_from_macro,
-            },
-        )
-    }
-    fn parse_catalog(
-        source: &str,
-        lookup: fn(&str) -> Option<EventKind>,
-    ) -> Result<Self, EventScriptError> {
         if source.len() > LIMIT {
             return Err(EventScriptError::Limit);
         }
@@ -188,8 +204,7 @@ impl EventScript {
             }
             let content = body.trim_start_matches(char::is_whitespace);
             let macro_end = content.find(char::is_whitespace).unwrap_or(content.len());
-            let kind = lookup(&content[..macro_end]);
-            let Some(kind) = kind else {
+            let Some(kind) = EventKind::from_macro(&content[..macro_end]) else {
                 continue;
             };
             let args = content[macro_end..].trim_start_matches(char::is_whitespace);
@@ -313,40 +328,44 @@ fn coordinate(token: &str) -> Result<i16, String> {
 #[derive(Clone, Debug)]
 /// Event script plus an observed source hash for conflict-checked saving.
 ///
-/// The parser catalog is selected at open time. Editing and persistence are
-/// shared regardless of the map’s tile-attribute storage.
+/// Parsing, editing and persistence are independent of map storage.
 pub struct EventDocument {
     source: SaveTarget,
     script: EventScript,
 }
 impl EventDocument {
-    /// Open UTF-8 source with the classic event catalog.
+    /// Compatibility alias for [`Self::open`].
+    pub fn open_unified(path: &Path) -> Result<Self, ProjectError> {
+        Self::open(path)
+    }
+
+    /// Discover and open a map's event script, or return `None` when absent.
+    ///
+    /// # Errors
+    /// Returns discovery or parse errors, including a malformed preferred
+    /// script even when a lower-priority alternative is available.
+    pub fn open_for_map(
+        map: &impl AsRef<crate::MapDocument>,
+    ) -> Result<Option<Self>, ProjectError> {
+        event_script_for_map(map)?
+            .as_deref()
+            .map(Self::open)
+            .transpose()
+    }
+
+    /// Open UTF-8 source with all supported event macros.
     ///
     /// # Errors
     /// Rejects read failures, invalid UTF-8/event syntax, and files changing
     /// during observation. Source input is bounded to four MiB.
     pub fn open(path: &Path) -> Result<Self, ProjectError> {
-        Self::open_with_rules(path, Rules::Master)
-    }
-    /// Open using the union of the pinned event catalogs. Persistence retains
-    /// the parsed macro and source spans; opening does not convert the script.
-    pub fn open_unified(path: &Path) -> Result<Self, ProjectError> {
-        Self::open_parsed(path, EventScript::parse_unified)
-    }
-    pub(crate) fn open_with_rules(path: &Path, rules: Rules) -> Result<Self, ProjectError> {
-        Self::open_parsed(path, |source| EventScript::parse_with_rules(source, rules))
-    }
-    fn open_parsed(
-        path: &Path,
-        parse: impl FnOnce(&str) -> Result<EventScript, EventScriptError>,
-    ) -> Result<Self, ProjectError> {
         let source = prepare_target(path)?;
         let bytes = read_bounded(source.path(), LIMIT)?;
         let text = std::str::from_utf8(&bytes).map_err(|e| ProjectError::Format {
             path: source.path.clone(),
             message: e.to_string(),
         })?;
-        let script = parse(text).map_err(|error| ProjectError::Format {
+        let script = EventScript::parse(text).map_err(|error| ProjectError::Format {
             path: source.path.clone(),
             message: error.to_string(),
         })?;
@@ -359,6 +378,23 @@ impl EventDocument {
     pub fn source(&self) -> &SaveTarget {
         &self.source
     }
+    /// SHA-256 precondition for applying commands by index to the observed
+    /// script, or `None` without a source hash. Unlike a file checksum, this
+    /// changes when a parser update recognizes a different sequence of events.
+    /// Unsaved coordinate and field edits leave the precondition unchanged.
+    pub fn edit_hash(&self) -> Option<String> {
+        let mut hash = Sha256::new();
+        hash.update(b"polished-map-ng/event-index/v1\0");
+        hash.update(self.source.hash?);
+        for event in self.script.events().entries() {
+            let definition = event.definition();
+            hash.update((definition.line as u64).to_le_bytes());
+            hash.update(definition.kind.macro_name().as_bytes());
+            hash.update([0]);
+        }
+        Some(crate::file_io::hex_hash(hash.finalize().into()))
+    }
+
     /// Read parsed events and the source-preserving serialization state.
     pub fn script(&self) -> &EventScript {
         &self.script

@@ -25,12 +25,31 @@ fn inspect_reports_padded_overworld_buffer_without_opening_a_window_or_writing()
 
 #[test]
 fn event_cli_previews_then_hash_checks_and_preserves_script() {
+    check_event_preview("", 1);
+    check_event_preview("\tpokemon_event 4, 5, PIKACHU\n\twarp MAP, 1, 2\n", 2);
+}
+
+fn check_event_preview(prefix: &str, count: usize) {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("Town.asm");
     let commands = temp.path().join("commands.json");
     let original = "Label:\r\n\twarp_event 1, 2, TOWN, 1\r\n\tdb 42";
-    fs::write(&path, original).unwrap();
-    fs::write(&commands, r#"[{"op":"move","index":0,"x":9,"y":8}]"#).unwrap();
+    let original = format!("{prefix}{original}");
+    fs::write(&path, &original).unwrap();
+    let batch = serde_json::json!([{"op":"move","index":count-1,"x":9,"y":8}]);
+    fs::write(&commands, batch.to_string()).unwrap();
+    let inspected = Command::new(env!("CARGO_BIN_EXE_polished-map"))
+        .arg("inspect-events")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let inspected: Value = serde_json::from_slice(&inspected.stdout).unwrap();
+    let event = &inspected["result"];
+    assert_eq!(event["events"].as_array().unwrap().len(), count);
+    assert_eq!(
+        event["events"][count - 1]["definition"]["kind"],
+        "warp_event"
+    );
     let run = |extra: &[&str]| {
         let result = Command::new(env!("CARGO_BIN_EXE_polished-map"))
             .arg("edit-events")
@@ -48,8 +67,17 @@ fn event_cli_previews_then_hash_checks_and_preserves_script() {
     let (ok, preview) = run(&[]);
     assert!(ok, "{preview}");
     assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    assert_eq!(preview["result"]["events"][0]["definition"]["x"], 9);
+    assert_eq!(preview["result"]["events"][count - 1]["definition"]["x"], 9);
     let hash = preview["result"]["previous_hash"].as_str().unwrap();
+    assert_eq!(event["edit_hash"], hash);
+    // An earlier client saw a different event at index zero. Even with identical
+    // source bytes, reusing a file-only precondition would now move the wrong one.
+    let legacy = event["content_hash"].as_str().unwrap();
+    assert_eq!(
+        run(&["--apply", "--expected-hash", legacy]).1["error"]["code"],
+        "conflict"
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), original);
     assert_eq!(
         run(&["--apply"]).1["error"]["code"],
         "expected_hash_required"
@@ -61,7 +89,7 @@ fn event_cli_previews_then_hash_checks_and_preserves_script() {
     assert!(run(&["--apply", "--expected-hash", hash]).0);
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        "Label:\r\n\twarp_event  9,  8, TOWN, 1\r\n\tdb 42"
+        format!("{prefix}Label:\r\n\twarp_event  9,  8, TOWN, 1\r\n\tdb 42")
     );
     assert_eq!(
         run(&["--apply", "--expected-hash", hash]).1["error"]["code"],

@@ -37,6 +37,7 @@ pub(crate) enum Action {
         #[arg(long)]
         apply: bool,
         #[arg(long)]
+        /// The preview's previous_hash, covering both source bytes and event indices.
         expected_hash: Option<String>,
     },
     /// Inspect all six palette sets after importing an upstream RGB palette file.

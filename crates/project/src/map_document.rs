@@ -156,6 +156,12 @@ pub struct MapSummary<'a> {
     pub metadata: &'a MapMetadata,
 }
 
+impl AsRef<crate::MapDocument> for MapDocument {
+    fn as_ref(&self) -> &crate::MapDocument {
+        self
+    }
+}
+
 impl MapDocument {
     /// Create an unsaved zero-filled map. This never creates or overwrites a file.
     pub fn new_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {

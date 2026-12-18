@@ -1,10 +1,40 @@
-use polished_map_core::{EventCommand, EventKind, event_catalog::EVENT_KINDS};
+use polished_map_core::{EventCommand, EventKind};
 use polished_map_project::{OpenOptions, ProjectError, attributed::*};
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
 };
+
+// This C++ reference knows a subset of the macros understood by the editor.
+const EVENT_KINDS: [EventKind; 26] = [
+    EventKind::WarpEvent,
+    EventKind::CoordEvent,
+    EventKind::BgEvent,
+    EventKind::ObjectEvent,
+    EventKind::WarpDef,
+    EventKind::XyTrigger,
+    EventKind::Signpost,
+    EventKind::PersonEvent,
+    EventKind::DummyWarp,
+    EventKind::ItemballEvent,
+    EventKind::KeyitemballEvent,
+    EventKind::TmhmballEvent,
+    EventKind::CuttreeEvent,
+    EventKind::FruittreeEvent,
+    EventKind::StrengthboulderEvent,
+    EventKind::SmashrockEvent,
+    EventKind::PokemonEvent,
+    EventKind::PcNurseEvent,
+    EventKind::MartClerkEvent,
+    EventKind::PcChanseyEvent,
+    EventKind::PcBlisseyEvent,
+    EventKind::CavebaseEvent,
+    EventKind::TreebaseLeftEvent1,
+    EventKind::TreebaseLeftEvent2,
+    EventKind::TreebaseRightEvent1,
+    EventKind::TreebaseRightEvent2,
+];
 
 fn write(root: &Path, name: &str, data: impl AsRef<[u8]>) -> PathBuf {
     let path = root.join(name);
@@ -14,10 +44,9 @@ fn write(root: &Path, name: &str, data: impl AsRef<[u8]>) -> PathBuf {
 }
 
 #[test]
-fn catalogs_remain_explicit_and_preserve_macro_metadata_and_warp_ids() {
-    let mut source = String::from(
-        "Label:\r\nwarp_event 1, 2, NOT_INDENTED, 1\n\twarp 1, 2, 1, IGNORED\n\tsign 1,2,IGNORED\n\tobject SPRITE,1,2,IGNORED\n\twarp_to 1,2,IGNORED\n",
-    );
+fn attributed_scripts_preserve_macro_metadata_and_warp_ids() {
+    let mut source =
+        String::from("Label:\r\nwarp_event 1, 2, NOT_INDENTED, 1\n\twarp SCRIPT_COMMAND,1,2\n");
     for kind in EVENT_KINDS {
         source.push_str(&format!(
             "\t{} {}$fe, %11, {}, {} ; retained\r\n",
@@ -48,7 +77,7 @@ fn catalogs_remain_explicit_and_preserve_macro_metadata_and_warp_ids() {
     for (index, (kind, event)) in EVENT_KINDS.into_iter().zip(events).enumerate() {
         let d = event.definition();
         assert_eq!(d.kind, kind);
-        assert_eq!(d.line, index + 7);
+        assert_eq!(d.line, index + 4);
         assert_eq!((d.x, d.y), if kind.y_first() { (3, -2) } else { (-2, 3) });
         assert!(d.hex_coordinates);
         if kind.is_warp() {
@@ -75,25 +104,11 @@ fn catalogs_remain_explicit_and_preserve_macro_metadata_and_warp_ids() {
         EventKind::PokemonEvent.marker_rgb(),
         ([0, 128, 255], [0, 78, 205])
     );
-    for kind in [
-        EventKind::Warp,
-        EventKind::Sign,
-        EventKind::Object,
-        EventKind::WarpTo,
-    ] {
-        assert!(
-            polished_map_core::event_catalog::event_kind_from_macro(kind.macro_name()).is_none()
+    for kind in EventKind::ALL {
+        assert_eq!(
+            polished_map_core::event_catalog::event_kind_from_macro(kind.macro_name()),
+            Some(kind)
         );
-    }
-    for kind in EVENT_KINDS
-        .into_iter()
-        .filter(|k| !EventKind::ALL.contains(k))
-    {
-        assert!(EventKind::from_macro(kind.macro_name()).is_none());
-        let text = format!("\t{} 1, 2, RETAINED\n", kind.macro_name());
-        let master = polished_map_project::EventScript::parse(&text).unwrap();
-        assert!(master.events().entries().is_empty());
-        assert_eq!(master.render(), text);
     }
 }
 
@@ -110,7 +125,7 @@ fn edits_preserve_assembly_and_reject_partial_batches_and_malformed_fields() {
                     y: 8
                 },
                 EventCommand::Move {
-                    index: 2,
+                    index: 3,
                     x: 1,
                     y: 1
                 }
@@ -195,17 +210,20 @@ fn discovery_fallbacks_and_warp_paths_stay_in_the_map_directory() {
     write(&root, "main.asm", "");
     let path = write(&root, "custom/Town.1x1.demo.ablk", [0]);
     let map = MapDocument::open(&path, &OpenOptions::default()).unwrap();
-    for folder in ["SXY", "data/maps/objects", "data/mapObjects"] {
+    let folders = ["SXY", "data/maps/objects", "data/mapObjects"];
+    for folder in folders {
         write(
             &root,
             &format!("{folder}/Town.asm"),
             "\twarp_event 1, 2, TOWN, 1\n",
         );
     }
-    assert_eq!(
-        event_script_path(&root, "Town").unwrap(),
-        root.join("maps/Town.asm")
-    );
+    for folder in folders {
+        let path = root.join(folder).join("Town.asm");
+        assert_eq!(event_script_path(&root, "Town").unwrap(), path);
+        assert_eq!(event_script_for_map(&map).unwrap(), Some(path.clone()));
+        fs::remove_file(path).unwrap();
+    }
     assert!(event_script_for_map(&map).unwrap().is_none());
     let fallback = path.with_extension("asm");
     fs::write(&fallback, "\tpokemon_event 1,2,PIKACHU\n").unwrap();

@@ -7,10 +7,8 @@ use thiserror::Error;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// Recognized assembly event macros, including both legacy and extended catalogs.
-///
-/// Use [`crate::event_catalog`] for context-specific parsing; [`Self::ALL`] is
-/// the original classic catalog, not the union of all variants.
+/// Recognized assembly events in source order when parsed. Macro syntax is
+/// independent of where the project stores its tile attributes.
 pub enum EventKind {
     /// The `warp` assembly macro.
     Warp,
@@ -95,8 +93,8 @@ impl EventKind {
         }
     }
 
-    /// Master's catalog; plusplus has an explicit catalog in `event_catalog::EVENT_KINDS`.
-    pub const ALL: [Self; 22] = [
+    /// All supported event macros, including the historical coordinate orders.
+    pub const ALL: [Self; 30] = [
         Self::Warp,
         Self::Sign,
         Self::Object,
@@ -119,6 +117,14 @@ impl EventKind {
         Self::SmashrockEvent,
         Self::PcNurseEvent,
         Self::MartClerkEvent,
+        Self::PokemonEvent,
+        Self::PcChanseyEvent,
+        Self::PcBlisseyEvent,
+        Self::CavebaseEvent,
+        Self::TreebaseLeftEvent1,
+        Self::TreebaseLeftEvent2,
+        Self::TreebaseRightEvent1,
+        Self::TreebaseRightEvent2,
     ];
     /// Exact assembly macro spelling for this event kind.
     pub fn macro_name(self) -> &'static str {
@@ -155,7 +161,7 @@ impl EventKind {
             Self::TreebaseRightEvent2 => "treebase_right_event_2",
         }
     }
-    /// Look up a macro in the classic catalog; extended-only names return `None`.
+    /// Look up an exact, case-sensitive assembly macro spelling.
     pub fn from_macro(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|kind| kind.macro_name() == name)
     }

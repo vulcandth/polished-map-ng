@@ -49,7 +49,7 @@ fn print_composition_matches_compiled_original_for_all_options() {
     let mut definitions: Vec<_> = (0..15)
         .map(|_| definition(EventKind::WarpEvent, -6, -6, false))
         .collect();
-    for (index, kind) in EventKind::ALL.into_iter().enumerate() {
+    for (index, kind) in super::ORIGINAL_EVENTS.into_iter().enumerate() {
         definitions.push(definition(
             kind,
             (index % 4) as i16,

@@ -24,7 +24,7 @@ fn all_macros_coordinate_orders_prefixes_and_warp_numbering() {
     }
     let script = EventScript::parse(&source).unwrap();
     assert_eq!(script.render(), source);
-    assert_eq!(script.events().entries().len(), 22);
+    assert_eq!(script.events().entries().len(), 30);
     let mut warp_id = 0;
     for (index, event) in script.events().entries().iter().enumerate() {
         let d = event.definition();
@@ -208,6 +208,16 @@ fn field_edits_cannot_shift_coordinates_or_hide_a_warp_from_the_parser() {
 }
 
 #[test]
+fn unreadable_script_directory_cannot_redirect_edits_to_another_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("maps"), "file where directory expected").unwrap();
+    fs::create_dir(root.join("SXY")).unwrap();
+    fs::write(root.join("SXY/Town.asm"), "\twarp_event 1,2, TOWN, 1").unwrap();
+    assert!(event_script_path(root, "Town").is_err());
+}
+
+#[test]
 fn discovery_and_persistence_preserve_bytes_and_check_external_changes() {
     let dir = tempfile::tempdir().unwrap();
     let dirs = ["data/mapObjects", "data/maps/objects", "SXY", "maps"];
@@ -230,12 +240,22 @@ fn discovery_and_persistence_preserve_bytes_and_check_external_changes() {
     }])
     .unwrap();
     let planned = doc.preview_save().unwrap().unwrap();
+    let before = doc.edit_hash().unwrap();
+    assert_eq!(
+        EventDocument::open(&path).unwrap().edit_hash().unwrap(),
+        before
+    );
     fs::write(&path, "external edit").unwrap();
     assert!(matches!(doc.save(), Err(ProjectError::Conflict(_))));
     assert!(doc.script().events().is_modified());
     assert_eq!(fs::read_to_string(&path).unwrap(), "external edit");
     fs::write(&path, original).unwrap();
     doc.save().unwrap();
+    assert_ne!(doc.edit_hash().unwrap(), before);
+    assert_eq!(
+        doc.edit_hash(),
+        EventDocument::open(&path).unwrap().edit_hash()
+    );
     assert_eq!(
         doc.source().content_hash().as_deref(),
         Some(planned.content_hash.as_str())

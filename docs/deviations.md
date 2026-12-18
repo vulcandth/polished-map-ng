@@ -343,6 +343,11 @@ prefix/suffix data and negative hexadecimal representation are retained for thos
 edited lines. This avoids unrelated source churn and follows the repository's
 assembly-preservation rule.
 
+The experimental CLI now uses the editor's complete event catalog. An index
+from a previous version could refer to a different event even with identical
+source bytes. Apply checks a fresh [event preview](cli.md) covering the source
+and ordered event lines. A stale or file-only hash fails without writing.
+
 Upstream's `strtol` accepts partial coordinate expressions and treats unknown
 symbols as zero. This port rejects unsupported expressions, missing coordinates,
 overflow and values that wrap below -6, rather than silently relocating events.

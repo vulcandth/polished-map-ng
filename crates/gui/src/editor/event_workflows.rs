@@ -282,7 +282,7 @@ impl Editor {
             }
         };
         if let Some(path) = path {
-            match loaded.document.open_events(&path) {
+            match EventDocument::open(&path) {
                 Ok(doc) => {
                     self.history.events_changed();
                     loaded.events = Some(doc);

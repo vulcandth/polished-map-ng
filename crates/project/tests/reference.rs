@@ -519,10 +519,36 @@ fn every_bitplane_pair_and_default_palette_match_compiled_upstream() {
         }
     }
 }
+// Only the macros recognized by the pinned C++ oracle belong in its input.
+use polished_map_core::EventKind;
+const ORIGINAL_EVENTS: [EventKind; 22] = [
+    EventKind::Warp,
+    EventKind::Sign,
+    EventKind::Object,
+    EventKind::WarpTo,
+    EventKind::WarpEvent,
+    EventKind::CoordEvent,
+    EventKind::BgEvent,
+    EventKind::ObjectEvent,
+    EventKind::WarpDef,
+    EventKind::XyTrigger,
+    EventKind::Signpost,
+    EventKind::PersonEvent,
+    EventKind::DummyWarp,
+    EventKind::ItemballEvent,
+    EventKind::KeyitemballEvent,
+    EventKind::TmhmballEvent,
+    EventKind::CuttreeEvent,
+    EventKind::FruittreeEvent,
+    EventKind::StrengthboulderEvent,
+    EventKind::SmashrockEvent,
+    EventKind::PcNurseEvent,
+    EventKind::MartClerkEvent,
+];
+
 #[test]
 #[ignore = "requires POLISHED_MAP_EVENT_ORACLE; run in the reference CI job"]
 fn event_coordinates_formatting_and_warps_match_compiled_original() {
-    use polished_map_core::EventKind;
     use polished_map_project::EventScript;
     let oracle =
         std::env::var_os("POLISHED_MAP_EVENT_ORACLE").expect("set POLISHED_MAP_EVENT_ORACLE");
@@ -530,7 +556,7 @@ fn event_coordinates_formatting_and_warps_match_compiled_original() {
     let input = dir.path().join("events.asm");
     let output = dir.path().join("events.tsv");
     let mut source = String::new();
-    for kind in EventKind::ALL {
+    for kind in ORIGINAL_EVENTS {
         for n in -6i32..=511 {
             for base in [10, 16, 2] {
                 let number = |n: i32| match base {

@@ -1,4 +1,4 @@
-//! Unified catalog regressions: event syntax is independent of tileset storage.
+//! Event syntax is independent of tileset storage.
 use polished_map_core::{EventCommand, EventKind};
 use polished_map_project::{EventDocument, EventScript, ProjectError, attributed};
 use std::{fs, path::PathBuf};
@@ -6,7 +6,7 @@ use std::{fs, path::PathBuf};
 const MIXED: &str = "; mixed line endings\r\nTown_MapEvents:\n\twarp SCRIPT_MAP, 4, 5 ; script command\r\n\twarp 1, 2, 3, DEST_MAP ; legacy map warp\n\tpokemon_event 4, 5, PIKACHU, FLAGS ; modern object\r\n\ttreebase_left_event_1 6, 7, FLAGS\n\tobject SPRITE_RED, 8, 9, FLAGS\n\twarp_event 10, 11, OTHER_MAP, 1\n\tcustom_macro 12, 13, KEEP\n\tdb 77";
 
 #[test]
-fn combined_catalog_preserves_script_warps_and_both_parity_catalogs() {
+fn all_entry_points_preserve_script_warps_and_agree_on_event_indices() {
     let script = EventScript::parse_unified(MIXED).unwrap();
     let entries = script.events().entries();
     assert_eq!(
@@ -25,19 +25,14 @@ fn combined_catalog_preserves_script_warps_and_both_parity_catalogs() {
     assert_eq!(entries[0].warp_destination(), Some(("DestMap".into(), 3)));
     assert_eq!(entries[4].warp_id(), Some(2));
     assert_eq!(script.render(), MIXED);
-    // Adding the union entry point must not broaden either parity parser.
-    assert_eq!(
-        EventScript::parse(MIXED).unwrap().events().entries().len(),
-        3
-    );
-    assert_eq!(
-        attributed::parse_event_script(MIXED)
-            .unwrap()
-            .events()
-            .entries()
-            .len(),
-        3
-    );
+    for other in [
+        EventScript::parse(MIXED),
+        attributed::parse_event_script(MIXED),
+    ] {
+        let other = other.unwrap();
+        assert_eq!(other.events(), script.events());
+        assert_eq!(other.render(), MIXED);
+    }
 }
 
 #[test]
@@ -69,7 +64,7 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
         .replace("warp 1, 2, 3,", "warp  2,  3, 3,")
         .replace("pokemon_event 4, 5,", "pokemon_event  5,  6,");
     assert_eq!(fs::read_to_string(&path).unwrap(), expected);
-    let reopened = EventDocument::open_unified(&path).unwrap();
+    let reopened = EventDocument::open(&path).unwrap();
     assert_eq!(reopened.script().events().entries().len(), 5);
     document
         .apply(&[EventCommand::Move {
@@ -86,13 +81,17 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
 #[test]
 #[ignore = "requires all five pinned project fixture environment variables"]
 fn unified_catalog_reads_five_pinned_script_sets_without_changing_source() {
-    for (variable, directory, plus, expected_count) in [
-        ("POLISHED_MAP_POKERED", "data/maps/objects", false, 223),
-        ("POLISHED_MAP_POKEYELLOW", "data/maps/objects", false, 224),
-        ("POLISHED_MAP_POKEGOLD", "maps", false, 368),
-        ("POLISHED_MAP_POKECRYSTAL", "maps", false, 388),
-        ("POLISHED_CRYSTAL_FIXTURE", "maps", true, 607),
+    // Independent counts of indented event declarations in the pinned sources,
+    // excluding three-argument script warps. A byte-identical round trip alone
+    // would also succeed if the parser silently skipped a whole macro family.
+    for (variable, directory, expected_count, expected_events) in [
+        ("POLISHED_MAP_POKERED", "data/maps/objects", 223, 1931),
+        ("POLISHED_MAP_POKEYELLOW", "data/maps/objects", 224, 1964),
+        ("POLISHED_MAP_POKEGOLD", "maps", 368, 3447),
+        ("POLISHED_MAP_POKECRYSTAL", "maps", 388, 3684),
+        ("POLISHED_CRYSTAL_FIXTURE", "maps", 607, 6518),
     ] {
+        let mut events = 0;
         let root = PathBuf::from(std::env::var_os(variable).expect("set pinned project fixture"));
         let mut count = 0;
         for entry in fs::read_dir(root.join(directory)).unwrap() {
@@ -101,30 +100,14 @@ fn unified_catalog_reads_five_pinned_script_sets_without_changing_source() {
                 continue;
             }
             let source = fs::read_to_string(&path).unwrap();
-            let parity = if plus {
-                attributed::parse_event_script(&source)
-            } else {
-                EventScript::parse(&source)
-            }
-            .unwrap();
-            let unified = EventScript::parse_unified(&source)
-                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-            assert_eq!(unified.render(), source);
-            for event in parity.events().entries() {
-                assert!(
-                    unified
-                        .events()
-                        .entries()
-                        .iter()
-                        .any(|candidate| candidate.definition() == event.definition()),
-                    "{}: missing {:?}",
-                    path.display(),
-                    event.definition()
-                );
-            }
+            let parsed =
+                EventScript::parse(&source).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            assert_eq!(parsed.render(), source, "{}", path.display());
+            events += parsed.events().entries().len();
             count += 1;
         }
-        assert_eq!(count, expected_count);
-        eprintln!("{variable}: {count} scripts retain every parity event and exact source");
+        assert_eq!(count, expected_count, "{variable}");
+        assert_eq!(events, expected_events, "{variable}");
+        eprintln!("{variable}: {count} scripts, {events} events and exact source");
     }
 }

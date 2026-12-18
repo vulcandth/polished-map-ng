@@ -3,10 +3,9 @@
 Build and run instructions are in [INSTALL.md](../INSTALL.md). The Rust API and
 JSON responses are experimental; stabilization is objective 4 of the
 [roadmap](roadmap.md). Run a subcommand with `--help` for its complete options.
-These commands use the fixed master project/asset adapters; they do not yet
-expose automatic format detection or plusplus attribute editing. The Rust libraries have
-format-specific and combined discovery entry points. A Polished Map NG package does not change
-the CLI's supported formats.
+Map and asset commands use classic storage. They do not yet expose automatic
+format detection or per-occurrence attribute editing. Event commands recognize
+the full editor catalog independently of map storage.
 
 Examples use placeholder paths and hashes: substitute values from your project
 and the corresponding inspection or preview response.
@@ -46,7 +45,8 @@ Rust callers use `MasterGraphicsOptions::png_platform` or
 `--print-grid`, `--print-ids`, `--print-priority`, `--print-events` and
 `--print-warp-ids` (warp IDs require `--print-events`). `--print-hex` controls block IDs; warp IDs retain the event's
 coordinate base. `--print-dark` selects the dark grid color. Events are discovered
-from the project, or supplied with `--events-file` alongside `--print-events`.
+in project order (`maps`, `SXY`, `data/maps/objects`, `data/mapObjects`), then
+beside the map. Supply `--events-file` with `--print-events` to override discovery.
 Labels use installed bold fonts, without a window or GPU. Supply both
 `--print-mono-font` and `--print-sans-font` with TTF/OTF files to select explicit
 faces (the CLI uses face zero; the Rust API also accepts collection indices and
@@ -176,13 +176,18 @@ not resize a map. GUI map resizing updates the loaded event draft too. Events ha
 undo history in the original compatibility model.
 
 Inspection includes source line numbers, macro kinds, one-based warp IDs and
-parsed warp destinations. All 22 master macros and legacy X/Y orders are
-recognized. Decimal, `$` hexadecimal and `%` binary coordinate literals follow
+parsed warp destinations. All 30 supported macros retain their respective
+X/Y orders. Decimal, `$` hexadecimal and `%` binary coordinate literals follow
 the original byte wrapping; unsupported expressions fail explicitly. The parser
 distinguishes pokered `warp` events from pokecrystal `warp` script commands.
 Saving preserves unrelated assembly, untouched event lines, indentation and
-line endings. Commands validate as a batch before mutation, preview writes
-nothing, and apply requires the preview's content hash. The Rust entry points
+line endings. Commands validate as a batch before mutation. Preview writes
+nothing. Use the preview's `previous_hash` for `--expected-hash`. It matches
+the inspection's `edit_hash` and covers both the file and the ordered event
+indices. The `content_hash` field remains the raw file checksum. Regenerate
+previews from older versions and check indices again before applying them.
+
+The Rust entry points
 are `Events`, `EventCommand`, `EventScript`, `EventDocument` and
 `event_script_path`; these APIs and JSON output remain experimental.
 

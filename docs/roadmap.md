@@ -377,8 +377,10 @@ The shared backend and experimental CLI already exist. Stabilize them after U3
 so both storage models are represented in the public contract; GUI work must continue
 using the same underlying operations in the meantime.
 
-- [x] GUI-independent Rust models/project adapters and experimental master JSON
-  inspect/render/edit previews/apply exist; see [CLI guide](cli.md).
+- [x] GUI-independent Rust models/project adapters and experimental JSON
+  inspect/render/edit previews/apply exist for classic assets. Event commands
+  share the editor's catalog and check index identity on apply. See the
+  [CLI guide](cli.md) and [fixture counts](compatibility.md#five-project-compatibility-matrix).
 - [ ] **A1:** Define versioned Rust/JSON contracts for inspect, validate, render,
   edit and batch, with stable error codes, schemas and deterministic responses.
   Public item documentation and `missing_docs` enforcement are covered by R5;

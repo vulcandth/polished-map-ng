@@ -47,6 +47,12 @@ pub struct MapOpenReport {
     pub trailing_blocks: usize,
 }
 
+impl AsRef<crate::MapDocument> for MapDocument {
+    fn as_ref(&self) -> &crate::MapDocument {
+        &self.inner
+    }
+}
+
 impl MapDocument {
     pub(crate) fn from_inner(inner: crate::MapDocument) -> Self {
         Self { inner }

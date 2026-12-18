@@ -86,7 +86,8 @@ pub use discovery::{
 };
 pub use error::ProjectError;
 pub use events::{
-    EventDocument, EventScript, EventScriptError, event_script_path, resolve_warp_path,
+    EventDocument, EventScript, EventScriptError, event_script_for_map, event_script_path,
+    resolve_warp_path,
 };
 pub use file_io::TilesetOutput;
 pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
