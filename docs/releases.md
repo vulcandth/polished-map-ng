@@ -90,6 +90,10 @@ Shared supplemental license texts are
 stored once under `LICENSES/dependency-supplements`; each inventory record points
 to those paths relative to `LICENSES`. The record's `notices` paths are relative
 to `LICENSES/dependencies/NAME-VERSION`.
+The packager includes license files declared in Cargo manifests and searches
+for notices even under source and test directories. A shared filename check keeps
+documents such as `COPYING.LIB` and `tests/COPYRIGHT` while excluding source
+modules and screenshots that happen to start with the same words.
 
 Internal roadmap, design/compatibility evidence, test fixtures, screenshots,
 source code, tools and build caches do not belong in binary archives. User help

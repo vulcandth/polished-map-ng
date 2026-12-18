@@ -163,22 +163,34 @@ def archive_tree(output, root, name, fmt, archive_name=None):
     return archive
 
 
+# Cargo can name an arbitrary license file. These rules apply only to additional
+# documents found by convention, including nested font and third-party notices.
+NOTICE_NAME = re.compile(r"(?:LICEN[CS]ES?|COPYING|COPYRIGHTS?|NOTICES?|AUTHORS)(?:[-_. ]|$)", re.I)
+NON_DOCUMENT_SUFFIXES = {
+    ".c", ".cc", ".cpp", ".h", ".hpp", ".js", ".py", ".rs", ".ts",
+    ".bmp", ".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".webp",
+}
+
+
+def notice_files(package, root):
+    """Keep declared terms and nested notices even inside source and test directories."""
+    files = {root / package["license_file"]} if package.get("license_file") else set()
+    for path in root.rglob("*"):
+        if (NOTICE_NAME.match(path.name) and path.suffix.lower() not in NON_DOCUMENT_SUFFIXES
+                and path.is_file()):
+            files.add(path)
+    return sorted(files)
+
+
 def notices(destination, packages):
     """Keep selected dependencies' original notice bytes and pinned supplements."""
     inventory = []
     supplements = supplemental_notices()
     for package in packages:
         root = Path(package["manifest_path"]).parent
-        files = set()
-        if package.get("license_file"):
-            files.add(root / package["license_file"])
-        # Includes nested font/third-party notices, not only the crate's license.
-        for path in root.rglob("*"):
-            if path.is_file() and path.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS")):
-                files.add(path)
         name = f'{package["name"]}-{package["version"]}'
         copied = []
-        for path in sorted(files):
+        for path in notice_files(package, root):
             relative = path.relative_to(root)
             target = destination / "dependencies" / name / relative
             target.parent.mkdir(parents=True, exist_ok=True)

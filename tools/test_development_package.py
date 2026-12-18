@@ -154,6 +154,42 @@ class DevelopmentArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 select_packages(candidate, text)
 
+    def test_notice_collection_distinguishes_documents_from_sources_and_assets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            crate = root / "example"
+            dest = root / "LICENSES"
+            dest.mkdir()
+            package = dict(name="example", version="1.0", manifest_path=str(crate / "Cargo.toml"),
+                           source="registry", license=None, authors=[], repository=None)
+
+            def populate(names):
+                for name in names:
+                    path = crate / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(name.encode("utf-8") + b"\r\n")
+
+            populate(["tests/snapshots/licensed-icon-atlas.png", "src/copying.rs",
+                      "src/tests/copying.rs", "icons/NOTICE.svg", "license_report.py",
+                      "authorship.md", "licensed-work.txt"])
+            with self.assertRaisesRegex(ValueError, "No dependency notices"):
+                notices(dest, [package])
+
+            expected = ["LICENSE", "license-apache-2.0", "LICENSE.APACHE", "COPYING.LIB",
+                        "LICENSE-Apache-2.0_WITH_LLVM-exception", "LICENCE-MIT.txt",
+                        "src/spin/LICENSE", "tests/COPYRIGHT", "fonts/NOTICE.md",
+                        "NOTICES.md", "AUTHORS", "legal/terms.custom"]
+            populate(expected)
+            package["license_file"] = "legal/terms.custom"
+            notices(dest, [package])
+            inventory, = json.loads((dest / "dependency-inventory.json").read_text(encoding="utf-8"))
+            copied = dest / "dependencies/example-1.0"
+            self.assertCountEqual(inventory["notices"], expected)
+            self.assertCountEqual((p.relative_to(copied).as_posix()
+                                   for p in copied.rglob("*") if p.is_file()), expected)
+            for name in expected:
+                self.assertEqual((copied / name).read_bytes(), (crate / name).read_bytes())
+
     def test_shared_supplements_are_stored_once_with_resolvable_inventory_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

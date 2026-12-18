@@ -469,10 +469,10 @@ and release acceptance follow the preceding objectives.
   Clean-machine GUI launch and macOS app-switcher appearance remain open.
   Windows multi-resolution resources are implemented in M9.
 - [x] **P3:** Automate checksums, licenses/notices, matching source, lockfile,
-  toolchain/patch records and rebuild/relink instructions; verify archive contents.
+  toolchain/patch records and rebuild/relink instructions. Verify archive contents.
   The development workflow builds all four binaries offline from the published
-  complete source archive. Archive contents, notices, executable metadata and
-  uploaded digests are verified; see [release evidence](releases.md#development-packages)
+  complete source archive. Checks cover archive contents, [nested notices](releases.md#binary-content-policy),
+  executable metadata and uploaded digests. See [release evidence](releases.md#development-packages)
   and [rebuild instructions](rebuild.md).
 - [ ] **P4 — Acceptance:** Install/run packages and complete release workflows
   on all targets, with [release obligations](releases.md) satisfied. Coordinate
