@@ -285,7 +285,7 @@ resources; stale replies cannot alter later drafts. The
 [desktop evidence](compatibility.md#wayland-checks-and-unresolved-limits) records
 its distinct limits.
 
-## Unified main branch
+## Branch policy
 
 New work and normal CI target `main`. `codex/master-review` and
 `codex/plusplus-port` retain the historical launchers.
@@ -308,6 +308,43 @@ the core model. Other actions own reversible checkpoints of the affected
 model, taken only at commit. Graphics rebuild before publication. File
 replacement and save boundaries prevent stale document hashes from being
 restored. See [undo coverage](usage.md#undo-save-and-exit).
+
+## Styling and command discovery
+
+**Retain the shared Light and Dark controls.** [Theme detection](../crates/gui/src/editor/startup_theme.rs)
+provides a first-run default. Saved preferences and explicit changes win.
+[Widget styles](../crates/gui/src/editor/widgets.rs), [font roles](../crates/gui/src/editor/fonts.rs)
+and [menu marks](../crates/gui/src/editor/menu_popup/marks.rs) also control
+text measurement, hit targets, focus and contrast. A different palette alone
+cannot fix a lost outline in a nested menu. Check actual ink in both schemes,
+keyboard navigation, AccessKit state and high DPI before replacing a control.
+
+The [theme assessment](https://github.com/vulcandth/polished-map-ng/issues/37)
+compared these versions against egui 0.37.0. No new dependencies were added.
+
+| Candidate | Compatibility and trade-off |
+| --- | --- |
+| [native-theme-egui 0.8.1](https://docs.rs/native-theme-egui/0.8.1/native_theme_egui/) and [companion widgets](https://crates.io/crates/native-theme-egui-widgets/0.8.1) | This release targets egui 0.37. The [0.8.2 connector](https://crates.io/crates/native-theme-egui/0.8.2) targets 0.38. An exact pin, the theme model and font parser, plus review of default fonts and icons, would be needed. The connectors offer MIT, Apache-2.0 or 0BSD. The [base crate](https://github.com/tiborgats/native-theme#license) also requires Apache-2.0 notices. Useful for system themes if that scope changes. |
+| [egui_native_look 0.2.0](https://github.com/MojzisekJan/egui_native_look) | Supports 0.37 and owns interaction and accessibility as well as painting. Replacing widgets means retesting keyboard, gestures and native styles across hosts. Its MIT-0 license would need review under the current allowlists. |
+| [egui-macview 0.6.11](https://crates.io/crates/egui-macview/0.6.11) | Supports 0.37, uses existing serde dependencies and offers MIT or Apache-2.0. Its [AppKit-style controls](https://github.com/oversluizen/egui-macview) would introduce a separate layout and interaction model for forms. |
+
+These are manifest and design comparisons. No runtime accessibility or
+performance claim follows from a crate's feature list. Additional themes
+remain a separate [proposal](https://github.com/vulcandth/polished-map-ng/issues/36).
+
+**Keep command search as a future option.** The [menu definitions](../crates/gui/src/editor/menu_popup/specs.rs)
+at the [assessment revision](https://github.com/vulcandth/polished-map-ng/tree/dde23cc)
+contain 80 fixed actions and choices across eight menus and three fixed
+submenus, excluding Open Recent. A search for “roof” could usefully distinguish
+changing a roof, editing its tiles and loading colors. First check whether
+testers can find those commands through the existing menus and shortcuts.
+
+If repeated discovery failures warrant [command search](https://github.com/vulcandth/polished-map-ng/issues/67),
+reuse the [menu visitor](../crates/gui/src/editor/menu_popup/presenter.rs) and
+revalidate availability at activation. Show the full menu path, current
+shortcut and checked state. Keep unavailable actions disabled. Test selection,
+Escape, focus restoration, text entry, modals and both storage formats. Avoid
+a second command registry or a shortcut that displaces an existing binding.
 
 ## Deferred proposals
 

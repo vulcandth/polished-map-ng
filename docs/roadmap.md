@@ -51,6 +51,12 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R30:** Assess [theme libraries](https://github.com/vulcandth/polished-map-ng/issues/37)
+  and [command search](https://github.com/vulcandth/polished-map-ng/issues/67).
+  [Keep the current controls and menus](architecture.md#styling-and-command-discovery).
+- [x] **R29:** Keep [long menus](https://github.com/vulcandth/polished-map-ng/issues/155)
+  reachable at minimum height and route [workspace arrows](https://github.com/vulcandth/polished-map-ng/issues/154)
+  to the hovered pane. [Keyboard and pointer checks](compatibility.md#short-menus-and-workspace-keys).
 - [x] **R28:** Offer [four map scales](https://github.com/vulcandth/polished-map-ng/issues/32)
   independently of UI scale. Preserve the quick toggle, picking, markers and
   view settings. [Map scale checks](compatibility.md#map-scale).
@@ -364,7 +370,7 @@ Authorized on November 7 before native parity acceptance. NG now ships alone. No
   historical branches retained; authorized screenshot added; fmt/Clippy/deny/about
   enforced; all five vendor patches audited. [Padding evidence](compatibility.md#reviewed-corrections),
   [vendor audit](dependencies.md#vendor-necessity-audit--november-11-2026),
-  [branch policy](architecture.md#unified-main-branch).
+  [branch policy](architecture.md#branch-policy).
 - [ ] **U3 — In progress, awaiting human acceptance:** Automated pokered,
   pokeyellow, pokegold, pokecrystal and Polished Crystal workflows and cross-storage
   save/reopen checks pass. Focused Windows and isolated Linux X11 checks exist.
@@ -413,7 +419,6 @@ duplicate paths as encountered while keeping both compatibility suites running.
   Windows, retaining exact RGB8 edits and RGB5 controls/export. Parity currently
   targets upstream's Windows native chooser and RGB/hex controls on all OSes.
 - [ ] **I3:** Evaluate separately scoped future proposals after parity:
-  [command palette assessment](https://github.com/vulcandth/polished-map-ng/issues/67),
   [conditional Options dialog](https://github.com/vulcandth/polished-map-ng/issues/68),
   [remaining themes](https://github.com/vulcandth/polished-map-ng/issues/36),
   [adding/removing events](https://github.com/vulcandth/polished-map-ng/issues/11),
@@ -422,9 +427,7 @@ duplicate paths as encountered while keeping both compatibility suites running.
   [tile editor layout review after mockups](https://github.com/vulcandth/polished-map-ng/issues/128),
   [map-connection navigation](https://github.com/vulcandth/polished-map-ng/issues/7),
   [newer project conventions](https://github.com/vulcandth/polished-map-ng/issues/10) after [pret settles its layout](https://github.com/pret/pokered/issues/498),
-  [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35),
-  [replacement artwork](https://github.com/vulcandth/polished-map-ng/issues/26),
-  [theme-library assessment](https://github.com/vulcandth/polished-map-ng/issues/37)
+  [NPC sprite previews with custom-data fallback](https://github.com/vulcandth/polished-map-ng/issues/35)
   and [external popup integration](https://github.com/vulcandth/polished-map-ng/issues/39).
   [`paletteswap` rectangle previews](https://github.com/vulcandth/polished-map-ng/issues/40)
   are explicitly deferred until after the initial release.
