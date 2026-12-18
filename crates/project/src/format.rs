@@ -289,7 +289,7 @@ fn collect_asset_evidence(
     evidence: &mut Vec<FormatEvidence>,
 ) -> Result<(), ProjectError> {
     let attributes = AssetKind::Attributes.existing(root, tileset)?;
-    let blocks = AssetKind::MasterBlocks.existing(root, tileset)?;
+    let blocks = AssetKind::ClassicBlocks.existing(root, tileset)?;
     for (path, format, kind) in [
         (
             attributes.clone(),

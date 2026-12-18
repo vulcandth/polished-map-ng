@@ -4,7 +4,7 @@
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
     discovery::Rules,
-    file_io::{optional_hash, persist_bytes, prepare_target},
+    file_io::{persist_bytes, prepare_target},
     read_bounded,
 };
 use polished_map_core::{EventCommand, EventDefinition, EventError, EventKind, Events};
@@ -375,9 +375,7 @@ impl EventDocument {
     /// # Errors
     /// A changed source hash or failed read rejects the preview.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
-        if optional_hash(self.source.path())? != self.source.hash {
-            return Err(ProjectError::Conflict(self.source.path.clone()));
-        }
+        self.source.verify()?;
         if !self.script.events.is_modified() {
             return Ok(None);
         }

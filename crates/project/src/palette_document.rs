@@ -2,7 +2,7 @@
 //! Export is explicit and independent of map/tileset saves.
 use crate::{
     ProjectError, SaveTarget,
-    file_io::{optional_hash, persist_bytes, prepare_target},
+    file_io::{persist_bytes, prepare_target},
     palettes::parse_palette_table,
     read_bounded,
 };
@@ -132,9 +132,7 @@ impl PaletteDocument {
                 path: path.into(),
                 message,
             })?;
-        if optional_hash(path)? != source.hash {
-            return Err(ProjectError::Conflict(path.into()));
-        }
+        source.verify()?;
         // Plusplus has eight game palettes; 1..6-palette monochrome imports
         // are a master-only format and do not change its selection or colors.
         if evening_fourth {
@@ -189,10 +187,8 @@ impl PaletteDocument {
     /// # Errors
     /// Returns read errors or a conflict if observed content changed.
     pub fn verify_source(&self) -> Result<(), ProjectError> {
-        if let Some(source) = &self.source
-            && optional_hash(&source.path)? != source.hash
-        {
-            return Err(ProjectError::Conflict(source.path.clone()));
+        if let Some(source) = &self.source {
+            source.verify()?;
         }
         Ok(())
     }

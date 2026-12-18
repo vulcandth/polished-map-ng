@@ -1,29 +1,14 @@
 //! Pinned plusplus roof-window.cpp and Config roof paths. LGPL-3.0-only.
 //! Reuse the nine-tile pixel editor, PNG export and guarded roof persistence;
 //! plusplus exposes hue/definition snapshots, never master palette attributes.
-use crate::{
-    PngPlatform, ProjectError, SaveTarget, TilesetOutput,
-    file_io::{optional_hash, prepare_target},
-    graphics::validate_tileset,
-};
+use crate::{PngPlatform, ProjectError, SaveTarget, TilesetOutput};
 use polished_map_core::{
     Tile, TileCommand, TileSnapshot, TilesetError,
     attributed::{Error, RawTileCommand, RawTileSnapshot},
 };
 use std::path::Path;
 
-/// Pinned option-dialogs.cpp uses case-sensitive suffixes for roof choices.
-pub fn list_roofs(root: &Path) -> Result<Vec<String>, ProjectError> {
-    let mut names = crate::asset_names::graphics_stems_with_case(
-        &root.join("gfx/tilesets/roofs"),
-        &[".2bpp.lz", ".2bpp", ".png"],
-        false,
-        true,
-    )?;
-    let mut seen = std::collections::HashSet::new();
-    names.retain(|name| seen.insert(name.clone()));
-    Ok(names)
-}
+pub use crate::list_roofs;
 
 #[derive(Clone, Debug)]
 /// Nine editable roof tiles with a separately observed source and PNG destination.
@@ -34,18 +19,15 @@ pub struct RoofDocument {
 }
 
 impl RoofDocument {
-    /// Union source syntax; roof pixels remain raw and occurrence attributes stay
-    /// in the blockset. Exactly nine tiles are required by both source models.
+    /// Compatibility alias for [`Self::open_in_project`].
     pub fn open_unified_in_project(
         root: &Path,
         name: &str,
         platform: PngPlatform,
     ) -> Result<Self, ProjectError> {
-        Ok(Self {
-            inner: crate::RoofDocument::open_unified_in_project(root, name, [0; 9], platform)?,
-        })
+        Self::open_in_project(root, name, platform)
     }
-    /// Discover and load exactly nine roof tiles with fixed storage rules.
+    /// Discover and load exactly nine raw roof tiles.
     ///
     /// # Errors
     /// Rejects invalid names, read/decode failures, incorrect tile counts, and
@@ -55,27 +37,9 @@ impl RoofDocument {
         name: &str,
         platform: PngPlatform,
     ) -> Result<Self, ProjectError> {
-        validate_tileset(root, name)?;
-        let directory = root.join("gfx/tilesets/roofs");
-        let path = super::graphics_path(&directory, name);
-        let source = prepare_target(&path)?;
-        let tiles = super::read_tiles(&path, platform)?
-            .try_into()
-            .map_err(|_| ProjectError::Format {
-                path: path.clone(),
-                message: "roof graphics must contain exactly nine tiles".into(),
-            })?;
-        if optional_hash(&path)? != source.hash {
-            return Err(ProjectError::Conflict(path));
-        }
         Ok(Self {
-            inner: crate::RoofDocument::from_source(
-                name,
-                platform,
-                tiles,
-                [0; 9],
-                source,
-                prepare_target(&directory.join(format!("{name}.png")))?,
+            inner: crate::RoofDocument::open_in_project_with_png_platform(
+                root, name, [0; 9], platform,
             )?,
         })
     }

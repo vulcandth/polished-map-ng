@@ -49,9 +49,18 @@ impl AttributedAssets {
         order: BankOrder,
         allow_512: bool,
     ) -> Result<Self, ProjectError> {
-        let blocks = attributed::BlocksetDocument::open_unified_in_project(root, name)?;
-        let tiles =
-            attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())?;
+        let tiles = attributed::TilesetDocument::open_in_project(root, name, Default::default())?;
+        Self::with_tiles(tiles, roof, palettes, order, allow_512)
+    }
+
+    fn with_tiles(
+        tiles: attributed::TilesetDocument,
+        roof: Option<&str>,
+        palettes: attributed::PaletteDocument,
+        order: BankOrder,
+        allow_512: bool,
+    ) -> Result<Self, ProjectError> {
+        let blocks = attributed::BlocksetDocument::open_in_project(tiles.root(), tiles.name())?;
         let mut assets = Self {
             allow_512: allow_512
                 || tiles.enables_512_tiles()
@@ -72,27 +81,17 @@ impl AttributedAssets {
         allow_512: bool,
         order: BankOrder,
     ) -> Result<Self, ProjectError> {
-        let root = self.tiles.root();
-        let tiles = self.tiles.replacement(name)?;
-        let blocks = attributed::BlocksetDocument::open_unified_in_project(root, name)?;
-        let roof = self
-            .roof
-            .as_ref()
-            .map(|r| self.open_roof(r.name()))
-            .transpose()?;
-        Ok(Self {
-            allow_512: allow_512
-                || tiles.enables_512_tiles()
-                || blocks.blockset().enables_512_tiles(order),
-            tiles,
-            blocks,
-            roof,
+        Self::with_tiles(
+            self.tiles.replacement(name)?,
+            self.roof.as_ref().map(|roof| roof.name()),
+            self.palettes.clone(),
             order,
-            palettes: self.palettes.clone(),
-        })
+            allow_512,
+        )
     }
+
     pub fn open_roof(&self, name: &str) -> Result<attributed::RoofDocument, ProjectError> {
-        attributed::RoofDocument::open_unified_in_project(
+        attributed::RoofDocument::open_in_project(
             self.tiles.root(),
             name,
             self.tiles.png_platform(),

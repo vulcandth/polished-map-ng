@@ -1,8 +1,8 @@
 //! master Config::roof_png_path and Main_Window::save_roof; separate dirty state.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
-    file_io::{optional_hash, persist_bytes, prepare_target},
-    graphics::{encode_grayscale_png, graphics_path, read_tiles, validate_tileset},
+    file_io::{persist_bytes, prepare_target},
+    graphics::{encode_grayscale_png, graphics_path, read_tiles},
 };
 use polished_map_core::Roof;
 use sha2::{Digest, Sha256};
@@ -31,7 +31,7 @@ pub struct RoofDocument {
     output: SaveTarget,
 }
 impl RoofDocument {
-    /// Discover and load exactly nine roof tiles with fixed storage rules.
+    /// Discover and load exactly nine roof tiles.
     ///
     /// # Errors
     /// Rejects invalid names, read/decode failures, incorrect tile counts, and
@@ -58,40 +58,15 @@ impl RoofDocument {
         attributes: [u8; 9],
         png_platform: crate::PngPlatform,
     ) -> Result<Self, ProjectError> {
-        Self::open_with_sources(root, name, attributes, png_platform, false)
-    }
-    /// Master's roof source syntax with checked unified asset resolution.
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        attributes: [u8; 9],
-        png_platform: crate::PngPlatform,
-    ) -> Result<Self, ProjectError> {
-        Self::open_with_sources(root, name, attributes, png_platform, true)
-    }
-    fn open_with_sources(
-        root: &Path,
-        name: &str,
-        attributes: [u8; 9],
-        png_platform: crate::PngPlatform,
-        unified: bool,
-    ) -> Result<Self, ProjectError> {
-        validate_tileset(root, name)?;
         let directory = root.join("gfx/tilesets/roofs");
-        let path = if unified {
-            crate::graphics::unified_graphics_path(&directory, name)?
-        } else {
-            graphics_path(&directory, name)
-        };
+        let path = graphics_path(&directory, name)?;
         let source = prepare_target(&path)?;
         let tiles = read_tiles(&path, png_platform)?;
         let tiles = tiles.try_into().map_err(|_| ProjectError::Format {
             path: path.clone(),
             message: "roof graphics must contain exactly nine tiles".into(),
         })?;
-        if optional_hash(&path)? != source.hash {
-            return Err(ProjectError::Conflict(path));
-        }
+        source.verify()?;
         Self::from_source(
             name,
             png_platform,
@@ -101,8 +76,17 @@ impl RoofDocument {
             prepare_target(&directory.join(format!("{name}.png")))?,
         )
     }
-    /// Shared storage/export lifecycle; profile adapters own discovery and decoding.
-    pub(crate) fn from_source(
+    /// Compatibility alias for [`Self::open_in_project_with_png_platform`].
+    pub fn open_unified_in_project(
+        root: &Path,
+        name: &str,
+        attributes: [u8; 9],
+        png_platform: crate::PngPlatform,
+    ) -> Result<Self, ProjectError> {
+        Self::open_in_project_with_png_platform(root, name, attributes, png_platform)
+    }
+
+    fn from_source(
         name: &str,
         png_platform: crate::PngPlatform,
         tiles: [polished_map_core::Tile; 9],
@@ -159,9 +143,7 @@ impl RoofDocument {
     }
     fn prepared_bytes(&self) -> Result<Option<Vec<u8>>, ProjectError> {
         for file in [&self.source, &self.output] {
-            if optional_hash(&file.path)? != file.hash {
-                return Err(ProjectError::Conflict(file.path.clone()));
-            }
+            file.verify()?;
         }
         if !self.model.tileset().is_modified() {
             return Ok(None);
@@ -186,9 +168,7 @@ impl RoofDocument {
         let Some(bytes) = self.prepared_bytes()? else {
             return Ok(());
         };
-        if optional_hash(&self.source.path)? != self.source.hash {
-            return Err(ProjectError::Conflict(self.source.path.clone()));
-        }
+        self.source.verify()?;
         persist_bytes(&self.output.path, self.output.hash, &bytes)?;
         self.output.hash = Some(Sha256::digest(&bytes).into());
         self.source = self.output.clone();

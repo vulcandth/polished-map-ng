@@ -5,12 +5,10 @@ use crate::{
     BlocksetDocument, MapDocument, MasterGraphicsOptions, PaletteDocument, ProjectError,
     RoofDocument, SaveTarget, TilesetOutput, codecs,
     file_io::{optional_hash, prepare_target},
-    graphics::{
-        encode_grayscale_png, graphics_path, palette_map_path, read_tiles, tile_slot,
-        validate_tileset,
-    },
+    graphics::{palette_map_path, tile_slot, validate_tileset},
     palettes::map_palette_bank,
     read_bounded, tile_palettes,
+    tile_sources::{Part, TileSources, encode_parts},
     transaction::{Change, persist_pair},
 };
 use polished_map_core::{
@@ -24,14 +22,6 @@ struct Prepared {
     changes: Vec<Change>,
     palette_bytes: Option<Vec<u8>>,
     allow_priority: bool,
-}
-
-#[derive(Clone, Debug)]
-struct Part {
-    source: Option<SaveTarget>,
-    output: SaveTarget,
-    offset: usize,
-    count: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -55,7 +45,6 @@ pub struct MasterTilesetDocument {
     allow_256: bool,
     monochrome: bool,
     allow_priority: bool,
-    unified: bool,
 }
 
 /// Interpretation used when reloading master's graphics and palette map.
@@ -77,30 +66,21 @@ impl MasterTilesetDocument {
         options: &MasterGraphicsOptions,
         session: &PaletteDocument,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        Self::begin_with_sources(doc, name, options, session, false)
+        let root = doc.graphics_root()?;
+        let mut options = options.clone();
+        options.monochrome |= !palette_map_path(root, name)?.is_file();
+        let plan = crate::MapPalettePlan::for_map(doc, name, &options)?;
+        let tileset = Self::open_colors(root, name, &options, session.clone())?;
+        Ok((tileset, plan))
     }
-    /// Unified source-directory resolution while retaining per-tile attributes.
+    /// Compatibility alias for [`Self::begin_for_map`].
     pub fn begin_unified_for_map(
         doc: &MapDocument,
         name: &str,
         options: &MasterGraphicsOptions,
         session: &PaletteDocument,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        Self::begin_with_sources(doc, name, options, session, true)
-    }
-    fn begin_with_sources(
-        doc: &MapDocument,
-        name: &str,
-        options: &MasterGraphicsOptions,
-        session: &PaletteDocument,
-        unified: bool,
-    ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        let root = doc.graphics_root()?;
-        let mut options = options.clone();
-        options.monochrome |= !palette_map_path(root, name)?.is_file();
-        let plan = crate::MapPalettePlan::for_map(doc, name, &options)?;
-        let tileset = Self::open_colors(root, name, &options, session.clone(), unified)?;
-        Ok((tileset, plan))
+        Self::begin_for_map(doc, name, options, session)
     }
     /// Load contextual palettes and graphics without interactive import decisions.
     ///
@@ -120,13 +100,7 @@ impl MasterTilesetDocument {
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();
         let (bank, selected) = map_palette_bank(doc, name, &options)?;
-        Self::open_colors(
-            root,
-            name,
-            &options,
-            PaletteDocument::new(bank, selected),
-            false,
-        )
+        Self::open_colors(root, name, &options, PaletteDocument::new(bank, selected))
     }
 
     /// DAY defaults without map metadata; use open_for_map for contextual colors.
@@ -135,10 +109,10 @@ impl MasterTilesetDocument {
         name: &str,
         options: &MasterGraphicsOptions,
     ) -> Result<Self, ProjectError> {
-        Self::open_colors(root, name, options, PaletteDocument::default(), false)
+        Self::open_colors(root, name, options, PaletteDocument::default())
     }
 
-    /// Load classic graphics with combined source layouts and default Day colors.
+    /// Compatibility alias for [`Self::open_in_project`].
     ///
     /// # Errors
     /// Invalid names, ambiguous assets, reads, codecs and palette layouts can fail.
@@ -147,7 +121,7 @@ impl MasterTilesetDocument {
         name: &str,
         options: &MasterGraphicsOptions,
     ) -> Result<Self, ProjectError> {
-        Self::open_colors(root, name, options, PaletteDocument::default(), true)
+        Self::open_in_project(root, name, options)
     }
 
     fn open_colors(
@@ -155,55 +129,21 @@ impl MasterTilesetDocument {
         name: &str,
         options: &MasterGraphicsOptions,
         palettes: PaletteDocument,
-        unified: bool,
     ) -> Result<Self, ProjectError> {
-        validate_tileset(root, name)?;
-        let gfx = if unified {
-            crate::graphics::unified_graphics_directory(root, name, crate::ProjectFormat::Master)?
-        } else {
-            root.join(if root.join("MAPDATA").is_dir() {
-                "MAPDATA"
-            } else {
-                "gfx/tilesets"
-            })
-        };
-        let (before_name, after_name) = name
-            .split_once('.')
-            .map(|(_, suffix)| suffix.split_once(',').unwrap_or((suffix, "")))
-            .unwrap_or(("", ""));
-        let mut sources = Vec::new();
-        let mut load =
-            |name: &str, optional: bool| -> Result<(Vec<Tile>, Option<SaveTarget>), ProjectError> {
-                if name.is_empty() {
-                    return Ok((Vec::new(), None));
-                }
-                validate_tileset(&gfx, name)?;
-                let path = if unified {
-                    crate::graphics::unified_graphics_path(&gfx, name)?
-                } else {
-                    graphics_path(&gfx, name)
-                };
-                if optional && !path.is_file() {
-                    return Ok((Vec::new(), None));
-                }
-                let observed = prepare_target(&path)?;
-                let tiles = read_tiles(&path, options.png_platform)?;
-                if optional_hash(&path)? != observed.hash {
-                    return Err(ProjectError::Conflict(path));
-                }
-                sources.push(observed.clone());
-                Ok((tiles, Some(observed)))
-            };
-        let (main, main_source) = load(name, false)?;
-        let (before, before_source) = load(before_name, true)?;
-        let (after, after_source) = load(after_name, true)?;
-        let before_end = before.len().div_ceil(16) * 16;
-        let main_count = if after.is_empty() {
-            main.len()
-        } else {
-            main.len().div_ceil(16) * 16
-        };
-        let middle_end = before_end + main_count;
+        let TileSources {
+            before,
+            main,
+            after,
+            main_offset: before_end,
+            after_offset: middle_end,
+            parts,
+            mut sources,
+        } = TileSources::open(
+            root,
+            name,
+            options.png_platform,
+            crate::ProjectFormat::Master,
+        )?;
         let path = palette_map_path(root, name)?;
         let monochrome = options.monochrome || !path.is_file();
         let (ids, palette_source) = if !monochrome {
@@ -214,9 +154,7 @@ impl MasterTilesetDocument {
                     message: e.to_string(),
                 }
             })?;
-            if optional_hash(&path)? != observed.hash {
-                return Err(ProjectError::Conflict(path));
-            }
+            observed.verify()?;
             let ids = codecs::parse_palette_map(&raw).map_err(|e| ProjectError::codec(&path, e))?;
             sources.push(observed.clone());
             (ids, Some((observed, raw)))
@@ -250,12 +188,7 @@ impl MasterTilesetDocument {
             .roof
             .as_ref()
             .map(|name| {
-                let open = if unified {
-                    RoofDocument::open_unified_in_project
-                } else {
-                    RoofDocument::open_in_project_with_png_platform
-                };
-                open(
+                RoofDocument::open_in_project_with_png_platform(
                     root,
                     name,
                     std::array::from_fn(|i| ids.get(i + 0x0a).copied().unwrap_or(9)),
@@ -263,31 +196,7 @@ impl MasterTilesetDocument {
                 )
             })
             .transpose()?;
-        let mut parts = Vec::new();
-        if !before_name.is_empty() {
-            parts.push(Part {
-                source: before_source,
-                output: prepare_target(&gfx.join(format!("{before_name}.png")))?,
-                offset: 0,
-                count: Some(before_end),
-            });
-        }
-        parts.push(Part {
-            source: main_source,
-            output: prepare_target(&gfx.join(format!("{name}.png")))?,
-            offset: before_end,
-            count: (!after_name.is_empty()).then_some(main_count),
-        });
-        if !after_name.is_empty() {
-            parts.push(Part {
-                source: after_source,
-                output: prepare_target(&gfx.join(format!("{after_name}.png")))?,
-                offset: middle_end,
-                count: None,
-            });
-        }
         Ok(Self {
-            unified,
             png_platform: options.png_platform,
             root: std::fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?,
             name: name.into(),
@@ -350,13 +259,7 @@ impl MasterTilesetDocument {
             roof: self.roof.as_ref().map(|r| r.name().to_owned()),
             ..Default::default()
         };
-        let mut tileset = Self::open_colors(
-            &self.root,
-            name,
-            &options,
-            self.palettes.clone(),
-            self.unified,
-        )?;
+        let mut tileset = Self::open_colors(&self.root, name, &options, self.palettes.clone())?;
         // Palette_Map only enables the global priority option; a plain new map
         // does not switch it off after an earlier priority-capable tileset.
         tileset.allow_priority |= self.allow_priority;
@@ -376,12 +279,7 @@ impl MasterTilesetDocument {
             .is_some_and(|roof| roof.roof().tileset().is_modified());
         let roof = name
             .map(|name| {
-                let open = if self.unified {
-                    RoofDocument::open_unified_in_project
-                } else {
-                    RoofDocument::open_in_project_with_png_platform
-                };
-                let mut roof = open(
+                let mut roof = RoofDocument::open_in_project_with_png_platform(
                     &self.root,
                     name,
                     std::array::from_fn(|i| self.model.attributes()[i + 0x0a]),
@@ -560,9 +458,7 @@ impl MasterTilesetDocument {
     /// conflict-checked, and all output bytes are prepared before replacement.
     fn prepare_save(&self, blocks: &Blockset) -> Result<Prepared, ProjectError> {
         for source in &self.sources {
-            if optional_hash(&source.path)? != source.hash {
-                return Err(ProjectError::Conflict(source.path.clone()));
-            }
+            source.verify()?;
         }
         let mut draft = self.model.clone();
         if !draft.is_modified() {
@@ -574,16 +470,14 @@ impl MasterTilesetDocument {
             });
         }
         draft.trim_unused(blocks);
-        let mut changes = Vec::new();
-        for part in &self.parts {
-            let raster = draft.export_region(part.offset, part.count, self.allow_256)?;
-            let bytes = encode_grayscale_png(&part.output.path, &raster)?;
-            changes.push(Change {
-                path: part.output.path.clone(),
-                expected: part.output.hash,
-                bytes,
-            });
-        }
+        let mut changes = encode_parts(
+            &self.parts,
+            self.palette_source
+                .as_ref()
+                .map(|(target, _)| target.path()),
+            None,
+            |offset, count| Ok(draft.export_region(offset, count, self.allow_256)?),
+        )?;
         let allow_priority = self.allow_priority;
         let palette_bytes = if let Some((target, raw)) = &self.palette_source {
             let canonical = draft.palette_map_asm(self.allow_256, allow_priority)?;
@@ -599,22 +493,11 @@ impl MasterTilesetDocument {
         };
         // Preflight sources once more after PNG encoding, before staging writes.
         for source in &self.sources {
-            if optional_hash(&source.path)? != source.hash {
-                return Err(ProjectError::Conflict(source.path.clone()));
-            }
+            source.verify()?;
         }
         for change in &changes {
             if optional_hash(&change.path)? != change.expected {
                 return Err(ProjectError::Conflict(change.path.clone()));
-            }
-        }
-        let mut destinations = std::collections::BTreeSet::new();
-        for change in &changes {
-            if !destinations.insert(&change.path) {
-                return Err(ProjectError::Format {
-                    path: change.path.clone(),
-                    message: "compound outputs resolve to the same destination".into(),
-                });
             }
         }
         Ok(Prepared {

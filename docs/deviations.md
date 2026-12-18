@@ -39,6 +39,15 @@ persisted application IDs and settings keys remain compatible. Development
 archives use short platform names and a short inner directory so Explorer's
 default extraction in Downloads does not duplicate long target/version paths.
 
+## Shared graphics discovery
+
+The editor and library now read the same source layouts. Either storage
+adapter can load CHR graphics, roofs and binary collision files in supported
+locations. The input capacity still comes from the storage model. Earlier
+library calls that emulated a single upstream branch could reject a file
+the editor opened or select another collision file. The ordinary constructors
+and the compatibility aliases now use the editor's precedence.
+
 ## November 14 review adjustments
 
 Review issues #20–26 authorize bounded interface corrections. Checkbox corners

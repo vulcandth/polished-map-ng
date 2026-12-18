@@ -69,7 +69,7 @@ impl MapPalettePlan {
             missing_ok: true,
         }]);
         if options.special_palettes {
-            let gfx = crate::graphics::unified_graphics_directory(root, tileset, doc.rules())?;
+            let gfx = crate::graphics::graphics_directory(root, tileset, doc.rules())?;
             let base = tileset.split('.').next().unwrap_or(tileset);
             let mut paths = Vec::new();
             if doc.has_backing_file() {

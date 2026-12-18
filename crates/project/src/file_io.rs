@@ -18,6 +18,14 @@ pub struct SaveTarget {
 }
 
 impl SaveTarget {
+    /// Check both contents and absence against the original observation.
+    pub(crate) fn verify(&self) -> Result<(), ProjectError> {
+        if optional_hash(&self.path)? != self.hash {
+            return Err(ProjectError::Conflict(self.path.clone()));
+        }
+        Ok(())
+    }
+
     /// Observed destination with a canonicalized parent directory.
     pub fn path(&self) -> &Path {
         &self.path

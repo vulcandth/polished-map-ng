@@ -103,23 +103,17 @@ impl BlocksetDocument {
     /// Invalid asset names, unreadable sources, or inconsistent block/collision
     /// layouts return an error before a document is created.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
-        Self::open_with_collisions_rule(root, tileset, crate::ProjectFormat::PlusPlus)
-    }
-    /// Union collision discovery; offsets/attributes retain their paired format.
-    pub fn open_unified_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
-        Self::open_with_collisions_rule(root, tileset, crate::ProjectFormat::Master)
-    }
-    fn open_with_collisions_rule(
-        root: &Path,
-        tileset: &str,
-        rule: crate::ProjectFormat,
-    ) -> Result<Self, ProjectError> {
         crate::graphics::validate_tileset(root, tileset)?;
-        let offsets = crate::asset_paths::AssetKind::PlusPlusBlocks.path(root, tileset)?;
+        let offsets = crate::asset_paths::AssetKind::AttributedBlocks.path(root, tileset)?;
         let attributes = crate::asset_paths::AssetKind::Attributes.path(root, tileset)?;
-        let collision = crate::asset_paths::AssetKind::Collisions(rule).existing(root, tileset)?;
+        let collision = crate::asset_paths::AssetKind::Collisions.existing(root, tileset)?;
         Self::open(&offsets, &attributes, collision.as_deref())
     }
+    /// Compatibility alias for [`Self::open_in_project`].
+    pub fn open_unified_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
+        Self::open_in_project(root, tileset)
+    }
+
     /// Observed path of the tile-offset/block-definition file.
     pub fn path(&self) -> &Path {
         &self.offsets.path

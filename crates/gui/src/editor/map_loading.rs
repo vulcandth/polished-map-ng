@@ -193,7 +193,7 @@ impl Loaded {
         let (graphics, tileset, blockset, attributed_assets, plan) = match (&document, palettes) {
             (MapDocument::Classic(doc), PaletteDocument::Classic(palettes)) => {
                 let (tiles, plan) =
-                    MasterTilesetDocument::begin_unified_for_map(doc, name, options, &palettes)?;
+                    MasterTilesetDocument::begin_for_map(doc, name, options, &palettes)?;
                 let blocks = BlocksetDocument::open_in_project(root, name)?;
                 let graphics = tiles.graphics(blocks.blockset())?.into();
                 (

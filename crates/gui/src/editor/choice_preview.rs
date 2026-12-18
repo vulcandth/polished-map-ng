@@ -11,7 +11,6 @@ pub(super) use dialog::{Choices, Form};
 #[derive(Clone, PartialEq, Eq)]
 struct Request {
     root: PathBuf,
-    storage: documents::Storage,
     name: Option<String>,
     roof: bool,
 }
@@ -20,7 +19,6 @@ impl Request {
     fn new(editor: &Editor, name: Option<&str>, roof: bool) -> Option<Self> {
         Some(Self {
             root: editor.loaded.as_ref()?.tileset_location()?.0.to_owned(),
-            storage: editor.storage(),
             name: name.map(str::to_owned),
             roof,
         })
@@ -32,39 +30,20 @@ impl Request {
 
     fn read(&self) -> Result<egui::ColorImage, polished_map_project::ProjectError> {
         let name = self.name.as_deref().expect("named preview request");
-        let storage = if !self.roof {
-            polished_map_project::detect_tileset_format(&self.root, name)
-                .map_err(|e| polished_map_project::ProjectError::Format {
+        if self.roof {
+            let roof =
+                polished_map_project::RoofDocument::open_in_project(&self.root, name, [0; 9])?;
+            return Ok(sheet(roof.roof().tileset().tiles(), true));
+        }
+        let storage =
+            polished_map_project::detect_tileset_format(&self.root, name).map_err(|e| {
+                polished_map_project::ProjectError::Format {
                     path: self.root.join(name),
                     message: e.to_string(),
-                })?
-                .into()
-        } else {
-            self.storage
-        };
-        let tiles = match (storage, self.roof) {
-            (documents::Storage::Classic, true) => {
-                polished_map_project::RoofDocument::open_unified_in_project(
-                    &self.root,
-                    name,
-                    [0; 9],
-                    Default::default(),
-                )?
-                .roof()
-                .tileset()
-                .tiles()
-                .to_vec()
-            }
-            (documents::Storage::Attributed, true) => {
-                polished_map_project::attributed::RoofDocument::open_unified_in_project(
-                    &self.root,
-                    name,
-                    Default::default(),
-                )?
-                .tiles()
-                .to_vec()
-            }
-            (documents::Storage::Classic, false) => MasterTilesetDocument::open_unified_in_project(
+                }
+            })?;
+        let tiles = match documents::Storage::from(storage) {
+            documents::Storage::Classic => MasterTilesetDocument::open_in_project(
                 &self.root,
                 name,
                 &MasterGraphicsOptions {
@@ -76,8 +55,8 @@ impl Request {
             .tileset()
             .tiles()
             .to_vec(),
-            (documents::Storage::Attributed, false) => {
-                polished_map_project::attributed::TilesetDocument::open_unified_in_project(
+            documents::Storage::Attributed => {
+                polished_map_project::attributed::TilesetDocument::open_in_project(
                     &self.root,
                     name,
                     Default::default(),
@@ -87,7 +66,7 @@ impl Request {
                 .to_vec()
             }
         };
-        Ok(sheet(&tiles, self.roof))
+        Ok(sheet(&tiles, false))
     }
 }
 
@@ -292,7 +271,6 @@ mod tests {
     fn late_preview_cannot_replace_the_current_selection() {
         let old = Request {
             root: PathBuf::new(),
-            storage: documents::Storage::Classic,
             name: Some("old".into()),
             roof: true,
         };

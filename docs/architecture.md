@@ -115,7 +115,10 @@ Attributed occurrences own palette, bank, flips and priority; raw tiles own pixe
 and independent definition flags. Do not widen classic IDs globally or reinterpret
 classic palette-map bytes as occurrence attributes. Paired offsets/attributes stay
 synchronized behind validated APIs. Shared raster, brush and collision operations
-sit below concrete document adapters.
+sit below concrete document adapters. [Tile sources](../crates/project/src/tile_sources.rs)
+resolve compound graphics, keep the row offsets and prepare PNG changes for
+both storage types. The classic adapter handles reserved slots and palette
+maps. The attributed adapter enforces its bank limit and definition flags.
 
 Events share a semantic model and source-span serializer, with explicit master,
 plusplus and combined parsing catalogs. Editing does not change a parsed macro's

@@ -184,7 +184,7 @@ fn asset_io_failure_is_not_absence_or_an_alternate_format() {
 }
 
 #[test]
-fn shared_collision_resolution_retains_both_parity_precedences() {
+fn collision_discovery_falls_back_to_assembly_only_after_binary_is_absent() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     file(root, "data/tilesets/demo_metatiles.bin", &[0; 16]);
@@ -195,14 +195,15 @@ fn shared_collision_resolution_retains_both_parity_precedences() {
         "tilesets/demo_collision.asm",
         b"\ttilecoll WALL, WALL, WALL, WALL\n",
     );
-    let master = crate::BlocksetDocument::open_in_project(root, "demo").unwrap();
-    let plusplus = crate::attributed::BlocksetDocument::open_in_project(root, "demo").unwrap();
-    assert_eq!(
-        master.collision_path(),
-        Some(fs::canonicalize(binary).unwrap().as_path())
-    );
-    assert_eq!(
-        plusplus.collision_path(),
-        Some(fs::canonicalize(asm).unwrap().as_path())
-    );
+    for selected in [&binary, &asm] {
+        let classic = crate::BlocksetDocument::open_in_project(root, "demo").unwrap();
+        let attributed =
+            crate::attributed::BlocksetDocument::open_in_project(root, "demo").unwrap();
+        assert_eq!(
+            classic.collision_path(),
+            Some(fs::canonicalize(selected).unwrap().as_path())
+        );
+        assert_eq!(attributed.collision_path(), classic.collision_path());
+        fs::remove_file(selected).unwrap();
+    }
 }

@@ -6,15 +6,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::{ProjectError, ProjectFormat};
+use crate::ProjectError;
 
 #[derive(Clone, Copy)]
 pub(crate) enum AssetKind {
-    MasterBlocks,
-    PlusPlusBlocks,
+    ClassicBlocks,
+    AttributedBlocks,
     Attributes,
     PaletteMap,
-    Collisions(ProjectFormat),
+    Collisions,
 }
 
 impl AssetKind {
@@ -23,13 +23,13 @@ impl AssetKind {
         [tileset, base]
             .into_iter()
             .flat_map(|name| match self {
-                Self::MasterBlocks => vec![
+                Self::ClassicBlocks => vec![
                     root.join(format!("data/tilesets/{name}_metatiles.bin")),
                     root.join(format!("gfx/blocksets/{name}.bst")),
                     root.join(format!("MAPDATA/{name}.CEL")),
                     root.join(format!("tilesets/{name}_metatiles.bin")),
                 ],
-                Self::PlusPlusBlocks | Self::Attributes => {
+                Self::AttributedBlocks | Self::Attributes => {
                     let kind = if matches!(self, Self::Attributes) {
                         "attributes"
                     } else {
@@ -46,20 +46,13 @@ impl AssetKind {
                     root.join(format!("color/tilesets/{name}.asm")),
                     root.join(format!("tilesets/{name}_palette_map.asm")),
                 ],
-                Self::Collisions(format) => {
-                    let mut paths = vec![
-                        root.join(format!("data/tilesets/{name}_collision.asm")),
-                        root.join(format!("data/tilesets/{name}_collision.inc")),
-                    ];
-                    if format == ProjectFormat::Master {
-                        paths.push(root.join(format!("data/tilesets/{name}_collision.bin")));
-                    }
-                    paths.extend([
-                        root.join(format!("tilesets/{name}_collision.asm")),
-                        root.join(format!("tilesets/{name}_collision.bin")),
-                    ]);
-                    paths
-                }
+                Self::Collisions => vec![
+                    root.join(format!("data/tilesets/{name}_collision.asm")),
+                    root.join(format!("data/tilesets/{name}_collision.inc")),
+                    root.join(format!("data/tilesets/{name}_collision.bin")),
+                    root.join(format!("tilesets/{name}_collision.asm")),
+                    root.join(format!("tilesets/{name}_collision.bin")),
+                ],
             })
             .collect()
     }

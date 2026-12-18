@@ -26,18 +26,21 @@ fn chr(tiles: usize) -> String {
 }
 
 #[test]
-fn chr_capacity_follows_storage_and_parity_stays_binary_only() {
+fn chr_capacity_follows_storage_through_all_entry_points() {
     let dir = tempfile::tempdir().unwrap();
     let path = file(dir.path(), "gfx/tilesets/demo.CHR", chr(512));
     let tiles = read_unified_tiles(&path, Default::default(), ProjectFormat::PlusPlus).unwrap();
     assert_eq!(tiles.len(), 512);
     assert!(tiles.iter().all(|t| t.hues() == &[2; 64]));
     assert!(read_unified_tiles(&path, Default::default(), ProjectFormat::Master).is_err());
-    assert!(attributed::read_tiles(&path, Default::default()).is_err());
-    assert!(
-        attributed::TilesetDocument::open_in_project(dir.path(), "demo", Default::default())
-            .is_err()
+    assert_eq!(
+        attributed::read_tiles(&path, Default::default()).unwrap(),
+        tiles
     );
+    let doc = attributed::TilesetDocument::open_in_project(dir.path(), "demo", Default::default())
+        .unwrap();
+    assert_eq!(doc.loaded_tile_count(), 512);
+    assert_eq!(doc.model().tiles(), tiles);
     fs::write(&path, chr(513)).unwrap();
     assert!(read_unified_tiles(&path, Default::default(), ProjectFormat::PlusPlus).is_err());
     for invalid in ["\tdb 256\n", "\tdb MISSING\n", "\tdb 1\n"] {
@@ -88,9 +91,10 @@ fn selected_asset_controls_directory_and_compound_layout() {
         allow_256: true,
         ..Default::default()
     };
-    assert!(MasterTilesetDocument::open_in_project(root, name, &options).is_err());
+    let classic = MasterTilesetDocument::open_in_project(root, name, &options).unwrap();
     let master = MasterTilesetDocument::open_unified_in_project(root, name, &options).unwrap();
     assert_eq!(master.tileset().tiles()[16].hues(), &[2; 64]);
+    assert_eq!(classic.tileset().tiles(), master.tileset().tiles());
     let plus = attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())
         .unwrap();
     assert_eq!(plus.loaded_tile_count(), 50); // before padded to 16, main to 32, after 2
@@ -114,7 +118,7 @@ fn selected_asset_controls_directory_and_compound_layout() {
 }
 
 #[test]
-fn attributed_collision_union_preserves_parity_and_precedence() {
+fn collision_precedence_is_consistent_for_both_block_layouts() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     file(root, "data/tilesets/demo_metatiles.bin", [0; 16]);
@@ -130,9 +134,12 @@ fn attributed_collision_union_preserves_parity_and_precedence() {
         union.collision_path().unwrap(),
         binary.canonicalize().unwrap()
     );
-    let parity = attributed::BlocksetDocument::open_in_project(root, "demo").unwrap();
-    assert_eq!(
-        parity.collision_path().unwrap(),
+    let attributed = attributed::BlocksetDocument::open_in_project(root, "demo").unwrap();
+    let classic = polished_map_project::BlocksetDocument::open_in_project(root, "demo").unwrap();
+    assert_eq!(attributed.collision_path(), union.collision_path());
+    assert_eq!(attributed.collision_path(), classic.collision_path());
+    assert_ne!(
+        attributed.collision_path().unwrap(),
         asm.canonicalize().unwrap()
     );
     fs::write(binary, [0]).unwrap();
@@ -144,7 +151,8 @@ fn chr_roof_keeps_nine_tile_contract_source_and_conflict_guard() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let source = file(root, "gfx/tilesets/roofs/demo.CHR", chr(9));
-    assert!(attributed::RoofDocument::open_in_project(root, "demo", Default::default()).is_err());
+    let raw = attributed::RoofDocument::open_in_project(root, "demo", Default::default()).unwrap();
+    assert_eq!(raw.source().path(), source.canonicalize().unwrap());
     let mut roof =
         attributed::RoofDocument::open_unified_in_project(root, "demo", Default::default())
             .unwrap();

@@ -132,7 +132,7 @@ fn conflict_in_any_domain_or_duplicate_destination_never_partially_saves() {
 }
 
 #[test]
-fn discovery_uses_full_name_before_base_and_ignores_master_only_paths() {
+fn discovery_uses_full_name_before_base_for_blocks_attributes_and_binary_collisions() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     fs::create_dir_all(root.join("data/tilesets")).unwrap();
@@ -145,7 +145,12 @@ fn discovery_uses_full_name_before_base_and_ignores_master_only_paths() {
     let doc = BlocksetDocument::open_in_project(root, "demo.extra").unwrap();
     assert_eq!(doc.blockset().offsets().blocks()[0], [2; 16]);
     assert_eq!(doc.blockset().attributes()[0], [2; 16]);
-    assert!(doc.collision_path().is_none());
+    assert_eq!(
+        doc.collision_path().unwrap(),
+        root.join("data/tilesets/demo.extra_collision.bin")
+            .canonicalize()
+            .unwrap()
+    );
     assert!(BlocksetDocument::open_in_project(root, "../demo").is_err());
 }
 

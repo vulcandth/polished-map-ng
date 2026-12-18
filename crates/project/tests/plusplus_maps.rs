@@ -74,7 +74,14 @@ fn discovery_keeps_roots_macros_asset_directories_and_formats_separate() {
     ] {
         write(root, &format!("gfx/tilesets/roofs/{file}"), "");
     }
-    assert_eq!(list_roofs(root).unwrap(), ["roof2", "roof10"]);
+    assert_eq!(
+        list_roofs(root).unwrap(),
+        ["bad", "legacy", "roof2", "roof10"]
+    );
+    assert_eq!(
+        list_roofs(root).unwrap(),
+        polished_map_project::list_roofs(root).unwrap()
+    );
     fs::remove_file(root.join("data/maps/maps.asm")).unwrap();
     write(
         root,

@@ -70,6 +70,7 @@ mod print_fonts;
 mod roof;
 mod roof_layout;
 mod tile_palettes;
+mod tile_sources;
 mod tileset;
 mod transaction;
 
@@ -92,8 +93,8 @@ pub use format::{
     find_unified_project_root, unified_tileset_choices,
 };
 pub use graphics::{
-    load_master_graphics, load_master_map_graphics, read_unified_tiles, write_new_png, write_png,
-    write_png_export,
+    load_master_graphics, load_master_map_graphics, read_tiles_for_storage,
+    read_tiles_for_storage as read_unified_tiles, write_new_png, write_png, write_png_export,
 };
 pub use legacy_preferences::{
     LegacyPreferenceError, LegacyPreferences, LegacyUserLocation, find_legacy_plusplus_preferences,

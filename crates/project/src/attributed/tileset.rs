@@ -2,8 +2,7 @@
 //! LGPL-3.0-only. Shared codecs, PNG encoding and guarded staging supply I/O.
 use crate::{
     PngPlatform, ProjectError, SaveTarget, TilesetOutput,
-    file_io::{optional_hash, prepare_target},
-    graphics::{encode_grayscale_png, validate_tileset},
+    tile_sources::{Part, TileSources, encode_parts},
     transaction::{Change, persist_pair},
 };
 use polished_map_core::{
@@ -12,14 +11,6 @@ use polished_map_core::{
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-
-#[derive(Clone, Debug)]
-struct Part {
-    source: Option<SaveTarget>,
-    output: SaveTarget,
-    offset: usize,
-    count: Option<usize>,
-}
 
 #[derive(Clone, Debug)]
 /// Raw graphics, definition flags and observed component files for attributed blocks.
@@ -33,11 +24,10 @@ pub struct TilesetDocument {
     model: RawTileset,
     loaded_tiles: usize,
     parts: Vec<Part>,
-    unified: bool,
 }
 
 impl TilesetDocument {
-    /// Load raw PNG/2bpp/LZ components with fixed attributed discovery rules.
+    /// Read PNG, 2bpp, CHR or LZ components with per-occurrence attributes.
     ///
     /// # Errors
     /// Rejects invalid names, read/decode failures, compound layouts exceeding
@@ -47,85 +37,17 @@ impl TilesetDocument {
         name: &str,
         platform: PngPlatform,
     ) -> Result<Self, ProjectError> {
-        Self::open_with_sources(root, name, platform, false)
-    }
-    /// Attributed tiles with the union source layouts and CHR syntax.
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        platform: PngPlatform,
-    ) -> Result<Self, ProjectError> {
-        Self::open_with_sources(root, name, platform, true)
-    }
-    /// Preserve the source policy when replacing graphics within a document.
-    pub fn replacement(&self, name: &str) -> Result<Self, ProjectError> {
-        Self::open_with_sources(&self.root, name, self.platform, self.unified)
-    }
-    fn open_with_sources(
-        root: &Path,
-        name: &str,
-        platform: PngPlatform,
-        unified: bool,
-    ) -> Result<Self, ProjectError> {
-        validate_tileset(root, name)?;
         let root = std::fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?;
-        let directory = if unified {
-            crate::graphics::unified_graphics_directory(
-                &root,
-                name,
-                crate::ProjectFormat::PlusPlus,
-            )?
-        } else {
-            root.join("gfx/tilesets")
-        };
-        let (before_name, after_name) = name
-            .split_once('.')
-            .map(|(_, s)| s.split_once(',').unwrap_or((s, "")))
-            .unwrap_or(("", ""));
-        let load = |component: &str,
-                    optional: bool|
-         -> Result<(Vec<Tile>, Option<SaveTarget>), ProjectError> {
-            if component.is_empty() {
-                return Ok((Vec::new(), None));
-            }
-            validate_tileset(&directory, component)?;
-            let path = if unified {
-                crate::graphics::unified_graphics_path(&directory, component)?
-            } else {
-                super::graphics_path(&directory, component)
-            };
-            if optional && !path.is_file() {
-                return Ok((Vec::new(), None));
-            }
-            let source = prepare_target(&path)?;
-            let tiles = crate::graphics::read_tiles_for_storage(
-                &path,
-                platform,
-                crate::ProjectFormat::PlusPlus,
-                unified,
-            )?;
-            if optional_hash(&path)? != source.hash {
-                return Err(ProjectError::Conflict(path));
-            }
-            Ok((tiles, Some(source)))
-        };
-        let (main, main_source) = load(name, false)?;
-        let (before, before_source) = load(before_name, true)?;
-        let (after, after_source) = load(after_name, true)?;
-        let before_count = before.len().div_ceil(16) * 16;
-        let main_count = if after.is_empty() {
-            main.len()
-        } else {
-            main.len().div_ceil(16) * 16
-        };
-        let after_offset = before_count + main_count;
+        let TileSources {
+            before,
+            main,
+            after,
+            main_offset: before_count,
+            after_offset,
+            parts,
+            ..
+        } = TileSources::open(&root, name, platform, crate::ProjectFormat::PlusPlus)?;
         let loaded_tiles = after_offset + after.len();
-        if loaded_tiles > 512 {
-            return Err(ProjectError::Format {
-                path: directory.join(name),
-                message: "compound plusplus graphics exceed 512 tiles including row padding".into(),
-            });
-        }
         let mut tiles = vec![Tile::new([0; 64])?; 512];
         let mut defined = vec![false; 512];
         for (offset, component) in [(0, &before), (before_count, &main), (after_offset, &after)] {
@@ -135,29 +57,6 @@ impl TilesetDocument {
             }
         }
         let model = RawTileset::new(tiles, defined)?;
-        let mut parts = Vec::new();
-        if !before_name.is_empty() {
-            parts.push(Part {
-                source: before_source,
-                output: prepare_target(&directory.join(format!("{before_name}.png")))?,
-                offset: 0,
-                count: (before_count != 0).then_some(before_count),
-            });
-        }
-        parts.push(Part {
-            source: main_source,
-            output: prepare_target(&directory.join(format!("{name}.png")))?,
-            offset: before_count,
-            count: (!after_name.is_empty() && main_count != 0).then_some(main_count),
-        });
-        if !after_name.is_empty() {
-            parts.push(Part {
-                source: after_source,
-                output: prepare_target(&directory.join(format!("{after_name}.png")))?,
-                offset: after_offset,
-                count: None,
-            });
-        }
         Ok(Self {
             root,
             name: name.into(),
@@ -165,9 +64,22 @@ impl TilesetDocument {
             model,
             loaded_tiles,
             parts,
-            unified,
         })
     }
+    /// Compatibility alias for [`Self::open_in_project`].
+    pub fn open_unified_in_project(
+        root: &Path,
+        name: &str,
+        platform: PngPlatform,
+    ) -> Result<Self, ProjectError> {
+        Self::open_in_project(root, name, platform)
+    }
+
+    /// Load replacement graphics from the same project with the same PNG interpretation.
+    pub fn replacement(&self, name: &str) -> Result<Self, ProjectError> {
+        Self::open_in_project(&self.root, name, self.platform)
+    }
+
     /// Canonical project directory used for component discovery.
     pub fn root(&self) -> &Path {
         &self.root
@@ -229,9 +141,7 @@ impl TilesetDocument {
             .iter()
             .flat_map(|p| p.source.iter().chain(std::iter::once(&p.output)))
         {
-            if optional_hash(&target.path)? != target.hash {
-                return Err(ProjectError::Conflict(target.path.clone()));
-            }
+            target.verify()?;
         }
         Ok(())
     }
@@ -264,30 +174,9 @@ impl TilesetDocument {
         let mut changes = Vec::new();
         if draft.is_modified() {
             draft.trim_unused(blocks, order);
-            let mut destinations = std::collections::BTreeSet::new();
-            let mut output_tiles = 0;
-            for part in &self.parts {
-                if !destinations.insert(&part.output.path) {
-                    return Err(ProjectError::Format {
-                        path: part.output.path.clone(),
-                        message: "compound outputs resolve to the same destination".into(),
-                    });
-                }
-                let raster = draft.export_region(part.offset, part.count)?;
-                output_tiles += raster.width as usize * raster.height as usize / 64;
-                if output_tiles > 512 {
-                    return Err(ProjectError::Format {
-                        path: part.output.path.clone(),
-                        message: "saved compound graphics would exceed 512 tiles when reopened"
-                            .into(),
-                    });
-                }
-                changes.push(Change {
-                    path: part.output.path.clone(),
-                    expected: part.output.hash,
-                    bytes: encode_grayscale_png(&part.output.path, &raster)?,
-                });
-            }
+            changes = encode_parts(&self.parts, None, Some(512), |offset, count| {
+                Ok(draft.export_region(offset, count)?)
+            })?;
             self.verify_unchanged()?;
         }
         Ok((draft, changes))

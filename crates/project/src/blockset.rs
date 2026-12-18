@@ -80,8 +80,8 @@ impl BlocksetDocument {
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
         crate::graphics::validate_tileset(root, tileset)?;
         Self::open_with_collisions(
-            &crate::asset_paths::AssetKind::MasterBlocks.path(root, tileset)?,
-            crate::asset_paths::AssetKind::Collisions(crate::ProjectFormat::Master)
+            &crate::asset_paths::AssetKind::ClassicBlocks.path(root, tileset)?,
+            crate::asset_paths::AssetKind::Collisions
                 .existing(root, tileset)?
                 .as_deref(),
         )
