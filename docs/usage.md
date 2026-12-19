@@ -183,8 +183,9 @@ block. Failed replacements preserve the previous assets and preview. Changing
 tilesets does not rewrite map header constants or write any files.
 
 Both Change dialogs show a read-only grayscale preview of the selected graphics.
-The capped dropdown scrolls when a project has more choices. The tileset client
-fits the sheet within screen limits; larger previews scroll independently. The
+In long dropdowns, use the arrows to scroll one choice at a time, click the
+track to move a page or drag the thumb. Scrolling keeps the list open and
+preserves the selection. Larger tileset previews scroll independently. The
 roof preview keeps a compact client. Selecting a name only updates
 the preview: OK applies the change, while Cancel preserves the loaded assets.
 

@@ -68,12 +68,7 @@ fn combo(
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     child.spacing_mut().interact_size.y = 22.0;
     child.add_enabled_ui(enabled, |ui| {
-        crate::editor::widgets::dropdown::combo(name)
-            .width(rect.width())
-            .truncate()
-            .selected_text(selected)
-            .show_ui(ui, contents)
-            .response
+        widgets::dropdown::combo(ui, name, selected, rect.width(), None, contents)
             .on_hover_text(selected)
             .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, enabled, name));
     });
@@ -179,7 +174,7 @@ impl Editor {
                     true,
                     |ui| {
                         for &(w, h) in sizes.choices() {
-                            crate::editor::widgets::dropdown::value(
+                            widgets::dropdown::value(
                                 ui,
                                 &mut dimensions,
                                 (w, h),
@@ -211,7 +206,7 @@ impl Editor {
                 !form.tilesets.is_empty(),
                 |ui| {
                     for choice in &form.tilesets {
-                        crate::editor::widgets::dropdown::value(
+                        widgets::dropdown::value(
                             ui,
                             &mut form.tileset,
                             choice.name.clone(),
@@ -235,19 +230,9 @@ impl Editor {
                 &current,
                 !form.roofs.is_empty(),
                 |ui| {
-                    crate::editor::widgets::dropdown::value(
-                        ui,
-                        &mut form.roof,
-                        String::new(),
-                        "(none)",
-                    );
+                    widgets::dropdown::value(ui, &mut form.roof, String::new(), "(none)");
                     for name in &form.roofs {
-                        crate::editor::widgets::dropdown::value(
-                            ui,
-                            &mut form.roof,
-                            name.clone(),
-                            name,
-                        );
+                        widgets::dropdown::value(ui, &mut form.roof, name.clone(), name);
                     }
                 },
             );
@@ -330,23 +315,24 @@ impl Editor {
                                 .iter()
                                 .find(|(layout, _)| *layout == selected)
                                 .map_or("", |(_, name)| *name);
-                            let response =
-                                crate::editor::widgets::dropdown::combo("project-roof-palettes")
-                                    .width(control_width)
-                                    .truncate()
-                                    .selected_text(name)
-                                    .show_ui(ui, |ui| {
-                                        for (layout, name) in roof_colors::LAYOUTS {
-                                            crate::editor::widgets::dropdown::value(
-                                                ui,
-                                                &mut form.roof_layout,
-                                                Some(layout),
-                                                name,
-                                            );
-                                        }
-                                    })
-                                    .response
-                                    .labelled_by(label.id);
+                            let response = widgets::dropdown::combo(
+                                ui,
+                                "project-roof-palettes",
+                                name,
+                                control_width,
+                                None,
+                                |ui| {
+                                    for (layout, name) in roof_colors::LAYOUTS {
+                                        widgets::dropdown::value(
+                                            ui,
+                                            &mut form.roof_layout,
+                                            Some(layout),
+                                            name,
+                                        );
+                                    }
+                                },
+                            )
+                            .labelled_by(label.id);
                             response.widget_info(|| {
                                 egui::WidgetInfo::labeled(
                                     egui::Role::ComboBox,

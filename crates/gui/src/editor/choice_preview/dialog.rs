@@ -142,12 +142,13 @@ impl Form {
                 egui::UiBuilder::new().max_rect(rect(offset, 10.0, combo_width, 22.0)),
                 |ui| {
                     ui.spacing_mut().interact_size.y = 22.0;
-                    widgets::dropdown::combo(layout.combo_id)
-                        .height(layout.menu_height)
-                        .width(combo_width)
-                        .truncate()
-                        .selected_text(current)
-                        .show_ui(ui, |ui| {
+                    widgets::dropdown::combo(
+                        ui,
+                        layout.combo_id,
+                        current,
+                        combo_width,
+                        Some(layout.menu_height),
+                        |ui| {
                             for i in 0..layout.count {
                                 widgets::dropdown::value(
                                     ui,
@@ -156,9 +157,9 @@ impl Form {
                                     self.choices.label(i),
                                 );
                             }
-                        })
-                        .response
-                        .on_hover_text(current);
+                        },
+                    )
+                    .on_hover_text(current);
                 },
             );
             let preview_area = rect(10.0, 44.0, 260.0, height - 90.0);

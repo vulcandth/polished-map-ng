@@ -23,15 +23,11 @@ pub(in crate::editor) fn selector(
     selected: &mut u8,
     width: f32,
 ) -> egui::Response {
-    dropdown::combo(id)
-        .selected_text(NAMES[usize::from(*selected)])
-        .width(width)
-        .show_ui(ui, |ui| {
-            for (index, name) in NAMES[..8].iter().enumerate() {
-                dropdown::value(ui, selected, index as u8, *name);
-            }
-        })
-        .response
+    dropdown::combo(ui, id, NAMES[usize::from(*selected)], width, None, |ui| {
+        for (index, name) in NAMES[..8].iter().enumerate() {
+            dropdown::value(ui, selected, index as u8, *name);
+        }
+    })
 }
 
 /// Shared size and border for the palette preview and numbered paint colors.

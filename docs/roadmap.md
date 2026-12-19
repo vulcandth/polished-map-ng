@@ -51,6 +51,9 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R32:** Share 16-point scrollbars across dropdowns, menus, sheets and
+  workspace views. Keep scrolling independent of selection and dismissal.
+  [Interaction and DPI checks](compatibility.md#scrollbar-arrows).
 - [x] **R31:** Keep one [pending document command](https://github.com/vulcandth/polished-map-ng/issues/156)
   through confirmation or cancel. Check [input order and disk contents](compatibility.md#document-navigation).
 - [x] **R30:** Assess [theme libraries](https://github.com/vulcandth/polished-map-ng/issues/37)

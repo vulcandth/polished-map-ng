@@ -199,10 +199,12 @@ fn raw_sheet_middle_pan_clamps_without_selecting_swapping_or_editing() {
             if expanded {
                 let client = h.state().tileset_form.as_ref().unwrap().client_bounds;
                 for (label, expected) in [("Scroll down", 16.0), ("Scroll up", 0.0)] {
-                    h.get_all_by_label(label)
+                    let arrow = h
+                        .get_all_by_label(label)
                         .find(|node| client.contains(node.rect().center()))
-                        .unwrap()
-                        .click();
+                        .unwrap();
+                    assert_eq!(arrow.rect().width(), widgets::scrollbar::WIDTH);
+                    arrow.click();
                     h.run();
                     let form = h.state().tileset_form.as_ref().unwrap();
                     assert_eq!(form.sheet_scroll.offset(), expected);

@@ -31,9 +31,6 @@ impl SheetScroll {
         content_height: f32,
         add_contents: impl FnOnce(&mut egui::Ui, bool) -> R,
     ) -> R {
-        ui.spacing_mut().scroll.bar_width = grid::VIEW_WIDTH - grid::SHEET_WIDTH;
-        ui.spacing_mut().scroll.bar_inner_margin = 0.0;
-        ui.spacing_mut().scroll.bar_outer_margin = 0.0;
         let pan = self.pan.update(
             ui,
             Vec2::new(0.0, self.offset),

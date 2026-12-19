@@ -87,7 +87,11 @@ and control styles. Its [actions](../crates/gui/src/editor/widgets/actions.rs) m
 owns button order, layout, padding and focus. [Grid](../crates/gui/src/editor/widgets/grid.rs)
 owns cell geometry and keyboard navigation. The caller decides which cells
 are valid and what activation does. [Dropdowns](../crates/gui/src/editor/widgets/dropdown.rs)
-share edge-to-edge rows. Editable suggestions keep free text and focus
+share edge-to-edge rows and a bounded list layout. The
+[scrollbar](../crates/gui/src/editor/widgets/scrollbar.rs) owns track width,
+thumb outline, line buttons and paging for all visible scroll areas. Each
+view supplies its logical step. Combo buttons open a popup directly so the
+list has a single scroll area. Editable suggestions keep free text and focus
 separate from the highlighted choice. [Collision discovery](../crates/project/src/collisions/catalog.rs)
 provides project names and the default for newly added rows. Edit Block and
 the clipboard share block snapshots, including occurrence attributes and

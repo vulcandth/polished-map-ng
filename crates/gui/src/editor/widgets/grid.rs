@@ -5,9 +5,9 @@ use eframe::egui::{self, Key, Pos2, Rect, Sense, Ui, Vec2};
 pub(in crate::editor) const TILE: f32 = 16.0;
 pub(in crate::editor) const COLUMNS: usize = 16;
 pub(in crate::editor) const SHEET_WIDTH: f32 = COLUMNS as f32 * TILE;
-// Both attributed inspectors reserve a 273 point frame with one point per edge.
-pub(in crate::editor) const FRAME_WIDTH: f32 = 273.0;
-pub(in crate::editor) const VIEW_WIDTH: f32 = FRAME_WIDTH - 2.0;
+// Preserve all sixteen tile columns beside the shared scrollbar and both frame edges.
+pub(in crate::editor) const VIEW_WIDTH: f32 = SHEET_WIDTH + super::scrollbar::WIDTH;
+pub(in crate::editor) const FRAME_WIDTH: f32 = VIEW_WIDTH + 2.0;
 pub(in crate::editor) const CELL_CLICK: Sense = Sense::CLICK;
 pub(in crate::editor) const CELL_DRAG: Sense = Sense::CLICK.union(Sense::DRAG);
 
@@ -229,6 +229,6 @@ mod tests {
         assert_eq!(roof.cell(0).top(), 32.0);
         assert_eq!(roof.step(0, Key::ArrowUp, |_| true), 3);
         assert_eq!(roof.step(0, Key::ArrowDown, |_| true), 0);
-        assert_eq!(VIEW_WIDTH - SHEET_WIDTH, 15.0);
+        assert_eq!(VIEW_WIDTH - SHEET_WIDTH, 16.0);
     }
 }

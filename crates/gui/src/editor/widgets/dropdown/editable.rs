@@ -96,7 +96,13 @@ impl Suggestions {
                 .style(super::full_width_rows)
                 .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                 .accessible_name(format!("{label} choices"))
-                .show(|ui| self.list(ui, &items, height, opened || edited || up || down));
+                .show(|ui| {
+                    let reveal =
+                        (opened || edited || up || down).then_some(self.cursor.unwrap_or_default());
+                    super::list(ui, height, reveal, |ui, scroll, row| {
+                        self.suggestion_rows(ui, &items, scroll, row)
+                    })
+                });
             if let Some(display) = &display
                 && ui.input(|input| {
                     (input.pointer.any_pressed() || input.pointer.any_released())
@@ -123,30 +129,17 @@ impl Suggestions {
         }
     }
 
-    fn list<'a>(
+    fn suggestion_rows<'a>(
         &self,
         ui: &mut Ui,
         items: &[&'a str],
-        height: f32,
-        reveal: bool,
+        scroll: egui::ScrollArea,
+        row: f32,
     ) -> Option<&'a str> {
-        ui.set_width(ui.available_width());
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
         if items.is_empty() {
             ui.add_enabled(false, super::row(ui, false, "No matches", 0.0));
             return None;
-        }
-        let row = ui.spacing().interact_size.y.max(
-            ui.text_style_height(&egui::TextStyle::Body) + 2.0 * ui.spacing().button_padding.y,
-        );
-        let mut scroll = egui::ScrollArea::vertical()
-            .max_height(height)
-            .min_scrolled_height(0.0)
-            .auto_shrink([false, true]);
-        if reveal {
-            let step = row + ui.spacing().item_spacing.y;
-            let center = (self.cursor.unwrap_or_default() as f32 + 0.5) * step;
-            scroll = scroll.vertical_scroll_offset((center - height / 2.0).max(0.0));
         }
         widgets::scrollbar::show_rows(ui, scroll, "suggestions", row, items.len(), |ui, rows| {
             let mut selected = None;
@@ -184,13 +177,9 @@ fn input_field(
             rect.right() - ui.spacing().button_padding.x - icon / 2.0,
             rect.center().y,
         ),
-        egui::vec2(icon * 0.7, icon * 0.45),
+        egui::Vec2::splat(icon),
     );
-    ui.painter().add(egui::Shape::rotated_triangle(
-        arrow,
-        0.0,
-        ui.visuals().widgets.inactive.fg_stroke.color,
-    ));
+    super::paint_arrow(ui, arrow, ui.visuals().widgets.inactive.fg_stroke.color);
     response
 }
 

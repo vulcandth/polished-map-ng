@@ -67,6 +67,7 @@ pub(super) fn configure(ctx: &egui::Context) {
     ctx.add_widget_theme::<CheckboxStyle>(Controls);
     ctx.add_widget_theme::<TextEditStyle>(Controls);
     ctx.all_styles_mut(|style| {
+        scrollbar::configure(style);
         style.visuals.widgets.inactive.bg_stroke = outline(style.visuals.dark_mode);
     });
 }

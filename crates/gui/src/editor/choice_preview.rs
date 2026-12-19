@@ -222,6 +222,15 @@ pub(super) fn scroll_to_last_choice(
     let combo = h.get_by_label(current).rect();
     h.get_by_label(current).click();
     h.run();
+    // Exercise the actual popup while its preview has its own scroll area.
+    let down = h.get_by_label("Scroll down").rect();
+    assert_eq!(down.width(), widgets::scrollbar::WIDTH);
+    assert!(bounds.contains_rect(down));
+    h.get_by_label("Scroll down").click();
+    h.run();
+    assert!(h.ctx.any_popup_open());
+    h.get_by_label("Scroll up").click();
+    h.run();
     h.hover_at(combo.center() + Vec2::new(0.0, 60.0));
     h.run();
     h.event(egui::Event::MouseWheel {
@@ -239,6 +248,7 @@ pub(super) fn scroll_to_last_choice(
     );
     h.get_by_label(last).click();
     h.run();
+    assert!(!h.ctx.any_popup_open());
 }
 
 #[cfg(test)]

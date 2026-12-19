@@ -56,7 +56,9 @@ Palette slider interaction adapts master `widgets.cpp::Default_Slider` and
 FLTK 1.4.5 `Fl_Slider.cxx`/`Fl_Valuator.cxx` under the retained FLTK terms above.
 Rounded rail/handle drawing follows egui 0.37 `widgets/slider_core.rs`, under
 MIT OR Apache-2.0; original dependency copyrights and license texts are retained
-in `vendor/NOTICE.md`. Reference tools compile unchanged pinned input functions
+in `vendor/NOTICE.md`. The shared dropdown button adapts the button layout
+from egui 0.37 `containers/combo_box.rs` under the same terms.
+Reference tools compile unchanged pinned input functions
 in ignored scratch storage; they do not redistribute OS fonts.
 
 The asset-path reference harness extracts unchanged master `Config` graphics,

@@ -181,7 +181,6 @@ impl BlockForm {
         } else {
             258.0
         };
-        // FLTK's frame contributes one point per side, with a 15-point scrollbar.
         ui.scope_builder(
             egui::UiBuilder::new().max_rect(rect(11.0, 37.0, grid::VIEW_WIDTH, height - 2.0)),
             |ui| {

@@ -858,6 +858,7 @@ fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
         let end = h.get_by_label("Full Screen").rect();
         assert!(end.bottom() > 262.0);
         let arrow = h.get_by_label("Scroll down");
+        assert_eq!(arrow.rect().width(), widgets::scrollbar::WIDTH);
         let down = arrow.rect().center();
         assert!(down.x < 335.0 && down.y <= 262.0);
         arrow.click();

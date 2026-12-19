@@ -215,6 +215,34 @@ impl Editor {
 mod review_tests {
     use super::*;
 
+    #[cfg(feature = "visual-tests")]
+    #[test]
+    fn change_tileset_scrollbar_beside_project_choices() {
+        use egui_kittest::kittest::Queryable;
+        let (dir, mut h) = crate::editor::roof_editor_tests::fixture();
+        let graphics = dir.path().join("gfx/tilesets");
+        for index in 0..40 {
+            std::fs::write(
+                graphics.join(format!("district_{index:02}_outdoors.2bpp")),
+                [0; 16],
+            )
+            .unwrap();
+        }
+        h.state_mut().request_tileset_change();
+        h.state_mut()
+            .tileset_choice_form
+            .as_mut()
+            .unwrap()
+            .windows_buttons = true;
+        choice_preview::wait_for_preview(&mut h);
+        h.get_by_label("demo").click();
+        h.remove_cursor();
+        h.run();
+        let arrow = h.get_by_label("Scroll down").rect();
+        assert!(h.get_by_label("district_00_outdoors").rect().right() <= arrow.left());
+        h.snapshot("change-tileset-dropdown");
+    }
+
     #[test]
     fn long_tileset_list_scrolls_without_growing_the_dialog() {
         let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();

@@ -1,9 +1,19 @@
-//! Line buttons for the scrollable editor surfaces that upstream presents with Fl_Scroll.
+//! Shared controls and spacing for every visible editor scrollbar.
 //! egui owns wheel scrolling, clipping and thumb dragging. The ends of each
 //! track move by a line, and the space on either side of the thumb by a page.
 use eframe::egui::{self, Rect, ScrollArea, Ui, Vec2};
 
 pub(in crate::editor) const WIDTH: f32 = 16.0;
+
+/// Set the gutter before callers measure the content available beside it.
+pub(super) fn configure(style: &mut egui::Style) {
+    let scroll = &mut style.spacing.scroll;
+    scroll.bar_width = WIDTH;
+    scroll.bar_inner_margin = 0.0;
+    scroll.bar_outer_margin = 0.0;
+    scroll.floating = false;
+    scroll.foreground_color = false;
+}
 
 #[derive(Clone, Copy)]
 struct Layout {
@@ -74,6 +84,22 @@ fn with_controls<R>(
     step: f32,
     draw: impl FnOnce(ScrollArea, &mut Ui, ScrollBody) -> egui::scroll_area::ScrollAreaOutput<R>,
 ) -> egui::scroll_area::ScrollAreaOutput<R> {
+    // Menus remove button fills and outlines. Draw the entire scrollbar with
+    // the editor's normal controls, then restore the host style for its rows.
+    let content_style = ui.style().clone();
+    configure(ui.style_mut());
+    let theme = if ui.visuals().dark_mode {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    };
+    let controls = ui.ctx().style_of(theme);
+    let widgets = &mut ui.visuals_mut().widgets;
+    widgets.clone_from(&controls.visuals.widgets);
+    widgets.inactive.corner_radius = super::FIELD_RADIUS.into();
+    widgets.hovered.corner_radius = super::FIELD_RADIUS.into();
+    widgets.active.corner_radius = super::FIELD_RADIUS.into();
+
     let key = ui.make_persistent_id(("scrollbar-ends", name));
     let available = ui.available_rect_before_wrap();
     let previous = ui.data(|data| data.get_temp::<Layout>(key));
@@ -119,16 +145,6 @@ fn with_controls<R>(
     if delta != Vec2::ZERO {
         area = area.animated(false);
     }
-    // egui draws the trough and handle with the same widget corners. Limit
-    // the compact radius to the scroll chrome, including a full-length handle
-    // when the content fits. Children keep their own button and field styles.
-    let content_style = ui.style().clone();
-    if !ui.spacing().scroll.floating {
-        let widgets = &mut ui.visuals_mut().widgets;
-        widgets.inactive.corner_radius = super::FIELD_RADIUS.into();
-        widgets.hovered.corner_radius = super::FIELD_RADIUS.into();
-        widgets.active.corner_radius = super::FIELD_RADIUS.into();
-    }
     let background = ui.painter().add(egui::Shape::Noop);
     let output = draw(
         area,
@@ -138,7 +154,6 @@ fn with_controls<R>(
             delta,
         },
     );
-    ui.set_style(content_style);
     let origin = -available.min.to_vec2();
     let layout = Layout {
         available: available.size(),
@@ -158,19 +173,18 @@ fn with_controls<R>(
     for (axis, bar) in layout.bars.into_iter().enumerate() {
         if let Some(bar) = bar {
             let track = bar.translate(available.min.to_vec2());
-            if !ui.spacing().scroll.floating {
-                tracks.push(egui::Shape::rect_filled(
-                    track,
-                    0.0,
-                    ui.visuals().extreme_bg_color,
-                ));
-            }
+            tracks.push(egui::Shape::rect_filled(
+                track,
+                0.0,
+                ui.visuals().extreme_bg_color,
+            ));
             if layout.limit[axis] > 0.0 {
                 paging[axis] = page_track(ui, key.with(("page", axis)), axis, track, &layout);
             }
         }
     }
     ui.painter().set(background, egui::Shape::Vec(tracks));
+    ui.set_style(content_style);
     if paging != Vec2::ZERO {
         ui.data_mut(|d| d.insert_temp(page_key, paging));
         ui.ctx().request_repaint();
@@ -272,17 +286,15 @@ fn page_track(ui: &mut Ui, id: egui::Id, axis: usize, track: Rect, layout: &Layo
         return 0.0;
     }
     let start = track.min[axis] + travel * offset / limit;
-    if !ui.spacing().scroll.floating {
-        let mut handle = track;
-        handle.min[axis] = start;
-        handle.max[axis] = start + thumb;
-        ui.painter().rect_stroke(
-            handle,
-            super::FIELD_RADIUS,
-            super::outline(ui.visuals().dark_mode),
-            egui::StrokeKind::Inside,
-        );
-    }
+    let mut handle = track;
+    handle.min[axis] = start;
+    handle.max[axis] = start + thumb;
+    ui.painter().rect_stroke(
+        handle,
+        super::FIELD_RADIUS,
+        super::outline(ui.visuals().dark_mode),
+        egui::StrokeKind::Inside,
+    );
     for forward in [false, true] {
         let mut region = track;
         if forward {

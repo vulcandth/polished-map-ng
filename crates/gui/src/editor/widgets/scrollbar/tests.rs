@@ -7,10 +7,9 @@ fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
         let mut h = Harness::builder()
             .with_size(egui::vec2(320.0, 240.0))
             .with_pixels_per_point(dpi)
+            .with_context_setup(crate::editor::widgets::configure)
             .build_ui_state(
                 |ui, state: &mut (Vec2, Vec2)| {
-                    ui.spacing_mut().scroll.floating = false;
-                    ui.spacing_mut().scroll.bar_width = WIDTH;
                     let out = show(ui, ScrollArea::both(), "long sheet", 16.0, |ui, _| {
                         ui.allocate_space(Vec2::splat(4096.0));
                     });
@@ -103,10 +102,9 @@ fn arrows_step_on_each_axis_and_stop_at_partial_rows() {
         let mut h = Harness::builder()
             .with_size(egui::vec2(320.0, 240.0))
             .with_pixels_per_point(dpi)
+            .with_context_setup(crate::editor::widgets::configure)
             .build_ui_state(
                 |ui, offsets: &mut (Vec2, Vec2)| {
-                    ui.spacing_mut().scroll.floating = false;
-                    ui.spacing_mut().scroll.bar_width = WIDTH;
                     let output = show(ui, ScrollArea::both(), "sheet", 16.0, |ui, _| {
                         ui.allocate_space(egui::vec2(391.0, 387.0));
                     });

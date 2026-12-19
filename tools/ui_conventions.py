@@ -17,7 +17,7 @@ RULES = (
     # The root startup builder creates the app itself, never a secondary window.
     (r"\bViewportBuilder\s*::\s*default", ("dialog_host.rs", "preferences/native_startup.rs"),
      "the shared child window builder"),
-    (r"\.bar_width\s*=\s*\d", ("widgets/scrollbar.rs",), "the shared scrollbar width or sheet geometry"),
+    (r"\.bar_width\s*=", ("widgets/scrollbar.rs",), "the shared scrollbar width"),
     (r"\bFontId\s*::\s*(?:proportional|monospace)\s*\(\s*1[23]\.0",
      ("fonts.rs",), "a text style or the shared UI font"),
     (r"\{\s*12\.0\s*\}\s*else\s*\{\s*13\.0\s*\}", ("fonts.rs",), "the platform text size"),

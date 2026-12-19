@@ -91,8 +91,8 @@ remains separate.
 - [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
   unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
   send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.
-  Each attributed sheet has 273 points including two one-point edges. Sixteen
-  columns of 16 leave 15 for its scrollbar. The workspace reserves 16.
+  Each attributed sheet reserves 256 points for sixteen columns, 16 for
+  the scrollbar and one per frame edge, for a total of 274 points.
 - [Popup tests](../crates/gui/src/editor/menu_popup/tests.rs) apply the menu
   style before inspecting the marks. [Command tests](../crates/gui/src/editor/commands.rs)
   check both host mappings. The [source check](../tools/ui_conventions.py)
@@ -146,12 +146,22 @@ per platform. Physical Hide and actual Mac menu dispatch remain with U3.
 
 ### Scrollbar arrows
 
-The upstream map workspace and expanded block and tileset sheets use FLTK scrollbars.
-NG reserves each end of an overflowing track for a line button when room remains for
-the thumb. The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar/tests.rs)
+The [shared scrollbar](../crates/gui/src/editor/widgets/scrollbar.rs) reserves
+16 points on each scrolling axis. Overflowing tracks have line buttons when
+space remains for the thumb. Menu styling stays inside the content area so it
+cannot remove the arrow outlines. The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar/tests.rs)
 exercise both axes, partial last rows, keyboard activation, wheel scrolling and
 thumb dragging at 1×, 1.5× and 2×. The [tileset editor test](../crates/gui/src/editor/tileset_editor/attributed_tests.rs)
 clicks both arrows on a 512-tile sheet and checks the offset, selection and pixels.
+
+The original row tests checked the inside edges of a dropdown but missed the
+separate scrollbar created by the toolkit. The [dropdown tests](../crates/gui/src/editor/widgets/dropdown.rs)
+exercise both themes at 1×, 1.5× and 2×, including the first pixel of an arrow
+next to a selectable row. Rows and tracks share a pixel-aligned origin.
+Verify that paging, keyboard activation of an arrow and dragging to the end
+leave the popup open and the value unchanged. Escape dismisses it. Short lists
+have no scrollbar. The [Change dialogs](../crates/gui/src/editor/choice_preview.rs)
+exercise arrows, wheel scrolling and last-row selection with 200 choices.
 Native display acceptance remains with human testers.
 
 ### December input review

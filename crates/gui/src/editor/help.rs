@@ -152,7 +152,6 @@ impl HelpWindow {
                     // Reserve the scrollbar gutter on the first frame as well
                     // as during resize. Text wrapping cannot depend on the
                     // previous frame's content height or scrollbar animation.
-                    ui.spacing_mut().scroll.floating = false;
                     let mut scroll = egui::ScrollArea::vertical()
                         .scroll_bar_visibility(
                             egui::scroll_area::ScrollBarVisibility::AlwaysVisible,

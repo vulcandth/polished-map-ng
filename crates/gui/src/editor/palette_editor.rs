@@ -362,13 +362,9 @@ impl Editor {
                 ui.spacing_mut().interact_size.y = 22.0;
                 ui.spacing_mut().button_padding = Vec2::splat(3.0);
                 ui.spacing_mut().item_spacing.x = 3.0;
-                crate::editor::widgets::dropdown::combo("map-palette-set")
-                    .width(dropdown_width)
-                    .selected_text(egui::RichText::new(name).font(font))
-                    .show_ui(ui, |ui| {
-                        self.palette_set_menu(&mut menu_popup::Menu::Window(ui), false)
-                    })
-                    .response
+                widgets::dropdown::combo(ui, "map-palette-set", name, dropdown_width, None, |ui| {
+                    self.palette_set_menu(&mut menu_popup::Menu::Window(ui), false)
+                })
             })
             .inner;
         response.widget_info(|| {

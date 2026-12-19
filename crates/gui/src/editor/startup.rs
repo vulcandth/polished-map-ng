@@ -157,11 +157,6 @@ impl Editor {
             set_surfaces(&mut s.visuals);
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);
             s.spacing.button_padding = Vec2::new(4.0, 2.0);
-            s.spacing.scroll.bar_width = widgets::scrollbar::WIDTH;
-            // update_layout reserves exactly Fl::scrollbar_size(), without a gap.
-            s.spacing.scroll.bar_inner_margin = 0.0;
-            s.spacing.scroll.floating = false;
-            s.spacing.scroll.foreground_color = false;
             s.interaction.selectable_labels = false;
         });
         editor
