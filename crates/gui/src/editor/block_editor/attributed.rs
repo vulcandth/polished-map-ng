@@ -78,8 +78,13 @@ impl Draft {
     }
 
     pub(super) fn tile_label(&self, tile: u16) -> String {
-        let t = self.reference(tile, false);
-        format!("Tile: ${}:{:02X}", u8::from(t.bank1()), t.offset())
+        Self::label(self.reference(tile, false))
+    }
+    pub(super) fn hover_label(&self, offset: u8, slot: usize) -> String {
+        Self::label(TileReference::from_bytes(offset, self.attributes[slot]))
+    }
+    fn label(tile: TileReference) -> String {
+        format!("Tile: ${}:{:02X}", u8::from(tile.bank1()), tile.offset())
     }
 
     pub(super) fn pick(&mut self, offset: u8, slot: usize) -> u16 {

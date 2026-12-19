@@ -131,6 +131,14 @@ when discovery supplies no explicit optical size. The first About line measured
 tracking, Print roles and static fallback fonts are unchanged. AppKit draws
 the system menu. Compare on macOS 11 and real Retina hardware during U3.
 
+Both pinned `Block_Window::initialize` layouts reserve space for a hovered
+tile. The earlier title test checked only that the selected ID stayed visible.
+With the Mac system face at 13 points, the ink for block $DD and tile $0:AA
+overlapped by 5.3 points. The [heading tests](../crates/gui/src/editor/block_editor.rs)
+measure all three IDs before, during and after hover in both layouts at 12 and
+13 points and 1×, 1.5× and 2×. Edit Block, Edit Tileset and Edit Roof share
+[name clipping and full-name hints](../crates/gui/src/editor/widgets.rs).
+
 AppKit added Enter Full Screen beside the editor's Full Screen item when
 both used different selectors. The shared menu model alone could not detect
 that second item. The [native probe](../crates/platform/examples/native_menu.rs)
