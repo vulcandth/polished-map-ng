@@ -913,7 +913,7 @@
       "archive_sha256": "e4e449f4c4a2a60c7ccb4ba7fa4078417bfe1f9ddc03b5e05ce75748e33a70de",
       "archive_url": "https://static.crates.io/crates/egui-winit/egui-winit-0.37.0.crate",
       "patch": "patches/egui-winit-0.37.0.patch",
-      "patch_sha256": "a61c3d1e8de3761ff3c9571bf336f3b30e13fdf236e7e28fd4937aec7b4cf8da",
+      "patch_sha256": "21c2d9c1c831c429904040424ba588df449042aca7f438ddfa0efa37f3514a43",
       "files": {
         ".cargo_vcs_info.json": {
           "sha256": "3eb2f5f41008d97f2800b00c5245f906e3f70c1c6258714d4e9d89d6f31a8b33",
@@ -972,7 +972,7 @@
           "original_sha256": "7caa14e6d3be216db13a596e40e1c8edac3e7da17aa6bfefd215f81455b211ad"
         },
         "src/modal_windows.rs": {
-          "sha256": "4b556b660765346c2dfa854cc2da1b52e01ba1c8745372cfbc941c9fbe0a9800",
+          "sha256": "89d58e8728011593362961e58aa6e6ed35f6a84d8809f3603f70da63406c9578",
           "original_sha256": null
         },
         "src/safe_area.rs": {

@@ -7,8 +7,9 @@ values are pinned in `tools/application_assets.py`.
 
 `cherry-tree-16.png` is Sylvie’s gamma-correct reduction of the selected tree,
 supplied in [issue #59](https://github.com/vulcandth/polished-map-ng/issues/59).
-The native 16-pixel Windows frame reproduces her PNG pixels. Mac frames
-use a transparent inset around the tree for the application switcher.
+The native 16-pixel Windows frame reproduces her PNG pixels. Mac frames use
+the 32- and 48-pixel sources. Only the grass corners are masked to fit the
+rounded tile, with transparent space outside it for the application switcher.
 
 These are supplied artwork, not newly drawn NG code. This selection does not
 establish an independent copyright license or change underlying artwork rights.
@@ -25,4 +26,4 @@ old upstream frame containing four trees. The original upstream artwork stays
 unchanged in `../artwork` as provenance evidence and for other dialog images.
 
 `hashes.json` records generated files. Verification needs only Python's standard
-library; regeneration also decodes and checks every generated ICO frame.
+library. Regeneration also decodes and checks the ICO and ICNS frames.

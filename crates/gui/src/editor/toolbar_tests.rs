@@ -66,14 +66,28 @@ fn geometry(h: &Harness<'_, Editor>) {
 }
 
 #[test]
+#[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
+fn installed_native_fonts_fit_the_first_launch_toolbar() {
+    let size = NativeStartup.viewport().inner_size.unwrap();
+    for dpi in [1.0, 1.5, 2.0] {
+        let mut h = fonts::native_harness(dpi);
+        h.run();
+        let roof = h.get_by_label("Roof").rect();
+        assert!(roof.right() <= size.x, "{dpi}×: {roof:?} exceeds {size:?}");
+    }
+}
+
+#[test]
 fn complete_toolbar_keeps_source_order_bounds_and_empty_document_guards_across_display_scales() {
+    let size = NativeStartup.viewport().inner_size.unwrap();
     for dpi in [1.0, 1.25, 1.5, 1.75, 2.0] {
         let mut h = Harness::builder()
-            .with_size(Vec2::new(1000.0, 400.0))
+            .with_size(size)
             .with_pixels_per_point(dpi)
             .build_eframe(|cc| Editor::new(cc));
         h.run();
         geometry(&h);
+        assert!(h.get_by_label("Roof").rect().right() <= size.x);
         for name in [
             "Load events",
             "Reload events",

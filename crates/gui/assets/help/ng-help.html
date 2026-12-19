@@ -47,11 +47,11 @@
 <p data-platform="windows linux">Use Ctrl+Shift+T to change tilesets and Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.</p>
 <p data-platform="macos">The application menu contains About and Quit (Command+Q). Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
 <p>File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. Canceling partway through leaves earlier saves in place. Use File → Save Map to save just the map.</p>
-<p>View → Transparent requests 75% window opacity where supported. View → Full Screen toggles full screen.</p>
+<p>View → Transparent requests 75% window opacity where supported. View → Full Screen ({{fullscreen}}) toggles full screen.</p>
 <p>View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.</p>
 <p>File → Print copies the map as an image or exports a PNG. Choose Grid, IDs, Priority, Events and Warp IDs independently of the View menu.</p>
 <p>File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose four blocks per row like the sidebar, 16 per row (the default), or groups of four that wrap to the right after 16 rows. Print Blockset remembers its layout, Grid and IDs separately from Print, even if you cancel.</p>
-<p>Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{cmd}}+Y to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.</p>
+<p>Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{redo}} to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.</p>
 <p>File → Export Tilemap writes tile IDs in rows, with each block expanded to four tiles across and four down. For attributed maps, each ID is followed by its attribute byte.</p>
 <p>When you quit with unsaved changes, resolve any palette exports first. Choose Save and Exit to write all modified files, Discard and Exit to lose the remaining changes, or Cancel to continue editing.</p>
 <p>Help → Check for Updates checks GitHub on request. You can download the package for your system and install it yourself.</p>
@@ -82,7 +82,7 @@
 <li>Middle-click and drag to scroll.</li>
 <li>Hold Shift and left-click a warp event to open the map it warps to. The map's filename is guessed from the warp event's constant. For example, a warp to UNION_CAVE_B1F will try to open UnionCaveB1F.blk or UnionCaveB1F.ablk, using the current map's extension.</li>
 </ul>
-<p>View → Map Scale lets you zoom in ({{cmd}}+]) or out ({{cmd}}+[) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.</p>
+<p>View → Map Scale lets you zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.</p>
 <p>The arrow keys, or the mouse's scrolling function if it has one, will scroll the sidebar array or the map area (whichever one the cursor is over).</p>
 <p>The number keys 0-9 are hotkeys for the sidebar array.</p>
 <ul>

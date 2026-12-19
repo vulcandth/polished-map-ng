@@ -8,6 +8,8 @@ pub(crate) mod native_probe;
 
 // Persisted OS identity must survive launcher consolidation.
 const APP_ID: &str = "polished-map-ng-unified";
+// Allow for the font-dependent palette selector and both Roof actions.
+const INITIAL_SIZE: egui::Vec2 = egui::vec2(896.0, 600.0);
 
 /// Native window and persistence configuration for Polished Map NG.
 #[derive(Default)]
@@ -24,7 +26,7 @@ impl NativeStartup {
         egui::ViewportBuilder::default()
             .with_app_id(APP_ID)
             .with_icon(crate::editor::artwork::viewport_icon())
-            .with_inner_size([800.0, 600.0])
+            .with_inner_size(INITIAL_SIZE)
             .with_min_inner_size([335.0, 262.0])
     }
 

@@ -26,10 +26,12 @@ shared with classic tilesets. See the [roadmap](roadmap.md) for remaining accept
 
 ## Map scale
 
-Choose **View → Map Scale** for 100%, 200%, 300% or 400%. Use Ctrl+`]` to
-zoom in and Ctrl+`[` to zoom out (Command on macOS). The Zoom button,
+Choose **View → Map Scale** for 100%, 200%, 300% or 400%. On macOS use
+Command-Plus to zoom in and Command-Minus to zoom out. On Windows and Linux
+use Ctrl+`]` and Ctrl+`[` respectively. The Zoom button,
 View → Zoom and Ctrl/Cmd+= switch from 100% to 200% or return any enlarged
-view to 100%. The editor remembers the selected scale when you quit.
+view to 100%. Press equals without Shift for this toggle on Mac.
+The editor remembers the selected scale when you quit.
 
 The sidebar stops growing at 200%. Larger scales keep the center of the
 visible map in view where possible. Finish a brush stroke or event drag
@@ -118,8 +120,9 @@ Hold Shift to fill, Ctrl to replace all matching blocks or Alt to swap them.
 On macOS use Command and Option for these gestures throughout the editor.
 Control-click on macOS acts as a right-click.
 
-One stroke is one history entry. Ctrl/Cmd+O/S/Z/Y opens, saves, undoes and
-redoes. Ctrl/Cmd+N creates a new map and Ctrl/Cmd+Shift+S opens Save As.
+One stroke is one history entry. Ctrl/Cmd+O opens, Ctrl/Cmd+S saves and
+Ctrl/Cmd+Z undoes. Redo with Shift-Command-Z on macOS or Ctrl+Y on Windows
+and Linux. Ctrl/Cmd+N creates a new map and Ctrl/Cmd+Shift+S opens Save As.
 File → Print offers Grid, IDs, Priority, Events and Warp IDs independently of
 the editor view settings, with Copy and PNG Export actions. Native clipboard,
 font and chooser behavior still require platform acceptance testing.
@@ -196,6 +199,8 @@ definition. Left-click paints and right-click picks a tile. Shift, Ctrl/Cmd and 
 the original eight placement patterns. Hold a modifier to see the pattern
 in the dialog title while the selected tile ID stays visible. For example,
 Alt shows **Edit Block - Place 2+2**. Release the keys to restore **Edit Block**.
+Hover over a cell in the 4×4 block to see its tile ID beside the block number.
+Hover over a shortened tileset or roof name to read it in full.
 OK applies the draft and Cancel discards it.
 Block edits have separate dirty state.
 File → Save Blockset writes definitions and loaded collisions; Save also writes

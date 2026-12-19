@@ -1020,7 +1020,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "View → Transparent requests 75% window opacity where supported. View → Full Screen toggles full screen.",
+        "text": "View → Transparent requests 75% window opacity where supported. View → Full Screen ({{fullscreen}}) toggles full screen.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1072,7 +1072,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{cmd}}+Y to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.",
+        "text": "Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{redo}} to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1397,7 +1397,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "View → Map Scale lets you zoom in ({{cmd}}+]) or out ({{cmd}}+[) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
+        "text": "View → Map Scale lets you zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
         "bold": false,
         "italic": false,
         "mono": false,

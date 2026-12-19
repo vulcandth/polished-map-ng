@@ -92,21 +92,21 @@ pub(super) struct Companion {
 }
 
 impl Companion {
-    fn origin(&self, parent: Rect) -> Pos2 {
+    fn origin(&self, parent: Rect, frame_size: Vec2) -> Pos2 {
         match self.placement {
             Placement::Offset => parent.min + Vec2::splat(48.0),
-            Placement::Center => centered(parent, self.size, Vec2::ZERO),
+            Placement::Center => centered(parent, frame_size, Vec2::ZERO),
         }
     }
 
-    pub fn builder(&self, parent: Rect) -> egui::ViewportBuilder {
+    pub fn builder(&self, parent: Rect, decorations: Vec2) -> egui::ViewportBuilder {
         let builder = secondary_window(self.title)
             .with_resizable(true)
             .with_min_inner_size(self.minimum);
         if self.opening {
             builder
                 .with_inner_size(self.size)
-                .with_position(self.origin(parent))
+                .with_position(self.origin(parent, self.size + decorations))
                 .with_active(true)
         } else {
             builder
@@ -137,12 +137,34 @@ impl Companion {
                 .min_size(self.minimum)
                 .default_size(self.size);
             if self.opening {
-                window = window.current_pos(self.origin(ctx.content_rect()));
+                window = window.current_pos(self.origin(ctx.content_rect(), self.size));
             }
             window.show(ctx, draw);
         } else {
-            let parent = ctx.input(|i| i.viewport().outer_rect.unwrap_or_else(|| i.content_rect()));
-            ctx.show_viewport_immediate(self.viewport, self.builder(parent), |ui, _| {
+            // Center the outer frame. The owner's decorations usually predict
+            // the child's, except when the owner is fullscreen, for example.
+            let (parent, decorations) = ctx.input(|i| {
+                let v = i.viewport();
+                let extra = v
+                    .outer_rect
+                    .zip(v.inner_rect)
+                    .map_or(Vec2::ZERO, |(frame, client)| {
+                        (frame.size() - client.size()).max(Vec2::ZERO)
+                    });
+                (v.outer_rect, extra)
+            });
+            let builder = self.builder(parent.unwrap_or_else(|| ctx.content_rect()), decorations);
+            ctx.show_viewport_immediate(self.viewport, builder, |ui, _| {
+                if self.opening
+                    && matches!(self.placement, Placement::Center)
+                    && let Some(parent) = parent
+                    && let Some(frame) = ui.input(|i| i.viewport().outer_rect)
+                    && frame.size() != self.size + decorations
+                {
+                    let origin = self.origin(parent, frame.size());
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::OuterPosition(origin));
+                }
                 draw(ui);
                 if ui.input(|i| i.viewport().close_requested()) {
                     if enabled {
@@ -401,10 +423,20 @@ pub(super) fn client(
 pub(super) fn heading(ui: &mut egui::Ui, title: &str) {
     if native(ui.ctx()) {
         let key = state_key(ui.ctx().viewport_id());
-        ui.ctx()
-            .data_mut(|d| d.get_temp_mut_or_default::<State>(key).title = title.to_owned());
-        ui.ctx()
-            .send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
+        // Every viewport command requests a repaint, even for an unchanged
+        // title. A brush change should update the caption once and then idle.
+        let changed = ui.ctx().data_mut(|d| {
+            let state = d.get_temp_mut_or_default::<State>(key);
+            if state.title == title {
+                return false;
+            }
+            title.clone_into(&mut state.title);
+            true
+        });
+        if changed {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
+        }
     } else {
         ui.heading(title);
     }

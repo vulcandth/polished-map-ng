@@ -113,7 +113,10 @@ fn help_uses_the_same_title_for_all_documents() {
     let mut help = HelpWindow::default();
     help.open();
     assert_eq!(
-        help.companion().builder(Rect::ZERO).title.as_deref(),
+        help.companion()
+            .builder(Rect::ZERO, Vec2::ZERO)
+            .title
+            .as_deref(),
         Some("Polished Map NG Help")
     );
 }
@@ -130,7 +133,8 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
     ] {
         ctx.set_theme(theme);
         help.open();
-        let attrs = create_winit_window_attributes(&ctx, help.companion().builder(Rect::ZERO));
+        let attrs =
+            create_winit_window_attributes(&ctx, help.companion().builder(Rect::ZERO, Vec2::ZERO));
         assert_eq!(attrs.preferred_theme, Some(caption));
         assert!(attrs.resizable);
     }
@@ -140,10 +144,10 @@ fn help_caption_follows_editor_theme_when_opened_or_reopened() {
 fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     let mut help = HelpWindow::default();
     help.open();
-    let builder = help.companion().builder(Rect::from_min_size(
-        Pos2::new(100.0, 200.0),
-        Vec2::new(900.0, 650.0),
-    ));
+    let builder = help.companion().builder(
+        Rect::from_min_size(Pos2::new(100.0, 200.0), Vec2::new(900.0, 650.0)),
+        Vec2::new(0.0, 32.0),
+    );
     assert_eq!(builder.inner_size, Some(Vec2::new(700.0, 500.0)));
     assert_eq!(builder.position, Some(Pos2::new(148.0, 248.0)));
     assert_eq!(builder.active, Some(true));
@@ -151,12 +155,22 @@ fn native_window_builder_uses_source_size_offset_and_reopen_position() {
     assert_eq!(builder.min_inner_size, Some(Vec2::new(300., 180.)));
     help.reposition = false;
     help.native_size = Vec2::new(820.0, 620.0);
-    assert!(help.companion().builder(Rect::ZERO).position.is_none());
-    assert!(help.companion().builder(Rect::ZERO).inner_size.is_none());
+    assert!(
+        help.companion()
+            .builder(Rect::ZERO, Vec2::ZERO)
+            .position
+            .is_none()
+    );
+    assert!(
+        help.companion()
+            .builder(Rect::ZERO, Vec2::ZERO)
+            .inner_size
+            .is_none()
+    );
     help.open();
     assert!(help.reposition && help.reset_scroll);
     assert_eq!(
-        help.companion().builder(Rect::ZERO).inner_size,
+        help.companion().builder(Rect::ZERO, Vec2::ZERO).inner_size,
         Some(Vec2::new(820.0, 620.0))
     );
 }
@@ -320,6 +334,11 @@ fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
         assert_eq!(text.contains("Command+H"), mac);
         assert_eq!(text.contains("Command+Q"), mac);
         assert_eq!(text.contains("Alt+F4"), !mac);
+        assert!(text.contains(if mac { "Shift+Command+Z" } else { "Ctrl+Y" }));
+        assert!(text.contains(if mac { "Control+Command+F" } else { "F11" }));
+        assert!(text.contains(if mac { "Command+Plus" } else { "Ctrl+]" }));
+        assert!(text.contains(if mac { "Command+Minus" } else { "Ctrl+[" }));
+        assert!(text.contains(&format!("Zoom ({command}+=)")));
         assert_eq!(text.contains("File Explorer"), platform == "windows");
         assert_eq!(text.contains(".exe"), platform == "windows");
         assert_eq!(text.contains("NG.app"), mac);

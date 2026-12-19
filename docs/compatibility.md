@@ -84,10 +84,14 @@ remains separate.
   including the palette warning, at 1×, 1.5× and 2×. The minimum is eight
   points on each side. [Action tests](../crates/gui/src/editor/widgets/actions.rs)
   cover moving focus between fixed and measured buttons. [Updates](../crates/gui/src/editor/updates.rs)
-  checks first placement, label order, links, long tags, missing downloads,
-  retry and the footer. Exit actions are measured against painted text
-  using installed and bundled fonts, both button orders and 1×, 1.5× and 2×.
-  Confirm native placement and the active host font on desktop.
+  checks label order, links, long tags, missing downloads, retry and the footer.
+  The earlier placement check centered the requested client size within the
+  owner's outer frame. A 32-point title bar on macOS 26.7.4 put the window
+  center 16 points too low. [Companion tests](../crates/gui/src/editor/dialog_host/tests.rs)
+  compare outer centers with and without matching window borders at 1×, 1.5×
+  and 2×. On Intel at 1× the corrected 356×184 frame and 896×632 owner shared
+  a center. Moving the left edge while checking preserved the 330×152 client
+  and its origin when the result arrived. Help retained its 48-point offset.
 - [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
   unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
   send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.
@@ -123,6 +127,50 @@ recursively for marks, shortcuts and the absence of decorative images.
 its resource from a standalone executable. Verifying the ICNS alone missed
 the runtime replacement by the single-size window icon.
 
+On Intel macOS 26.7.4 at 1×, AppKit selected optical size 17 for its
+13-point regular system font. The same face loaded from disk defaults to 28.
+The Mac UI role now requests the body size within the face's optical range
+when discovery supplies no explicit optical size. The first About line measured
+374.8 points before and 424.3 after, compared with 419.2 in AppKit. Weight,
+tracking, Print roles and static fallback fonts are unchanged. AppKit draws
+the system menu. Compare on macOS 11 and real Retina hardware during U3.
+
+Both pinned `Block_Window::initialize` layouts reserve space for a hovered
+tile. The earlier title test checked only that the selected ID stayed visible.
+With the Mac system face at 13 points, the ink for block $DD and tile $0:AA
+overlapped by 5.3 points. The [heading tests](../crates/gui/src/editor/block_editor.rs)
+measure all three IDs before, during and after hover in both layouts at 12 and
+13 points and 1×, 1.5× and 2×. Edit Block, Edit Tileset and Edit Roof share
+[name clipping and full-name hints](../crates/gui/src/editor/widgets.rs).
+
+AppKit added Enter Full Screen beside the editor's Full Screen item when
+both used different selectors. The shared menu model alone could not detect
+that second item. The [native probe](../crates/platform/examples/native_menu.rs)
+checks the visible AppKit action, ⌃⌘F modifier mask and single queued command
+through enabled and disabled states. On Intel macOS 26.7.4 a local
+software-rendered bundle entered 1920×1080 from an 896×600 client and
+returned to the same position through the single View command. The native
+selector still uses the editor's validation. [Apple's shortcuts](https://support.apple.com/en-us/102650)
+also distinguish ⇧⌘Z from Undo. [Zoom tests](../crates/gui/src/editor/zoom_tests.rs)
+distinguish Command-Plus, including shifted equals, from unshifted Command-=.
+The in-window symbol font lacks U+2303, so it paints a caret for Control.
+AppKit and accessibility retain ⌃.
+
+The old 1000-point toolbar fixture hid a first-launch overflow. The Roof
+button ended at 824.8 points in an 800-point client with the original Mac
+font settings. Check the final button against the startup viewport with
+bundled and installed fonts. Deliberately narrow windows still clip the row.
+
+On Intel macOS 26.7.4, Icon Services put the inset square on a second light
+tile. Rounding the grass corners keeps the 824-pixel tile on a 1024-pixel
+canvas without the inner border. The 16- and 32-point slots use their 2×
+representations. Small 1× PNG entries passed Pillow's round trip but showed
+color bands in Apple's decoder. To repeat the check, unpack the bundled
+`app.icns` with `iconutil -c iconset` and compare each frame to the generator.
+All eight frames matched. Inspect the bundle through `NSWorkspace.icon(forFile:)`
+at 16, 32, 64, 128, 256 and 512 pixels, then check the running Dock tile and
+the selected application in ⌘Tab on each target system.
+
 Native checks remain open under U3. On macOS 11 and current macOS, launch
 the packaged app, then verify the [app switcher margin](https://github.com/vulcandth/polished-map-ng/issues/93)
 before and after opening Help. Inspect View and the title bar for
@@ -134,6 +182,12 @@ in Rulers, Print and tile hints. Check the resolved system or fallback face
 against [About and body text](https://github.com/vulcandth/polished-map-ng/issues/94)
 before adjusting weight or tracking. Try [Edit text services](https://github.com/vulcandth/polished-map-ng/issues/146)
 in Find and again after closing it. The map must receive no text.
+On Intel macOS 26.7.4 the key window's WinitView remained first responder
+with Find open and closed. AppKit still showed both services, but text
+input was enabled only while editing. After closing Find, typing did not
+change its query. The [Find test](../crates/gui/src/editor/help/find.rs)
+checks keyboard focus, the IME insertion point and late text and composition
+events after both Done and Escape. Dictation itself was not activated.
 
 [Keyboard tests](../crates/gui/src/editor/roof_workflow_tests.rs) exercise
 Edit and Change Tileset and Roof with the same T and F pairs on all three
@@ -491,7 +545,7 @@ native font equivalence.
 
 | Area | Contract / evidence |
 |---|---|
-| Main client | Baseline 800×600; menu 21, toolbar 26, current reviewed status 26 (source status was 23). Buttons 24×24, eight six-point toolbar separators. [Toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [status tests](../crates/gui/src/editor/status_bar/tests.rs). |
+| Main client | Source 800×600, NG first launch 896×600. Menu 21, toolbar 26, current reviewed status 26 (source status was 23). Buttons 24×24, eight six-point toolbar separators. [Toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [status tests](../crates/gui/src/editor/status_bar/tests.rs). |
 | Workspace | [Map scale](#map-scale) from 32 to 128 points per block, four-column sidebar plus scrollbar, inset pan bounds, initial strict-margin centering, fractional-scroll rulers. [Open scrolling](../crates/gui/src/editor/open_scroll_tests.rs), [pan](../crates/gui/src/editor/workspace_pan/tests.rs), [zoom](../crates/gui/src/editor/zoom_tests.rs). |
 | Numeric/default controls | Arrow wrap/repeat, typed clamp, Enter consumption, signed hex and middle-release reset. Palette baseline changes on swatch selection, not each channel edit. [Numeric](../crates/gui/src/editor/widgets/numeric_input/tests.rs), [defaults](../crates/gui/src/editor/widgets/default_value/tests.rs), [slider](../crates/gui/src/editor/widgets/nice_slider/tests.rs). |
 | Map Options | Measured labels/control rows, ten-point right inset, staged folder/roof overrides and bounded dropdowns. [Map Options tests](../crates/gui/src/editor/map_options/tests.rs). |
@@ -545,7 +599,7 @@ raw-pointer/native ownership operations retain their safety boundaries. The
 
 The opt-in [native example](../crates/gui/examples/native_preferences.rs) runs
 NG in separate processes with temporary eframe stores. It checks shutdown
-save, 800×600 → 720×520 normal resize/restart and future-record preservation.
+save, 896×600 → 720×520 normal resize/restart and future-record preservation.
 CI runs it on Windows/macOS and isolated Linux Xvfb.
 
 It does not check unified legacy import (there is none), default OS directory
@@ -911,6 +965,16 @@ and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and
 The [native dialog harness](../crates/gui/src/editor/dialog_host/tests.rs)
 checks all seven brush combinations and key release in both storage models.
 The selected tile stays in the client while the native title changes.
+Keep a key and modifier down when opening a modal, send input to its blocked
+parent and allow the parent to settle. Focus loss clears held input once.
+Earlier tests checked cancellation but missed the immediate repaint that
+egui schedules for every event, including repeated synthetic focus losses.
+The harness checks the repaint delay after settling and repeats the
+transition with a second child. Parent close requests still reach the editor.
+An unchanged child title also requested another frame on every pass.
+Resize Map and both Edit Block layouts now check the first title, changes
+of brush and the absence of repeat title commands on subsequent frames.
+
 The Help builder test checks Windows caption initialization in both themes.
 The previous Windows report confirmed the light Help interior and identified
 an unreadable title. Check Help on a dark Windows desktop after switching
@@ -1003,10 +1067,6 @@ with #16161D fields. Compare the Project options snapshots in both themes.
 The tests check text contrast, selection colors and separate selected and
 hovered IDs. These surface changes leave project RGB data untouched.
 
-Native verification remains open. Compare View, Mode and Tools at matching
-scale on macOS 11 and current macOS. AppKit draws the system menu. The
-installed_native_fonts test logs the requested system UI face and size plus egui
-layout and ink bounds at 1×, 1.5× and 2× for the fallback. Check the
-[Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
+Check the [Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
 under home, picker, save/reopen and image clipboard. Confirm the update
 chooser, cancellation and download on each target.

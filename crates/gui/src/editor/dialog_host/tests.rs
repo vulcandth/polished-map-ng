@@ -113,6 +113,69 @@ fn close(id: ViewportId) -> RawInput {
 }
 
 #[test]
+fn native_companion_centers_its_decorated_frame_only_on_open() {
+    for scale in [1.0, 1.5, 2.0] {
+        let ctx = egui::Context::default();
+        let renderer = renderer(&ctx, scale);
+        let id = ViewportId::from_hash_of("companion");
+        let size = Vec2::new(356.0, 152.0);
+        let owner = Rect::from_min_size(Pos2::new(-810.0, 70.0), Vec2::new(820.0, 640.0));
+        for (opening, centered, fullscreen) in [
+            (true, true, false),
+            (false, true, false),
+            (true, false, false),
+            (true, true, true),
+        ] {
+            let mut input = root_input();
+            let info = input.viewports.get_mut(&ViewportId::ROOT).unwrap();
+            info.outer_rect = Some(owner);
+            if fullscreen {
+                info.inner_rect = Some(owner);
+            }
+            let output = ctx.run_ui(input, |ui| {
+                Companion {
+                    title: "Companion",
+                    viewport: id,
+                    embedded_id: egui::Id::unique("companion"),
+                    size,
+                    minimum: size,
+                    opening,
+                    placement: if centered {
+                        Placement::Center
+                    } else {
+                        Placement::Offset
+                    },
+                }
+                .show(ui.ctx(), true, |_| {});
+            });
+            let builder = &renderer.borrow().builders[&id];
+            let positions = output.viewport_output[&id]
+                .commands
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    ViewportCommand::OuterPosition(pos) => Some(*pos),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if !opening {
+                assert!(builder.position.is_none() && positions.is_empty());
+            } else if centered {
+                assert_eq!(positions.len(), usize::from(fullscreen));
+                // The renderer adds a title bar and side borders to the requested client.
+                let frame = Rect::from_min_size(
+                    positions.last().copied().or(builder.position).unwrap(),
+                    size + Vec2::new(20.0, 40.0),
+                );
+                assert_eq!(frame.center(), owner.center());
+            } else {
+                assert_eq!(builder.position, Some(owner.min + Vec2::splat(48.0)));
+                assert!(positions.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
 fn native_startup_dialog_waits_for_the_parent_first_frame() {
     let ctx = egui::Context::default();
     let renderer = renderer(&ctx, 1.0);
@@ -174,6 +237,19 @@ fn native_resize_has_exact_client_and_close_cancels_without_changing_document() 
             &ctx,
             ViewportId::ROOT
         ));
+        for _ in 0..4 {
+            let settled = frame(&ctx, &mut editor);
+            assert!(
+                !settled.viewport_output[&id]
+                    .commands
+                    .iter()
+                    .any(|cmd| matches!(cmd, ViewportCommand::Title(_)))
+            );
+        }
+        assert_eq!(
+            renderer.borrow().builders[&id].title.as_deref(),
+            Some("Resize Map")
+        );
         renderer.borrow_mut().inputs.insert(id, close(id));
         frame(&ctx, &mut editor);
         assert!(editor.resize_form.is_none());
@@ -404,6 +480,39 @@ fn approved_exit_targets_the_root_and_help_close_is_blocked_by_a_modal() {
                 .commands
                 .contains(&ViewportCommand::Close)
         );
+    }
+}
+
+#[test]
+fn blocked_parent_cancels_held_input_once_then_sleeps_until_reactivated() {
+    use egui_winit::modal_windows::{detach, filter_input, set_parent};
+    let ctx = egui::Context::default();
+    for child in [main_id("resize"), main_id("about")] {
+        let mut input = key(egui::Key::E);
+        input
+            .events
+            .insert(0, egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
+        filter_input(&ctx, &mut input);
+        ctx.run_ui(input, |_| {}).textures_delta.clear();
+        assert!(ctx.input(|i| i.focused && i.key_down(egui::Key::E) && i.modifiers.command));
+
+        set_parent(&ctx, child, ViewportId::ROOT).unwrap();
+        for frame in 0..4 {
+            let mut input = key(egui::Key::Enter);
+            filter_input(&ctx, &mut input);
+            let mut output = ctx.run_ui(input, |_| {});
+            output.textures_delta.clear();
+            assert!(ctx.input(|i| !i.focused && i.keys_down.is_empty() && i.modifiers.is_none()));
+            if frame == 3 {
+                // Any event, including a repeated focus loss, requests another frame.
+                assert!(
+                    !output.viewport_output[&ViewportId::ROOT]
+                        .repaint_delay
+                        .is_zero()
+                );
+            }
+        }
+        detach(&ctx, child);
     }
 }
 
@@ -705,7 +814,7 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
                     },
                 );
                 renderer.borrow_mut().outputs.clear();
-                frame(&ctx, &mut editor);
+                let changed = frame(&ctx, &mut editor);
                 let expected = [
                     "Edit Block",
                     "Edit Block - Place 2/2",
@@ -718,6 +827,18 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
                 ][mask];
                 let state = ctx.data(|d| d.get_temp::<State>(state_key(id))).unwrap();
                 assert_eq!(state.title, expected);
+                assert!(
+                    changed.viewport_output[&id]
+                        .commands
+                        .contains(&ViewportCommand::Title(expected.into()))
+                );
+                let settled = frame(&ctx, &mut editor);
+                assert!(
+                    !settled.viewport_output[&id]
+                        .commands
+                        .iter()
+                        .any(|cmd| matches!(cmd, ViewportCommand::Title(_)))
+                );
                 assert_eq!(selected(&renderer.borrow().outputs[&id]), original);
             }
         }

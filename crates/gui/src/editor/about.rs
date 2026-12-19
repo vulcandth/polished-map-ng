@@ -284,6 +284,39 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
+    fn installed_native_fonts_keep_about_text_and_links_inside_the_dialog() {
+        for scale in [1.0, 1.5, 2.0] {
+            let mut h = fonts::native_harness(scale);
+            h.state_mut().about = Some(AboutDialog::default());
+            h.run();
+            let bounds = h.state().about.as_ref().unwrap().bounds.unwrap();
+            let mut body = false;
+            for shape in &h.output().shapes {
+                if let egui::Shape::Text(text) = &shape.shape
+                    && text.galley.text().starts_with("Rust port")
+                {
+                    let ink = text.visual_bounding_rect();
+                    assert!(
+                        bounds.intersect(shape.clip_rect).contains_rect(ink),
+                        "{scale}×: {ink:?}"
+                    );
+                    body = true;
+                }
+            }
+            assert!(body);
+            let link = h.get_by_role_and_label(
+                egui::Role::Link,
+                "https://github.com/vulcandth/polished-map-ng",
+            );
+            assert!(bounds.contains_rect(link.rect()));
+            h.get_by_label("OK").click();
+            h.run();
+            assert!(h.state().about.is_none());
+        }
+    }
+
+    #[test]
     fn about_links_emit_browser_requests_without_dismissing_the_dialog() {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
         open(&mut h);

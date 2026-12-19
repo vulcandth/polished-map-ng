@@ -199,6 +199,30 @@ fn explicit_scroll_reset_wins_over_zoom_and_empty_view_can_toggle() {
 }
 
 #[test]
+fn mac_plus_steps_once_and_unshifted_equals_keeps_the_quick_toggle() {
+    use MapZoom::*;
+    use egui::{Key, Modifiers};
+    let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    h.ctx.set_os(egui::os::OperatingSystem::Mac);
+    let dpi = h.ctx.pixels_per_point();
+    for (key, extra, expected) in [
+        (Key::Equals, Modifiers::NONE, Double),
+        (Key::Equals, Modifiers::SHIFT, Triple),
+        (Key::Plus, Modifiers::SHIFT, Quadruple),
+        (Key::Minus, Modifiers::NONE, Triple),
+        (Key::Equals, Modifiers::NONE, Normal),
+        (Key::Plus, Modifiers::NONE, Double),
+        (Key::Minus, Modifiers::ALT, Double),
+    ] {
+        h.key_press_modifiers(pointer::MAC_COMMAND | extra, key);
+        h.run();
+        assert_eq!(h.state().zoom, expected);
+        assert_eq!(h.ctx.pixels_per_point(), dpi);
+    }
+    assert!(!h.state().is_modified());
+}
+
+#[test]
 fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
     use MapZoom::*;
     use egui::{Key, Modifiers, Role};
@@ -211,15 +235,24 @@ fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
         h.ctx.set_os(os);
         let ctx = h.ctx.clone();
         let dpi = ctx.pixels_per_point();
+        let (up, down, command) = if os.is_mac() {
+            (Key::Plus, Key::Minus, pointer::MAC_COMMAND)
+        } else {
+            (
+                Key::CloseBracket,
+                Key::OpenBracket,
+                Modifiers::COMMAND | Modifiers::CTRL,
+            )
+        };
         for (key, zoom) in [
-            (Key::OpenBracket, Normal),
-            (Key::CloseBracket, Double),
-            (Key::CloseBracket, Triple),
-            (Key::CloseBracket, Quadruple),
-            (Key::CloseBracket, Quadruple),
-            (Key::OpenBracket, Triple),
+            (down, Normal),
+            (up, Double),
+            (up, Triple),
+            (up, Quadruple),
+            (up, Quadruple),
+            (down, Triple),
         ] {
-            h.key_press_modifiers(Modifiers::COMMAND, key);
+            h.key_press_modifiers(command, key);
             h.run();
             assert_eq!(h.state().zoom, zoom);
             assert_eq!(h.state().canvas_zoom, zoom);
@@ -233,9 +266,9 @@ fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
                 .unwrap()
                 .children;
             assert_eq!(levels.len(), 6);
-            assert_eq!(levels[0].shortcut, "⌘]");
+            assert_eq!(levels[0].shortcut, "⌘+");
             assert_eq!(levels[0].enabled, zoom != Quadruple);
-            assert_eq!(levels[1].shortcut, "⌘[");
+            assert_eq!(levels[1].shortcut, "⌘-");
             assert_eq!(levels[1].enabled, zoom != Normal);
             let selected: Vec<_> = levels.iter().filter(|item| item.checked).collect();
             assert_eq!(selected.len(), 1);
@@ -276,7 +309,7 @@ fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
         assert_eq!(h.state().zoom, Double);
         h.state_mut().prepare_resize();
         h.run();
-        h.key_press_modifiers(Modifiers::COMMAND, Key::CloseBracket);
+        h.key_press_modifiers(command, up);
         h.run();
         assert_eq!(h.state().zoom, Double);
         assert!(!h.state().is_modified());

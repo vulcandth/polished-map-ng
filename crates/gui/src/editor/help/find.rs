@@ -170,8 +170,13 @@ fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
             |ui, state: &mut HelpWindow| state.content(ui, document()),
             help,
         );
+    h.ctx.set_os(egui::os::OperatingSystem::Mac);
     h.run();
-    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::F);
+    let command = crate::editor::pointer::MAC_COMMAND;
+    h.key_press_modifiers(command | egui::Modifiers::CTRL, egui::Key::F);
+    h.run();
+    assert!(h.query_by_label("Find in Help").is_none());
+    h.key_press_modifiers(command, egui::Key::F);
     h.run();
     h.get_by_label("Find in Help").type_text("palette");
     h.run();
@@ -187,9 +192,28 @@ fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
         assert_eq!(h.state().find.current, index);
         assert!(h.state().open);
     }
-    h.key_press(egui::Key::Escape);
-    h.run();
-    assert!(h.state().open && !h.state().find.visible);
+    // AppKit can still offer text services while the window has no field.
+    // Closing Find must stop advertising an insertion point or accepting text.
+    for escape in [true, false] {
+        assert!(h.ctx.egui_wants_keyboard_input());
+        assert!(h.output().platform_output.ime.is_some());
+        if escape {
+            h.key_press(egui::Key::Escape);
+        } else {
+            h.get_by_label("Done").click();
+        }
+        h.run();
+        assert!(h.state().open && !h.state().find.visible);
+        assert!(!h.ctx.egui_wants_keyboard_input());
+        assert!(h.output().platform_output.ime.is_none());
+        h.event(egui::Event::Text("z".into()));
+        h.event(egui::Event::Ime(egui::ImeEvent::Commit("é".into())));
+        h.run();
+        h.key_press_modifiers(command, egui::Key::F);
+        h.run();
+        assert_eq!(h.state().find.query, "palette");
+        assert_eq!(h.state().find.hits.len(), count);
+    }
 }
 
 #[test]

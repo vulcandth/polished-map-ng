@@ -48,6 +48,13 @@ fn document_for(platform: &str) -> Vec<Block> {
     };
     let mut blocks: Vec<Block> = serde_json::from_str(include_str!("../../assets/help/ng.json"))
         .expect("verified bundled help document");
+    let bindings = [
+        ("{{redo}}", commands::REDO),
+        ("{{fullscreen}}", commands::FULL_SCREEN),
+        ("{{zoom-in}}", commands::ZOOM_IN),
+        ("{{zoom-out}}", commands::ZOOM_OUT),
+    ]
+    .map(|(token, command)| (token, command.shortcut.help_text(platform == "macos")));
     blocks.retain(|b| b.platforms.is_empty() || b.platforms.iter().any(|p| p == platform));
     for span in blocks.iter_mut().flat_map(|b| &mut b.spans) {
         span.text = span
@@ -55,6 +62,11 @@ fn document_for(platform: &str) -> Vec<Block> {
             .replace("{{app}}", app)
             .replace("{{cmd}}", command)
             .replace("{{alt}}", alt);
+        for (token, label) in &bindings {
+            if span.text.contains(token) {
+                span.text = span.text.replace(token, label);
+            }
+        }
     }
     blocks
 }

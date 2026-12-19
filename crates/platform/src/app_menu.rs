@@ -31,15 +31,28 @@ define_class!(
         // SAFETY: only installed as the action of NSMenuItem senders.
         #[unsafe(method(polishedMapAction:))]
         fn invoke(&self, sender: &NSMenuItem) {
-            let actions=self.ivars();
-            let id=actions.ids.borrow().get(sender.tag() as usize).cloned();
-            if let Some(id)=id {
-                actions.queue.borrow_mut().push_back(id);
-                (actions.wake)();
-            }
+            self.enqueue(sender);
+        }
+
+        // SAFETY: the target belongs only to this menu. Use AppKit's standard
+        // selector so it recognizes our View item and doesn't add another one.
+        #[unsafe(method(toggleFullScreen:))]
+        fn toggle_full_screen(&self, sender: &NSMenuItem) {
+            self.enqueue(sender);
         }
     }
 );
+
+impl Target {
+    fn enqueue(&self, sender: &NSMenuItem) {
+        let actions = self.ivars();
+        let id = actions.ids.borrow().get(sender.tag() as usize).cloned();
+        if let Some(id) = id {
+            actions.queue.borrow_mut().push_back(id);
+            (actions.wake)();
+        }
+    }
+}
 
 /// Main-thread owner of the weakly referenced AppKit menu target.
 pub struct AppMenu {
@@ -102,7 +115,7 @@ impl AppMenu {
         }
         application.addItem(&NSMenuItem::separatorItem(mtm));
         if let Some(quit) = find("File/Exit") {
-            self.command(&application, quit, "Quit Polished Map NG", "⌘Q");
+            self.command(&application, quit, "Quit Polished Map NG", &quit.shortcut);
         }
         for group in &items {
             let menu = branch(&bar, &group.title, None);
@@ -134,7 +147,11 @@ impl AppMenu {
     }
 
     fn command(&self, menu: &NSMenu, command: &MenuItem, title: &str, key: &str) {
-        let item = make_item(self.target.mtm(), title, sel!(polishedMapAction:), key);
+        let selector = match command.id.as_str() {
+            "View/Full Screen" => sel!(toggleFullScreen:),
+            _ => sel!(polishedMapAction:),
+        };
+        let item = make_item(self.target.mtm(), title, selector, key);
         let mut ids = self.target.ivars().ids.borrow_mut();
         item.setTag(ids.len() as isize);
         ids.push(command.id.clone());
@@ -145,7 +162,7 @@ impl AppMenu {
             item.setImage(Some(&image));
         }
         // SAFETY: AppMenu retains the main-thread target, which implements
-        // polishedMapAction: above. NSMenuItem holds a weak reference.
+        // both menu actions above. NSMenuItem holds a weak reference.
         unsafe { item.setTarget(Some(&self.target)) };
         menu.addItem(&item);
     }
@@ -211,6 +228,7 @@ fn make_item(
     let mut flags = Flags::empty();
     for (symbol, mask) in [
         ('⌘', Flags::Command),
+        ('⌃', Flags::Control),
         ('⇧', Flags::Shift),
         ('⌥', Flags::Option),
     ] {
@@ -218,17 +236,16 @@ fn make_item(
             flags |= mask;
         }
     }
-    let key = shortcut.trim_start_matches(['⌘', '⌥', '⇧']);
+    let key = shortcut.trim_start_matches(['⌘', '⌥', '⇧', '⌃']);
     let key = match key {
         "F1" => "\u{f704}",
         "F9" => "\u{f70c}",
         "F10" => "\u{f70d}",
-        "F11" => "\u{f70e}",
         // Tab belongs to the focused control and is handled by the editor.
         "Tab" => "",
         other => other,
     };
-    // SAFETY: all callers use one-argument AppKit actions or Target::invoke.
+    // SAFETY: all callers use one-argument AppKit or Target actions.
     let item = unsafe {
         NSMenuItem::initWithTitle_action_keyEquivalent(
             NSMenuItem::alloc(mtm),

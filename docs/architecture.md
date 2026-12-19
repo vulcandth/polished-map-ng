@@ -61,8 +61,10 @@ The CLI separates argument grammar, command execution and JSON records.
 
 Within [the editor](../crates/gui/src/editor), [dialog_host](../crates/gui/src/editor/dialog_host.rs)
 builds native child windows and manages modal ownership. Help and Check for
-Updates use the same companion window host without a modal lease. Placement
-applies only on opening so a repaint cannot undo a user move. The embedded
+Updates use the same companion window host without a modal lease. Updates
+centers the outer frame using the owner's borders and title bar, correcting
+for any difference measured when the child opens. Help uses a fixed offset.
+Placement applies only on opening so a repaint cannot undo a user move. The embedded
 fallback shares placement and minimum sizes. The host routes confirmation
 and cancellation after checking for popups at the start and end of the
 frame. Each form decides whether Enter is available to the default action. [Choice dialogs](../crates/gui/src/editor/choice_preview/dialog.rs)
@@ -166,6 +168,8 @@ its palette window only for the modal call; custom colors are instance state.
 
 Use pinned source measurements, not screenshot estimates: baseline main client
 800×600, menu 21, toolbar 26, toolbar buttons 24×24, master block editor 466×304.
+NG opens at 896×600 to fit the single toolbar row with the host palette font.
+Saved geometry takes precedence and the window can still shrink to 335×262.
 The original status strip was 23 points; the reviewed NG strip is 26. Map blocks
 are [32, 64, 96 or 128 points](../crates/gui/src/geometry/zoom.rs). The sidebar
 uses four columns capped at 64 points each plus a scrollbar. Both surfaces
@@ -175,8 +179,10 @@ menu returns its 21 points to the editor. The command definitions in
 [menus.rs](../crates/gui/src/editor/menus.rs) feed either egui or a snapshot
 via [the menu presenter](../crates/gui/src/editor/menu_popup/presenter.rs).
 The [AppKit adapter](../crates/platform/src/app_menu.rs) owns the target and
-queues actions for validation on the next editor frame. Platform callbacks
-never take a mutable editor reference.
+queues actions for validation on the next editor frame. The View item uses
+AppKit's standard `toggleFullScreen:` selector on that same target so the
+system recognizes it and the editor retains the modal and focus guards.
+Platform callbacks never take a mutable editor reference.
 Take event margins from `map-buttons.h`. Measure text, apply DPI once and snap
 physical edges; keep independent geometry/hit-test fixtures.
 

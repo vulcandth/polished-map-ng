@@ -3,6 +3,7 @@
 //! 1998-2024 Bill Spitzak and others. See NOTICE.md and LICENSES/FLTK.txt.
 //! Rust adaptation: LGPL-3.0-only. Native fonts and theme glyphs remain separate.
 use super::*;
+use commands::shortcut_parts;
 use std::sync::Arc;
 
 mod marks;
@@ -29,7 +30,7 @@ pub(super) enum Mark {
 pub(super) struct Spec<'a> {
     pub name: &'a str,
     mark: Mark,
-    shortcut: &'a str,
+    shortcut: commands::Accelerator<'a>,
     divider: bool,
     verbatim: bool,
     mnemonic: Option<mnemonics::Mnemonic>,
@@ -40,7 +41,7 @@ impl<'a> Spec<'a> {
         Self {
             name,
             mark,
-            shortcut,
+            shortcut: commands::Accelerator::new(shortcut),
             divider,
             verbatim: false,
             mnemonic: None,
@@ -48,7 +49,10 @@ impl<'a> Spec<'a> {
     }
 
     const fn command(command: commands::Command, mark: Mark, divider: bool) -> Self {
-        Self::new(command.name, mark, command.shortcut, divider)
+        Self {
+            shortcut: command.shortcut,
+            ..Self::new(command.name, mark, "", divider)
+        }
     }
 
     const fn mnemonic(mut self, key: egui::Key) -> Self {
@@ -156,35 +160,6 @@ struct Prepared {
     popup_size: Vec2,
 }
 
-fn shortcut_parts(shortcut: &str, mac: bool) -> (String, String) {
-    let Some((mods, key)) = shortcut.rsplit_once('+') else {
-        return (String::new(), shortcut.into());
-    };
-    let mut prefix = String::new();
-    if mac {
-        if mods.contains('S') {
-            prefix.push('⇧');
-        }
-        if mods.contains('A') {
-            prefix.push('⌥');
-        }
-        if mods.contains('C') {
-            prefix.push('⌘');
-        }
-    } else {
-        if mods.contains('C') {
-            prefix.push_str("Ctrl+");
-        }
-        if mods.contains('A') {
-            prefix.push_str("Alt+");
-        }
-        if mods.contains('S') {
-            prefix.push_str("Shift+");
-        }
-    }
-    (prefix, key.into())
-}
-
 /// Match the modifier text and symbol font used by the corresponding menu entry.
 pub(in crate::editor) trait ShortcutHint {
     fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response;
@@ -193,7 +168,8 @@ pub(in crate::editor) trait ShortcutHint {
 
 impl ShortcutHint for egui::Response {
     fn command_hint(self, command: commands::Command) -> egui::Response {
-        self.shortcut_hint(command.hint(), command.shortcut)
+        let shortcut = command.shortcut.for_host(self.ctx.os().is_mac());
+        self.shortcut_hint(command.hint(), shortcut)
     }
     fn shortcut_hint(self, title: &str, shortcut: &str) -> egui::Response {
         self.on_hover_ui(|ui| shortcut_tooltip(ui, title, shortcut))
@@ -203,6 +179,7 @@ impl ShortcutHint for egui::Response {
 /// Menu rows and hints both join the UI font to a separate Mac symbol face.
 /// Align visible pixels with the adjacent key, independent of line metrics.
 struct Shortcut {
+    label: String,
     modifiers: Arc<egui::Galley>,
     key: Arc<egui::Galley>,
     modifier_offset: f32,
@@ -218,9 +195,13 @@ impl Shortcut {
         } else {
             font.clone()
         };
+        let label = format!("{mods}{key}");
+        // Noto Sans Symbols 2 contains a caret but no U+2303. Only the
+        // painted fallback needs it. Keep ⌃ in AppKit and accessibility.
+        let painted = mods.replace('⌃', "^");
         let modifiers = ui
             .painter()
-            .layout_no_wrap(mods, modifier_font, Color32::WHITE);
+            .layout_no_wrap(painted, modifier_font, Color32::WHITE);
         let key = ui
             .painter()
             .layout_no_wrap(key, font.clone(), Color32::WHITE);
@@ -231,6 +212,7 @@ impl Shortcut {
                 0.0
             };
         Self {
+            label,
             modifiers,
             key,
             modifier_offset,
@@ -296,7 +278,8 @@ impl Prepared {
                     spec.name.replace('…', "...")
                 };
                 let label = text(format!(" {display}         "));
-                let shortcut = Shortcut::layout(ui, &font, spec.shortcut);
+                let binding = spec.shortcut.for_host(ui.ctx().os().is_mac());
+                let shortcut = Shortcut::layout(ui, &font, binding);
                 let mut size = label.size().ceil();
                 size.x += match spec.mark {
                     Mark::Blank | Mark::Submenu => {
@@ -310,7 +293,7 @@ impl Prepared {
                     spec.mark == Mark::Submenu,
                     Vec2::new(
                         shortcut.modifiers.size().x.floor(),
-                        if spec.shortcut.is_empty() {
+                        if binding.is_empty() {
                             0.0
                         } else {
                             shortcut.key.size().x.floor() + 4.0
@@ -602,11 +585,7 @@ pub(super) fn row_at(
         });
         if !item.shortcut.key.text().is_empty() {
             ui.ctx().accesskit_node_builder(response.id, |node| {
-                node.set_keyboard_shortcut(format!(
-                    "{}{}",
-                    item.shortcut.modifiers.text(),
-                    item.shortcut.key.text()
-                ));
+                node.set_keyboard_shortcut(item.shortcut.label.clone());
             });
         }
         let dark = ui.visuals().dark_mode;

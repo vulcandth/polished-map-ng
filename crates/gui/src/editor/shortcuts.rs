@@ -33,6 +33,15 @@ pub(super) fn consume_copy(input: &mut egui::InputState) -> bool {
     consumed
 }
 
+/// A logical Command binding by itself permits Control on other platforms.
+/// With an actual Mac Command press, physical Control distinguishes ⌃⌘F from ⌘F.
+pub(super) fn matches_exact(actual: egui::Modifiers, mut required: egui::Modifiers) -> bool {
+    if actual.mac_cmd && required.command {
+        required.mac_cmd = true;
+    }
+    actual.matches_exact(required)
+}
+
 pub(super) fn consume_exact(
     input: &mut egui::InputState,
     required: egui::Modifiers,
@@ -42,7 +51,7 @@ pub(super) fn consume_exact(
     input.events.retain(|event| {
         let matches = matches!(event, egui::Event::Key {
             key, pressed: true, modifiers, ..
-        } if *key == wanted && modifiers.matches_exact(required));
+        } if *key == wanted && matches_exact(*modifiers, required));
         consumed |= matches;
         !matches
     });

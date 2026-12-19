@@ -175,6 +175,9 @@ creation. Do not follow an initial fullscreen configure with a conflicting
 maximize/unmaximize request; Weston 9 otherwise configures zero fullscreen
 dimensions and disconnects the client. Explicit later state changes are unchanged.
 
+Modified on 2026-12-18 under MIT OR Apache-2.0 to cancel retained input when
+a parent becomes blocked without continually requesting repaints while idle.
+
 ## eframe 0.37.0
 
 Source: <https://github.com/emilk/egui> and the Cargo archive identified in

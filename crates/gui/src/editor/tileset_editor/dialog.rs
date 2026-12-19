@@ -80,16 +80,7 @@ impl Editor {
             let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
             let heading_x = if form.roof {
-                216.0
-                    - ui.painter()
-                        .layout_no_wrap(
-                            if plus { "Tile: $0:AA" } else { "Tile: $FFF" }.into(),
-                            font.clone(),
-                            text,
-                        )
-                        .size()
-                        .x
-                    - 2.0
+                216. - widgets::tile_label_width(ui, plus) - 2.
             } else {
                 tile_x
             };
@@ -104,34 +95,26 @@ impl Editor {
                     egui::StrokeKind::Inside,
                 );
             }
-            // Source Label uses FL_ALIGN_CLIP: long names cannot cover Tile ID.
-            ui.painter()
-                .with_clip_rect(rect(
-                    10.0,
-                    10.0,
+            let asset = if form.roof { "Roof" } else { "Tileset" };
+            widgets::asset_name(
+                ui,
+                rect(
+                    10.,
+                    10.,
                     if form.roof {
-                        heading_x - 10.0
+                        heading_x - 10. - 4.
                     } else {
                         sheet_width
                     },
-                    22.0,
-                ))
-                .text(
-                    area.min + Vec2::new(10.0, 10.0),
-                    egui::Align2::LEFT_TOP,
-                    if form.roof {
-                        format!("Roof: {}", form.draft.name())
-                    } else {
-                        format!("Tileset: {}", form.draft.name())
-                    },
-                    font.clone(),
-                    text,
-                );
+                    22.,
+                ),
+                format!("{asset}: {}", form.draft.name()),
+            );
             ui.painter().text(
                 area.min + Vec2::new(heading_x, 10.0),
                 egui::Align2::LEFT_TOP,
                 format!("Tile: {}", form.draft.label(form.selected, form.roof)),
-                font.clone(),
+                font,
                 text,
             );
             let toolbar_y = if form.roof { 160.0 } else { 10.0 };

@@ -31,15 +31,17 @@ impl App for Probe {
                 .input(|i| i.viewport().inner_rect)
                 .expect("native inner rectangle");
             if self.phase == "restore" && !self.resized {
-                assert!((rect.width() - 800.0).abs() <= 1.0, "{rect:?}");
-                assert!((rect.height() - 600.0).abs() <= 1.0, "{rect:?}");
+                assert!(
+                    (rect.size() - INITIAL_SIZE).abs().max_elem() <= 1.0,
+                    "{rect:?}"
+                );
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(720.0, 520.0)));
                 self.resized = true;
                 ctx.request_repaint_after(Duration::from_millis(25));
                 return;
             }
             let expected = if self.phase == "initial" {
-                egui::vec2(800.0, 600.0)
+                INITIAL_SIZE
             } else {
                 egui::vec2(720.0, 520.0)
             };

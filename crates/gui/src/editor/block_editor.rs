@@ -41,6 +41,42 @@ impl BlockForm {
         }
     }
 
+    // Block_Window::initialize reserves room for the hover ID even at rest.
+    // The nominal 130-point attributed column can be narrower than both IDs.
+    fn headings(&self, ui: &mut egui::Ui, area: Rect, name: Option<&str>) {
+        const GAP: f32 = 4.;
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let color = ui.visuals().text_color();
+        let expanded = self.occurrence.is_some();
+        let block = format!("Block: ${:02X}", self.id);
+        let hover_left = area.right() - 10. - widgets::tile_label_width(ui, expanded);
+        let block_left = (area.left() + if expanded { 337. } else { 278. })
+            .min(hover_left - GAP - fonts::width(ui, &font, &block));
+        let tile_right = (area.left() + if expanded { 328. } else { 268. }).min(block_left - GAP);
+        let top = area.top() + 10.;
+        let tile = ui.painter().text(
+            Pos2::new(tile_right, top),
+            egui::Align2::RIGHT_TOP,
+            self.tile_label(),
+            font.clone(),
+            color,
+        );
+        ui.painter().text(
+            Pos2::new(block_left, top),
+            egui::Align2::LEFT_TOP,
+            block,
+            font,
+            color,
+        );
+        if let Some(name) = name {
+            let bounds = Rect::from_min_max(
+                Pos2::new(area.left() + 10., top),
+                Pos2::new(tile.left() - GAP, top + 22.),
+            );
+            widgets::asset_name(ui, bounds, format!("Tileset: {name}"));
+        }
+    }
+
     fn pick(&mut self, slot: usize) {
         let offset = self.tiles[slot];
         self.selected = match &mut self.occurrence {
@@ -159,42 +195,13 @@ impl Editor {
             }
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = egui::TextStyle::Body.resolve(ui.style());
             let text = ui.visuals().text_color();
-            let tile_bounds = ui.painter().text(
-                area.min + Vec2::new(if expanded { 328.0 } else { 268.0 }, 10.0),
-                egui::Align2::RIGHT_TOP,
-                form.tile_label(),
-                font.clone(),
-                text,
-            );
-            if let Some((_, name)) = self.loaded.as_ref().and_then(Loaded::tileset_location) {
-                let heading = format!("Tileset: {name}");
-                let origin = area.min + Vec2::splat(10.0);
-                let bounds = Rect::from_min_max(
-                    origin,
-                    Pos2::new(tile_bounds.left() - 4.0, tile_bounds.bottom()),
-                );
-                let painted = ui
-                    .painter()
-                    .with_clip_rect(bounds.intersect(ui.clip_rect()))
-                    .text(origin, egui::Align2::LEFT_TOP, &heading, font.clone(), text);
-                if painted.right() > bounds.right() {
-                    ui.interact(
-                        bounds,
-                        ui.scope_id().with("tileset-heading"),
-                        Sense::hover(),
-                    )
-                    .on_hover_text(heading);
-                }
-            }
-            ui.painter().text(
-                area.min + Vec2::new(if expanded { 337.0 } else { 278.0 }, 10.0),
-                egui::Align2::LEFT_TOP,
-                format!("Block: ${:02X}", form.id),
-                font,
-                text,
-            );
+            let name = self
+                .loaded
+                .as_ref()
+                .and_then(Loaded::tileset_location)
+                .map(|(_, name)| name);
+            form.headings(ui, area, name);
             if expanded {
                 form.occurrence_controls(ui, area, &priority, references.as_deref());
             } else {
@@ -285,19 +292,17 @@ impl Editor {
                 }
                 if response.contains_pointer() {
                     selection_border(ui, cell);
-                    if let Some(occurrence) = &form.occurrence {
-                        let t = polished_map_core::attributed::TileReference::from_bytes(
-                            form.tiles[i],
-                            occurrence.attributes[i],
-                        );
-                        ui.painter().text(
-                            area.min + Vec2::new(467.0, 10.0),
-                            egui::Align2::RIGHT_TOP,
-                            format!("Tile: ${}:{:02X}", u8::from(t.bank1()), t.offset()),
-                            egui::TextStyle::Body.resolve(ui.style()),
-                            text,
-                        );
-                    }
+                    let label = match &form.occurrence {
+                        Some(draft) => draft.hover_label(form.tiles[i], i),
+                        None => format!("Tile: ${:02X}", form.tiles[i]),
+                    };
+                    ui.painter().text(
+                        area.right_top() + Vec2::new(-10., 10.),
+                        egui::Align2::RIGHT_TOP,
+                        label,
+                        egui::TextStyle::Body.resolve(ui.style()),
+                        text,
+                    );
                 }
                 if response.long_touched() {
                     form.pick(i);
@@ -425,6 +430,84 @@ fn quadrant_icon(ui: &egui::Ui, field: Rect, quadrant: usize, enabled: bool) {
 mod tests {
     use super::*;
     use egui_kittest::kittest::{NodeT, Queryable};
+
+    #[test]
+    fn tile_and_block_ids_stay_separate_through_hover() {
+        check_headings(fonts::install_bundled);
+    }
+
+    #[test]
+    #[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
+    fn installed_native_fonts_keep_block_and_hover_ids_separate() {
+        check_headings(|ctx| {
+            fonts::install_native(ctx);
+        });
+    }
+
+    fn heading_ids(output: &egui::FullOutput) -> Vec<(String, Rect)> {
+        let mut labels = Vec::new();
+        for shape in &output.shapes {
+            let egui::Shape::Text(text) = &shape.shape else {
+                continue;
+            };
+            let label = text.galley.text();
+            if label.starts_with("Tile: $") || label.starts_with("Block: $") {
+                let rect = text.visual_bounding_rect();
+                assert!(shape.clip_rect.contains_rect(rect), "{label} clipped");
+                labels.push((label.to_owned(), rect));
+            }
+        }
+        labels.sort_by(|a, b| a.1.left().total_cmp(&b.1.left()));
+        for pair in labels.windows(2) {
+            assert!(pair[0].1.right() + 3. <= pair[1].1.left(), "{labels:?}");
+        }
+        labels
+    }
+
+    fn check_headings(install: fn(&egui::Context)) {
+        for attributed in [true, false] {
+            let (_dir, mut h) = if attributed {
+                crate::editor::attributed_assets::tests::fixture()
+            } else {
+                crate::editor::tileset_editor_tests::fixture(false, false)
+            };
+            install(&h.ctx);
+            crate::editor::block_workflow_tests::open_block(&mut h, 0);
+            let form = h.state_mut().block_form.as_mut().unwrap();
+            // Wide digits expose the collision even when small IDs fit.
+            form.id = 0xdd;
+            form.selected = 0x28;
+            form.tiles[0] = 0xaa;
+            let prefix = if attributed { "Tile: $0:" } else { "Tile: $" };
+            for size in [13., 12.] {
+                fonts::configure_text(&h.ctx, size == 12.);
+                fonts::test_control_size(&h.ctx, size);
+                for dpi in [1., 1.5, 2.] {
+                    h.input_mut()
+                        .viewports
+                        .get_mut(&egui::ViewportId::ROOT)
+                        .unwrap()
+                        .native_pixels_per_point = Some(dpi);
+                    h.remove_cursor();
+                    h.run();
+                    assert_eq!(h.ctx.pixels_per_point(), dpi);
+                    let resting = heading_ids(h.output());
+                    assert_eq!(resting.len(), 2);
+                    assert_eq!(resting[0].0, format!("{prefix}28"));
+                    assert_eq!(resting[1].0, "Block: $DD");
+                    h.hover_at(h.get_by_label("Block tile 0, 0").rect().center());
+                    h.run();
+                    let hover = heading_ids(h.output());
+                    assert_eq!(hover.len(), 3);
+                    assert_eq!(hover[..2], resting);
+                    assert_eq!(hover[2].0, format!("{prefix}AA"));
+                    h.remove_cursor();
+                    h.run();
+                    assert_eq!(heading_ids(h.output()), resting);
+                }
+            }
+        }
+    }
 
     #[test]
     fn grid_tab_navigation_and_enter_stay_inside_each_editor() {

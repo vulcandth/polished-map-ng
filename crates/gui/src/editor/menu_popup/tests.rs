@@ -456,16 +456,17 @@ fn shortcut_columns_keep_shift_command_and_function_keys() {
     for (source, windows, mac) in [
         ("CS+S", ("Ctrl+Shift+", "S"), ("⇧⌘", "S")),
         (
-            commands::CHANGE_TILESET.shortcut,
+            commands::CHANGE_TILESET.shortcut.for_host(false),
             ("Ctrl+Shift+", "T"),
             ("⇧⌘", "T"),
         ),
         (
-            commands::CHANGE_ROOF.shortcut,
+            commands::CHANGE_ROOF.shortcut.for_host(false),
             ("Ctrl+Shift+", "F"),
             ("⇧⌘", "F"),
         ),
         ("C+=", ("Ctrl+", "="), ("⌘", "=")),
+        ("C++", ("Ctrl+", "+"), ("⌘", "+")),
         ("A+F4", ("Alt+", "F4"), ("⌥", "F4")),
         ("F11", ("", "F11"), ("", "F11")),
     ] {
@@ -577,12 +578,19 @@ fn unix_and_mac_menus_have_glyphs_checked_state_and_keyboard_submenus() {
         if mac {
             assert!(
                 h.ctx
-                    .fonts_mut(|fonts| fonts.has_glyphs(&fonts::symbol_font(13.0), "⇧⌥⌘"))
+                    .fonts_mut(|fonts| fonts.has_glyphs(&fonts::symbol_font(13.0), "⇧⌥⌘^"))
             );
         }
         h.get_by_label("View").click();
         h.remove_cursor();
         h.run();
+        assert_eq!(
+            h.get_by_label("Full Screen")
+                .accesskit_node()
+                .data()
+                .keyboard_shortcut(),
+            Some(if mac { "⌃⌘F" } else { "F11" })
+        );
         assert_eq!(
             h.get_by_label("Show Warp IDs")
                 .accesskit_node()
@@ -730,6 +738,19 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
 
 #[test]
 fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
+    check_mac_shortcut_ink(fonts::install_bundled);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
+fn installed_native_fonts_align_mac_menu_and_hint_ink() {
+    check_mac_shortcut_ink(|ctx| {
+        fonts::install_native(ctx);
+    });
+}
+
+fn check_mac_shortcut_ink(install: fn(&egui::Context)) {
     for dark in [false, true] {
         for dpi in [1., 1.5, 2.] {
             for size in [12., 13.] {
@@ -742,7 +763,7 @@ fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
                     })
                     .with_os(egui::os::OperatingSystem::Mac)
                     .with_context_setup(move |ctx| {
-                        fonts::install_bundled(ctx);
+                        install(ctx);
                         fonts::configure_text(ctx, size == 12.);
                         fonts::test_control_size(ctx, size);
                     })
@@ -751,18 +772,25 @@ fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
                             Spec::new("Grid", Mark::Check, "C+G", false),
                             Spec::new("Rulers", Mark::Check, "CS+R", false),
                             Spec::new("Tools", Mark::Check, "A+1", false),
+                            Spec::command(commands::FULL_SCREEN, Mark::Check, false),
                         ];
                         scope(ui, "View", &items, |ui| {
                             row_at(ui, true, 0, Some(false));
                             row_at(ui, true, 1, Some(true));
                             row_at(ui, true, 2, Some(false));
+                            row_at(ui, true, 3, Some(false));
                         });
                         shortcut_tooltip(ui, "Grid", "C+G");
                         shortcut_tooltip(ui, "Rulers", "CS+R");
                         shortcut_tooltip(ui, "Tools", "A+1");
+                        shortcut_tooltip(
+                            ui,
+                            "Full Screen",
+                            commands::FULL_SCREEN.shortcut.for_host(true),
+                        );
                     });
                 h.run();
-                for (mods, key) in [("⌘", "G"), ("⇧⌘", "R"), ("⌥", "1")] {
+                for (mods, key) in [("⌘", "G"), ("⇧⌘", "R"), ("⌥", "1"), ("^⌘", "F")] {
                     let centers = |s: &str| {
                         h.output()
                             .shapes

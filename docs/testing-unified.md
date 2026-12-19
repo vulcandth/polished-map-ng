@@ -19,7 +19,10 @@ whether the issue appears in the first frame or after interacting.
 - Try both themes and a small window. Reach the bottom of each long menu,
   then Tab through Edit Block and Edit Tileset. Check keyboard focus, field
   alignment and the spacing inside the exit buttons. Open Check for Updates
-  from a moved editor and check where it first appears.
+  from a moved editor. Compare the two frame centers including title bars.
+  Move the child while checking and shrink it to its minimum. Verify the
+  result keeps that position, Close remains reachable beside Retry or
+  Download, and Help still opens at its own offset.
 - Open a map with an explicit time, switch maps by warp and Recent, and check
   the palette on arrival. In projects with evening landmark colors, switch
   between Custom and Indoor and compare the map and block previews.
@@ -37,6 +40,10 @@ whether the issue appears in the first frame or after interacting.
   [uneven menu titles](https://github.com/vulcandth/polished-map-ng/issues/145)
   and [text services](https://github.com/vulcandth/polished-map-ng/issues/146)
   with and without a focused field.
+- Check that View offers Full Screen once. Enter with ⌃⌘F and return through
+  the menu. With a roof available, ⌘F still edits it and ⇧⌘F selects a roof.
+  Use ⌘+ twice, ⌘− once and unshifted ⌘= to return to 100%. Undo a stroke,
+  redo with ⇧⌘Z and confirm that each command moves one history entry.
 - Check [tooltips](https://github.com/vulcandth/polished-map-ng/issues/92),
   [body text](https://github.com/vulcandth/polished-map-ng/issues/94)
   and [app-switcher margins](https://github.com/vulcandth/polished-map-ng/issues/93).

@@ -399,6 +399,7 @@ The following appearance/workflow differences remain intentional or deferred:
 
 | Area | NG behavior / scope |
 |---|---|
+| First launch | Start at 896×600 so both Roof buttons fit after the font-dependent palette selector. Restore the user's window size on later launches. |
 | Status | Five source fields plus an NG operation/dirty-state tooltip. The reviewed strip is 26 points and matches the toolbar, replacing the original 23-point FLTK frame. |
 | Rulers | Use fractional egui scroll displacement to stay aligned; integer-offset formulas match source. Single-line negative hex omits an invisible terminal newline. |
 | Fonts | Installed-role selection with explicit fallbacks. Windows Helvetica Bold may substitute Arial Bold; synthetic bold and exact native rasterization are deferred. System fonts are not redistributed. |
@@ -674,7 +675,9 @@ manual palette independently of a destination's automatic selection.
 The system menu owns Quit and Hide on macOS. It uses state marks without
 decorative artwork. The editor opts out of automatic window tabs because
 opening a map replaces the current document. The two Change commands use
-shifted variants of their Edit shortcuts. See [menus](menus.md) and
+shifted variants of their Edit shortcuts. Mac bindings follow the platform
+for Full Screen, Redo and step zoom. The original quick zoom toggle remains
+on unshifted Command-=. See [menus](menus.md) and
 [review evidence](compatibility.md#editor-and-mac-review).
 
 File → Print Blockset replaces Data → Export Metatileset. The original

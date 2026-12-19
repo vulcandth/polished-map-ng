@@ -394,10 +394,10 @@ mod tests {
             ..Default::default()
         };
         let parent = Rect::from_min_size(Pos2::new(-700.0, 100.0), Vec2::new(600.0, 400.0));
-        let opened = state.companion().builder(parent);
-        assert_eq!(opened.position, Some(Pos2::new(-578.0, 224.0)));
+        let opened = state.companion().builder(parent, Vec2::new(0.0, 32.0));
+        assert_eq!(opened.position, Some(Pos2::new(-578.0, 208.0)));
         assert_eq!(opened.min_inner_size, Some(Vec2::new(330., 152.)));
-        let next = state.companion().builder(parent);
+        let next = state.companion().builder(parent, Vec2::new(0.0, 32.0));
         assert_eq!(next.position, None);
         assert_eq!(next.inner_size, None);
     }

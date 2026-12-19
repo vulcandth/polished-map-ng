@@ -187,14 +187,22 @@ pub fn filter_input(ctx: &Context, input: &mut egui::RawInput) {
         // Releases can occur over the child and never reach its parent. Reset
         // retained pointer state, rather than synthesizing a release/click that
         // could commit an interrupted gesture when the parent becomes active.
-        ctx.input_mut_for(input.viewport_id, |state| state.pointer = Default::default());
+        let cancel = ctx.input_mut_for(input.viewport_id, |state| {
+            let active = state.focused
+                || state.pointer.any_down()
+                || !state.keys_down.is_empty()
+                || !state.modifiers.is_none();
+            state.pointer = Default::default();
+            active
+        });
         input.events.clear();
         input.hovered_files.clear();
         input.dropped_files.clear();
-        input.events.push(egui::Event::WindowFocused(false));
-        input
-            .events
-            .push(egui::Event::ModifiersChanged(Default::default()));
+        // Focus loss clears egui's keys and modifiers. Repeating the event on
+        // an idle parent would request another repaint on every frame.
+        if cancel {
+            input.events.push(egui::Event::WindowFocused(false));
+        }
         input.focused = false;
     }
 }
