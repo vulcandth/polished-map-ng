@@ -23,7 +23,7 @@ pub struct MenuItem {
     pub id: String,
     /// Display label, including any ellipsis.
     pub title: String,
-    /// Command, Shift and Option symbols followed by the key, or empty.
+    /// Control, Command, Shift and Option symbols followed by the key, or empty.
     pub shortcut: String,
     /// Optional 16 by 16 toolbar artwork in row-major RGBA order.
     pub icon: Option<&'static [u8; 1024]>,

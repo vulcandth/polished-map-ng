@@ -98,7 +98,7 @@ impl Menu<'_> {
         };
         let spec = &specs[index];
         debug_assert_eq!(spec.name, name);
-        let (mods, key) = shortcut_parts(spec.shortcut, true);
+        let (mods, key) = shortcut_parts(spec.shortcut.for_host(true), true);
         let enabled = *enabled && available;
         let selected = enabled && *selection == Some(id.as_str());
         items.push(MenuItem {

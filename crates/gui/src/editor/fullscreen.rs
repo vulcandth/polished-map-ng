@@ -14,9 +14,8 @@ pub(super) fn menu(ui: &mut crate::editor::menu_popup::Menu<'_>) {
     // Use the reported native state, including OS-initiated transitions and
     // restoration. A second app preference could disagree with eframe's store.
     let mut fullscreen = active(ui.ctx());
-    if ui.checkbox(true, &mut fullscreen, "Full Screen") {
-        ui.ctx()
-            .send_viewport_cmd(egui::ViewportCommand::Fullscreen(fullscreen));
+    if ui.checkbox(true, &mut fullscreen, super::commands::FULL_SCREEN.name) {
+        toggle(ui.ctx());
     }
 }
 
@@ -58,6 +57,50 @@ mod tests {
         h.key_up(egui::Key::F11);
         h.run();
         result
+    }
+
+    #[test]
+    fn mac_full_screen_uses_both_physical_modifiers_and_never_edits_the_roof() {
+        use crate::editor::pointer::MAC_COMMAND;
+        use egui::{Key, Modifiers};
+        let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
+        h.ctx.set_os(egui::os::OperatingSystem::Mac);
+        let chord = MAC_COMMAND | Modifiers::CTRL;
+        // Inspect the frame that consumes the chord, including a same-frame
+        // release. The harness's queued key helper ends on a later idle frame.
+        let press = |h: &mut Harness<'_, Editor>, modifiers, key| {
+            h.input_mut()
+                .events
+                .extend([true, false].map(|pressed| egui::Event::Key {
+                    key,
+                    physical_key: Some(key),
+                    pressed,
+                    repeat: false,
+                    modifiers,
+                }));
+            h.step();
+            commands(h)
+        };
+        for (mods, key, expected) in [
+            (Modifiers::NONE, Key::F11, false),
+            (Modifiers::CTRL, Key::F, false),
+            (chord | Modifiers::SHIFT, Key::F, false),
+            (chord, Key::F, true),
+        ] {
+            assert_eq!(
+                press(&mut h, mods, key),
+                if expected { vec![true] } else { vec![] }
+            );
+            h.run();
+            assert!(!h.state().interaction_blocked());
+            assert!(commands(&h).is_empty());
+        }
+        reported(&mut h, Some(true));
+        assert_eq!(press(&mut h, chord, Key::F), [false]);
+        h.state_mut().prepare_resize();
+        h.run();
+        assert!(press(&mut h, chord, Key::F).is_empty());
+        assert!(h.state().resize_form.is_some());
     }
 
     #[test]

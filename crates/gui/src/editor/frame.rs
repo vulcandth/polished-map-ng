@@ -39,7 +39,7 @@ impl Editor {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F1)) {
             self.help_window.open();
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F11)) {
+        if commands::FULL_SCREEN.pressed_exact(ctx) {
             fullscreen::toggle(ctx);
         }
         if ctx.input_mut(|i| shortcuts::consume_exact(i, egui::Modifiers::NONE, egui::Key::F9)) {
@@ -53,10 +53,8 @@ impl Editor {
             self.prepare_print();
             return;
         }
-        // Layouts can report the shifted equals key as either Plus or Equals.
-        if commands::ZOOM.pressed(ctx)
-            || ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Plus))
-        {
+        // On Mac, shifted equals steps the scale and bare equals toggles it.
+        if commands::ZOOM.pressed_exact(ctx) {
             self.zoom = self.zoom.toggled();
         }
         for (command, level) in self.zoom.steps() {
@@ -124,7 +122,7 @@ impl Editor {
             return;
         }
         for (command, redo) in [(commands::UNDO, false), (commands::REDO, true)] {
-            if command.pressed(ctx) {
+            if command.pressed_exact(ctx) {
                 self.navigate_history(ctx, redo);
             }
         }

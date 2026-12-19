@@ -42,7 +42,7 @@ Enter to commit its value before the dialog can be accepted.
 |---|---|
 | New / Open / Close | Ctrl/Cmd+N / O / W |
 | Save / Save As | Ctrl/Cmd+S / Shift+S |
-| Undo / Redo | Ctrl/Cmd+Z / Y |
+| Undo / Redo | Ctrl+Z / Ctrl+Y on Windows and Linux, ⌘Z / ⇧⌘Z on Mac |
 | Copy / Paste / Swap Block | Ctrl/Cmd+C / V / X |
 | Print | Ctrl/Cmd+P |
 | Resize Blockset / Map | Ctrl/Cmd+B / E |
@@ -53,11 +53,12 @@ Enter to commit its value before the dialog can be accepted.
 | View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
 | Load Palettes | Ctrl/Cmd+L |
 | Grid / Zoom / Block IDs | Ctrl/Cmd+G / = / I |
-| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl/Cmd+`]` / Ctrl/Cmd+`[` |
+| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl+`]` / Ctrl+`[` on Windows and Linux, ⌘+ / ⌘− on Mac |
 | Rulers / Hexadecimal / Show Priority | Ctrl/Cmd+Shift+R / Shift+4 / Shift+P |
 | Game Boy Screen / Show Events / Show Warp IDs | Ctrl/Cmd+Shift+M / Shift+V / Shift+3 |
 | Blocks / Events / Switch Mode | Ctrl/Cmd+Shift+B / Shift+E / Tab |
-| Dark Theme / Transparent / Full Screen | F9 / F10 / F11 |
+| Dark Theme / Transparent | F9 / F10 |
+| Full Screen | Control-Command-F (⌃⌘F) on Mac, F11 on Windows and Linux |
 | Help / About | F1 / Ctrl/Cmd+/ |
 
 On Windows and Linux, Ctrl+H and Ctrl+Shift+H still open Change Tileset

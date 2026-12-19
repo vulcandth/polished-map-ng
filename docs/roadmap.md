@@ -51,6 +51,9 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R36:** Present one guarded Mac Full Screen command and share the
+  Mac bindings for Full Screen, Redo and step zoom across menus, hints,
+  Help and input. [Shortcut checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R35:** Cancel held input when a modal opens, update its title on
   change and let both windows idle. [Dialog checks](compatibility.md#shared-editor-controls).
 - [x] **R34:** Keep a single tree with grass filling the rounded Mac tile

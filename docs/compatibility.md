@@ -131,6 +131,19 @@ when discovery supplies no explicit optical size. The first About line measured
 tracking, Print roles and static fallback fonts are unchanged. AppKit draws
 the system menu. Compare on macOS 11 and real Retina hardware during U3.
 
+AppKit added Enter Full Screen beside the editor's Full Screen item when
+both used different selectors. The shared menu model alone could not detect
+that second item. The [native probe](../crates/platform/examples/native_menu.rs)
+checks the visible AppKit action, ⌃⌘F modifier mask and single queued command
+through enabled and disabled states. On Intel macOS 26.7.4 a local
+software-rendered bundle entered 1920×1080 from an 896×600 client and
+returned to the same position through the single View command. The native
+selector still uses the editor's validation. [Apple's shortcuts](https://support.apple.com/en-us/102650)
+also distinguish ⇧⌘Z from Undo. [Zoom tests](../crates/gui/src/editor/zoom_tests.rs)
+distinguish Command-Plus, including shifted equals, from unshifted Command-=.
+The in-window symbol font lacks U+2303, so it paints a caret for Control.
+AppKit and accessibility retain ⌃.
+
 The old 1000-point toolbar fixture hid a first-launch overflow. The Roof
 button ended at 824.8 points in an 800-point client with the original Mac
 font settings. Check the final button against the startup viewport with
@@ -157,6 +170,12 @@ in Rulers, Print and tile hints. Check the resolved system or fallback face
 against [About and body text](https://github.com/vulcandth/polished-map-ng/issues/94)
 before adjusting weight or tracking. Try [Edit text services](https://github.com/vulcandth/polished-map-ng/issues/146)
 in Find and again after closing it. The map must receive no text.
+On Intel macOS 26.7.4 the key window's WinitView remained first responder
+with Find open and closed. AppKit still showed both services, but text
+input was enabled only while editing. After closing Find, typing did not
+change its query. The [Find test](../crates/gui/src/editor/help/find.rs)
+checks keyboard focus, the IME insertion point and late text and composition
+events after both Done and Escape. Dictation itself was not activated.
 
 [Keyboard tests](../crates/gui/src/editor/roof_workflow_tests.rs) exercise
 Edit and Change Tileset and Roof with the same T and F pairs on all three

@@ -67,7 +67,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Mark Unused Tiles", Check, "", true).mnemonic(egui::Key::U),
                     Spec::new("Dark Theme", Check, "F9", false).mnemonic(egui::Key::T),
                     Spec::new("Transparent", Check, "F10", false).mnemonic(egui::Key::A),
-                    Spec::new("Full Screen", Check, "F11", false).mnemonic(egui::Key::S),
+                    Spec::command(commands::FULL_SCREEN, Check, false).mnemonic(egui::Key::S),
                 ]
             }
         }

@@ -322,6 +322,33 @@ mod tests {
     };
 
     #[test]
+    fn mac_shift_command_z_redoes_once_with_undo_still_available() {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        h.ctx.set_os(egui::os::OperatingSystem::Mac);
+        for (x, block) in [(0, 1), (1, 0)] {
+            h.state_mut().apply(Command::Paint {
+                points: vec![Point { x, y: 0 }],
+                block,
+            });
+        }
+        h.run();
+        let command = pointer::MAC_COMMAND;
+        for (mods, key, blocks) in [
+            (command, egui::Key::Z, [1, 1]),
+            (command, egui::Key::Y, [1, 1]),
+            (command | egui::Modifiers::SHIFT, egui::Key::Z, [1, 0]),
+            (command, egui::Key::Z, [1, 1]),
+        ] {
+            h.key_press_modifiers(mods, key);
+            h.run();
+            assert_eq!(
+                h.state().loaded.as_ref().unwrap().document.map().blocks(),
+                blocks
+            );
+        }
+    }
+
+    #[test]
     fn native_commands_share_checks_shortcuts_and_disabled_guards() {
         let mut h = Harness::builder().build_eframe(|cc| Editor::new(cc));
         let ctx = h.ctx.clone();
@@ -374,6 +401,9 @@ mod tests {
         assert!(!find("Options/Blocks on Right").divider);
         assert_eq!(find("Tools/Change Tileset…").shortcut, "⇧⌘T");
         assert_eq!(find("Tools/Change Roof…").shortcut, "⇧⌘F");
+        assert_eq!(find("Edit/Redo").shortcut, "⇧⌘Z");
+        assert_eq!(find("View/Full Screen").shortcut, "⌃⌘F");
+        assert_eq!(find("File/Exit").shortcut, "⌘Q");
         let initial = editor.grid;
         assert_eq!(find("View/Grid").checked, initial);
         editor.system_items(&ctx, Some("View/Grid"), false);

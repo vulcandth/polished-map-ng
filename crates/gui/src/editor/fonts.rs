@@ -337,7 +337,7 @@ mod tests {
             (egui::FontId::monospace(mono_size(&h.ctx, 9.0)), "254"),
             (mono_bold(&h.ctx, 14.0), "FF"),
             (sans_bold(&h.ctx, 24.0), "W"),
-            (symbol_font(13.0), "⌘⌥⇧"),
+            (symbol_font(13.0), "⌘⌥⇧^"),
         ] {
             let galley = h.ctx.fonts_mut(|fonts| {
                 assert!(fonts.has_glyphs(&font, text), "missing glyphs: {text}");

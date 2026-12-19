@@ -177,8 +177,10 @@ menu returns its 21 points to the editor. The command definitions in
 [menus.rs](../crates/gui/src/editor/menus.rs) feed either egui or a snapshot
 via [the menu presenter](../crates/gui/src/editor/menu_popup/presenter.rs).
 The [AppKit adapter](../crates/platform/src/app_menu.rs) owns the target and
-queues actions for validation on the next editor frame. Platform callbacks
-never take a mutable editor reference.
+queues actions for validation on the next editor frame. The View item uses
+AppKit's standard `toggleFullScreen:` selector on that same target so the
+system recognizes it and the editor retains the modal and focus guards.
+Platform callbacks never take a mutable editor reference.
 Take event margins from `map-buttons.h`. Measure text, apply DPI once and snap
 physical edges; keep independent geometry/hit-test fixtures.
 

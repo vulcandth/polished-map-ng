@@ -37,6 +37,10 @@ whether the issue appears in the first frame or after interacting.
   [uneven menu titles](https://github.com/vulcandth/polished-map-ng/issues/145)
   and [text services](https://github.com/vulcandth/polished-map-ng/issues/146)
   with and without a focused field.
+- Check that View offers Full Screen once. Enter with ⌃⌘F and return through
+  the menu. With a roof available, ⌘F still edits it and ⇧⌘F selects a roof.
+  Use ⌘+ twice, ⌘− once and unshifted ⌘= to return to 100%. Undo a stroke,
+  redo with ⇧⌘Z and confirm that each command moves one history entry.
 - Check [tooltips](https://github.com/vulcandth/polished-map-ng/issues/92),
   [body text](https://github.com/vulcandth/polished-map-ng/issues/94)
   and [app-switcher margins](https://github.com/vulcandth/polished-map-ng/issues/93).

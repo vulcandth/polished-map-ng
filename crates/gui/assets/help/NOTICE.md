@@ -28,7 +28,8 @@ attribution and original HTML sources remain intact.
 JSON files remain source evidence and are not embedded in the application.
 
 NG selects paragraphs marked with `data-platform` and expands `{{app}}`,
-`{{cmd}}` and `{{alt}}` before displaying and searching the guide. Literal
+`{{cmd}}` and `{{alt}}` before displaying and searching the guide. The Redo,
+Full Screen and step zoom tokens use the editor's host bindings. Literal
 Control references describe physical keys on every platform.
 
 Run `python3 tools/help_assets.py` to verify the original SHA-256 values and all
