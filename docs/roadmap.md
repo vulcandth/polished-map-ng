@@ -51,6 +51,8 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R33:** Fit the full toolbar on first launch and use the Mac system
+  face's text optical size for body labels. [Layout checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R32:** Share 16-point scrollbars across dropdowns, menus, sheets and
   workspace views. Keep scrolling independent of selection and dismissal.
   [Interaction and DPI checks](compatibility.md#scrollbar-arrows).

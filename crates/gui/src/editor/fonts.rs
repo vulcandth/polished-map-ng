@@ -181,6 +181,20 @@ fn prepend(
     data.tweak.coords = egui::epaint::text::VariationCoords::new(
         face.variations().iter().map(|(tag, value)| (tag, *value)),
     );
+    // The Mac system face defaults to display letterforms when loaded from
+    // raw bytes. Match AppKit's text size for both layout and rasterization.
+    #[cfg(target_os = "macos")]
+    if role == "UI"
+        && !face.variations().iter().any(|(tag, _)| tag == b"opsz")
+        && let Some(axis) = data
+            .variation_axes()
+            .into_iter()
+            .find(|axis| axis.tag == egui::epaint::text::Tag::new(b"opsz"))
+    {
+        data.tweak
+            .coords
+            .push(b"opsz", axis.range.clamp(ui_size(false)));
+    }
     if matches!(role, "Monospace" | MONO_BOLD) && face.family().eq_ignore_ascii_case("Consolas") {
         // At 13 points the unadjusted ink is about 2.5 points above center.
         // Shift glyphs only, so mixed-font layout and input hitboxes stay intact.
@@ -220,6 +234,15 @@ pub(super) fn sans_bold(ctx: &egui::Context, size: f32) -> egui::FontId {
 
 pub(super) fn mono_size(ctx: &egui::Context, normal: f32) -> f32 {
     normal + if installed(ctx).consolas { 1.0 } else { 0.0 }
+}
+
+/// Keep the first-launch size in points constant as the pixel density varies.
+#[cfg(test)]
+pub(super) fn native_harness(scale: f32) -> egui_kittest::Harness<'static, Editor> {
+    egui_kittest::Harness::builder()
+        .with_size(NativeStartup.viewport().inner_size.unwrap())
+        .with_pixels_per_point(scale)
+        .build_eframe(|cc| Editor::new_native(cc))
 }
 
 #[cfg(test)]
@@ -262,7 +285,7 @@ mod tests {
     #[test]
     #[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
     fn installed_native_fonts_reach_egui_and_preserve_symbol_fallback() {
-        let mut h = egui_kittest::Harness::builder().build_eframe(|cc| Editor::new_native(cc));
+        let mut h = native_harness(1.0);
         h.run();
         assert!(
             installed(&h.ctx).mono_bold,
@@ -277,6 +300,26 @@ mod tests {
         }
         h.ctx.fonts(|fonts| {
             let definitions = fonts.definitions();
+            #[cfg(target_os = "macos")]
+            {
+                let ui = &definitions.font_data["Native UI"];
+                let tag = egui::epaint::text::Tag::new(b"opsz");
+                let coords = ui.tweak.coords.as_ref();
+                if let Some(axis) = ui.variation_axes().into_iter().find(|a| a.tag == tag) {
+                    let faces = h.state().native_fonts.as_ref().unwrap();
+                    let expected = faces
+                        .ui
+                        .as_ref()
+                        .unwrap()
+                        .variations()
+                        .iter()
+                        .find(|(key, _)| key == b"opsz")
+                        .map_or_else(|| axis.range.clamp(size), |(_, value)| *value);
+                    assert!(coords.contains(&(tag, expected)));
+                } else {
+                    assert!(!coords.iter().any(|(key, _)| *key == tag));
+                }
+            }
             for (family, name) in [
                 (egui::FontFamily::Proportional, "Native UI"),
                 (egui::FontFamily::Monospace, "Native Monospace"),

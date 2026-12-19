@@ -166,6 +166,8 @@ its palette window only for the modal call; custom colors are instance state.
 
 Use pinned source measurements, not screenshot estimates: baseline main client
 800×600, menu 21, toolbar 26, toolbar buttons 24×24, master block editor 466×304.
+NG opens at 896×600 to fit the single toolbar row with the host palette font.
+Saved geometry takes precedence and the window can still shrink to 335×262.
 The original status strip was 23 points; the reviewed NG strip is 26. Map blocks
 are [32, 64, 96 or 128 points](../crates/gui/src/geometry/zoom.rs). The sidebar
 uses four columns capped at 64 points each plus a scrollbar. Both surfaces

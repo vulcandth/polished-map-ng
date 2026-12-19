@@ -399,6 +399,7 @@ The following appearance/workflow differences remain intentional or deferred:
 
 | Area | NG behavior / scope |
 |---|---|
+| First launch | Start at 896×600 so both Roof buttons fit after the font-dependent palette selector. Restore the user's window size on later launches. |
 | Status | Five source fields plus an NG operation/dirty-state tooltip. The reviewed strip is 26 points and matches the toolbar, replacing the original 23-point FLTK frame. |
 | Rulers | Use fractional egui scroll displacement to stay aligned; integer-offset formulas match source. Single-line negative hex omits an invisible terminal newline. |
 | Fonts | Installed-role selection with explicit fallbacks. Windows Helvetica Bold may substitute Arial Bold; synthetic bold and exact native rasterization are deferred. System fonts are not redistributed. |

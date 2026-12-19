@@ -730,6 +730,19 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
 
 #[test]
 fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
+    check_mac_shortcut_ink(fonts::install_bundled);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "reads host-installed fonts; run in the native OS CI matrix"]
+fn installed_native_fonts_align_mac_menu_and_hint_ink() {
+    check_mac_shortcut_ink(|ctx| {
+        fonts::install_native(ctx);
+    });
+}
+
+fn check_mac_shortcut_ink(install: fn(&egui::Context)) {
     for dark in [false, true] {
         for dpi in [1., 1.5, 2.] {
             for size in [12., 13.] {
@@ -742,7 +755,7 @@ fn mac_menu_and_hint_align_painted_modifier_ink_with_the_key() {
                     })
                     .with_os(egui::os::OperatingSystem::Mac)
                     .with_context_setup(move |ctx| {
-                        fonts::install_bundled(ctx);
+                        install(ctx);
                         fonts::configure_text(ctx, size == 12.);
                         fonts::test_control_size(ctx, size);
                     })

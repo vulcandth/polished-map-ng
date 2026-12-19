@@ -123,6 +123,19 @@ recursively for marks, shortcuts and the absence of decorative images.
 its resource from a standalone executable. Verifying the ICNS alone missed
 the runtime replacement by the single-size window icon.
 
+On Intel macOS 26.7.4 at 1×, AppKit selected optical size 17 for its
+13-point regular system font. The same face loaded from disk defaults to 28.
+The Mac UI role now requests the body size within the face's optical range
+when discovery supplies no explicit optical size. The first About line measured
+374.8 points before and 424.3 after, compared with 419.2 in AppKit. Weight,
+tracking, Print roles and static fallback fonts are unchanged. AppKit draws
+the system menu. Compare on macOS 11 and real Retina hardware during U3.
+
+The old 1000-point toolbar fixture hid a first-launch overflow. The Roof
+button ended at 824.8 points in an 800-point client with the original Mac
+font settings. Check the final button against the startup viewport with
+bundled and installed fonts. Deliberately narrow windows still clip the row.
+
 Native checks remain open under U3. On macOS 11 and current macOS, launch
 the packaged app, then verify the [app switcher margin](https://github.com/vulcandth/polished-map-ng/issues/93)
 before and after opening Help. Inspect View and the title bar for
@@ -491,7 +504,7 @@ native font equivalence.
 
 | Area | Contract / evidence |
 |---|---|
-| Main client | Baseline 800×600; menu 21, toolbar 26, current reviewed status 26 (source status was 23). Buttons 24×24, eight six-point toolbar separators. [Toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [status tests](../crates/gui/src/editor/status_bar/tests.rs). |
+| Main client | Source 800×600, NG first launch 896×600. Menu 21, toolbar 26, current reviewed status 26 (source status was 23). Buttons 24×24, eight six-point toolbar separators. [Toolbar tests](../crates/gui/src/editor/toolbar_tests.rs), [status tests](../crates/gui/src/editor/status_bar/tests.rs). |
 | Workspace | [Map scale](#map-scale) from 32 to 128 points per block, four-column sidebar plus scrollbar, inset pan bounds, initial strict-margin centering, fractional-scroll rulers. [Open scrolling](../crates/gui/src/editor/open_scroll_tests.rs), [pan](../crates/gui/src/editor/workspace_pan/tests.rs), [zoom](../crates/gui/src/editor/zoom_tests.rs). |
 | Numeric/default controls | Arrow wrap/repeat, typed clamp, Enter consumption, signed hex and middle-release reset. Palette baseline changes on swatch selection, not each channel edit. [Numeric](../crates/gui/src/editor/widgets/numeric_input/tests.rs), [defaults](../crates/gui/src/editor/widgets/default_value/tests.rs), [slider](../crates/gui/src/editor/widgets/nice_slider/tests.rs). |
 | Map Options | Measured labels/control rows, ten-point right inset, staged folder/roof overrides and bounded dropdowns. [Map Options tests](../crates/gui/src/editor/map_options/tests.rs). |
@@ -545,7 +558,7 @@ raw-pointer/native ownership operations retain their safety boundaries. The
 
 The opt-in [native example](../crates/gui/examples/native_preferences.rs) runs
 NG in separate processes with temporary eframe stores. It checks shutdown
-save, 800×600 → 720×520 normal resize/restart and future-record preservation.
+save, 896×600 → 720×520 normal resize/restart and future-record preservation.
 CI runs it on Windows/macOS and isolated Linux Xvfb.
 
 It does not check unified legacy import (there is none), default OS directory
@@ -1003,10 +1016,6 @@ with #16161D fields. Compare the Project options snapshots in both themes.
 The tests check text contrast, selection colors and separate selected and
 hovered IDs. These surface changes leave project RGB data untouched.
 
-Native verification remains open. Compare View, Mode and Tools at matching
-scale on macOS 11 and current macOS. AppKit draws the system menu. The
-installed_native_fonts test logs the requested system UI face and size plus egui
-layout and ink bounds at 1×, 1.5× and 2× for the fallback. Check the
-[Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
+Check the [Linux bundle](releases.md#linux-flatpak) on X11 and Wayland with a project
 under home, picker, save/reopen and image clipboard. Confirm the update
 chooser, cancellation and download on each target.
