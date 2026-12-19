@@ -1,182 +1,229 @@
 # Polished Map NG · macOS handoff
 
-**Start with the packaged editor on the available Mac.** Establish a baseline with
-[#28](https://github.com/vulcandth/polished-map-ng/issues/28), then investigate
-[#146](https://github.com/vulcandth/polished-map-ng/issues/146) and
-[#94](https://github.com/vulcandth/polished-map-ng/issues/94). Most other fixes
-already shipped. Reproduce a failure before changing them.
+**Next, verify the merged editor on a Metal-capable Mac.** Start with
+[#28](https://github.com/vulcandth/polished-map-ng/issues/28#issuecomment-7869956397) on the previously affected Intel hardware or a current Apple
+Silicon Mac. Use a build that contains [PR #157](https://github.com/vulcandth/polished-map-ng/pull/157), merged
+into `main` on December 19, 2026 as [`a323ea1d`](https://github.com/vulcandth/polished-map-ng/commit/a323ea1d2e853016c8a6d74099fad452ff64b49d).
+The [December 18 download](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-18-editor)
+at `3f2adbbe` predates these fixes. Use it only to reproduce the old behavior.
+No new release was published in this pass.
 
-## Brief for the next agent
+This branch hosts the handoff only. Work from current `origin/main`. Read
+[AGENTS.md](https://github.com/vulcandth/polished-map-ng/blob/main/AGENTS.md), the [review guide](https://github.com/vulcandth/polished-map-ng/blob/main/docs/review.md),
+[roadmap](https://github.com/vulcandth/polished-map-ng/blob/main/docs/roadmap.md) and [Mac checklist](https://github.com/vulcandth/polished-map-ng/blob/main/docs/testing-unified.md#mac-checks).
+All 17 Mac issues received evidence. They stayed open for the checks below.
+Human acceptance remains with U3, P1 and P4.
 
-> Read this handoff, [AGENTS.md](AGENTS.md), the [review guide](docs/review.md),
-> [roadmap](docs/roadmap.md) and [Mac checklist](docs/testing-unified.md#mac-checks).
-> Refresh the issues, including comments and images. Work through the open,
-> pre-release Mac issues you can reproduce and verify on this machine. Fix shared
-> causes wherever they occur, add regression coverage and report the remaining
-> hardware and human checks. Ask the maintainer about ambiguous design choices.
+## What changed and why
 
-Use this branch as a reference. Start implementation from current `origin/main`
-in a fresh clone. Keep the handoff out of product changes.
+| Merged change | Failure and resolution |
+| --- | --- |
+| [`84ba8a93`](https://github.com/vulcandth/polished-map-ng/commit/84ba8a9355bba4f5f8faad019f529a80fdda7755) · Text and startup width | The Mac system face defaulted to optical size 28 when loaded from disk. AppKit used 17 at 13 pt. Matching that axis improved body text without changing weight, tracking or Print fonts. The last Roof button extended to 824.8 pt in an 800 pt window. First launch now uses 896 × 600. Saved sizes are respected. |
+| [`b8d70fe1`](https://github.com/vulcandth/polished-map-ng/commit/b8d70fe16ccc7b0ec32b5c10a75f7c3fe4c6fea3) · Cherry tree icon | Icon Services placed the inset square inside another pale tile. Rounding the grass in the supplied artwork fills the tile and preserves the transparent outer margin for ⌘Tab. At 128 px the colored span grew from 70 to 101 px. Omitting two small 1× representations avoided banding in Apple's decoder. |
+| [`9e2d7ed6`](https://github.com/vulcandth/polished-map-ng/commit/9e2d7ed69363b50c3d7967b322f58b5cd4d781c4) and [`2e227821`](https://github.com/vulcandth/polished-map-ng/commit/2e227821645afa220c721157213c246d4bb0ef48) · Idle dialogs | Repeated synthetic focus losses on a blocked parent and repeated title writes on a child each scheduled more frames. The input adapter now sends focus loss once. The dialog host updates a title only when it changes. Tests check that idle windows settle and a second modal still clears input. |
+| [`76c81ef6`](https://github.com/vulcandth/polished-map-ng/commit/76c81ef6492367751e93e4d8285968b0e6328978) · Native menus and shortcuts | AppKit added Enter Full Screen beside the editor command. Using `toggleFullScreen:` on the editor's own target keeps a single guarded View action. The shared bindings drive dispatch, menu labels, tooltips and Help. A live AppKit probe checks the selector, modifiers, enabled state and command queue. |
+| [`2b7e374e`](https://github.com/vulcandth/polished-map-ng/commit/2b7e374e43fefc14c4be1a7fcf25bed701067889) · Edit Block headings | At 13 pt, the block and hovered tile IDs could overlap by 5.3 pt. The old test checked only the selected ID. Both storage layouts reserve space for all three values. Edit Block, Edit Tileset and Edit Roof share clipped-name hints. |
+| [`7cc29d92`](https://github.com/vulcandth/polished-map-ng/commit/7cc29d922c54f08b2088902701fd25d5fa623af9) · Check for Updates | Centering the requested client within the owner's frame left the visible window 16 pt low on a Mac with a 32 pt title bar. The host estimates the complete frame from the owner, then corrects for different child decorations only on opening. Help keeps its independent offset. |
+
+**Shortcut decisions.** On macOS use ⌃⌘F for Full Screen, ⇧⌘Z for Redo,
+⌘+ and ⌘− for individual zoom steps, and unshifted ⌘= for the existing
+quick toggle. The plus key may arrive as Shift with Equals or Plus. Test
+both forms. Windows and Linux retain F11, Ctrl+Y, `Ctrl+]` and `Ctrl+[`.
+Keep the [menu reference](https://github.com/vulcandth/polished-map-ng/blob/main/docs/menus.md) aligned with dispatch.
+
+## Evidence and limits
+
+- **Intel Mac, macOS 26.7.4 (25G429).** Core i7-4790, AMD display device
+  `1002:6610`, one 1920 × 1080 display at 1×, dark appearance. The December
+  18 x64 archive passed SHA-256 and strict signature checks but exited before
+  creating a window. wgpu reported `RequestAdapterError::NotFound` for Metal.
+  There was no active Metal driver. Startup on supported Intel hardware
+  remains unverified.
+- **Local interaction.** A separate, untracked build used Apple's software
+  OpenGL renderer. Computer Use delivered keyboard and mouse events through
+  AppKit. This let us test routing, input and saved files in complete copies
+  of both Cherrygrove projects. Production rendering is unchanged. Transient
+  distortion during resizing and the appearance of outer corners need a
+  Metal comparison before changing production drawing. Reuse one signed
+  bundle where possible because a rebuild can trigger another file-access prompt.
+- **Apple Silicon CI, macOS 26.7.3.** The [arm64 job](https://github.com/vulcandth/polished-map-ng/actions/runs/50506882559/job/155842315335)
+  passed the native menu probe, modal ownership and restoration, five isolated
+  preference startup and shutdown phases, and installed font checks. A person
+  still needs to launch the distributed app and exercise Print and the Dock.
+- **Regression and packaging.** All eight [PR jobs](https://github.com/vulcandth/polished-map-ng/actions/runs/50506882559)
+  and all eight [branch jobs](https://github.com/vulcandth/polished-map-ng/actions/runs/50506842605) passed.
+  See also the [merge checks](https://github.com/vulcandth/polished-map-ng/actions/runs/50510434744).
+  The merged tree matches the reviewed head `7cc29d9`.
+  Local build metadata records `028e3ad2`, whose Git tree is identical.
+  Publishing the seven commits through GitHub changed their commit IDs.
+  The stock Intel ZIP and matching offline source passed checksum checks.
+  The app passed strict ad-hoc signature verification. Visual comparisons
+  ran on Linux. Simulated scales cannot establish behavior across real displays.
+
+## Native work queue
+
+Each issue link opens the December 19 findings. Check for newer comments,
+attachments and label changes before retesting. Resize, Quit, Hide and Command-click
+worked locally. The historical Print font failure did not recur. Preserve
+those paths unless a supported setup reproduces the reported problem.
+
+### Startup, fonts and text services
+
+| Report | Observed | Remaining check |
+| --- | --- | --- |
+| [#28](https://github.com/vulcandth/polished-map-ng/issues/28#issuecomment-7869956397) · Startup and Print | With Events off and on, both clipboard and exported 640 × 288 PNGs matched the release CLI byte for byte. Labels were readable. Menlo Bold resolved at face 1. Open, cancel, save, undo, reopen and isolated preference restarts worked. | Launch normally without renderer overrides on older Intel and Apple Silicon. Repeat Copy and Export on the same map with visible events. Record the GPU, font faces and any error. Check trackpad scrolling and settings after restart. |
+| [#146](https://github.com/vulcandth/polished-map-ng/issues/146#issuecomment-7869674595) · Text services | AppKit showed Dictation and Emoji on the canvas, in Help Find and after Escape. The winit view stayed first responder. IME input ended when Find closed. Typing left the hidden query unchanged. Tests also reject late text and IME commits after Done. | Check direct service delivery to a real field and after dismissal. Preserve system Help search. Only change validation if a supported app-scoped mechanism is available. Avoid microphone activation, global defaults and filtering by title or index. |
+| [#94](https://github.com/vulcandth/polished-map-ng/issues/94#issuecomment-7859850821) · Regular text | At 13 pt the first About credit measured 374.78 pt before and 424.34 after, versus 419.16 in AppKit. Installed and fallback font checks passed. | Compare regular labels and About at matching sizes on macOS 11 and Retina. Check glyph clipping, hit areas and the rightmost toolbar actions on first launch. |
+
+### AppKit menus and dispatch
+
+Check an empty editor, a loaded map, a real text field, a modal and the
+return to the editor. Compare menu, keyboard and toolbar. Confirm each
+enabled gesture runs once and disabled actions stay blocked.
+
+| Report | Observed | Remaining check |
+| --- | --- | --- |
+| [#38](https://github.com/vulcandth/polished-map-ng/issues/38#issuecomment-7869865988) · System menus | One system bar, product name, About credits and a single visible Full Screen action. ⌃⌘F entered 1920 × 1080. The menu restored the original size and position. ⇧⌘? gave focus to AppKit search. | Select a native Help search result. Repeat fullscreen, Redo and both zoom actions with a packaged build and a modal. |
+| [#144](https://github.com/vulcandth/polished-map-ng/issues/144#issuecomment-7869829025) · Tabs | With AppKit reporting In Full Screen and a process-only Always override, the editor, Help and Updates had no tab strip or unsupported View commands. Switching projects replaced the map. | Repeat with Manual and check window switching. Only the standalone preference probe covered Manual. Leave global preferences untouched. |
+| [#145](https://github.com/vulcandth/polished-map-ng/issues/145#issuecomment-7869670984) · Alignment | Undo, Copy Block and Swap Block had zero indentation and no item image. Grid kept its mark and Night / Day changed the toolbar selection. | Visually compare their painted title insets in the native menu. |
+| [#89](https://github.com/vulcandth/polished-map-ng/issues/89#issuecomment-7861600536) · Resize | ⌘E, menu and toolbar each opened one Resize Map dialog. ⇧⌘E selected Events once focus returned. A modal blocked both actions. | Confirm on the packaged app with and without a map. |
+| [#90](https://github.com/vulcandth/polished-map-ng/issues/90#issuecomment-7869834244) · Quit | Application Quit and ⌘Q exited cleanly or showed a single warning for dirty maps and unexported palettes. Cancel preserved the edit and Undo restored the original. File had no Exit or ⌥F4 hint. | Repeat both paths on a supported Mac and check that a canceled quit never runs later. |
+| [#91](https://github.com/vulcandth/polished-map-ng/issues/91#issuecomment-7869834854) · Hide and Change | ⌘H hid the app. ⌘T and ⌘F edited Tileset and Roof. ⇧⌘T and ⇧⌘F opened the corresponding Change dialogs. ⌘F in Help found text. | Verify return from Hide, disabled Roof without a selection and command routing with a physical keyboard. |
+
+### Physical mouse and trackpad input
+
+The [gesture tests](https://github.com/vulcandth/polished-map-ng/blob/main/docs/compatibility.md#editing-gestures)
+distinguish logical Command from physical Control. Quick and held clicks reached
+the Intel editor. Control-click and secondary pick worked. For the remaining
+checks, release the modifier before the button while moving, then make a plain
+edit. Compare press and drop modifiers and check the undo boundary.
+
+| Report | Observed on both formats | Remaining check |
+| --- | --- | --- |
+| [#149](https://github.com/vulcandth/polished-map-ng/issues/149#issuecomment-7869852684) · Edit Block | ⌘ placed 2×2, ⇧⌘ placed 4×4, ⌥⌘ placed 2−2 and ⇧⌥⌘ placed 4−4−4−4 with rows going backwards. Center and edge cases matched all 2,048 classic bytes and both 3,968-byte attributed streams. Collision data was intact. | Try physical Command-drag copies in the block, tile and color panels. Compare the title, preview and hovered ID on bank boundaries. |
+| [#150](https://github.com/vulcandth/polished-map-ng/issues/150#issuecomment-7869514589) · Hue replacement | ⌘-click changed all disconnected matches in one tile. Classic and attributed Johto changed 10 and 20 pixels respectively. Both Azalea roofs changed 10. Preview, neighbors and single Undo were correct. | Repeat with real pointer movement and release in Edit Tileset and Edit Roof. |
+| [#151](https://github.com/vulcandth/polished-map-ng/issues/151#issuecomment-7869297453) · Map replacement | Replacing block 5 with 0 changed 63 classic and 65 attributed cells. Shift-fill changed 16 each. Option-swap changed 104 and 102. Undo restored the original bytes. Events did not paint. | Check physical modifier release, no trailing stroke and one Undo. Repeat secondary pick and Shift-secondary Edit Block. |
+
+### Display, artwork and windows
+
+| Report | Observed | Remaining check |
+| --- | --- | --- |
+| [#92](https://github.com/vulcandth/polished-map-ng/issues/92#issuecomment-7869148644) · Symbols | Menu and hint painters aligned glyph centers within half a device pixel at 12 and 13 pt in both themes at simulated 1×, 1.5× and 2×. The in-window font uses a caret for Control. AppKit and accessibility retain ⌃. | Compare the live ⇧⌘R Rulers tooltip with other shortcut labels on Retina. |
+| [#93](https://github.com/vulcandth/polished-map-ng/issues/93#issuecomment-7861089179) · App switcher | The 824 px rounded tile retains a transparent margin on the 1024 px canvas. Icon Services showed no pale inner frame. | Inspect the selected ⌘Tab tile before and after opening Help, including macOS 11 where available. |
+| [#26](https://github.com/vulcandth/polished-map-ng/issues/26#issuecomment-7861432945) · Shell icon | All eight ICNS frames matched the generator. NSWorkspace rendered the signed bundle at 16 through 512 px. | Check Finder and the running Dock at small and large sizes. Keep Windows and Linux shell checks separate. |
+| [#27](https://github.com/vulcandth/polished-map-ng/issues/27#issuecomment-7869734358) · Mixed DPI | Native 1× selection and window restoration worked. Only one physical display was available. | Move the editor and child between different scales. Check pointer-to-cell picking, popups, resizing and placement after restart. Keep map zoom separate. |
+| [#135](https://github.com/vulcandth/polished-map-ng/issues/135#issuecomment-7869853389) · Updates | The corrected centers matched. Moving the left edge during a delayed check preserved the new origin and 330 × 152 client. The release link stayed above Download and Close. Help retained its 48 pt offset. | From a moved editor check first-frame placement, drag the title bar while checking, and verify Retry and Close after an error. The final initial-position refinement has automated coverage. |
+
+## Reproduce on a Mac
+
+Record `sw_vers`, `uname -m`, chip, GPU and Metal support, actual display
+scale, input device and theme. Check for Rosetta translation. Intel under
+Rosetta cannot establish behavior on an older Intel GPU. Keep system
+protections intact and distinguish a launch refusal from an adapter error.
+
+For a fresh checkout, use the following commands. Keep this document on
+`codex/macos-handoff`. Read the active code and guides on `main`.
 
 ```sh
-gh repo clone vulcandth/polished-map-ng
+git clone https://github.com/vulcandth/polished-map-ng.git
 cd polished-map-ng
 git fetch origin
 mkdir -p .scratch
 git show origin/codex/macos-handoff:MACOS_HANDOFF.md > .scratch/MACOS_HANDOFF.md
-git switch -c codex/macos-review origin/main
+git switch -c codex/macos-verification origin/main
 git log -1 --oneline
-gh issue list --state open --limit 200 --search='-label:post-release'
-gh issue view 146 --comments
 ```
 
-Read each linked issue in a browser for the attachments. Distinguish the original
-failure, desired mockup and current implementation. Check related closed issues
-before filing a new one. The issue list below is a snapshot, so check for newer
-commits, reports and label changes first.
+Refresh the [open pre-release issues](https://github.com/vulcandth/polished-map-ng/issues?q=is%3Aissue+is%3Aopen+-label%3Apost-release)
+and review attachments and relevant closed issues before changing code.
+Preserve one editor for both storage models, existing artwork, file semantics
+and the deferred roadmap scope. The [completed review](https://github.com/vulcandth/polished-map-ng/blob/main/docs/roadmap.md#initial-release-review) covers R33–R38.
+Leave publication of a new release to a separate maintainer request.
 
-## What the last pass established
+### Use a matching bundle
 
-- The December 18 audit ended with 40 open issues. Of those, 21 were deferred,
-  17 had Mac work below, [#17](https://github.com/vulcandth/polished-map-ng/issues/17)
-  was Linux-specific and [#70](https://github.com/vulcandth/polished-map-ng/issues/70)
-  concerned launch announcements. Leave deep features such as `paletteswap`, new
-  themes and original-font matching deferred.
-- [The editor development release](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-12-18-editor)
-  came from [3f2adbbe](https://github.com/vulcandth/polished-map-ng/commit/3f2adbbed0588c5c7b6cfc60641717c57f00e6e1).
-  [CI](https://github.com/vulcandth/polished-map-ng/actions/runs/50389539572)
-  and [packaging](https://github.com/vulcandth/polished-map-ng/actions/runs/50389580469)
-  passed for Intel and Apple Silicon. The Windows pass covered workspace tests,
-  visual tests and pinned project checks. AppKit focus, actual input delivery,
-  installed fonts and Finder behavior still need native evidence.
-- Earlier reports established basic launch, editing and trackpad scrolling on
-  macOS 11 and working system menus and Help search on Retina. Preserve those
-  behaviors. The old Intel startup and Print failures need a current retest.
-- Maintain one editor for both storage models. Keep format-specific storage rules,
-  keyboard conventions and licensed artwork intact. The prior release request
-  was fulfilled. Leave publication of another build to a new maintainer request.
-
-## Reproduce on a Mac
-
-Record `sw_vers`, `uname -m`, chip/GPU, actual display scale, input device and
-theme. Check whether the terminal is translated under Rosetta. Choose the
-hardware-native package. An Intel binary under Rosetta cannot establish behavior
-on the older Intel GPU. Use a clean test account if possible to isolate preferences.
-
-Run this in a shell on Apple Silicon. On Intel change `arm64` to `x64`.
-The development bundle is ad-hoc signed. Keep system protections intact and
-record any launch refusal separately from editor startup errors.
+Use a package containing the merged work or build from a clean, committed
+checkout. Check `BUILD-INFO.json` against the revision under test. Prefer a
+single native bundle for the entire pass. Quit other copies first. Use Xcode
+Command Line Tools, rustup with the [pinned toolchain](https://github.com/vulcandth/polished-map-ng/blob/main/rust-toolchain.toml)
+and Python 3.12. See [installation](https://github.com/vulcandth/polished-map-ng/blob/main/INSTALL.md),
+[rebuilding](https://github.com/vulcandth/polished-map-ng/blob/main/docs/rebuild.md) and the [packaging workflow](https://github.com/vulcandth/polished-map-ng/blob/main/.github/workflows/development.yml).
 
 ```sh
 (
   set -e
-  zip=polished-map-ng-dev-3f2adbbe-macos-arm64.zip
-  out=$(mktemp -d)
-  echo "$out"
-  cd "$out"
-  gh release download dev-2026-12-18-editor -R vulcandth/polished-map-ng \
-    -p "$zip" -p "$zip.sha256"
+  target=$(rustc -vV | awk '/^host:/ {print $2}')
+  case "$target" in
+    aarch64-apple-darwin) arch=arm64 ;;
+    x86_64-apple-darwin) arch=x64 ;;
+    *) echo "Use a native Mac toolchain" >&2; exit 1 ;;
+  esac
+  export MACOSX_DEPLOYMENT_TARGET=11.0
+  POLISHED_MAP_DEV_COMMIT=$(git rev-parse HEAD)
+  export POLISHED_MAP_DEV_COMMIT
+  cargo fetch --locked
+  cargo build --release --locked --target "$target" -p polished-map-gui -p polished-map-cli
+  python3 tools/development_package.py binary --target "$target"
+  cd .scratch/dist
+  short=$(printf '%.8s' "$POLISHED_MAP_DEV_COMMIT")
+  zip="polished-map-ng-dev-$short-macos-$arch.zip"
   shasum -a 256 -c "$zip.sha256"
-  ditto -x -k "$zip" unpacked
-  app="unpacked/polished-map-ng/Polished Map NG.app"
+  out=$(mktemp -d)
+  ditto -x -k "$zip" "$out"
+  app="$out/polished-map-ng/Polished Map NG.app"
   codesign --verify --deep --strict "$app"
-  open "$app"
+  echo "$app"
 )
 ```
 
-For source work use Xcode Command Line Tools, rustup with the
-[pinned toolchain](rust-toolchain.toml) and Python 3.12 as in CI.
-See [installation](INSTALL.md) and [rebuild instructions](docs/rebuild.md).
-From the repository root, prepare **whole project copies** to preserve discovery
-and relative paths. Keep the [pinned originals](upstream.lock.toml) pristine.
+On a supported Mac, open the verified bundle normally without renderer
+overrides. Check startup before switching maps.
+
+On the original Intel test machine the reusable software build is in the
+ignored `.scratch/local/Polished Map NG.app` directory. It is specific to
+that checkout. Keep the software adapter, test instrumentation and fixture
+files out of the product.
+
+### Prepare disposable projects
+
+From the repository root, copy whole projects to preserve discovery and
+relative paths. Keep the [pinned originals](https://github.com/vulcandth/polished-map-ng/blob/main/upstream.lock.toml)
+pristine.
 
 ```sh
 python3 tools/fetch_project_fixtures.py
-sample=$(mktemp -d .scratch/mac-projects.XXXXXX)
+sample=$(mktemp -d)
 cp -R .reference/pokecrystal .reference/polishedcrystal "$sample/"
-echo "$PWD/$sample"
+echo "$sample"
 ```
 
 Open `pokecrystal/maps/CherrygroveCity.blk` and
 `polishedcrystal/maps/CherrygroveCity.ablk` from the printed directory.
-Alternate between them in one session. Try cancel, save, reopen and undo where
-applicable. Compare changed files to the originals. Never commit fixtures,
-system fonts, personal paths, private exports or unsanitized screenshots.
-
-## Native work queue
-
-### First pass and investigations
-
-| Issue | What to do and what to preserve |
-| --- | --- |
-| [#28](https://github.com/vulcandth/polished-map-ng/issues/28) · Startup and Print | Launch normally without environment overrides. Check Metal startup, open/save, trackpad, clipboard, dialog focus and preferences after restart. On a map with visible events, try Print → Copy and Export with Events off, then on. Inspect both images for readable labels. The historic failure was missing bold monospace. Record the resolved font on failure. Repeat on older Intel and current Apple Silicon where available. |
-| [#146](https://github.com/vulcandth/polished-map-ng/issues/146) · Text services | Compare Edit → Start Dictation and Emoji & Symbols on the canvas, in a real field and immediately after closing Help Find. Inspect the key window, first responder, IME state and egui focus. Check whether hidden fields receive input using harmless text. An OS-inserted menu item alone does not establish stale focus. Preserve active-field services and Help search. Avoid microphone activation, global defaults and menu-index or title tricks. |
-| [#94](https://github.com/vulcandth/polished-map-ng/issues/94) · Body text | Compare About, ordinary labels and mixed text with native regular text at the same scale on macOS 11 and newer. The bold title only illustrates letter shapes. Record selected face, fallback, size, tracking, weight and rasterization before tuning. Check clipping, hit areas and fallback when the face is missing. Preserve Windows lookup. |
-
-### AppKit menus and dispatch
-
-Check with no document, a loaded map, text focus, a modal, then focus returned
-to the editor. Compare the menu, keyboard and toolbar. A disabled command must
-stay disabled. Each active gesture should execute exactly once.
-
-| Issue | Check in the packaged app |
-| --- | --- |
-| [#38](https://github.com/vulcandth/polished-map-ng/issues/38) · System menus | Verify one native menu bar, application name, About and credits, enabled and checked state, Help search, window switching and command routing. |
-| [#144](https://github.com/vulcandth/polished-map-ng/issues/144) · Tabs | The app opts out of automatic tabbing. Look for tab strips and unsupported tab actions in View on editor and child windows. Record the existing system preference. Avoid changing global settings. |
-| [#145](https://github.com/vulcandth/polished-map-ng/issues/145) · Menu alignment | Decorative icons were removed from native commands. Compare the left edges of Undo, Copy Block and Swap Block. Preserve View selection marks, Help search and toolbar artwork. |
-| [#89](https://github.com/vulcandth/polished-map-ng/issues/89) · Resize | Reopened for native confirmation. ⌘E opens Resize Map. ⇧⌘E invokes Events. Check the advertised shortcut, actual dispatch and disabled states. |
-| [#90](https://github.com/vulcandth/polished-map-ng/issues/90) · Quit | Use application Quit and ⌘Q. File should have no Exit or ⌥F4 hint. Try a clean document, unsaved edits and unexported palettes. Cancel must leave work intact without duplicate prompts or a queued quit. |
-| [#91](https://github.com/vulcandth/polished-map-ng/issues/91) · Hide and Change | ⌘H hides. ⌘T and ⌘F edit Tileset and Roof respectively. ⇧⌘T opens Change Tileset and ⇧⌘F opens Change Roof. ⌘F in Help searches. Check focus after returning. |
-
-### Real mouse and trackpad input
-
-Earlier synthetic Control events missed the distinction between logical Command
-and physical Control. Current [gesture tests](docs/compatibility.md#editing-gestures)
-exercise Command with Control up. Verify what macOS actually delivers.
-
-| Issue | Check on both projects where supported |
-| --- | --- |
-| [#149](https://github.com/vulcandth/polished-map-ng/issues/149) · Edit Block | Compare title, preview, placed IDs and attributes at the center and sheet edges. ⌘ places contiguous 2×2, ⇧⌘ places 4×4. ⌥⌘ places sequential 2−2 with rows going backwards, ⇧⌥⌘ places 4−4−4−4 in that order. Also try Command-drag to copy blocks, tiles and colors. |
-| [#150](https://github.com/vulcandth/polished-map-ng/issues/150) · Hue replacement | In Edit Tileset and Edit Roof, ⌘-click one of several disconnected pixels of the same hue. All matches in that tile change. Check neighbors, preview, accept and undo. |
-| [#151](https://github.com/vulcandth/polished-map-ng/issues/151) · Map replacement | ⌘-click replaces separated matching blocks once. Move before releasing, check for a trailing stroke and undo once. Repeat with Shift fill, Option swap, secondary pick, Shift-secondary Edit Block and Events. |
-
-Try a quick click and a held click. Release modifiers before the button, then
-make a plain edit. Compare physical Control-click with a secondary click.
-Inspect press, movement and release events before altering translation. Keep
-physical Control shortcuts intact. Check both same-frame and split-frame input
-in tests, including which modifiers are sampled on press versus drop.
-
-### Display, windows and artwork
-
-| Issue | Check on the available displays |
-| --- | --- |
-| [#92](https://github.com/vulcandth/polished-map-ng/issues/92) · Shortcut symbols | Compare ⇧⌘R in the Rulers tooltip with in-window shortcut labels at both font sizes and in both themes. Check visible glyph centers. AppKit draws the system bar separately. |
-| [#93](https://github.com/vulcandth/polished-map-ng/issues/93) · App switcher | The running app used to override the padded ICNS. Check ⌘Tab selection margins before and after opening Help. Compare macOS 11 and newer masking where available. |
-| [#26](https://github.com/vulcandth/polished-map-ng/issues/26) · Shell icon | Inspect the supplied single cherry tree in Finder, Dock and the running app at small and large sizes. Preserve the artwork. Keep outstanding Windows and Linux checks separate. |
-| [#27](https://github.com/vulcandth/polished-map-ng/issues/27) · Mixed DPI | Move parent and child windows between real displays. Check text, icons, popups, resizing and pointer-to-cell picking before and after the move. Separate display scale from map zoom. Record actual scales. Simulated 1×, 1.5× and 2× layouts cannot close mixed-display acceptance. |
-| [#135](https://github.com/vulcandth/polished-map-ng/issues/135) · Updates | Move the owner, open Check for Updates, then drag the child while checking. It should center once and stay put when results arrive. Check link placement and Close beside Retry or Download at minimum size. Help keeps independent placement. |
+Alternate between them in one session. Try cancel, save, reopen and undo.
+Compare changed files with the originals. Never commit external fixtures,
+system fonts, private exports, personal paths or unsanitized screenshots.
 
 ## Where to investigate
 
-Start with the [source map](docs/architecture.md#crate-and-module-layout-review)
-and [native menu evidence](docs/compatibility.md#editor-alignment-and-native-menus).
-GUI paths below are relative to [the editor](crates/gui/src/editor).
+Start with the [source map](https://github.com/vulcandth/polished-map-ng/blob/main/docs/architecture.md#crate-and-module-layout-review)
+and [native menu evidence](https://github.com/vulcandth/polished-map-ng/blob/main/docs/compatibility.md#editor-alignment-and-native-menus).
+GUI paths below are relative to [the editor](https://github.com/vulcandth/polished-map-ng/tree/main/crates/gui/src/editor).
 
-- **Menus and focus** — [AppKit adapter](crates/platform/src/app_menu.rs),
-  [platform startup](crates/platform/src/lib.rs), `menus.rs`, `commands.rs`,
+- **Menus and focus** — [AppKit adapter](https://github.com/vulcandth/polished-map-ng/blob/main/crates/platform/src/app_menu.rs),
+  [platform startup](https://github.com/vulcandth/polished-map-ng/blob/main/crates/platform/src/lib.rs), `menus.rs`, `commands.rs`,
   `shortcuts.rs`, `frame.rs` and `dialog_host.rs`. Trace first responder and
   egui keyboard focus through modal transitions. Keep native callbacks on the
   main thread and queue commands for the editor to avoid reentrant dispatch.
-- **Input** — [shared pointer handling](crates/gui/src/editor/pointer.rs),
+- **Input** — [shared pointer handling](https://github.com/vulcandth/polished-map-ng/blob/main/crates/gui/src/editor/pointer.rs),
   `asset_drag.rs`, `project_tests/gestures.rs`, `tileset_editor_tests.rs` and
   `drag_tests.rs`. Follow events back through egui-winit and winit in `vendor/`
   if the adapter sees unexpected modifier or button values.
 - **Rendering** — `graphics_setup.rs`, `fonts.rs`, `menu_popup.rs` and `printing.rs`.
-  Compare [UI font discovery](crates/project/src/native_fonts.rs) with
-  [print font selection](crates/project/src/print_fonts.rs). A good screen
+  Compare [UI font discovery](https://github.com/vulcandth/polished-map-ng/blob/main/crates/project/src/native_fonts.rs) with
+  [print font selection](https://github.com/vulcandth/polished-map-ng/blob/main/crates/project/src/print_fonts.rs). A good screen
   font does not establish that Print can resolve a bold monospace face.
 - **Windows and packaging** — `updates.rs`, `dialog_host.rs`, `artwork.rs` and
-  [the packager](tools/development_package.py). Preserve the bundle identifier
+  [the packager](https://github.com/vulcandth/polished-map-ng/blob/main/tools/development_package.py). Preserve the bundle identifier
   for settings continuity. Compare the first frame with the settled window.
 
 When one screen fails, identify the shared rule. Search for equivalent code in
@@ -185,31 +232,9 @@ keep intentional platform differences and test a second affected feature.
 Past misses include testing labels without dispatch, measuring control rectangles
 without painted text, checking only the steady state and inspecting a static
 asset without checking the running app. See the
-[review examples](docs/review.md#transfer-a-lesson-between-features).
+[review examples](https://github.com/vulcandth/polished-map-ng/blob/main/docs/review.md#transfer-a-lesson-between-features).
 
 ## Build and verify
-
-For quick iteration use `cargo run --locked -p polished-map-gui --bin polished-map-ng`.
-For Finder, menu, icon, preferences and update checks use a real bundle.
-Quit other copies first. From a clean, committed revision, use a native Rust
-host matching the hardware and the [development workflow](.github/workflows/development.yml).
-
-```sh
-(
-  set -e
-  target=$(rustc -vV | awk '/^host:/ {print $2}')
-  echo "$target"
-  export MACOSX_DEPLOYMENT_TARGET=11.0
-  export POLISHED_MAP_DEV_COMMIT=$(git rev-parse HEAD)
-  cargo fetch --locked
-  cargo build --release --locked --target "$target" -p polished-map-gui -p polished-map-cli
-  python3 tools/development_package.py binary --target "$target"
-)
-```
-
-The packager signs and verifies the app and writes the ZIP to `.scratch/dist/`.
-Unpack into a new directory as above. Repeat the failing interaction in the
-rebuilt app and record the exact revision.
 
 ### Focused checks
 
@@ -218,6 +243,7 @@ for the last command. These historical test names cover the current editor.
 
 ```sh
 cargo test -p polished-map-gui --locked --lib -- command gesture shortcut native_commands
+cargo test -p polished-map-gui --locked --lib -- native_companion center_only_on_open native_resize_has_exact_client native_window_builder update_window_fits_long_tags
 cargo test -p polished-map-project --locked --lib -- --ignored installed_native_font installed_bold_faces --nocapture
 cargo test -p polished-map-gui --locked --lib installed_native_fonts -- --ignored --nocapture
 cargo test -p polished-map-cli --locked --test printing installed_print_fonts -- --ignored --nocapture
@@ -230,9 +256,19 @@ export POLISHED_CRYSTAL_FIXTURE="$PWD/.reference/polishedcrystal"
 cargo test -p polished-map-gui --locked --lib -- --ignored real_plusplus_ review_real_palette_warp_destinations pinned_projects --nocapture
 ```
 
+On macOS, the native menu probe exercises AppKit without an editor surface.
+The modal and preferences probes open short-lived windows. Run the preferences
+probe on a Mac with a working production graphics adapter.
+
+```sh
+POLISHED_MAP_NATIVE_MENU_PROBE=1 cargo run -p polished-map-platform --locked --example native_menu
+POLISHED_MAP_NATIVE_MODAL_PROBE=1 cargo run -p polished-map-platform --locked --example native_modals
+POLISHED_MAP_NATIVE_PREFERENCES_PROBE=1 cargo run -p polished-map-gui --locked --features native-tests --example native_preferences
+```
+
 ### Before handing back code
 
-Follow [CI](.github/workflows/ci.yml) and AGENTS.md. Inspect visual differences
+Follow [CI](https://github.com/vulcandth/polished-map-ng/blob/main/.github/workflows/ci.yml) and AGENTS.md. Inspect visual differences
 before accepting any baseline changes. Check dependency and license gates if
 the graph changes.
 
