@@ -51,6 +51,8 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R35:** Cancel held input when a modal opens and allow its blocked
+  parent to idle. [Dialog checks](compatibility.md#shared-editor-controls).
 - [x] **R34:** Keep a single tree with grass filling the rounded Mac tile
   and leave space for the switcher selection. [Icon checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R33:** Fit the full toolbar on first launch and use the Mac system

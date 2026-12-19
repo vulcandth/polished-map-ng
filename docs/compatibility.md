@@ -934,6 +934,13 @@ and the Open action. See [menus](menus.md) and [printing](usage.md#workspace-and
 The [native dialog harness](../crates/gui/src/editor/dialog_host/tests.rs)
 checks all seven brush combinations and key release in both storage models.
 The selected tile stays in the client while the native title changes.
+Keep a key and modifier down when opening a modal, send input to its blocked
+parent and allow the parent to settle. Focus loss clears held input once.
+Earlier tests checked cancellation but missed the immediate repaint that
+egui schedules for every event, including repeated synthetic focus losses.
+The harness now checks the repaint delay after settling and repeats the
+transition with a second child. Parent close requests still reach the editor.
+
 The Help builder test checks Windows caption initialization in both themes.
 The previous Windows report confirmed the light Help interior and identified
 an unreadable title. Check Help on a dark Windows desktop after switching

@@ -408,6 +408,39 @@ fn approved_exit_targets_the_root_and_help_close_is_blocked_by_a_modal() {
 }
 
 #[test]
+fn blocked_parent_cancels_held_input_once_then_sleeps_until_reactivated() {
+    use egui_winit::modal_windows::{detach, filter_input, set_parent};
+    let ctx = egui::Context::default();
+    for child in [main_id("resize"), main_id("about")] {
+        let mut input = key(egui::Key::E);
+        input
+            .events
+            .insert(0, egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
+        filter_input(&ctx, &mut input);
+        ctx.run_ui(input, |_| {}).textures_delta.clear();
+        assert!(ctx.input(|i| i.focused && i.key_down(egui::Key::E) && i.modifiers.command));
+
+        set_parent(&ctx, child, ViewportId::ROOT).unwrap();
+        for frame in 0..4 {
+            let mut input = key(egui::Key::Enter);
+            filter_input(&ctx, &mut input);
+            let mut output = ctx.run_ui(input, |_| {});
+            output.textures_delta.clear();
+            assert!(ctx.input(|i| !i.focused && i.keys_down.is_empty() && i.modifiers.is_none()));
+            if frame == 3 {
+                // Any event, including a repeated focus loss, requests another frame.
+                assert!(
+                    !output.viewport_output[&ViewportId::ROOT]
+                        .repaint_delay
+                        .is_zero()
+                );
+            }
+        }
+        detach(&ctx, child);
+    }
+}
+
+#[test]
 fn blocked_parent_cannot_retain_a_mouse_press_released_over_its_child() {
     let ctx = egui::Context::default();
     let mut input = root_input();
