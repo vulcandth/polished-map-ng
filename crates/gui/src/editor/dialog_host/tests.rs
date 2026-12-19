@@ -174,6 +174,19 @@ fn native_resize_has_exact_client_and_close_cancels_without_changing_document() 
             &ctx,
             ViewportId::ROOT
         ));
+        for _ in 0..4 {
+            let settled = frame(&ctx, &mut editor);
+            assert!(
+                !settled.viewport_output[&id]
+                    .commands
+                    .iter()
+                    .any(|cmd| matches!(cmd, ViewportCommand::Title(_)))
+            );
+        }
+        assert_eq!(
+            renderer.borrow().builders[&id].title.as_deref(),
+            Some("Resize Map")
+        );
         renderer.borrow_mut().inputs.insert(id, close(id));
         frame(&ctx, &mut editor);
         assert!(editor.resize_form.is_none());
@@ -738,7 +751,7 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
                     },
                 );
                 renderer.borrow_mut().outputs.clear();
-                frame(&ctx, &mut editor);
+                let changed = frame(&ctx, &mut editor);
                 let expected = [
                     "Edit Block",
                     "Edit Block - Place 2/2",
@@ -751,6 +764,18 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
                 ][mask];
                 let state = ctx.data(|d| d.get_temp::<State>(state_key(id))).unwrap();
                 assert_eq!(state.title, expected);
+                assert!(
+                    changed.viewport_output[&id]
+                        .commands
+                        .contains(&ViewportCommand::Title(expected.into()))
+                );
+                let settled = frame(&ctx, &mut editor);
+                assert!(
+                    !settled.viewport_output[&id]
+                        .commands
+                        .iter()
+                        .any(|cmd| matches!(cmd, ViewportCommand::Title(_)))
+                );
                 assert_eq!(selected(&renderer.borrow().outputs[&id]), original);
             }
         }

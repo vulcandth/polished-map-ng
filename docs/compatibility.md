@@ -938,8 +938,11 @@ Keep a key and modifier down when opening a modal, send input to its blocked
 parent and allow the parent to settle. Focus loss clears held input once.
 Earlier tests checked cancellation but missed the immediate repaint that
 egui schedules for every event, including repeated synthetic focus losses.
-The harness now checks the repaint delay after settling and repeats the
+The harness checks the repaint delay after settling and repeats the
 transition with a second child. Parent close requests still reach the editor.
+An unchanged child title also requested another frame on every pass.
+Resize Map and both Edit Block layouts now check the first title, changes
+of brush and the absence of repeat title commands on subsequent frames.
 
 The Help builder test checks Windows caption initialization in both themes.
 The previous Windows report confirmed the light Help interior and identified

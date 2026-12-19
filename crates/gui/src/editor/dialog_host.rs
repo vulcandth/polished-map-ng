@@ -401,10 +401,20 @@ pub(super) fn client(
 pub(super) fn heading(ui: &mut egui::Ui, title: &str) {
     if native(ui.ctx()) {
         let key = state_key(ui.ctx().viewport_id());
-        ui.ctx()
-            .data_mut(|d| d.get_temp_mut_or_default::<State>(key).title = title.to_owned());
-        ui.ctx()
-            .send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
+        // Every viewport command requests a repaint, even for an unchanged
+        // title. A brush change should update the caption once and then idle.
+        let changed = ui.ctx().data_mut(|d| {
+            let state = d.get_temp_mut_or_default::<State>(key);
+            if state.title == title {
+                return false;
+            }
+            title.clone_into(&mut state.title);
+            true
+        });
+        if changed {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
+        }
     } else {
         ui.heading(title);
     }
