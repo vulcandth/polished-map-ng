@@ -136,6 +136,16 @@ button ended at 824.8 points in an 800-point client with the original Mac
 font settings. Check the final button against the startup viewport with
 bundled and installed fonts. Deliberately narrow windows still clip the row.
 
+On Intel macOS 26.7.4, Icon Services put the inset square on a second light
+tile. Rounding the grass corners keeps the 824-pixel tile on a 1024-pixel
+canvas without the inner border. The 16- and 32-point slots use their 2×
+representations. Small 1× PNG entries passed Pillow's round trip but showed
+color bands in Apple's decoder. To repeat the check, unpack the bundled
+`app.icns` with `iconutil -c iconset` and compare each frame to the generator.
+All eight frames matched. Inspect the bundle through `NSWorkspace.icon(forFile:)`
+at 16, 32, 64, 128, 256 and 512 pixels, then check the running Dock tile and
+the selected application in ⌘Tab on each target system.
+
 Native checks remain open under U3. On macOS 11 and current macOS, launch
 the packaged app, then verify the [app switcher margin](https://github.com/vulcandth/polished-map-ng/issues/93)
 before and after opening Help. Inspect View and the title bar for

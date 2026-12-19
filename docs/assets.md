@@ -86,8 +86,9 @@ Application icons now use the maintainer's two supplied single-tree PNGs
 (November 15), preserving their original 32×32 and 48×48 pixels. The Windows
 ICO, macOS ICNS, Linux launcher PNG, window fallback and About image are generated
 from those images, with Sylvie’s supplied gamma-correct 16×16 PNG used for the
-native 16-pixel Windows frame and as the source for the smallest Mac frame.
-The ICNS frames reserve a transparent margin around the tree. A packaged Mac
+native 16-pixel Windows frame. The ICNS uses the 32- and 48-pixel sources,
+including 2× representations for the 16- and 32-point slots. Grass fills a
+rounded tile with a transparent outer margin for the app switcher. A packaged Mac
 app leaves that icon in place on launch. Standalone runs use the 64×64
 fallback, which enlarges one 32×32 tree. The previous
 upstream 64×64 frame contained four trees and is no longer used by the application.
