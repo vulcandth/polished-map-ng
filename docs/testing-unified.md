@@ -19,7 +19,10 @@ whether the issue appears in the first frame or after interacting.
 - Try both themes and a small window. Reach the bottom of each long menu,
   then Tab through Edit Block and Edit Tileset. Check keyboard focus, field
   alignment and the spacing inside the exit buttons. Open Check for Updates
-  from a moved editor and check where it first appears.
+  from a moved editor. Compare the two frame centers including title bars.
+  Move the child while checking and shrink it to its minimum. Verify the
+  result keeps that position, Close remains reachable beside Retry or
+  Download, and Help still opens at its own offset.
 - Open a map with an explicit time, switch maps by warp and Recent, and check
   the palette on arrival. In projects with evening landmark colors, switch
   between Custom and Indoor and compare the map and block previews.

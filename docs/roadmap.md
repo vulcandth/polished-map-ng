@@ -51,6 +51,9 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R38:** Center the complete [Updates window](https://github.com/vulcandth/polished-map-ng/issues/135)
+  on opening and preserve subsequent moves and Help's offset.
+  [Placement checks](compatibility.md#shared-editor-review).
 - [x] **R37:** Keep selected tile, block and hovered tile IDs readable together
   and reveal clipped asset names on hover. [Heading checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R36:** Present one guarded Mac Full Screen command and share the

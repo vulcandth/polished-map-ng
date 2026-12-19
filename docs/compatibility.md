@@ -84,10 +84,14 @@ remains separate.
   including the palette warning, at 1×, 1.5× and 2×. The minimum is eight
   points on each side. [Action tests](../crates/gui/src/editor/widgets/actions.rs)
   cover moving focus between fixed and measured buttons. [Updates](../crates/gui/src/editor/updates.rs)
-  checks first placement, label order, links, long tags, missing downloads,
-  retry and the footer. Exit actions are measured against painted text
-  using installed and bundled fonts, both button orders and 1×, 1.5× and 2×.
-  Confirm native placement and the active host font on desktop.
+  checks label order, links, long tags, missing downloads, retry and the footer.
+  The earlier placement check centered the requested client size within the
+  owner's outer frame. A 32-point title bar on macOS 26.7.4 put the window
+  center 16 points too low. [Companion tests](../crates/gui/src/editor/dialog_host/tests.rs)
+  compare outer centers with and without matching window borders at 1×, 1.5×
+  and 2×. On Intel at 1× the corrected 356×184 frame and 896×632 owner shared
+  a center. Moving the left edge while checking preserved the 330×152 client
+  and its origin when the result arrived. Help retained its 48-point offset.
 - [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
   unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
   send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.

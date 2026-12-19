@@ -113,6 +113,69 @@ fn close(id: ViewportId) -> RawInput {
 }
 
 #[test]
+fn native_companion_centers_its_decorated_frame_only_on_open() {
+    for scale in [1.0, 1.5, 2.0] {
+        let ctx = egui::Context::default();
+        let renderer = renderer(&ctx, scale);
+        let id = ViewportId::from_hash_of("companion");
+        let size = Vec2::new(356.0, 152.0);
+        let owner = Rect::from_min_size(Pos2::new(-810.0, 70.0), Vec2::new(820.0, 640.0));
+        for (opening, centered, fullscreen) in [
+            (true, true, false),
+            (false, true, false),
+            (true, false, false),
+            (true, true, true),
+        ] {
+            let mut input = root_input();
+            let info = input.viewports.get_mut(&ViewportId::ROOT).unwrap();
+            info.outer_rect = Some(owner);
+            if fullscreen {
+                info.inner_rect = Some(owner);
+            }
+            let output = ctx.run_ui(input, |ui| {
+                Companion {
+                    title: "Companion",
+                    viewport: id,
+                    embedded_id: egui::Id::unique("companion"),
+                    size,
+                    minimum: size,
+                    opening,
+                    placement: if centered {
+                        Placement::Center
+                    } else {
+                        Placement::Offset
+                    },
+                }
+                .show(ui.ctx(), true, |_| {});
+            });
+            let builder = &renderer.borrow().builders[&id];
+            let positions = output.viewport_output[&id]
+                .commands
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    ViewportCommand::OuterPosition(pos) => Some(*pos),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if !opening {
+                assert!(builder.position.is_none() && positions.is_empty());
+            } else if centered {
+                assert_eq!(positions.len(), usize::from(fullscreen));
+                // The renderer adds a title bar and side borders to the requested client.
+                let frame = Rect::from_min_size(
+                    positions.last().copied().or(builder.position).unwrap(),
+                    size + Vec2::new(20.0, 40.0),
+                );
+                assert_eq!(frame.center(), owner.center());
+            } else {
+                assert_eq!(builder.position, Some(owner.min + Vec2::splat(48.0)));
+                assert!(positions.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
 fn native_startup_dialog_waits_for_the_parent_first_frame() {
     let ctx = egui::Context::default();
     let renderer = renderer(&ctx, 1.0);

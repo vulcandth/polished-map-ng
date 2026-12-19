@@ -61,8 +61,10 @@ The CLI separates argument grammar, command execution and JSON records.
 
 Within [the editor](../crates/gui/src/editor), [dialog_host](../crates/gui/src/editor/dialog_host.rs)
 builds native child windows and manages modal ownership. Help and Check for
-Updates use the same companion window host without a modal lease. Placement
-applies only on opening so a repaint cannot undo a user move. The embedded
+Updates use the same companion window host without a modal lease. Updates
+centers the outer frame using the owner's borders and title bar, correcting
+for any difference measured when the child opens. Help uses a fixed offset.
+Placement applies only on opening so a repaint cannot undo a user move. The embedded
 fallback shares placement and minimum sizes. The host routes confirmation
 and cancellation after checking for popups at the start and end of the
 frame. Each form decides whether Enter is available to the default action. [Choice dialogs](../crates/gui/src/editor/choice_preview/dialog.rs)
