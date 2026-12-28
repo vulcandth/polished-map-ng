@@ -1,5 +1,7 @@
 # Polished Map NG
 
+[![Join the Polished Map NG Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/nPUXg3PdcX)
+
 A map and tileset editor being rewritten in Rust with egui/eframe, based on
 [Polished Map](https://github.com/Rangi42/polished-map) by Rangi42.
 
