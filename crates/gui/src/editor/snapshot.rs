@@ -13,7 +13,7 @@ fn limits(name: &str) -> Option<(usize, f32)> {
         "main-menu-file" | "main-menu-data" | "main-menu-view" | "main-menu-mode"
         | "main-menu-tools" | "main-menu-options" => (6, 3.0),
         "open-recent-ten" => (3, 3.0),
-        "roof-palette-layouts" | "map-scale-menu" => (1, 3.0),
+        "roof-palette-layouts" | "map-scale-menu" | "collision-dropdown-classic" => (1, 3.0),
         "event-options-warp" | "collision-dropdown-modern" => (1, 1.0),
         _ => return None,
     })

@@ -356,7 +356,11 @@ frame bound both the number and the magnitude of edge differences.
 The [reviewed Linux output](https://github.com/vulcandth/polished-map-ng/actions/runs/50381687390)
 differed by at most two RGB levels. One pixel crossed the default threshold
 in each of two images, at the Map Scale shadow (357, 221) and a collision
-field glyph (480, 461). Earlier checks found the same rounding at
+field glyph (480, 461). In the [classic collision dropdown](https://github.com/vulcandth/polished-map-ng/actions/runs/52320465642/job/161813620305),
+the shadow over the Block label produced one pixel above the default at
+(458, 181), gray 179 on Linux and 181 on Windows. The classic image uses
+the same one-pixel and 3.0 diff limits as Map Scale. The attributed image
+retains its stricter 1.0 limit. Earlier checks found the same rounding at
 [menu edges](https://github.com/vulcandth/polished-map-ng/actions/runs/40801569788),
 [toolbar lettering](https://github.com/vulcandth/polished-map-ng/actions/runs/40833843444),
 [recent file shadows](https://github.com/vulcandth/polished-map-ng/actions/runs/40808925173)
