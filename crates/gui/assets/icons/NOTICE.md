@@ -34,7 +34,7 @@ licensed under **Creative Commons Attribution 3.0 Unported**:
 | resize-blockset (NG) | plus, adapted by Sylvie (Rangi42) |
 | rulers | ruler |
 | tileset | puzzle |
-| zoom | magnifier-zoom-in |
+| Zoom In, Zoom Out | magnifier-zoom-in, magnifier-zoom-out |
 
 Creator and collection: <https://p.yusukekamiyamane.com/>.
 License: <https://creativecommons.org/licenses/by/3.0/>; the full text is included

@@ -676,8 +676,11 @@ The system menu owns Quit and Hide on macOS. It uses state marks without
 decorative artwork. The editor opts out of automatic window tabs because
 opening a map replaces the current document. The two Change commands use
 shifted variants of their Edit shortcuts. Mac bindings follow the platform
-for Full Screen, Redo and step zoom. The original quick zoom toggle remains
-on unshifted Command-=. See [menus](menus.md) and
+for Full Screen and Redo. Command+3 and Command+4 leave the system screenshot
+shortcuts free, and Command-period cancels the active dialog on Mac.
+The toolbar magnifiers and plus/minus keys step through all four map scales.
+Equals also steps in. The original quick toggle remains in View → Zoom.
+See [menus](menus.md) and
 [review evidence](compatibility.md#editor-and-mac-review).
 
 File → Print Blockset replaces Data → Export Metatileset. The original

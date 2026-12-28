@@ -246,7 +246,8 @@ Some adapt **Fugue Icons**, copyright © 2013 Yusuke Kamiyamane, under **CC BY 3
 Polished Map simplified/recolored that artwork; its adaptations remain attributed
 to Rangi/Polished Map under LGPL-3.0-only. NG preserves source pixels, converts
 storage and generates disabled appearances. Matching commands use the original
-shadowless Fugue 3.5.6 PNGs at standard density. Higher-resolution variants use
+shadowless Fugue 3.5.6 PNGs at standard density, including both Zoom In and
+Zoom Out. Higher-resolution variants use
 [Chris Billington’s Fugue 2× artwork](https://github.com/chrisjbillington/fugue-2x-icons/tree/17d919241568d93c506dcbadcd36551a95798ec8)
 under the same CC BY 3.0 terms. NG composes folder overlays and restores
 the two Grid palettes. Sylvie (Rangi42) supplied the blue ± adaptation of

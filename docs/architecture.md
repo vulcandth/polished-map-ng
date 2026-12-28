@@ -85,13 +85,20 @@ Menu and toolbar clients supply presentation and availability. Input routes
 retain their scope, exact-modifier rules and alternate keys.
 [Fonts](../crates/gui/src/editor/fonts.rs) owns text roles and measurement.
 [Widgets](../crates/gui/src/editor/widgets.rs) owns single-line fields, form labels
-and control styles. Its [actions](../crates/gui/src/editor/widgets/actions.rs) module
-owns button order, layout, padding and focus. [Grid](../crates/gui/src/editor/widgets/grid.rs)
+and control styles. [Field input](../crates/gui/src/editor/widgets/field_input.rs)
+keeps typing on the correct side of a Tab transition and selects replaceable
+values on keyboard focus. [Actions](../crates/gui/src/editor/widgets/actions.rs)
+owns button order, layout, padding and focus. Fixed rows and columns register
+buttons in visible order, keep focus attached to the action and return
+responses in logical order.
+The [dialog host](../crates/gui/src/editor/dialog_host.rs) handles default
+and cancel keys after the focused control and any popup have had their turn. [Grid](../crates/gui/src/editor/widgets/grid.rs)
 owns cell geometry and keyboard navigation. The caller decides which cells
 are valid and what activation does. [Dropdowns](../crates/gui/src/editor/widgets/dropdown.rs)
-share edge-to-edge rows and a bounded list layout. The
+share edge-to-edge rows, bounded lists and placement-aware shadows. The
 [scrollbar](../crates/gui/src/editor/widgets/scrollbar.rs) owns track width,
-thumb outline, line buttons and paging for all visible scroll areas. Each
+thumb outline, line buttons and paging for all visible scroll areas. The outline
+and page targets follow the visible thumb even beyond a scroll limit. Each
 view supplies its logical step. Combo buttons open a popup directly so the
 list has a single scroll area. Editable suggestions keep free text and focus
 separate from the highlighted choice. [Collision discovery](../crates/project/src/collisions/catalog.rs)

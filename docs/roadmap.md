@@ -51,6 +51,20 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **R42:** Guard [Quit](https://github.com/vulcandth/polished-map-ng/issues/162)
+  during modal edits and route [Mac Cancel](https://github.com/vulcandth/polished-map-ng/issues/163)
+  to the innermost control. [Dialog checks](compatibility.md#editor-alignment-and-native-menus).
+- [x] **R41:** Step through all four map scales with
+  [two magnifiers](https://github.com/vulcandth/polished-map-ng/issues/159)
+  and keep [Mac screenshot keys](https://github.com/vulcandth/polished-map-ng/issues/164)
+  free. [Scale checks](compatibility.md#map-scale) and [native menu checks](compatibility.md#editor-alignment-and-native-menus).
+- [x] **R40:** Keep [scrollbar outlines](https://github.com/vulcandth/polished-map-ng/issues/158)
+  on the moving thumb and [dropdown shadows](https://github.com/vulcandth/polished-map-ng/issues/161)
+  clear of the field. [Scroll checks](compatibility.md#scrollbar-arrows) and [popup checks](compatibility.md#collision-suggestions).
+- [x] **R39:** Follow the [visible order](https://github.com/vulcandth/polished-map-ng/issues/139)
+  through grids and actions, select [collision text](https://github.com/vulcandth/polished-map-ng/issues/160)
+  and give [numeric fields](https://github.com/vulcandth/polished-map-ng/issues/165)
+  one Tab stop each. [Focus checks](compatibility.md#shared-editor-review) and [input checks](compatibility.md#collision-suggestions).
 - [x] **R38:** Center the complete [Updates window](https://github.com/vulcandth/polished-map-ng/issues/135)
   on opening and preserve subsequent moves and Help's offset.
   [Placement checks](compatibility.md#shared-editor-review).

@@ -203,7 +203,7 @@ impl Editor {
                 .map(|(_, name)| name);
             form.headings(ui, area, name);
             if expanded {
-                form.occurrence_controls(ui, area, &priority, references.as_deref());
+                form.occurrence_sheet(ui, area, references.as_deref());
             } else {
                 let grid = grid::Grid::sheet(area.min + Vec2::new(11.0, 37.0), 256, false);
                 let cursor = grid.keyboard(ui, "Tile sheet", usize::from(form.selected), |_| true);
@@ -314,6 +314,8 @@ impl Editor {
                 }
             }
             cursor.paint(ui);
+            // Register the controls below the block after both drawing grids.
+            form.occurrence_controls(ui, area, &priority);
             let labels = [
                 "Collision top left",
                 "Collision top right",
@@ -367,18 +369,14 @@ impl Editor {
                         let width = if expanded { 154.0 } else { 156.0 };
                         let field = rect(x, y, width, 22.0);
                         quadrant_icon(ui, field, i, enabled);
-                        if enabled && !choices.is_empty() {
-                            form.suggestions[i].field(ui, field, area, labels[i], value, choices);
-                        } else {
-                            ui.put(field, widgets::singleline(value).interactive(enabled))
-                                .widget_info(|| {
-                                    egui::WidgetInfo::labeled(
-                                        egui::Role::TextInput,
-                                        enabled,
-                                        labels[i],
-                                    )
-                                });
-                        }
+                        form.suggestions[i].field(
+                            ui,
+                            field,
+                            area,
+                            labels[i],
+                            value,
+                            enabled.then_some(choices),
+                        );
                     }
                 }
             }
@@ -527,19 +525,14 @@ mod tests {
                 h.get_by_label("Tile sheet").focus();
                 h.run();
                 assert!(h.get_by_label("Tile sheet").is_focused());
-                // The attributed layouts can have scroll arrows and paint
-                // attributes between the sheet and the drawing area.
-                let mut steps = 0;
-                while !h.get_by_label(canvas).is_focused() {
-                    assert!(steps < 12, "{canvas}, attributed={attributed}");
-                    h.key_press(egui::Key::Tab);
-                    h.run();
-                    steps += 1;
-                }
-                for _ in 0..steps {
-                    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Tab);
-                    h.run();
-                }
+                h.key_press(egui::Key::Tab);
+                h.run();
+                assert!(
+                    h.get_by_label(canvas).is_focused(),
+                    "{canvas}, attributed={attributed}"
+                );
+                h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Tab);
+                h.run();
                 assert!(h.get_by_label("Tile sheet").is_focused());
                 h.key_press(egui::Key::ArrowRight);
                 h.run();

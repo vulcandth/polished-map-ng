@@ -54,7 +54,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                 &[
                     Spec::command(commands::GRID, Check, false).mnemonic(egui::Key::G),
                     Spec::command(commands::RULERS, Check, false).mnemonic(egui::Key::R),
-                    Spec::command(commands::ZOOM, Check, false).mnemonic(egui::Key::Z),
+                    Spec::new("Zoom", Check, "", false).mnemonic(egui::Key::Z),
                     Spec::new("Map Scale", Submenu, "", false).mnemonic(egui::Key::C),
                     Spec::command(commands::IDS, Check, false).mnemonic(egui::Key::I),
                     Spec::command(commands::HEX, Check, false).mnemonic(egui::Key::H),

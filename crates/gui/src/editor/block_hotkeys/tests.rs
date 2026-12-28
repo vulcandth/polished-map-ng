@@ -96,6 +96,7 @@ fn per_event_modifiers_control_consumption_and_mac_command_is_not_control() {
     let editor = h.state_mut();
     editor.selected = 1;
     let ctx = egui::Context::default();
+    ctx.set_os(egui::os::OperatingSystem::Mac);
     let key = |modifiers, pressed| egui::Event::Key {
         key: egui::Key::Num7,
         physical_key: None,
@@ -140,18 +141,44 @@ fn per_event_modifiers_control_consumption_and_mac_command_is_not_control() {
     );
     output.textures_delta.clear();
     assert_eq!(
-        editor.selected, 1,
-        "source ignores modifiers other than Ctrl"
+        editor.selected, 0,
+        "Mac Command chords leave block selection alone"
     );
-    assert_eq!(
-        remaining, 1,
-        "only the selecting press is consumed, never key-up"
-    );
+    assert_eq!(remaining, 2, "Command key-down and key-up both propagate");
+}
+
+#[test]
+fn mac_view_shortcuts_do_not_claim_screenshots_or_touch_digit_assignments() {
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.ctx.set_os(OperatingSystem::Mac);
+    for (digit, key) in [(3, Key::Num3), (4, Key::Num4)] {
+        h.state_mut().block_hotkeys.assign(digit, 1);
+        h.state_mut().selected = 0;
+        let original = (h.state().event_ui.warp_ids, h.state().hex);
+        for modifiers in [Modifiers::SHIFT, Modifiers::NONE] {
+            h.key_press_modifiers(pointer::MAC_COMMAND | modifiers, key);
+            h.run();
+            let toggled = !modifiers.shift;
+            assert_eq!(
+                h.state().event_ui.warp_ids,
+                original.0 ^ (digit == 3 && toggled)
+            );
+            assert_eq!(h.state().hex, original.1 ^ (digit == 4 && toggled));
+            assert_eq!(h.state().selected, 0);
+            assert_eq!(h.state().block_hotkeys.digit(1), Some(digit));
+        }
+        h.key_press(key);
+        h.run();
+        assert_eq!(h.state().selected, 1);
+    }
+    assert!(!h.state().is_modified());
 }
 
 #[test]
 fn modal_and_text_focus_block_shortcuts_and_view_clear_shortcuts_propagate() {
     let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.ctx.set_os(egui::os::OperatingSystem::Windows);
     let original_warp_ids = h.state().event_ui.warp_ids;
     h.state_mut().selected = 1;
     for key in [egui::Key::Num3, egui::Key::Num4] {

@@ -6,11 +6,14 @@ use eframe::egui;
 pub(super) mod actions;
 pub(super) mod default_value;
 pub(super) mod dropdown;
+mod field_input;
 pub(super) mod grid;
 pub(super) mod nice_slider;
 pub(super) mod numeric_input;
 pub(super) mod palette;
 pub(super) mod scrollbar;
+
+pub(super) use field_input::select_on_tab;
 
 use egui::{
     theme::{DefaultStyle, StyleProvider},
@@ -107,12 +110,25 @@ pub(super) fn outline(dark: bool) -> egui::Stroke {
 
 /// Share the resting outline across both themes. Keep egui's focus and hover states.
 pub(super) fn configure(ctx: &egui::Context) {
+    ctx.add_plugin(field_input::TabEdits::default());
     ctx.add_widget_theme::<CheckboxStyle>(Controls);
     ctx.add_widget_theme::<TextEditStyle>(Controls);
     ctx.all_styles_mut(|style| {
         scrollbar::configure(style);
         style.visuals.widgets.inactive.bg_stroke = outline(style.visuals.dark_mode);
     });
+}
+
+/// Send a complete Tab keystroke in the same native frame as adjacent text.
+#[cfg(test)]
+pub(super) fn tab_events(modifiers: egui::Modifiers) -> [egui::Event; 2] {
+    [true, false].map(|pressed| egui::Event::Key {
+        key: egui::Key::Tab,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers,
+    })
 }
 
 /// Check the actual line box as well as the accessible field rectangle.

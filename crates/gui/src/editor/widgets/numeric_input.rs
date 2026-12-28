@@ -184,6 +184,16 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
                 ..Default::default()
             });
         let active = ui.is_enabled() && ui.input(|i| i.focused) && !ui.ctx().any_popup_open();
+        // Pointer activation may focus an arrow for Space repeat. Leave the
+        // whole spinner as one unit when resuming keyboard traversal.
+        if active && ui.input(|i| i.key_pressed(Key::Tab)) {
+            ui.memory_mut(|m| {
+                if m.has_focus(id.with(true)) || m.has_focus(id.with(false)) {
+                    m.request_focus(id);
+                }
+            });
+        }
+        super::select_on_tab(ui, id, &state.text);
         let focused = active && ui.memory(|m| m.has_focus(id));
         let group_focused = focused
             || (active && ui.memory(|m| m.has_focus(id.with(true)) || m.has_focus(id.with(false))));
@@ -285,7 +295,13 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
                 egui::pos2(input_rect.right(), top),
                 Vec2::new(arrows, area.height() / 2.0),
             );
-            let button = ui.interact(rect, id.with(up), Sense::click_and_drag());
+            let arrow = id.with(up);
+            let sense = if ui.memory(|m| m.has_focus(arrow)) {
+                Sense::click_and_drag()
+            } else {
+                Sense::CLICK | Sense::DRAG
+            };
+            let button = ui.interact(rect, arrow, sense);
             if button.has_focus() {
                 ui.memory_mut(|m| {
                     m.set_focus_lock_filter(

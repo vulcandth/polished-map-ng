@@ -56,6 +56,107 @@ fn input(h: &mut Harness<'_, Editor>, label: &str, text: &str) {
 }
 
 #[test]
+fn tab_replaces_each_collision_value_without_an_extra_select_all() {
+    for (storage, map, tiles) in CASES {
+        for suggestions in [false, true] {
+            let (_dir, mut h, path) = load(storage, map, tiles, 1.0);
+            if !suggestions {
+                h.state_mut().loaded.as_mut().unwrap().collision_catalog = Default::default();
+            }
+            open_block(&mut h, 0);
+            h.get_by_label(QUADRANTS[0]).click();
+            h.run();
+            for (index, shift) in [
+                (1, false),
+                (2, false),
+                (3, false),
+                (2, true),
+                (1, true),
+                (0, true),
+            ] {
+                h.key_press_modifiers(
+                    if shift {
+                        Modifiers::SHIFT
+                    } else {
+                        Modifiers::NONE
+                    },
+                    Key::Tab,
+                );
+                h.run();
+                let label = QUADRANTS[index];
+                assert!(
+                    h.get_by_label(label).is_focused(),
+                    "{map}, {label}, reverse={shift}"
+                );
+                let new = if shift { "CUSTOM" } else { "WATER" };
+                h.get_by_label(label).type_text(new);
+                h.run();
+                assert_eq!(
+                    h.get_by_label(label).value().as_deref(),
+                    Some(new),
+                    "{map}, {label}"
+                );
+            }
+            if egui::Popup::is_any_open(&h.ctx) {
+                h.key_press(Key::Escape);
+                h.run();
+            }
+            h.get_by_label("Cancel").click();
+            h.run();
+            assert!(h.state().block_form.is_none() && !h.state().is_modified());
+            assert_eq!(fs::read_to_string(&path).unwrap(), SOURCE);
+        }
+    }
+}
+
+#[test]
+fn collision_tab_and_typing_in_one_frame_replace_only_the_new_field() {
+    for (storage, map, tiles) in CASES {
+        let (_dir, mut h, _) = load(storage, map, tiles, 1.0);
+        open_block(&mut h, 0);
+        let first = h.get_by_label(QUADRANTS[0]).rect();
+        super::gestures::click_at(&mut h, egui::pos2(first.left() + 2.0, first.center().y));
+        h.event(egui::Event::Text("X".into()));
+        h.run();
+        assert_eq!(
+            h.get_by_label(QUADRANTS[0]).value().as_deref(),
+            Some("XWALL")
+        );
+
+        // A frame can contain both Tab and the first characters for the next field.
+        let [down, up] = crate::editor::widgets::tab_events(Modifiers::NONE);
+        h.input_mut().events.extend([
+            egui::Event::Text("Y".into()),
+            down,
+            up,
+            egui::Event::Text("FLOOR".into()),
+        ]);
+        h.run();
+        assert!(h.get_by_label(QUADRANTS[1]).is_focused());
+        assert_eq!(
+            h.get_by_label(QUADRANTS[0]).value().as_deref(),
+            Some("XYWALL")
+        );
+        let [down, up] = crate::editor::widgets::tab_events(Modifiers::SHIFT);
+        h.input_mut()
+            .events
+            .extend([down, up, egui::Event::Paste("WATER".into())]);
+        h.run();
+        assert!(h.get_by_label(QUADRANTS[0]).is_focused());
+        for (label, value) in QUADRANTS
+            .into_iter()
+            .zip(["WATER", "FLOOR", "OLD + 2", "WALL"])
+        {
+            assert_eq!(
+                h.get_by_label(label).value().as_deref(),
+                Some(value),
+                "{map} {label}"
+            );
+        }
+    }
+}
+
+#[test]
 fn collision_search_keyboard_pointer_and_custom_text_save_only_the_intended_values() {
     for (storage, map, tiles) in CASES {
         let (_dir, mut h, path) = load(storage, map, tiles, 1.0);

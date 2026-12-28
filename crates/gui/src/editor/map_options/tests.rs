@@ -146,21 +146,33 @@ fn rendered_map_options_match_measured_client_at_both_platform_metrics_and_scale
 }
 
 #[test]
-fn map_options_popup_escape_only_closes_popup_and_next_escape_cancels() {
-    let (dir, mut h) = tileset_editor_tests::fixture(false, false);
-    h.state_mut().prepare_new_in(dir.path().to_owned());
-    h.run();
-    h.get_by_role_and_label(egui::Role::ComboBox, "Tileset")
-        .click();
-    h.run();
-    assert!(egui::Popup::is_any_open(&h.ctx));
-    h.key_press(egui::Key::Escape);
-    h.run();
-    assert!(!egui::Popup::is_any_open(&h.ctx));
-    assert!(h.state().open_form.is_some());
-    h.key_press(egui::Key::Escape);
-    h.run();
-    assert!(h.state().open_form.is_none());
+fn map_options_cancel_key_dismisses_the_popup_before_the_form() {
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    for (os, mods, key) in [
+        (OperatingSystem::Nix, Modifiers::NONE, Key::Escape),
+        (
+            OperatingSystem::Mac,
+            crate::editor::pointer::MAC_COMMAND,
+            Key::Period,
+        ),
+    ] {
+        let (dir, mut h) = tileset_editor_tests::fixture(false, false);
+        h.ctx.set_os(os);
+        h.state_mut().prepare_new_in(dir.path().to_owned());
+        h.run();
+        h.get_by_role_and_label(egui::Role::ComboBox, "Tileset")
+            .click();
+        h.run();
+        assert!(egui::Popup::is_any_open(&h.ctx));
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(!egui::Popup::is_any_open(&h.ctx));
+        assert!(h.state().open_form.is_some());
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(h.state().open_form.is_none());
+        assert!(h.state().loading.is_none() && h.state().error.is_none());
+    }
 }
 
 #[test]

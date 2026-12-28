@@ -1,6 +1,120 @@
 use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
 
+/// Compare our outline directly to the rectangle egui filled on this frame.
+/// The clamped position alone cannot tell us how much of the thumb is visible.
+fn check_thumbs(h: &Harness<'_, (Vec2, Vec2)>) -> Vec2 {
+    let mut sizes = Vec2::ZERO;
+    for bar in h.get_all_by_role(egui::Role::ScrollBar) {
+        let track = bar.rect();
+        let axis = usize::from(track.height() > track.width());
+        let mut fill = None;
+        let mut outline = None;
+        for shape in &h.output().shapes {
+            if let egui::Shape::Rect(r) = &shape.shape
+                && track.expand(0.01).contains_rect(r.rect)
+                && r.rect.size()[1 - axis] == track.size()[1 - axis]
+                && r.rect.size()[axis] < track.size()[axis]
+            {
+                if r.stroke.width > 0.0 {
+                    outline = Some(r.rect);
+                } else {
+                    fill = Some(r.rect);
+                }
+            }
+        }
+        let fill = fill.expect("visible thumb");
+        let outline = outline.expect("thumb outline");
+        assert!(
+            outline.min.distance(fill.min) < 0.01 && outline.max.distance(fill.max) < 0.01,
+            "fill {fill:?} and outline {outline:?} at {:?}",
+            h.state()
+        );
+        sizes[axis] = fill.size()[axis];
+    }
+    assert!(sizes.x > 0.0 && sizes.y > 0.0);
+    sizes
+}
+
+#[test]
+fn trackpad_overscroll_keeps_the_thumb_fill_and_border_together() {
+    for (extent, at_minimum) in [(480.0, false), (8192.0, true)] {
+        for end in [false, true] {
+            let mut h = Harness::builder()
+                .with_size(egui::vec2(320.0, 240.0))
+                .with_context_setup(|ctx| {
+                    crate::editor::widgets::configure(ctx);
+                    ctx.all_styles_mut(|s| s.spacing.scroll.kinetic.rubber_band = true);
+                })
+                .build_ui_state(
+                    |ui, state: &mut (Vec2, Vec2)| {
+                        let out = show(ui, ScrollArea::both(), "sheet", 16.0, |ui, _| {
+                            ui.allocate_space(Vec2::splat(extent));
+                        });
+                        *state = (out.state.clamped_offset(), out.state.overscroll());
+                    },
+                    (Vec2::ZERO, Vec2::ZERO),
+                );
+            h.run();
+            h.hover_at(egui::pos2(80.0, 80.0));
+            let wheel = |source, phase, delta| egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                source,
+                phase,
+                delta: Vec2::splat(delta),
+                modifiers: egui::Modifiers::NONE,
+            };
+            h.event(wheel(
+                egui::MouseWheelSource::Trackpad,
+                egui::TouchPhase::Start,
+                0.0,
+            ));
+            if end {
+                h.event(wheel(
+                    egui::MouseWheelSource::Wheel,
+                    egui::TouchPhase::Move,
+                    -extent,
+                ));
+            }
+            h.run();
+            let resting = check_thumbs(&h);
+            let position = h.state().0;
+            let delta = if end { -80.0 } else { 80.0 };
+            h.event(wheel(
+                egui::MouseWheelSource::Trackpad,
+                egui::TouchPhase::Move,
+                delta,
+            ));
+            h.step();
+            assert_eq!(h.state().0, position);
+            assert!(
+                h.state().1.x * delta < 0.0 && h.state().1.y * delta < 0.0,
+                "{extent} {end}: {:?}",
+                h.state()
+            );
+            let stretched = check_thumbs(&h);
+            if at_minimum {
+                assert_eq!(stretched, resting, "minimum thumb length");
+            } else {
+                assert!(stretched.x < resting.x && stretched.y < resting.y);
+            }
+            h.event(wheel(
+                egui::MouseWheelSource::Trackpad,
+                egui::TouchPhase::End,
+                0.0,
+            ));
+            for _ in 0..90 {
+                h.step();
+                check_thumbs(&h);
+                if h.state().1 == Vec2::ZERO {
+                    break;
+                }
+            }
+            assert_eq!(*h.state(), (position, Vec2::ZERO));
+        }
+    }
+}
+
 #[test]
 fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
     for dpi in [1.0, 2.0] {

@@ -1,6 +1,23 @@
 //! Main toolbar controls and command dispatch; upstream Main_Window. LGPL-3.0-only.
 use super::*;
 
+fn toggle(
+    ui: &mut egui::Ui,
+    icon: icons::Icon,
+    label: &'static str,
+    command: commands::Command,
+    value: &mut bool,
+) {
+    use menu_popup::ShortcutHint;
+    if ui
+        .add(icons::Button::new(icon, label).selected(*value))
+        .command_hint(command)
+        .clicked()
+    {
+        *value = !*value;
+    }
+}
+
 impl Editor {
     pub(super) fn toolbar(&mut self, ui: &mut egui::Ui) {
         use icons::{Button, Icon};
@@ -72,25 +89,26 @@ impl Editor {
             }
         }
         icons::separator(ui);
-        let mut enlarged = self.zoom.enlarged();
-        for (icon, label, command, value) in [
-            (Icon::Grid, "Grid", commands::GRID, &mut self.grid),
-            (Icon::Rulers, "Rulers", commands::RULERS, &mut self.rulers),
-            (Icon::Zoom, "Zoom", commands::ZOOM, &mut enlarged),
-            (Icon::Ids, "IDs", commands::IDS, &mut self.ids),
-            (Icon::Hex, "Hex", commands::HEX, &mut self.hex),
-        ] {
+        toggle(ui, Icon::Grid, "Grid", commands::GRID, &mut self.grid);
+        toggle(
+            ui,
+            Icon::Rulers,
+            "Rulers",
+            commands::RULERS,
+            &mut self.rulers,
+        );
+        for (command, icon, level) in self.zoom.steps().into_iter().rev() {
             if ui
-                .add(Button::new(icon, label).selected(*value))
+                .add_enabled(level.is_some(), Button::new(icon, command.name))
                 .command_hint(command)
                 .clicked()
+                && let Some(level) = level
             {
-                *value = !*value;
+                self.zoom = level;
             }
         }
-        if enlarged != self.zoom.enlarged() {
-            self.zoom = self.zoom.toggled();
-        }
+        toggle(ui, Icon::Ids, "IDs", commands::IDS, &mut self.ids);
+        toggle(ui, Icon::Hex, "Hex", commands::HEX, &mut self.hex);
         if ui
             .add_enabled(
                 self.can_show_priority(),
@@ -101,34 +119,27 @@ impl Editor {
         {
             self.show_priority = !self.show_priority;
         }
-        for (icon, label, command, value) in [
-            (
-                Icon::GameBoy,
-                "Game Boy screen",
-                commands::SCREEN,
-                &mut self.event_ui.game_boy,
-            ),
-            (
-                Icon::ShowEvents,
-                "Show events",
-                commands::EVENTS_VISIBLE,
-                &mut self.event_ui.show,
-            ),
-            (
-                Icon::WarpIds,
-                "Show warp IDs",
-                commands::WARPS,
-                &mut self.event_ui.warp_ids,
-            ),
-        ] {
-            if ui
-                .add(Button::new(icon, label).selected(*value))
-                .command_hint(command)
-                .clicked()
-            {
-                *value = !*value;
-            }
-        }
+        toggle(
+            ui,
+            Icon::GameBoy,
+            "Game Boy screen",
+            commands::SCREEN,
+            &mut self.event_ui.game_boy,
+        );
+        toggle(
+            ui,
+            Icon::ShowEvents,
+            "Show events",
+            commands::EVENTS_VISIBLE,
+            &mut self.event_ui.show,
+        );
+        toggle(
+            ui,
+            Icon::WarpIds,
+            "Show warp IDs",
+            commands::WARPS,
+            &mut self.event_ui.warp_ids,
+        );
         icons::separator(ui);
         if ui
             .add(Button::new(Icon::Blocks, "Blocks mode").selected(!self.event_ui.mode))

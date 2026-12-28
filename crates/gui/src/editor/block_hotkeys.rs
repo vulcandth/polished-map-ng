@@ -59,6 +59,7 @@ impl Editor {
         if self.loaded.is_none() {
             return;
         }
+        let mac = ctx.os().is_mac();
         ctx.input_mut(|input| {
             input.events.retain(|event| {
                 let egui::Event::Key {
@@ -73,7 +74,11 @@ impl Editor {
                 let Some(digit) = KEYS.iter().position(|candidate| candidate == key) else {
                     return true;
                 };
-                // Deliberately physical Ctrl on every platform, not COMMAND.
+                // On Mac, Command+digits belong to View and shifted variants
+                // to the OS screenshot commands. Block assignment uses Ctrl.
+                if mac && modifiers.command {
+                    return true;
+                }
                 if modifiers.ctrl {
                     if modifiers.shift {
                         self.block_hotkeys.0[digit] = None;

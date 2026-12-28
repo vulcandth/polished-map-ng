@@ -56,12 +56,12 @@ commits. No standalone font was imported for bitmap lettering.
 
 ### Higher-resolution command icons
 
-The [pinned shadowless variants](../upstream.lock.toml) supply 23 PNG
-components for 22 commands. The [icon notice](../crates/gui/assets/icons/NOTICE.md)
+The [pinned shadowless variants](../upstream.lock.toml) supply 24 PNG
+components for 23 commands. The [icon notice](../crates/gui/assets/icons/NOTICE.md)
 identifies the source, derivative compositions and separate CC BY 3.0 terms.
 `tools/icon_assets.py` checks the committed PNGs and license against SHA-256
-values in the [inventory](icon-inventory.json). At standard scale 21 commands use
-22 shadowless 16×16 components from the verified creator archive above.
+values in the [inventory](icon-inventory.json). At standard scale 22 commands use
+23 shadowless 16×16 components from the verified creator archive above.
 The additional `resize-blockset.png` at each scale is Sylvie’s supplied
 blue ± adaptation, preserved byte for byte and verified by the same inventory.
 Grid retains the original XPM colors. All XPM sources and the application

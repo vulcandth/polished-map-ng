@@ -329,11 +329,18 @@ impl ClientResponse {
         allow_enter: bool,
     ) -> actions::Decision {
         use actions::Decision;
+        let command_cancel = ctx.os().is_mac()
+            && ctx.input_mut(|i| {
+                shortcuts::consume_exact(i, egui::Modifiers::COMMAND, egui::Key::Period)
+            });
         if self.any_popup_open || egui::Popup::is_any_open(ctx) {
+            if command_cancel {
+                egui::Popup::close_all(ctx);
+            }
             return clicked;
         }
         ctx.input_mut(|i| {
-            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+            if command_cancel || i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
                 Decision::Cancel
             } else if allow_enter
                 && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)

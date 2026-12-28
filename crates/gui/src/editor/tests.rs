@@ -283,7 +283,7 @@ fn toolbar_controls_toggle_real_state() {
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
     harness.run();
     assert!(harness.state().grid);
-    harness.get_by_label("Zoom").click();
+    harness.get_by_label("Zoom In").click();
     harness.run();
     assert!(harness.state().zoom.enlarged());
 }

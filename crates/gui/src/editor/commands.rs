@@ -135,10 +135,15 @@ impl Command {
     fn bindings(self, mac: bool) -> impl Iterator<Item = (egui::Modifiers, egui::Key)> {
         std::iter::once(self.shortcut.for_host(mac))
             .chain(self.non_mac_alias.filter(|_| !mac))
-            // The plus key may arrive as Shift with either Equals or Plus.
+            // The top row may report the printed symbol or its physical key.
+            // egui maps an unrecognized underscore back to the Minus key.
             .flat_map(|binding| {
-                let shifted = (binding == "C++").then_some(["CS+=", "CS++"]);
-                std::iter::once(binding).chain(shifted.into_iter().flatten())
+                let aliases: &[&str] = match binding {
+                    "C++" => &["C+=", "CS+=", "CS++"],
+                    "C+-" => &["CS+-"],
+                    _ => &[],
+                };
+                std::iter::once(binding).chain(aliases.iter().copied())
             })
             .filter_map(Self::decode)
     }
@@ -161,7 +166,9 @@ impl Command {
 pub(super) const NEW: Command = Command::new("New…", "C+N");
 pub(super) const OPEN: Command = Command::new("Open…", "C+O");
 pub(super) const CLOSE: Command = Command::new("Close", "C+W");
-pub(super) const EXIT: Command = Command::new("Exit", "A+F4").with_mac_shortcut("C+Q");
+pub(super) const EXIT: Command = Command::new("Exit", "A+F4")
+    .with_mac_shortcut("C+Q")
+    .with_non_mac_alias("C+Q");
 pub(super) const SAVE: Command = Command::new("Save", "C+S");
 pub(super) const PRINT: Command = Command::new("Print…", "C+P");
 pub(super) const LOAD_EVENTS: Command = Command::new("Load Event Script…", "C+A");
@@ -170,25 +177,28 @@ pub(super) const UNDO: Command = Command::new("Undo", "C+Z");
 pub(super) const REDO: Command = Command::new("Redo", "C+Y").with_mac_shortcut("CS+Z");
 pub(super) const GRID: Command = Command::new("Grid", "C+G");
 pub(super) const RULERS: Command = Command::new("Rulers", "CS+R");
-pub(super) const ZOOM: Command = Command::new("Zoom", "C+=").with_non_mac_alias("C++");
-pub(super) const ZOOM_IN: Command = Command::new("Zoom In", "C+]").with_mac_shortcut("C++");
-pub(super) const ZOOM_OUT: Command = Command::new("Zoom Out", "C+[").with_mac_shortcut("C+-");
+pub(super) const ZOOM_IN: Command = Command::new("Zoom In", "C++").with_non_mac_alias("C+]");
+pub(super) const ZOOM_OUT: Command = Command::new("Zoom Out", "C+-").with_non_mac_alias("C+[");
 pub(super) const FULL_SCREEN: Command =
     Command::new("Full Screen", "F11").with_mac_shortcut("^C+F");
 
-/// Share enabled states between the menu model and keyboard dispatch.
+/// Keep toolbar and menu availability in lockstep with keyboard dispatch.
 impl super::MapZoom {
-    pub(super) fn steps(self) -> [(Command, Option<Self>); 2] {
-        [(ZOOM_IN, self.larger()), (ZOOM_OUT, self.smaller())]
+    pub(super) fn steps(self) -> [(Command, super::icons::Icon, Option<Self>); 2] {
+        use super::icons::Icon;
+        [
+            (ZOOM_IN, Icon::ZoomIn, self.larger()),
+            (ZOOM_OUT, Icon::ZoomOut, self.smaller()),
+        ]
     }
 }
 
 pub(super) const IDS: Command = Command::new("Block IDs", "C+I");
-pub(super) const HEX: Command = Command::new("Hexadecimal", "CS+4");
+pub(super) const HEX: Command = Command::new("Hexadecimal", "CS+4").with_mac_shortcut("C+4");
 pub(super) const PRIORITY: Command = Command::new("Show Priority", "CS+P");
 pub(super) const SCREEN: Command = Command::new("Game Boy Screen", "CS+M");
 pub(super) const EVENTS_VISIBLE: Command = Command::new("Show Events", "CS+V");
-pub(super) const WARPS: Command = Command::new("Show Warp IDs", "CS+3");
+pub(super) const WARPS: Command = Command::new("Show Warp IDs", "CS+3").with_mac_shortcut("C+3");
 pub(super) const BLOCKS: Command = Command::new("Blocks", "CS+B");
 pub(super) const EVENTS: Command = Command::new("Events", "CS+E");
 pub(super) const LOAD_PALETTES: Command = Command::new("Load Palettes…", "C+L");
@@ -221,7 +231,6 @@ mod tests {
             REDO,
             GRID,
             RULERS,
-            ZOOM,
             ZOOM_IN,
             ZOOM_OUT,
             FULL_SCREEN,

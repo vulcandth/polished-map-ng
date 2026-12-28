@@ -42,8 +42,8 @@ pub(in crate::editor) fn add(ui: &mut Ui, label: &str) -> egui::Response {
     ui.add_sized([w, SIZE.y], button(label))
 }
 
-pub(in crate::editor) fn ordered<T, const N: usize>(windows: bool, mut items: [T; N]) -> [T; N] {
-    if !windows {
+pub(in crate::editor) fn ordered<T, const N: usize>(forward: bool, mut items: [T; N]) -> [T; N] {
+    if !forward {
         items.reverse();
     }
     items
@@ -66,15 +66,53 @@ pub(in crate::editor) fn column(area: Rect, windows: bool) -> [Rect; 2] {
     slots(area, windows, Vec2::new(0.0, SIZE.y + 17.0))
 }
 
-pub(in crate::editor) fn pair(
+/// Create fixed actions in reading order so Tab follows their positions.
+/// Return the responses in logical order, regardless of the platform.
+pub(in crate::editor) fn fixed<const N: usize>(
+    ui: &mut Ui,
+    buttons: [(Rect, &str, bool); N],
+) -> [egui::Response; N] {
+    let forward =
+        buttons.is_sorted_by(|(a, _, _), (b, _, _)| (a.top(), a.left()) <= (b.top(), b.left()));
+    let responses = ordered(forward, buttons).map(|(rect, label, enabled)| {
+        // A position-based ID would transfer keyboard focus (and Enter)
+        // to another action if the layout or button order changes.
+        ui.scope_builder(
+            egui::UiBuilder::new()
+                .scope_id(ui.make_persistent_id(("dialog-action", label)))
+                .max_rect(rect)
+                .layout(egui::Layout::centered_and_justified(
+                    egui::Direction::TopDown,
+                )),
+            |ui| ui.add_enabled(enabled, button(label)),
+        )
+        .inner
+    });
+    ordered(forward, responses)
+}
+
+pub(in crate::editor) fn pair(ui: &mut Ui, slots: [Rect; 2]) -> (egui::Response, egui::Response) {
+    pair_enabled(ui, slots, true)
+}
+
+pub(in crate::editor) fn pair_enabled(
     ui: &mut Ui,
     [ok, cancel]: [Rect; 2],
+    ready: bool,
 ) -> (egui::Response, egui::Response) {
+    let [ok, cancel] = fixed(ui, [(ok, "OK", ready), (cancel, "Cancel", true)]);
     (
-        ui.put(ok, button("OK")).on_hover_text("OK (Enter)"),
-        ui.put(cancel, button("Cancel"))
-            .on_hover_text("Cancel (Esc)"),
+        ok.on_hover_text("OK (Enter)"),
+        cancel.on_hover_text(cancel_hint(ui.ctx(), "Cancel")),
     )
+}
+
+pub(in crate::editor) fn cancel_hint(ctx: &egui::Context, label: &str) -> String {
+    if ctx.os().is_mac() {
+        format!("{label} (Esc or ⌘.)")
+    } else {
+        format!("{label} (Esc)")
+    }
 }
 
 /// A modal has one outcome even if a key activates a focused button.
@@ -135,6 +173,45 @@ mod tests {
                     .collect();
                 assert_eq!(outlines.len(), 1);
                 assert!(outlines[0].contains(focused.center()));
+            }
+        }
+    }
+
+    #[test]
+    fn tab_follows_the_visible_order_in_rows_and_columns() {
+        use egui_kittest::{Harness, kittest::Queryable};
+        for windows in [true, false] {
+            for stacked in [true, false] {
+                let mut h = Harness::builder().build_ui(|ui| {
+                    let _ = ui.button("Before");
+                    let area = ui.max_rect();
+                    let slots = if stacked {
+                        column(area, windows)
+                    } else {
+                        row(area, windows)
+                    };
+                    pair(ui, slots);
+                    let _ = ui.button("After");
+                });
+                h.get_by_label("Before").focus();
+                h.run();
+                let expected = ordered(windows, ["OK", "Cancel"]);
+                for name in expected.into_iter().chain(["After"]) {
+                    h.key_press(egui::Key::Tab);
+                    h.run();
+                    assert!(
+                        h.get_by_label(name).is_focused(),
+                        "{name}, {windows}, {stacked}"
+                    );
+                }
+                for name in expected.into_iter().rev().chain(["Before"]) {
+                    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Tab);
+                    h.run();
+                    assert!(
+                        h.get_by_label(name).is_focused(),
+                        "{name}, reverse {windows} {stacked}"
+                    );
+                }
             }
         }
     }

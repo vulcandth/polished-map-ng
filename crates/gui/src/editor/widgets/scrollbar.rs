@@ -179,7 +179,16 @@ fn with_controls<R>(
                 ui.visuals().extreme_bg_color,
             ));
             if layout.limit[axis] > 0.0 {
-                paging[axis] = page_track(ui, key.with(("page", axis)), axis, track, &layout);
+                let thumb = thumb_rect(
+                    track,
+                    axis,
+                    output.state.unclamped_offset()[axis],
+                    output.inner_rect.size()[axis],
+                    output.content_size[axis],
+                    ui.spacing().scroll.handle_min_length,
+                );
+                paging[axis] =
+                    page_track(ui, key.with(("page", axis)), axis, track, thumb, &layout);
             }
         }
     }
@@ -274,21 +283,44 @@ fn repeat_press(ui: &Ui, response: &egui::Response) -> bool {
     step
 }
 
-fn page_track(ui: &mut Ui, id: egui::Id, axis: usize, track: Rect, layout: &Layout) -> f32 {
+/// Match egui 0.37 ScrollArea's painted handle. While rubber-banding, only
+/// the part of the viewport over the content contributes to its length.
+/// Keep arrow and page destinations based on the clamped document position.
+fn thumb_rect(
+    track: Rect,
+    axis: usize,
+    offset: f32,
+    page: f32,
+    content: f32,
+    minimum: f32,
+) -> Rect {
+    let start = track.min[axis];
+    let end = track.max[axis];
+    let project = |p| egui::remap_clamp(p, 0.0..=content, start..=end);
+    let size = (project(offset + page) - project(offset)).max(minimum);
+    let mut thumb = track;
+    thumb.min[axis] = egui::remap_clamp(offset, 0.0..=content - page, start..=end - size);
+    thumb.max[axis] = thumb.min[axis] + size;
+    thumb
+}
+
+fn page_track(
+    ui: &mut Ui,
+    id: egui::Id,
+    axis: usize,
+    track: Rect,
+    handle: Rect,
+    layout: &Layout,
+) -> f32 {
     let page = layout.viewport.size()[axis];
     let limit = layout.limit[axis];
     let offset = layout.offset[axis];
     let length = track.size()[axis];
-    // Match egui's minimum handle size and map content offset to handle travel.
-    let thumb = (length * page / (page + limit)).max(ui.spacing().scroll.handle_min_length);
+    let thumb = handle.size()[axis];
     let travel = length - thumb;
     if travel <= 0.0 {
         return 0.0;
     }
-    let start = track.min[axis] + travel * offset / limit;
-    let mut handle = track;
-    handle.min[axis] = start;
-    handle.max[axis] = start + thumb;
     ui.painter().rect_stroke(
         handle,
         super::FIELD_RADIUS,
@@ -298,9 +330,9 @@ fn page_track(ui: &mut Ui, id: egui::Id, axis: usize, track: Rect, layout: &Layo
     for forward in [false, true] {
         let mut region = track;
         if forward {
-            region.min[axis] = start + thumb;
+            region.min[axis] = handle.max[axis];
         } else {
-            region.max[axis] = start;
+            region.max[axis] = handle.min[axis];
         }
         let response = ui.interact(
             region,

@@ -15,7 +15,12 @@ whether the issue appears in the first frame or after interacting.
   block whose entry is outside the visible part of the sidebar. Verify
   Edit Block opens for that ID and the sidebar reveals it. Search a named
   collision with a partial value, dismiss the list and try a custom expression.
-  Verify a canceled edit leaves the file unchanged.
+  Tab between collision fields in both directions. Typing should replace the
+  whole value, including when no suggestions are available. Each number field
+  takes one Tab stop. Verify a canceled edit leaves the file unchanged.
+- Open a long dropdown near each window edge. Confirm that its shadow falls
+  away from the field. Scroll past both ends with a trackpad and watch the
+  thumb during the bounce. Its outline should stay on the fill throughout.
 - Try both themes and a small window. Reach the bottom of each long menu,
   then Tab through Edit Block and Edit Tileset. Check keyboard focus, field
   alignment and the spacing inside the exit buttons. Open Check for Updates
@@ -42,8 +47,15 @@ whether the issue appears in the first frame or after interacting.
   with and without a focused field.
 - Check that View offers Full Screen once. Enter with ⌃⌘F and return through
   the menu. With a roof available, ⌘F still edits it and ⇧⌘F selects a roof.
-  Use ⌘+ twice, ⌘− once and unshifted ⌘= to return to 100%. Undo a stroke,
-  redo with ⇧⌘Z and confirm that each command moves one history entry.
+  From 100%, use ⌘+, ⌘= and Zoom In to reach 400%. Return with Zoom Out,
+  ⇧⌘− and ⌘−. Check that the unavailable magnifier is disabled at each end.
+  Undo a stroke, redo with ⇧⌘Z and confirm that each command moves one history entry.
+- With events visible, check ⌘3 for Show Warp IDs and ⌘4 for Hexadecimal.
+  Confirm ⇧⌘3 and ⇧⌘4 stay available to macOS and leave block bindings intact.
+- Change a value in Resize Map. Try ⌘Q and verify that the draft stays open.
+  Cancel with ⌘. and check for unchanged dimensions. In Map Options, use ⌘.
+  to dismiss an open dropdown first, then press it again to cancel the form.
+  In an unsaved exit prompt, check that ⌘. keeps the editor and its edits open.
 - Check [tooltips](https://github.com/vulcandth/polished-map-ng/issues/92),
   [body text](https://github.com/vulcandth/polished-map-ng/issues/94)
   and [app-switcher margins](https://github.com/vulcandth/polished-map-ng/issues/93).

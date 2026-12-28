@@ -63,9 +63,9 @@ impl<'a> Button<'a> {
             name,
             action: Action::Cancel,
             tooltip: if name == "Skip" {
-                "Keep these colors and continue opening the map (Esc)"
+                "Keep these colors and continue opening the map"
             } else {
-                "Cancel (Esc)"
+                "Cancel"
             },
         }
     }
@@ -123,7 +123,7 @@ pub(super) fn confirm(
     )
 }
 
-/// Palette export and discard are explicit choices. Only Escape has a global shortcut.
+/// Palette export and discard are explicit choices. Only Cancel has a global shortcut.
 pub(super) fn confirm_exit(
     palette: bool,
     ctx: &egui::Context,
@@ -190,7 +190,7 @@ fn render(
 ) -> (Option<Action>, Rect) {
     let mut action = None;
     let mut bounds = Rect::NOTHING;
-    dialog_host::client(ctx, egui::Id::unique(id), |ui| {
+    let modal = dialog_host::client(ctx, egui::Id::unique(id), |ui| {
         // Caption stands in for native chrome; the allocated client rectangle
         // below follows the source formula independently of that caption.
         dialog_host::heading(ui, kind.title());
@@ -232,12 +232,15 @@ fn render(
                 Pos2::new(x, layout.ok.top()),
                 Vec2::new(width, layout.ok.height()),
             );
-            let response = ui
-                .put(
-                    rect(area),
-                    actions::button(egui::RichText::new(button.label).size(font_size)),
-                )
-                .on_hover_text(button.tooltip);
+            let response = ui.put(
+                rect(area),
+                actions::button(egui::RichText::new(button.label).size(font_size)),
+            );
+            let response = if button.action == Action::Cancel {
+                response.on_hover_text(actions::cancel_hint(ctx, button.tooltip))
+            } else {
+                response.on_hover_text(button.tooltip)
+            };
             response
                 .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, button.name));
             if response.clicked() {
@@ -245,18 +248,14 @@ fn render(
             }
             x += width + actions::GAP;
         }
-        // Default_Button binds Enter. FLTK routes unhandled Escape to the
-        // modal window's cancel callback even when it has no Cancel button.
-        if buttons.len() <= 2
-            && action.is_none()
-            && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
-        {
-            action = Some(Action::Accept);
-        }
-        if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
-            action = Some(Action::Cancel);
-        }
     });
+    // No default affirmative action on a three-way exit prompt.
+    let allow_enter = buttons.len() <= 2 && action.is_none();
+    match modal.decision(ctx, actions::Decision::Pending, allow_enter) {
+        actions::Decision::Accept => action = Some(Action::Accept),
+        actions::Decision::Cancel => action = Some(Action::Cancel),
+        actions::Decision::Pending => {}
+    }
     (action, bounds)
 }
 

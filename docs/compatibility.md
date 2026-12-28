@@ -95,6 +95,9 @@ remains separate.
 - [Grid tests](../crates/gui/src/editor/widgets/grid.rs) exercise row ends,
   unavailable banks and bottom-up roofs. [Editor tests](../crates/gui/src/editor/block_editor.rs)
   send Tab, reverse Tab, arrows, Enter and Escape in both storage layouts.
+  Counting up to twelve stops missed a jump from the lower attributes back
+  to the upper grid. Check the next grid directly on a short sheet and
+  verify button order in horizontal and stacked footers.
   Each attributed sheet reserves 256 points for sixteen columns, 16 for
   the scrollbar and one per frame edge, for a total of 274 points.
 - [Popup tests](../crates/gui/src/editor/menu_popup/tests.rs) apply the menu
@@ -117,6 +120,14 @@ Copy must run only that action. At 1×, 1.5× and 2×, check the
 [Help search bar](../crates/gui/src/editor/help/find.rs) at 300 points wide
 and [update labels and footer](../crates/gui/src/editor/updates.rs) at 330.
 Closing Find returns to Help.
+
+The [child viewport checks](../crates/gui/src/editor/dialog_host/tests.rs)
+send Quit while Resize has an uncommitted draft. Checking the disabled menu
+alone missed egui’s default end-of-frame Close command. Confirm no child or
+root Close is sent. On macOS test ⌘. in a form, an open dropdown and the
+[three-way exit prompt](../crates/gui/src/editor/message_dialog/tests.rs).
+Only the topmost layer may dismiss. Follow cancellation with ordinary Quit
+and recheck the map and palette guards in the packaged app.
 
 [Shortcut tests](../crates/gui/src/editor/menu_popup/tests.rs) compare the
 ink centers of modifier symbols and their adjacent key within half a device
@@ -151,8 +162,9 @@ through enabled and disabled states. On Intel macOS 26.7.4 a local
 software-rendered bundle entered 1920×1080 from an 896×600 client and
 returned to the same position through the single View command. The native
 selector still uses the editor's validation. [Apple's shortcuts](https://support.apple.com/en-us/102650)
-also distinguish ⇧⌘Z from Undo. [Zoom tests](../crates/gui/src/editor/zoom_tests.rs)
-distinguish Command-Plus, including shifted equals, from unshifted Command-=.
+also distinguish ⇧⌘Z from Undo. The [digit checks](../crates/gui/src/editor/block_hotkeys/tests.rs)
+exercise ⌘3 and ⌘4 with assigned blocks and reserve ⇧⌘3 and ⇧⌘4 for screenshots.
+Verify both shortcuts in the native menu and with the OS screenshot service enabled.
 The in-window symbol font lacks U+2303, so it paints a caret for Control.
 AppKit and accessibility retain ⌃.
 
@@ -208,10 +220,18 @@ exercise both axes, partial last rows, keyboard activation, wheel scrolling and
 thumb dragging at 1×, 1.5× and 2×. The [tileset editor test](../crates/gui/src/editor/tileset_editor/attributed_tests.rs)
 clicks both arrows on a 512-tile sheet and checks the offset, selection and pixels.
 
+The clamped scroll offset is unchanged throughout a trackpad overscroll,
+even as egui shortens the thumb. Compare both axes of the painted fill with
+the border at both limits and through spring-back, including the minimum
+handle size. Native verification still needs a Mac trackpad. Pan beyond
+the lower right, pause, release, then repeat at the upper left.
+
 The original row tests checked the inside edges of a dropdown but missed the
 separate scrollbar created by the toolkit. The [dropdown tests](../crates/gui/src/editor/widgets/dropdown.rs)
 exercise both themes at 1×, 1.5× and 2×, including the first pixel of an arrow
 next to a selectable row. Rows and tracks share a pixel-aligned origin.
+Check both upward and downward placement. The blurred shadow must leave
+the active input readable, including at the right edge of a dialog.
 Verify that paging, keyboard activation of an arrow and dragging to the end
 leave the popup open and the value unchanged. Escape dismisses it. Short lists
 have no scrollbar. The [Change dialogs](../crates/gui/src/editor/choice_preview.rs)
@@ -732,6 +752,8 @@ drag, a focused widget, a menu and a modal. Dialog sheets retain grid navigation
 
 [Map scale tests](../crates/gui/src/editor/zoom_tests.rs) exercise the toolbar,
 keyboard, embedded and system menu model, modal guard, anchor and scroll limits.
+Check both magnifiers at their limits and step using plus, equals and minus
+with and without Shift. The former bracket shortcuts remain on Windows and Linux.
 The 1× ↔ 2× toggle retains the pinned integer scroll calculation. Transitions
 involving 3× or 4× scale the visible center and clamp it against the new viewport,
 including both scrollbars. The picker keeps its scroll offset while its cell size
@@ -762,9 +784,15 @@ open and close with an outstanding event action and a scrolled view.
 [Interaction tests](../crates/gui/src/editor/project_tests/collisions.rs)
 open both block layouts with 304 choices. They check all four fields at 1×,
 1.5× and 2×, the last result, narrow hosts, keyboard dismissal and exact saved
-assembly with custom expressions and comments. Binary spinners keep their
-existing limits and reset behavior. Compare the popup with the bottom field
-inside a native Edit Block window during U3.
+assembly with custom expressions and comments. Merely reaching a field missed
+the appended text. Type a replacement after Tab and reverse Tab with and
+without a catalog. Also send text, Tab and more text in a single frame.
+Each field must receive its own characters. Repeat with Shift+Tab and paste,
+and check that a pointer click still places the caret.
+[Numeric checks](../crates/gui/src/editor/widgets/numeric_input/tests.rs)
+verify one stop per spinner while retaining arrow operation, limits and reset
+behavior. Compare the popup with the bottom field inside a native Edit Block
+window during U3.
 
 ## Five-project compatibility matrix
 

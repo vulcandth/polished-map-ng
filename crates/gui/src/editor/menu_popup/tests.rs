@@ -596,7 +596,7 @@ fn unix_and_mac_menus_have_glyphs_checked_state_and_keyboard_submenus() {
                 .accesskit_node()
                 .data()
                 .keyboard_shortcut(),
-            Some(if mac { "⇧⌘3" } else { "Ctrl+Shift+3" })
+            Some(if mac { "⌘3" } else { "Ctrl+Shift+3" })
         );
         assert!(
             h.get_by_role_and_label(egui::Role::CheckBox, "Show Priority")

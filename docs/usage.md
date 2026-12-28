@@ -26,11 +26,12 @@ shared with classic tilesets. See the [roadmap](roadmap.md) for remaining accept
 
 ## Map scale
 
-Choose **View → Map Scale** for 100%, 200%, 300% or 400%. On macOS use
-Command-Plus to zoom in and Command-Minus to zoom out. On Windows and Linux
-use Ctrl+`]` and Ctrl+`[` respectively. The Zoom button,
-View → Zoom and Ctrl/Cmd+= switch from 100% to 200% or return any enlarged
-view to 100%. Press equals without Shift for this toggle on Mac.
+Choose **View → Map Scale** for 100%, 200%, 300% or 400%. The toolbar
+magnifiers step out or in one level and dim at the corresponding limit.
+Press Ctrl+Plus or Ctrl+Minus (Command on macOS). The equals and hyphen
+keys work with or without Shift. On Windows and Linux Ctrl+`]` and Ctrl+`[`
+also step in and out. **View → Zoom** switches from 100% to 200% or
+returns any enlarged view to 100%.
 The editor remembers the selected scale when you quit.
 
 The sidebar stops growing at 200%. Larger scales keep the center of the
@@ -84,6 +85,8 @@ and Cancel leaves the active session unchanged. If typing the folder manually, u
 options before opening. Canceling the chooser keeps the existing folder. An empty tileset inventory disables OK. Enter
 accepts valid options unless a numeric field is being edited; there it commits
 the number first. Escape closes an open dropdown first, then cancels the dialog.
+Command-period does the same on macOS. Quit stays disabled until you finish
+or cancel the dialog.
 The project
 adapter supports master tilesets with PNG/2bpp/LZ/CHR graphics, binary
 metatiles, tilepal mappings, all six palette sets, project/special palettes and
@@ -103,7 +106,8 @@ In the palette editor, middle-click a channel spinner or slider to restore that
 channel's value from when you selected the swatch. Reset happens on release;
 Cancel still discards the draft.
 
-Use a number field's arrow buttons or Up/Down to step; stepping past a limit
+Tab or Shift+Tab selects a number for replacement and skips its arrow buttons.
+Use the buttons or Up/Down to step. Stepping past a limit
 wraps to the other end. Hold an arrow button to repeat. Typed numbers commit on
 Enter or when you leave the field and are clamped to its limits. Enter while
 editing a number keeps the dialog open; use its confirmation button to apply
@@ -208,7 +212,8 @@ the map. Named collision fields or binary hex spinners follow the project format
 For assembly collisions, click a field to browse the project's constants or type
 part of a name. For example, both `WAT` and `COLL_WAT` find `WATER`. Matches
 starting with the search text come first. Use the arrows and Enter to select,
-or click a result. Escape dismisses the list and Tab moves to the next field.
+or click a result. Escape dismisses the list. Tab and Shift+Tab move through
+the four quadrants and select the next value for replacement.
 You can still type a custom expression without choosing a result.
 Drag a sidebar block onto another to swap them; Ctrl/Cmd-drag copies instead.
 Edit → Copy Block stores a snapshot; Paste Block pastes that snapshot, while
@@ -333,7 +338,7 @@ mode stay fixed until you reopen the dialog. Cancel or Escape discards the draft
 View → Show Events and Show Warp IDs control overlays; Events Mode always shows
 events. Options → Auto-Load Events controls subsequent opens and is persisted.
 Ctrl/Cmd+Shift+A saves events, Ctrl/Cmd+R reloads, and Ctrl/Cmd+Shift+W unloads.
-Ctrl/Cmd+Shift+3 toggles warp IDs. Data → View Event Script (Ctrl/Cmd+U) opens the
+Ctrl+Shift+3 (⌘3 on macOS) toggles warp IDs. Data → View Event Script (Ctrl/Cmd+U) opens the
 saved script with the system application associated with .asm files. Double-clicking
 an event opens the same file. The system association controls cursor placement.
 Opening a script never saves pending event edits; save
@@ -349,7 +354,7 @@ View → Rulers (Ctrl/Cmd+Shift+R) adds horizontal and vertical event-coordinate
 rulers. Their cells track canvas scrolling and zoom, highlighting both halves
 of a block in Blocks Mode and the hovered half in Events Mode. Labels include
 the map margin and stop at the source coordinate limit; ticks span the viewport.
-View → Hexadecimal (Ctrl/Cmd+Shift+4, or the Hex toolbar button) switches ruler
+View → Hexadecimal (Ctrl+Shift+4, ⌘4 on macOS, or the Hex toolbar button) switches ruler
 and hover coordinates between decimal and hexadecimal. View → Block IDs
 (Ctrl/Cmd+I, or IDs) shows IDs on the map and sidebar in the selected base.
 These are display settings: event labels/options keep the number format read

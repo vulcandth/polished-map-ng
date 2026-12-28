@@ -80,7 +80,7 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
     h.run();
     #[cfg(feature = "visual-tests")]
     h.snapshot("zoom-scrolled-normal");
-    h.get_by_label("Zoom").click();
+    h.get_by_label("Zoom In").click();
     h.run();
     assert!(h.state().zoom.enlarged() && h.state().canvas_zoom.enlarged());
     // Both targets exceed the old viewport's scroll limits. Applying the old
@@ -105,13 +105,13 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
         (egui::Modifiers::COMMAND, egui::Key::Equals),
         (
             egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-            egui::Key::Plus,
+            egui::Key::Minus,
         ),
         (
             egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
             egui::Key::Equals,
         ),
-        (egui::Modifiers::COMMAND, egui::Key::Plus),
+        (egui::Modifiers::COMMAND, egui::Key::Minus),
     ] {
         let old = h.state().zoom;
         h.key_press_modifiers(modifiers, key);
@@ -157,7 +157,7 @@ fn zoom_out_retains_far_edge_space_until_scrolling_back() {
         wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::new(-575.0, -575.25));
     }
     assert_eq!(h.state().canvas_scroll, Vec2::new(2300.0, 2301.0));
-    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Equals);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Minus);
     h.run();
     assert_eq!(h.state().canvas_scroll, Vec2::splat(1150.0));
     assert_eq!(h.state().ruler_scroll, Vec2::splat(1150.0));
@@ -199,27 +199,60 @@ fn explicit_scroll_reset_wins_over_zoom_and_empty_view_can_toggle() {
 }
 
 #[test]
-fn mac_plus_steps_once_and_unshifted_equals_keeps_the_quick_toggle() {
+fn zoom_keys_and_toolbar_step_once_and_stop_at_both_ends() {
     use MapZoom::*;
-    use egui::{Key, Modifiers};
-    let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
-    h.ctx.set_os(egui::os::OperatingSystem::Mac);
-    let dpi = h.ctx.pixels_per_point();
-    for (key, extra, expected) in [
-        (Key::Equals, Modifiers::NONE, Double),
-        (Key::Equals, Modifiers::SHIFT, Triple),
-        (Key::Plus, Modifiers::SHIFT, Quadruple),
-        (Key::Minus, Modifiers::NONE, Triple),
-        (Key::Equals, Modifiers::NONE, Normal),
-        (Key::Plus, Modifiers::NONE, Double),
-        (Key::Minus, Modifiers::ALT, Double),
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    for os in [
+        OperatingSystem::Windows,
+        OperatingSystem::Nix,
+        OperatingSystem::Mac,
     ] {
-        h.key_press_modifiers(pointer::MAC_COMMAND | extra, key);
-        h.run();
-        assert_eq!(h.state().zoom, expected);
-        assert_eq!(h.ctx.pixels_per_point(), dpi);
+        let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+        h.ctx.set_os(os);
+        let command = if os.is_mac() {
+            pointer::MAC_COMMAND
+        } else {
+            Modifiers::CTRL | Modifiers::COMMAND
+        };
+        let dpi = h.ctx.pixels_per_point();
+        for (key, extra, expected) in [
+            (Key::Minus, Modifiers::NONE, Normal),
+            (Key::Equals, Modifiers::NONE, Double),
+            (Key::Equals, Modifiers::SHIFT, Triple),
+            (Key::Plus, Modifiers::SHIFT, Quadruple),
+            (Key::Plus, Modifiers::NONE, Quadruple),
+            (Key::Minus, Modifiers::NONE, Triple),
+            (Key::Minus, Modifiers::SHIFT, Double),
+            (Key::Plus, Modifiers::NONE, Triple),
+            (Key::Minus, Modifiers::ALT, Triple),
+        ] {
+            h.key_press_modifiers(command | extra, key);
+            h.run();
+            assert_eq!(h.state().zoom, expected, "{os:?} {key:?} {extra:?}");
+            assert_eq!(
+                h.get_by_label("Zoom Out").accesskit_node().is_disabled(),
+                expected == Normal
+            );
+            assert_eq!(
+                h.get_by_label("Zoom In").accesskit_node().is_disabled(),
+                expected == Quadruple
+            );
+            assert_eq!(h.ctx.pixels_per_point(), dpi);
+        }
+        for (name, expected) in [
+            ("Zoom In", Quadruple),
+            ("Zoom In", Quadruple),
+            ("Zoom Out", Triple),
+            ("Zoom Out", Double),
+            ("Zoom Out", Normal),
+            ("Zoom Out", Normal),
+        ] {
+            h.get_by_label(name).click();
+            h.run();
+            assert_eq!(h.state().zoom, expected);
+        }
+        assert!(!h.state().is_modified());
     }
-    assert!(!h.state().is_modified());
 }
 
 #[test]
@@ -296,9 +329,9 @@ fn map_scale_routes_shared_bindings_and_keeps_the_interface_at_native_dpi() {
         h.run();
         assert_eq!(h.state().zoom, Quadruple);
         assert!(h.query_by_label("Map Scale").is_none());
-        h.get_by_label("Zoom").click();
+        h.get_by_label("Zoom Out").click();
         h.run();
-        assert_eq!(h.state().zoom, Normal);
+        assert_eq!(h.state().zoom, Triple);
         h.state_mut()
             .system_items(&ctx, Some("Map Scale/300%"), true);
         h.run();

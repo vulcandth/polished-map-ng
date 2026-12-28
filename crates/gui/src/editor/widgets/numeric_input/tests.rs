@@ -194,6 +194,28 @@ fn integer_input_buttons_step_on_press_repeat_and_stop_outside_or_disabled() {
 }
 
 #[test]
+fn tab_moves_by_whole_spinners_and_selects_the_next_value_for_replacement() {
+    for hex in [false, true] {
+        let mut h = fixture(hex);
+        h.get_by_label("Number").focus();
+        h.run();
+        h.key_press(Key::Tab);
+        h.run();
+        assert!(h.get_by_label("Elsewhere").is_focused());
+        h.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+        h.run();
+        assert!(h.get_by_label("Number").is_focused());
+        h.get_by_label("Number").type_text("14");
+        h.run();
+        h.key_press(Key::Tab);
+        h.run();
+        assert_eq!(h.state().value, if hex { 0x14 } else { 14 });
+        assert_eq!(h.state().commits, 1);
+        assert!(h.get_by_label("Elsewhere").is_focused());
+    }
+}
+
+#[test]
 fn integer_input_arrow_button_focus_keeps_keyboard_stepping_in_its_group() {
     for button in [egui::PointerButton::Primary, egui::PointerButton::Secondary] {
         let mut h = fixture(false);
@@ -222,6 +244,9 @@ fn integer_input_arrow_button_focus_keeps_keyboard_stepping_in_its_group() {
             12,
             "Space activates the focused arrow button"
         );
+        h.key_press(Key::Tab);
+        h.run();
+        assert!(h.get_by_label("Elsewhere").is_focused());
     }
 }
 
@@ -331,6 +356,29 @@ fn integer_input_integrates_open_resize_block_count_overworld_and_collision_boun
     h.get_by_label("Cancel").click();
     h.run();
     assert_eq!(std::fs::read(collisions).unwrap(), [1, 32, 128, 255]);
+    assert!(!h.state().is_modified());
+}
+
+#[test]
+fn rapid_dimension_edits_commit_each_number_to_its_own_field() {
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    h.state_mut().prepare_resize();
+    h.run();
+    h.get_by_label("Width").focus();
+    h.run();
+    let [down, up] = crate::editor::widgets::tab_events(Modifiers::NONE);
+    h.input_mut().events.extend([
+        egui::Event::Text("24".into()),
+        down,
+        up,
+        egui::Event::Text("18".into()),
+    ]);
+    h.run();
+    assert!(h.get_by_label("Height").is_focused());
+    h.key_press(Key::Enter);
+    h.run();
+    let form = h.state().resize_form.as_ref().unwrap();
+    assert_eq!((form.width, form.height), (24, 18));
     assert!(!h.state().is_modified());
 }
 

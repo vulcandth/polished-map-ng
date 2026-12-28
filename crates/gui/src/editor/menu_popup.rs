@@ -132,6 +132,8 @@ fn command_icon(name: &str) -> Option<icons::Icon> {
         "Edit Current Palettes…" => Palettes,
         "Undo" => Undo,
         "Redo" => Redo,
+        "Zoom In" => ZoomIn,
+        "Zoom Out" => ZoomOut,
         "Copy Block" => Copy,
         "Paste Block" => Paste,
         "Resize Blockset…" => ResizeBlockset,

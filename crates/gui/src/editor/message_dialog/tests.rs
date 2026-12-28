@@ -5,6 +5,33 @@ use egui_kittest::{
 };
 
 #[test]
+fn command_period_cancels_both_confirmation_and_three_way_exit_on_mac() {
+    for exit in [false, true] {
+        let mut h = Harness::builder()
+            .with_os(egui::os::OperatingSystem::Mac)
+            .build_ui_state(
+                |ui, action: &mut Option<Action>| {
+                    if action.is_none() {
+                        if exit {
+                            *action = confirm_exit(false, ui.ctx(), "Unsaved map", false);
+                        } else {
+                            let (accept, cancel) =
+                                confirm(ui.ctx(), "test", "Continue?", false, ["OK", "Cancel"]);
+                            assert!(!accept);
+                            *action = cancel.then_some(Action::Cancel);
+                        }
+                    }
+                },
+                None,
+            );
+        h.run();
+        h.key_press_modifiers(pointer::MAC_COMMAND, egui::Key::Period);
+        h.run();
+        assert!(*h.state() == Some(Action::Cancel));
+    }
+}
+
+#[test]
 fn confirmation_source_geometry_keyboard_and_platform_order() {
     #[cfg(feature = "visual-tests")]
     let mut snapshots = egui_kittest::SnapshotResults::new();

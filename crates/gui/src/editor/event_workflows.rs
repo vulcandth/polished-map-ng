@@ -360,7 +360,7 @@ impl Editor {
         if commands::EVENTS_VISIBLE.pressed(ctx) {
             self.event_ui.show = !self.event_ui.show;
         }
-        if commands::WARPS.pressed(ctx) {
+        if commands::WARPS.pressed_exact(ctx) {
             self.event_ui.warp_ids = !self.event_ui.warp_ids;
         }
         if commands::SCREEN.pressed(ctx) {

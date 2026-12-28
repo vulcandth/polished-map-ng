@@ -34,8 +34,9 @@ and View → Mark Unused Tiles control the orange corner marks. See [workspace c
 
 Use Ctrl on Windows/Linux and Command on macOS for the shortcuts below unless
 noted otherwise. Text entry and modal dialogs take precedence over main-window
-commands. In the embedded menu bar, Alt+letter opens a menu; arrow keys navigate, Enter activates, and
-Escape closes the current menu or cancels a dialog. A number field consumes
+commands. In the embedded menu bar, Alt+letter opens a menu, arrow keys
+navigate and Enter activates. Escape closes the current menu or cancels a
+dialog. On macOS, ⌘. also cancels the active dialog. A number field consumes
 Enter to commit its value before the dialog can be accepted.
 
 | Action | Shortcut |
@@ -52,10 +53,11 @@ Enter to commit its value before the dialog can be accepted.
 | Load / Save Event Script | Ctrl/Cmd+A / Shift+A |
 | View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
 | Load Palettes | Ctrl/Cmd+L |
-| Grid / Zoom / Block IDs | Ctrl/Cmd+G / = / I |
-| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl+`]` / Ctrl+`[` on Windows and Linux, ⌘+ / ⌘− on Mac |
-| Rulers / Hexadecimal / Show Priority | Ctrl/Cmd+Shift+R / Shift+4 / Shift+P |
-| Game Boy Screen / Show Events / Show Warp IDs | Ctrl/Cmd+Shift+M / Shift+V / Shift+3 |
+| Grid / Block IDs | Ctrl/Cmd+G / I |
+| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl/Cmd+Plus / Minus |
+| Rulers / Show Priority | Ctrl/Cmd+Shift+R / Shift+P |
+| Game Boy Screen / Show Events | Ctrl/Cmd+Shift+M / Shift+V |
+| Show Warp IDs / Hexadecimal | Ctrl+Shift+3 / Ctrl+Shift+4 on Windows and Linux, ⌘3 / ⌘4 on Mac |
 | Blocks / Events / Switch Mode | Ctrl/Cmd+Shift+B / Shift+E / Tab |
 | Dark Theme / Transparent | F9 / F10 |
 | Full Screen | Control-Command-F (⌃⌘F) on Mac, F11 on Windows and Linux |
@@ -67,12 +69,14 @@ and Change Roof. On macOS use ⇧⌘T and ⇧⌘F. Command+H remains Hide.
 Block digit bindings use **physical Ctrl on every platform**: Ctrl+digit assigns
 one digit to the selected block, Ctrl+Shift+digit clears it, and the digit selects
 and reveals its bound block. Bindings last only for the session. Assignment and
-clearing do not suppress overlapping View shortcuts. Bound Alt+digits select a
-block before Open Recent; unbound Alt+1 through Alt+0 open the recent entries.
+clearing also trigger overlapping View shortcuts on Windows and Linux.
+On macOS, Command+digits leave the block bindings and selection alone.
+Bound Alt+digits select a block before Open Recent. Unbound Alt+1 through
+Alt+0 open the recent entries.
 
 ## Options by document format
 
-The unified Options menu always shows both tile-control groups. The inactive
+The Options menu always shows both tile-control groups. The inactive
 group is disabled; both are disabled before opening a map.
 
 - Classic assets: Tile Priority and 256 Tiles. Missing palette maps select monochrome

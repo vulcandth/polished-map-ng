@@ -28,9 +28,18 @@ impl Suggestions {
         bounds: Rect,
         label: &str,
         value: &mut String,
-        choices: &[String],
+        choices: Option<&[String]>,
     ) {
         let id = ui.scope_id().with(label);
+        let enabled = choices.is_some();
+        if enabled {
+            widgets::select_on_tab(ui, id, value);
+        }
+        let Some(choices) = choices.filter(|options| !options.is_empty()) else {
+            ui.put(rect, widgets::singleline(value).id(id).interactive(enabled))
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, enabled, label));
+            return;
+        };
         let popup = id.with("choices");
         let open = Popup::is_id_open(ui.ctx(), popup);
         let focused = ui.memory(|m| m.has_focus(id));
@@ -87,22 +96,21 @@ impl Suggestions {
             self.cursor.and_then(|i| items.get(i).copied())
         } else {
             let (align, height) = placement(rect, bounds.intersect(ui.ctx().content_rect()), ui);
-            let display = Popup::from_response(&response)
+            let menu = Popup::from_response(&response)
                 .id(popup)
                 .open_memory(None)
                 .align(align)
                 .align_alternatives(&[])
                 .width(rect.width())
-                .style(super::full_width_rows)
                 .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                .accessible_name(format!("{label} choices"))
-                .show(|ui| {
-                    let reveal =
-                        (opened || edited || up || down).then_some(self.cursor.unwrap_or_default());
-                    super::list(ui, height, reveal, |ui, scroll, row| {
-                        self.suggestion_rows(ui, &items, scroll, row)
-                    })
-                });
+                .accessible_name(format!("{label} choices"));
+            let display = super::choices_popup(menu, &response).show(|ui| {
+                let reveal =
+                    (opened || edited || up || down).then_some(self.cursor.unwrap_or_default());
+                super::list(ui, height, reveal, |ui, scroll, row| {
+                    self.suggestion_rows(ui, &items, scroll, row)
+                })
+            });
             if let Some(display) = &display
                 && ui.input(|input| {
                     (input.pointer.any_pressed() || input.pointer.any_released())

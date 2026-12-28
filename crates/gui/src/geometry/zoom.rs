@@ -31,7 +31,7 @@ impl MapZoom {
         self != Self::Normal
     }
 
-    /// The toolbar, View checkbox and Ctrl+= retain the quick 1×/2× toggle.
+    /// View → Zoom switches from 1× to 2× and from any enlarged scale back to 1×.
     pub fn toggled(self) -> Self {
         (!self.enlarged()).into()
     }

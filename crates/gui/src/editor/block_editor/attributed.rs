@@ -170,11 +170,10 @@ impl BlockForm {
             }
         });
     }
-    pub(super) fn occurrence_controls(
+    pub(super) fn occurrence_sheet(
         &mut self,
         ui: &mut egui::Ui,
         area: Rect,
-        overlays: &priority::Textures,
         referenced: Option<&[bool; 512]>,
     ) {
         let Some(occurrence) = &mut self.occurrence else {
@@ -245,6 +244,18 @@ impl BlockForm {
                 occurrence.scroll = scroll;
             },
         );
+    }
+
+    pub(super) fn occurrence_controls(
+        &mut self,
+        ui: &mut egui::Ui,
+        area: Rect,
+        overlays: &priority::Textures,
+    ) {
+        let Some(occurrence) = &mut self.occurrence else {
+            return;
+        };
+        let rect = |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
         let font = egui::TextStyle::Body.resolve(ui.style());
         ui.style_mut().override_font_id = Some(font.clone());
         ui.spacing_mut().interact_size.y = 22.0;

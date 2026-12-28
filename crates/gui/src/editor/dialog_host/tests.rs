@@ -89,13 +89,16 @@ fn frame(ctx: &egui::Context, editor: &mut Editor) -> egui::FullOutput {
     output
 }
 fn key(key: egui::Key) -> RawInput {
+    modified_key(key, egui::Modifiers::NONE)
+}
+fn modified_key(key: egui::Key, modifiers: egui::Modifiers) -> RawInput {
     RawInput {
         events: vec![egui::Event::Key {
             key,
             physical_key: None,
             pressed: true,
             repeat: false,
-            modifiers: egui::Modifiers::NONE,
+            modifiers,
         }],
         ..Default::default()
     }
@@ -259,6 +262,56 @@ fn native_resize_has_exact_client_and_close_cancels_without_changing_document() 
             &ctx,
             ViewportId::ROOT
         ));
+    }
+}
+
+#[test]
+fn a_child_never_quits_and_only_mac_command_period_cancels_the_draft() {
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    for os in [
+        OperatingSystem::Mac,
+        OperatingSystem::Windows,
+        OperatingSystem::Nix,
+    ] {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        let ctx = h.ctx.clone();
+        ctx.set_os(os);
+        let command = if os.is_mac() {
+            pointer::MAC_COMMAND
+        } else {
+            Modifiers::COMMAND | Modifiers::CTRL
+        };
+        let mut editor = std::mem::take(h.state_mut());
+        let render = renderer(&ctx, 1.0);
+        editor.prepare_resize();
+        editor.resize_form.as_mut().unwrap().width = 17;
+        let id = main_id("resize");
+        frame(&ctx, &mut editor);
+        for input in [
+            modified_key(Key::Q, command),
+            modified_key(Key::Period, command | Modifiers::SHIFT),
+            modified_key(Key::Period, Modifiers::CTRL),
+        ] {
+            render.borrow_mut().inputs.insert(id, input);
+            let output = frame(&ctx, &mut editor);
+            for output in [&output, &render.borrow().outputs[&id]] {
+                assert!(
+                    output
+                        .viewport_output
+                        .values()
+                        .all(|v| !v.commands.contains(&ViewportCommand::Close))
+                );
+            }
+            assert_eq!(editor.resize_form.as_ref().unwrap().width, 17);
+            assert!(editor.pending_document.is_none() && !editor.exit_approved);
+        }
+        render
+            .borrow_mut()
+            .inputs
+            .insert(id, modified_key(Key::Period, command));
+        frame(&ctx, &mut editor);
+        assert_eq!(editor.resize_form.is_none(), os.is_mac());
+        assert!(!editor.is_modified());
     }
 }
 

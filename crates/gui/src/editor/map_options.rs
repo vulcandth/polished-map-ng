@@ -237,26 +237,19 @@ impl Editor {
                 },
             );
             let enabled = form.ready();
-            let ok = client
-                .add_enabled_ui(enabled, |ui| {
-                    let response = ui.put(rect(layout.ok), actions::button("OK"));
-                    response.widget_info(|| {
-                        egui::WidgetInfo::labeled(
-                            egui::Role::Button,
-                            enabled,
-                            if form.new_map {
-                                "Create map"
-                            } else {
-                                "Open map"
-                            },
-                        )
-                    });
-                    response.on_hover_text("OK (Enter)")
-                })
-                .inner;
-            let cancel = client
-                .put(rect(layout.cancel), actions::button("Cancel"))
-                .on_hover_text("Cancel (Esc)");
+            let (ok, cancel) =
+                actions::pair_enabled(&mut client, [rect(layout.ok), rect(layout.cancel)], enabled);
+            ok.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::Button,
+                    enabled,
+                    if form.new_map {
+                        "Create map"
+                    } else {
+                        "Open map"
+                    },
+                )
+            });
             clicked = actions::Decision::clicked(&ok, &cancel);
             // Keep NG project overrides outside the measured source client.
             if let Some(error) = &form.detection_error {

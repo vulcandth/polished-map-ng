@@ -9,12 +9,25 @@ use eframe::egui::{
 mod editable;
 pub(crate) use editable::Suggestions;
 
-fn full_width_rows(style: &mut egui::Style) {
-    // Move horizontal frame padding inside selectable rows. Both the text
-    // inset and the clickable strip beside it belong to the row.
-    style.spacing.button_padding.x += f32::from(style.spacing.menu_margin.left);
-    style.spacing.menu_margin.left = 0;
-    style.spacing.menu_margin.right = 0;
+/// Follow the actual placement, including an ordinary combo that flips to
+/// fit the window. Cast away from the field and in toward the other controls.
+fn choices_popup<'a>(popup: Popup<'a>, field: &egui::Response) -> Popup<'a> {
+    let align = popup.get_best_align();
+    let above = align.parent.y() == egui::Align::Min && align.child.y() == egui::Align::Max;
+    let left = field.rect.center().x > field.ctx.content_rect().center().x;
+    popup.style(move |style: &mut egui::Style| {
+        let [x, y] = &mut style.visuals.popup_shadow.offset;
+        if above {
+            *y = -y.abs();
+        }
+        if left {
+            *x = -x.abs();
+        }
+        // Include the text inset in the clickable width of each row.
+        style.spacing.button_padding.x += f32::from(style.spacing.menu_margin.left);
+        style.spacing.menu_margin.left = 0;
+        style.spacing.menu_margin.right = 0;
+    })
 }
 
 /// Use egui's combo button styling with our own popup body. ComboBox::show_ui
@@ -31,20 +44,19 @@ pub(in crate::editor) fn combo(
     let popup = id.with("popup");
     let response = button(ui, id, selected, width, Popup::is_id_open(ui.ctx(), popup));
     let height = height.unwrap_or(ui.spacing().combo_height);
-    let shown = Popup::menu(&response)
+    let menu = Popup::menu(&response)
         .id(popup)
         .width(response.rect.width())
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .style(full_width_rows)
-        .show(|ui| {
-            list(ui, height, None, |ui, scroll, row| {
-                let step = row + ui.spacing().item_spacing.y;
-                scrollbar::show(ui, scroll, "choices", step, |ui, _| {
-                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-                    choices(ui);
-                });
-            })
-        });
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    let shown = choices_popup(menu, &response).show(|ui| {
+        list(ui, height, None, |ui, scroll, row| {
+            let step = row + ui.spacing().item_spacing.y;
+            scrollbar::show(ui, scroll, "choices", step, |ui, _| {
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                choices(ui);
+            });
+        })
+    });
     if shown.is_some() {
         ui.ctx()
             .accesskit_node_builder(popup, |node| node.set_role(egui::Role::ListBox));
@@ -183,6 +195,100 @@ pub(crate) fn value<'a, T: PartialEq>(
 mod tests {
     use super::*;
     use egui_kittest::{Harness, kittest::Queryable};
+
+    #[test]
+    fn placement_casts_the_shadow_away_from_the_field_in_both_themes() {
+        for dark in [false, true] {
+            for above in [false, true] {
+                for editable in [false, true] {
+                    let mut h = Harness::builder()
+                        .with_size(egui::vec2(360.0, 260.0))
+                        .with_context_setup(move |ctx| {
+                            crate::editor::widgets::configure(ctx);
+                            ctx.set_theme(if dark {
+                                egui::Theme::Dark
+                            } else {
+                                egui::Theme::Light
+                            });
+                        })
+                        .build_ui_state(
+                            |ui, state: &mut (Suggestions, String)| {
+                                let bounds = ui.ctx().content_rect();
+                                let pos = if above {
+                                    egui::pos2(204.0, 222.0)
+                                } else {
+                                    egui::pos2(14.0, 14.0)
+                                };
+                                let field = egui::Rect::from_min_size(pos, egui::vec2(140.0, 22.0));
+                                let choices = ["FLOOR".to_owned(), "WALL".to_owned()];
+                                if editable {
+                                    state.0.field(
+                                        ui,
+                                        field,
+                                        bounds,
+                                        "Choice",
+                                        &mut state.1,
+                                        Some(&choices),
+                                    );
+                                } else {
+                                    ui.scope_builder(
+                                        egui::UiBuilder::new().max_rect(field),
+                                        |ui| {
+                                            combo(ui, "test", "Value", field.width(), None, |ui| {
+                                                for item in choices {
+                                                    label(ui, false, item);
+                                                }
+                                            })
+                                            .widget_info(|| {
+                                                egui::WidgetInfo::labeled(
+                                                    egui::Role::ComboBox,
+                                                    true,
+                                                    "Choice",
+                                                )
+                                            });
+                                        },
+                                    );
+                                }
+                            },
+                            (Suggestions::default(), "WALL".into()),
+                        );
+                    h.get_by_label("Choice").click();
+                    h.run();
+                    let field = h.get_by_label("Choice").rect();
+                    let row = h.get_by_label("FLOOR").rect();
+                    let (shadow, frame) = h
+                        .output()
+                        .shapes
+                        .iter()
+                        .find_map(|s| {
+                            if let egui::Shape::Vec(parts) = &s.shape
+                                && let [egui::Shape::Rect(shadow), egui::Shape::Rect(frame)] =
+                                    &parts[..]
+                                && frame.rect.contains(row.center())
+                                && shadow.blur_width > 0.0
+                            {
+                                Some((shadow, frame.rect))
+                            } else {
+                                None
+                            }
+                        })
+                        .expect("visible popup frame with shadow");
+                    let painted = shadow.rect.expand(shadow.blur_width * 0.5);
+                    if above {
+                        assert!(
+                            painted.bottom() <= field.top() && painted.left() < frame.left(),
+                            "{painted:?} {field:?}"
+                        );
+                    } else {
+                        assert!(
+                            painted.top() >= field.bottom() && painted.right() > frame.right(),
+                            "{painted:?} {field:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn dropdown_rows_include_both_edges_and_preserve_disabled_and_keyboard_behavior() {

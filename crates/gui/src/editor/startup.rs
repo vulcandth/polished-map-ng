@@ -137,11 +137,15 @@ impl Editor {
         fonts::install_bundled(&cc.egui_ctx);
         let mut editor = Self::default();
         editor.restore_preferences(cc.storage);
-        // Ctrl+= belongs to map zoom and Ctrl+0 to block assignment. Letting
-        // egui consume the remaining UI-zoom shortcuts creates one-way scaling.
-        // OS DPI scaling remains automatic.
-        cc.egui_ctx
-            .options_mut(|options| options.zoom_with_keyboard = false);
+        cc.egui_ctx.options_mut(|options| {
+            // Map scale and block assignment own the zoom keys. OS DPI
+            // scaling remains automatic.
+            options.zoom_with_keyboard = false;
+            // egui's end-of-pass Quit closes whichever viewport has focus,
+            // even when the application menu has disabled Quit for a modal.
+            // Only the guarded document workflow may decide to exit.
+            options.quit_shortcuts.clear();
+        });
         // Recover a scale persisted by the old one-way shortcut.
         cc.egui_ctx.set_zoom_factor(1.0);
         cc.egui_ctx.set_theme(if editor.dark {

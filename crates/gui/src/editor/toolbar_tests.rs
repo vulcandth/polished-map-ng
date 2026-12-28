@@ -5,7 +5,7 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 
-const BEFORE_PALETTES: [(&str, f32); 19] = [
+const BEFORE_PALETTES: [(&str, f32); 20] = [
     ("New", 0.0),
     ("Open…", 24.0),
     ("Load events", 48.0),
@@ -16,15 +16,16 @@ const BEFORE_PALETTES: [(&str, f32); 19] = [
     ("Redo", 180.0),
     ("Grid", 210.0),
     ("Rulers", 234.0),
-    ("Zoom", 258.0),
-    ("IDs", 282.0),
-    ("Hex", 306.0),
-    ("Show Priority", 330.0),
-    ("Game Boy screen", 354.0),
-    ("Show events", 378.0),
-    ("Show warp IDs", 402.0),
-    ("Blocks mode", 432.0),
-    ("Events mode", 456.0),
+    ("Zoom Out", 258.0),
+    ("Zoom In", 282.0),
+    ("IDs", 306.0),
+    ("Hex", 330.0),
+    ("Show Priority", 354.0),
+    ("Game Boy screen", 378.0),
+    ("Show events", 402.0),
+    ("Show warp IDs", 426.0),
+    ("Blocks mode", 456.0),
+    ("Events mode", 480.0),
 ];
 
 fn geometry(h: &Harness<'_, Editor>) {
@@ -39,7 +40,7 @@ fn geometry(h: &Harness<'_, Editor>) {
     let dropdown = h.get_by_label("Map palette set").rect();
     assert_eq!(
         (label.left(), label.top(), label.height()),
-        (486.0, 22.0, 24.0)
+        (510.0, 22.0, 24.0)
     );
     assert_eq!(
         (dropdown.left(), dropdown.top(), dropdown.height()),

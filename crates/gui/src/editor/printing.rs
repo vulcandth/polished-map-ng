@@ -327,20 +327,21 @@ impl Editor {
                 }
             }
             let [export_rect, copy_rect, cancel_rect] = actions::row(area, form.windows_buttons);
-            let response = ui
-                .put(export_rect, actions::button("Export…"))
-                .on_hover_text("Export (Enter)");
+            let [response, copy_button, cancel] = actions::fixed(
+                ui,
+                [
+                    (export_rect, "Export…", true),
+                    (copy_rect, "Copy", true),
+                    (cancel_rect, "Cancel", true),
+                ],
+            );
+            let response = response.on_hover_text("Export (Enter)");
             if form.focus_export {
                 response.request_focus();
                 form.focus_export = false;
             }
-            copy = ui
-                .put(copy_rect, actions::button("Copy"))
-                .shortcut_hint("Copy", "C+C")
-                .clicked();
-            let cancel = ui
-                .put(cancel_rect, actions::button("Cancel"))
-                .on_hover_text("Cancel (Esc)");
+            copy = copy_button.shortcut_hint("Copy", "C+C").clicked();
+            let cancel = cancel.on_hover_text(actions::cancel_hint(ctx, "Cancel"));
             clicked = actions::Decision::clicked(&response, &cancel);
             copy |= ui.input_mut(shortcuts::consume_copy);
         });

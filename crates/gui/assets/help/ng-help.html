@@ -45,7 +45,7 @@
 <hr>
 <p>Most functions are available via the menu bar, the toolbar, or shortcut keys.</p>
 <p data-platform="windows linux">Use Ctrl+Shift+T to change tilesets and Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.</p>
-<p data-platform="macos">The application menu contains About and Quit (Command+Q). Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
+<p data-platform="macos">The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
 <p>File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. Canceling partway through leaves earlier saves in place. Use File → Save Map to save just the map.</p>
 <p>View → Transparent requests 75% window opacity where supported. View → Full Screen ({{fullscreen}}) toggles full screen.</p>
 <p>View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.</p>
@@ -82,7 +82,7 @@
 <li>Middle-click and drag to scroll.</li>
 <li>Hold Shift and left-click a warp event to open the map it warps to. The map's filename is guessed from the warp event's constant. For example, a warp to UNION_CAVE_B1F will try to open UnionCaveB1F.blk or UnionCaveB1F.ablk, using the current map's extension.</li>
 </ul>
-<p>View → Map Scale lets you zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.</p>
+<p>Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.</p>
 <p>The arrow keys, or the mouse's scrolling function if it has one, will scroll the sidebar array or the map area (whichever one the cursor is over).</p>
 <p>The number keys 0-9 are hotkeys for the sidebar array.</p>
 <ul>
@@ -91,6 +91,7 @@
 <li>Press Ctrl+Shift+0-9 to unassign that key.</li>
 </ul>
 <p>In Block mode, you can view and edit the map's blocks. In Event mode, you can view and edit the map's events (NPCs, warps, signs, etc). Events are also visible in Block mode if View&nbsp;→&nbsp;Show&nbsp;Events is checked.</p>
+<p>Use Show Warp IDs ({{warp-ids}}) to label warps and Hexadecimal ({{hex}}) to switch the number display.</p>
 <hr>
 <p>The block editor window has some simple mouse controls:</p>
 <ul>
@@ -116,7 +117,7 @@
 <li><b>Color:</b> The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the <i>N</i>th palette.</li>
 </ul>
 <p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with {{cmd}}/{{alt}}/Shift, so large symmetrical designs can be placed more easily.</p>
-<p>For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value.</p>
+<p>For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value. Tab and Shift+Tab select the next or previous collision value so you can type over it.</p>
 <hr>
 <p>The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:</p>
 <ul>

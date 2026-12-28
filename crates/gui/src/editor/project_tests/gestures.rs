@@ -48,7 +48,7 @@ fn send(
     });
 }
 
-fn click_at(h: &mut Harness<'_, Editor>, pos: Pos2) {
+pub(super) fn click_at(h: &mut Harness<'_, Editor>, pos: Pos2) {
     for pressed in [true, false] {
         send(h, pos, PointerButton::Primary, pressed, Modifiers::NONE);
         h.run();

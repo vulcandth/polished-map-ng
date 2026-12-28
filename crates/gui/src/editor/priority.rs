@@ -162,7 +162,7 @@ mod tests {
             h.state().show_priority,
             "disabled control retains checked/display state"
         );
-        h.get_by_label("Zoom").click();
+        h.get_by_label("Zoom In").click();
         h.remove_cursor();
         h.run();
         #[cfg(feature = "visual-tests")]

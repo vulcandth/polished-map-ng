@@ -991,7 +991,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The application menu contains About and Quit (Command+Q). Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
+        "text": "The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1397,7 +1397,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "View → Map Scale lets you zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom ({{cmd}}+=) switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
+        "text": "Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1476,6 +1476,19 @@
     "spans": [
       {
         "text": "In Block mode, you can view and edit the map's blocks. In Event mode, you can view and edit the map's events (NPCs, warps, signs, etc). Events are also visible in Block mode if View → Show Events is checked.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Use Show Warp IDs ({{warp-ids}}) to label warps and Hexadecimal ({{hex}}) to switch the number display.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1774,7 +1787,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value.",
+        "text": "For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value. Tab and Shift+Tab select the next or previous collision value so you can type over it.",
         "bold": false,
         "italic": false,
         "mono": false,

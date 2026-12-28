@@ -53,6 +53,8 @@ fn document_for(platform: &str) -> Vec<Block> {
         ("{{fullscreen}}", commands::FULL_SCREEN),
         ("{{zoom-in}}", commands::ZOOM_IN),
         ("{{zoom-out}}", commands::ZOOM_OUT),
+        ("{{warp-ids}}", commands::WARPS),
+        ("{{hex}}", commands::HEX),
     ]
     .map(|(token, command)| (token, command.shortcut.help_text(platform == "macos")));
     blocks.retain(|b| b.platforms.is_empty() || b.platforms.iter().any(|p| p == platform));

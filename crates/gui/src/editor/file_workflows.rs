@@ -883,6 +883,34 @@ mod tests {
     }
 
     #[test]
+    fn quit_shortcut_waits_for_the_root_and_checks_unsaved_work() {
+        use egui::{Key, Modifiers, os::OperatingSystem};
+        for os in [OperatingSystem::Nix, OperatingSystem::Windows] {
+            let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+            h.ctx.set_os(os);
+            dirty(h.state_mut(), dir.path(), "map");
+            h.state_mut().prepare_resize();
+            h.run();
+            let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+            h.key_press_modifiers(ctrl, Key::Q);
+            h.run();
+            assert!(h.state().resize_form.is_some());
+            h.key_press(Key::Escape);
+            h.run();
+            assert!(h.state().resize_form.is_none());
+            assert!(h.state().pending_document.is_none() && !h.state().exit_approved);
+
+            h.key_press_modifiers(ctrl, Key::Q);
+            h.run();
+            assert_eq!(h.state().pending_document, Some(DocumentAction::Exit));
+            assert!(!h.state().exit_approved);
+            h.key_press(Key::Escape);
+            h.run();
+            assert!(h.state().is_modified() && !h.state().exit_approved);
+        }
+    }
+
+    #[test]
     fn close_shortcut_respects_modal_guard_and_event_unload_binding() {
         let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
         dirty(h.state_mut(), dir.path(), "events");

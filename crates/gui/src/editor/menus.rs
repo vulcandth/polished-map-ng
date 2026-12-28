@@ -157,11 +157,11 @@ impl Editor {
         ui.group("View", |ui| {
             ui.checkbox(true, &mut self.grid, "Grid");
             ui.checkbox(true, &mut self.rulers, "Rulers");
-            if ui.checkbox(true, &mut self.zoom.enlarged(), commands::ZOOM.name) {
+            if ui.checkbox(true, &mut self.zoom.enlarged(), "Zoom") {
                 self.zoom = self.zoom.toggled();
             }
             ui.child("Map Scale", |ui| {
-                for (command, level) in self.zoom.steps() {
+                for (command, _, level) in self.zoom.steps() {
                     if ui.action(level.is_some(), command.name)
                         && let Some(level) = level
                     {
@@ -403,6 +403,8 @@ mod tests {
         assert_eq!(find("Tools/Change Roof…").shortcut, "⇧⌘F");
         assert_eq!(find("Edit/Redo").shortcut, "⇧⌘Z");
         assert_eq!(find("View/Full Screen").shortcut, "⌃⌘F");
+        assert_eq!(find("View/Show Warp IDs").shortcut, "⌘3");
+        assert_eq!(find("View/Hexadecimal").shortcut, "⌘4");
         assert_eq!(find("File/Exit").shortcut, "⌘Q");
         let initial = editor.grid;
         assert_eq!(find("View/Grid").checked, initial);

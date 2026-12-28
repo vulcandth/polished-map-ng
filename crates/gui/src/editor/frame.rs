@@ -53,11 +53,7 @@ impl Editor {
             self.prepare_print();
             return;
         }
-        // On Mac, shifted equals steps the scale and bare equals toggles it.
-        if commands::ZOOM.pressed_exact(ctx) {
-            self.zoom = self.zoom.toggled();
-        }
-        for (command, level) in self.zoom.steps() {
+        for (command, _, level) in self.zoom.steps() {
             if command.pressed_exact(ctx)
                 && let Some(level) = level
             {
@@ -70,7 +66,7 @@ impl Editor {
         if commands::IDS.pressed(ctx) {
             self.ids = !self.ids;
         }
-        if commands::HEX.pressed(ctx) {
+        if commands::HEX.pressed_exact(ctx) {
             self.hex = !self.hex;
         }
         if self.can_show_priority() && commands::PRIORITY.pressed(ctx) {

@@ -99,6 +99,7 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
         h.state_mut().print_form.as_mut().unwrap().windows_buttons = windows;
         h.remove_cursor();
         h.run();
+        assert!(h.get_by_label("Export…").is_focused());
         let area = h.state().print_form.as_ref().unwrap().bounds;
         assert_eq!(area.height(), 80.0);
         for (label, offset) in [

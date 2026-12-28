@@ -1067,7 +1067,9 @@ fn event_options_geometry_fields_and_actual_canvas_drag_match_source() {
             .windows_buttons = windows;
         h.run();
         let area = h.state().event_ui.form.as_ref().unwrap().bounds;
-        let ok = h.get_by_label("OK").rect();
+        let ok = h.get_by_label("OK");
+        assert!(ok.is_focused());
+        let ok = ok.rect();
         assert!((ok.left() - area.left() - if windows { 116.0 } else { 210.0 }).abs() < 0.1);
         assert!((ok.top() - area.top() - 126.0).abs() < 0.1);
         #[cfg(feature = "visual-tests")]

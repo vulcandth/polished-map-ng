@@ -16,7 +16,8 @@ pub(super) enum Icon {
     Print,
     Grid,
     Rulers,
-    Zoom,
+    ZoomIn,
+    ZoomOut,
     Ids,
     Hex,
     Priority,
@@ -74,7 +75,8 @@ impl Icon {
                 | Self::Save
                 | Self::Print
                 | Self::Rulers
-                | Self::Zoom
+                | Self::ZoomIn
+                | Self::ZoomOut
                 | Self::Palettes
                 | Self::Resize
                 | Self::Help
@@ -277,7 +279,8 @@ mod tests {
             "Print…",
             "Grid",
             "Rulers",
-            "Zoom",
+            "Zoom In",
+            "Zoom Out",
             "IDs",
             "Hex",
             "Show Priority",
@@ -353,7 +356,8 @@ mod tests {
             Icon::Print,
             Icon::Grid,
             Icon::Rulers,
-            Icon::Zoom,
+            Icon::ZoomIn,
+            Icon::ZoomOut,
             Icon::Ids,
             Icon::Hex,
             Icon::Priority,

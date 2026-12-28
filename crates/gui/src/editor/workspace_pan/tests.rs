@@ -324,7 +324,7 @@ fn pan_clamps_zoom_retained_blank_space_to_the_natural_content() {
     h.hover_at(start - Vec2::splat(2300.0));
     h.run();
     button(&mut h, start - Vec2::splat(2300.0), false);
-    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Equals);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Minus);
     h.run();
     assert_eq!(h.state().canvas_scroll, Vec2::splat(1150.0));
     button(&mut h, start, true);
@@ -478,7 +478,7 @@ fn keyboard_pan_preserves_repeated_keys_boundaries_and_other_input_owners() {
     assert_eq!(h.state().canvas_scroll, scrolled);
     h.drop_at(canvas);
     h.run();
-    h.get_by_label("Zoom").focus();
+    h.get_by_label("Zoom In").focus();
     h.run();
     h.key_press(Key::ArrowRight);
     h.run();

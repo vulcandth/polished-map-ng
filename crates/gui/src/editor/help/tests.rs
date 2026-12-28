@@ -333,12 +333,15 @@ fn platform_shortcuts_and_launch_instructions_match_the_displayed_document() {
         assert_eq!(text.contains("Ctrl+H"), !mac);
         assert_eq!(text.contains("Command+H"), mac);
         assert_eq!(text.contains("Command+Q"), mac);
+        assert_eq!(text.contains("Command+period"), mac);
         assert_eq!(text.contains("Alt+F4"), !mac);
         assert!(text.contains(if mac { "Shift+Command+Z" } else { "Ctrl+Y" }));
         assert!(text.contains(if mac { "Control+Command+F" } else { "F11" }));
-        assert!(text.contains(if mac { "Command+Plus" } else { "Ctrl+]" }));
-        assert!(text.contains(if mac { "Command+Minus" } else { "Ctrl+[" }));
-        assert!(text.contains(&format!("Zoom ({command}+=)")));
+        assert!(text.contains(&format!("{command}+Plus")));
+        assert!(text.contains(&format!("{command}+Minus")));
+        assert!(!text.contains(&format!("Zoom ({command}+=)")));
+        assert!(text.contains(if mac { "Command+3" } else { "Ctrl+Shift+3" }));
+        assert!(text.contains(if mac { "Command+4" } else { "Ctrl+Shift+4" }));
         assert_eq!(text.contains("File Explorer"), platform == "windows");
         assert_eq!(text.contains(".exe"), platform == "windows");
         assert_eq!(text.contains("NG.app"), mac);
