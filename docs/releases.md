@@ -12,8 +12,10 @@ identify published builds; later source/CI artifacts are not automatically relea
 | Fixed master | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Master](testing.md) |
 | Fixed plusplus | [November 7](https://github.com/vulcandth/polished-map-ng/releases/tag/dev-plusplus-2026-11-07-618aefd) | `618aefd47f29bd6b0025ff3db6d0faf5a1e5c454` | [Plusplus](testing-plusplus.md) |
 
-Each release provides Windows x86-64 MSVC ZIP, Linux x86-64 tarball, Apple Silicon
-and Intel macOS app-bundle ZIPs, plus matching complete source and SHA-256 files.
+Current NG builds offer [installers and portable downloads](../INSTALL.md#install-or-run-a-portable-build),
+matching complete source and SHA-256 files. Windows x64 has per-user Setup
+and a ZIP. Linux x64 has a Debian package, Flatpak and tarball. Apple Silicon
+and Intel Macs each have a disk image and an app-bundle ZIP.
 See [platform prerequisites and verification](testing.md). Older release narratives
 remain in Git history and [GitHub release notes](https://github.com/vulcandth/polished-map-ng/releases).
 
@@ -68,7 +70,8 @@ build hosts. This does not close either launcher's native parity gates.
 The [manual workflow](../.github/workflows/development.yml) creates complete source
 and builds all four targets **offline from that archive**. It builds a single
 NG application and CLI. Historical packages above remain available for reference.
-BUILD-INFO records toolchain, build host, target, source archive and signing status.
+BUILD-INFO records the source commit and timestamp, toolchain, build host,
+target, source archive and signing status.
 Run the [rebuild/packaging commands](rebuild.md) from a clean, committed checkout.
 
 Each candidate must pass CI and package checks before publication as a prerelease.
@@ -77,6 +80,28 @@ notices, Windows resources, macOS bundle metadata and native CLI smoke checks.
 Publish matching source and binaries together; do not mark development builds
 latest stable. Windows packages have no publisher certificate; macOS has local
 ad-hoc signatures only, without Developer ID signing or notarization.
+
+### Installer checks
+
+The [installer builders](../tools/installers) use the same staging directory
+as each portable archive. The portable builds remain available, including
+through the editor's existing update check.
+
+- Windows uses [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell
+  and Martijn Laan. CI verifies the compiler download against its pinned
+  SHA-256, installs twice on a clean runner, checks Start and desktop shortcuts,
+  compares installed files with the ZIP and runs the CLI. Removal must leave
+  a separately created user file alone.
+- The Debian package shares its [Linux file layout](../tools/package_files.py)
+  with the Flatpak. CI validates the desktop entry, installs the package with
+  APT, checks installed files and the CLI, then removes the package. A source
+  timestamp orders development builds before a stable release of that version.
+- Each Mac job verifies and mounts its disk image read-only, compares every
+  file with the staged app, CLI and notices, checks the Applications link,
+  verifies the app signature and runs the CLI from the mounted volume.
+
+These checks leave interactive installation, desktop launch and native
+acceptance with [human testers](testing-unified.md).
 
 ### Binary content policy
 

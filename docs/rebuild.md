@@ -42,3 +42,25 @@ an extracted source archive inherits its profile and commit from BUILD-INFO.json
 and modified without Git. Rebuilds need not be bit-for-bit identical
 across SDK/compiler/host environments. See BUILD-INFO for the original toolchain
 and host and LICENSE.md/NOTICE.md for licensing and attribution.
+
+## Optional installers
+
+To package the same binaries in both formats, run the following after the
+release build with `--target TARGET`, replacing `TARGET` with the native Rust
+target triple. The portable archive alone requires no installer tools.
+
+```text
+python tools/development_package.py binary --target TARGET --installer
+```
+
+- **Windows x64** requires [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1).
+  Put `ISCC.exe` on PATH or set `NG_ISCC` to its full path.
+- **Linux amd64** uses `dpkg-dev` and `desktop-file-utils` on the native
+  Debian or Ubuntu host. For a Flatpak, follow the
+  [separate bundle instructions](releases.md#linux-flatpak).
+- **macOS** uses the host's `hdiutil` and `codesign`. The builder mounts
+  the disk image read-only to verify the app and detaches it afterward.
+
+The installer and portable archive are written to `.scratch/dist` by default.
+The [installer checks](releases.md#installer-checks) that install and remove
+software run only on disposable GitHub-hosted runners.

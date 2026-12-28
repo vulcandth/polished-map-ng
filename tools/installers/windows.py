@@ -1,0 +1,16 @@
+"""Compile per-user Windows Setup. The compiler is a build tool only."""
+
+import os
+from pathlib import Path
+import subprocess
+
+
+def build(package: Path, base: Path, info: dict) -> Path:
+    output = base.with_name(base.name + "-setup.exe")
+    subprocess.run([
+        os.environ.get("NG_ISCC", "ISCC.exe"), "/Qp",
+        f"/O{output.parent}", f"/F{output.stem}", f"/DPackageDir={package}",
+        f"/DVersion={info['version']}", f"/DRevision={info['commit'][:8]}",
+        str(Path(__file__).with_name("windows.iss")),
+    ], check=True)
+    return output

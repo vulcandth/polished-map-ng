@@ -153,11 +153,22 @@ jobs:
             .scratch/licenses.html
           if-no-files-found: error
       - name: Verify artifact upload/download compatibility
+        id: report_download
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
+        with: &report_download_inputs
           name: dependency-license-report
           path: .scratch/license-artifact-check
           digest-mismatch: error
+      # GitHub can briefly return "not found" just after finalizing the upload.
+      # A failed retry or any byte mismatch still fails the job.
+      - name: Allow the newly uploaded report to become visible
+        if: steps.report_download.outcome == 'failure'
+        run: sleep 5
+      - name: Retry license report download
+        if: steps.report_download.outcome == 'failure'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: *report_download_inputs
       - name: Compare downloaded license reports
         run: |
           cmp .scratch/licenses.json .scratch/license-artifact-check/licenses.json

@@ -6,6 +6,15 @@ One application supports both storage models. Start with the
 [master](testing.md) and [plusplus](testing-plusplus.md) builds are available
 for historical comparisons. Native acceptance remains open.
 
+## Installation
+
+Use the [installation guide](../INSTALL.md#install-or-run-a-portable-build).
+Record the download name and OS version. Try opening a project from the
+installed application and from a portable copy. On Windows, check the Start
+menu and optional desktop shortcut. On macOS, launch from Applications after
+ejecting the disk image. On Linux, test the installed launcher under X11 and
+Wayland. Check that reinstalling and removing the editor preserve your projects.
+
 ## Controls and map changes
 
 Use disposable project copies. Record the display scale, input device and

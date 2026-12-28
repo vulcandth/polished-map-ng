@@ -493,10 +493,11 @@ and release acceptance follow the preceding objectives.
   results; distinguish compilation, automated native checks and interactive checks.
   Human review follow-ups: [high/mixed DPI](https://github.com/vulcandth/polished-map-ng/issues/27)
   and [older Intel/Apple Silicon macOS retesting](https://github.com/vulcandth/polished-map-ng/issues/28).
-- [ ] **P2 (in progress):** Produce Windows x86-64 MSVC ZIP, Linux x86-64 tarball and macOS
-  Intel/Apple Silicon app bundles, including the CLI and clean-machine launch checks.
-  Development packages for all four targets include the editor and CLI from the same source.
-  [Packaging and tester handoff](releases.md#development-packages) track evidence.
+- [ ] **P2 (in progress):** Provide installers alongside portable builds on
+  Windows x64, Linux x64 and Intel/Apple Silicon Macs. Deliver the editor
+  and CLI from the same source and verify installation and clean-machine launch.
+  [Installer checks](releases.md#installer-checks) cover Setup, Debian and DMG
+  packages. [Tester handoff](releases.md#development-packages) tracks downloads.
   Clean-machine GUI launch and macOS app-switcher appearance remain open.
   Windows multi-resolution resources are implemented in M9.
 - [x] **P3:** Automate checksums, licenses/notices, matching source, lockfile,

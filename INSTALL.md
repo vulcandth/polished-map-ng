@@ -1,20 +1,33 @@
 # Building and running Polished Map NG
 
-[Download development packages](docs/releases.md#unified-development-packaging)
-for compatibility testing; see
-[tester instructions](docs/testing-unified.md) and the [roadmap](docs/roadmap.md).
-The instructions below build the development version from source.
+[Download development packages](docs/releases.md#development-packages)
+for compatibility testing. See the [tester instructions](docs/testing-unified.md)
+and [roadmap](docs/roadmap.md). Each download has a matching SHA-256 file.
 
 The main application's display name is **Polished Map NG**. Its executable
 is `polished-map-ng` (`.exe` on Windows). Existing settings are retained;
 update shortcuts that point to the old executable name. On macOS, new packages contain `Polished Map NG.app`.
 
-Packages extract into a short `polished-map-ng` folder. Windows binary packaging
-checks paths with room for Explorer's extra ZIP-named folder in Downloads.
+## Install or run a portable build
 
-Linux users can install the [development Flatpak](docs/releases.md#linux-flatpak)
-or extract the x86-64 archive and run `./polished-map-ng` inside its folder.
-Both include a compiled editor. Install curl for the optional update check.
+- **Windows x64.** Run the unsigned `-setup.exe` to install for your account.
+  Setup adds a Start menu shortcut and offers an optional desktop shortcut.
+  Close the editor before reinstalling. Remove it under Settings → Apps.
+  For a portable copy, extract the ZIP and run `polished-map-ng.exe`.
+- **macOS.** Choose `macos-arm64` for Apple Silicon or `macos-x64` for Intel.
+  Open the DMG, drag **Polished Map NG** to Applications and eject the disk.
+  Copy **CLI and documentation** separately if wanted. The ZIP contains
+  the same app. The app is ad-hoc signed and has no Apple notarization.
+- **Linux x64.** On Debian-based systems, use `sudo apt install ./FILE.deb`
+  with the downloaded filename. Launch **Polished Map NG** from the desktop
+  menu or run `polished-map-ng`. Remove it with `sudo apt remove polished-map-ng`.
+  The CLI is `polished-map`. Guides and notices are under
+  `/usr/share/doc/polished-map-ng`.
+
+Linux users can also install the [development Flatpak](docs/releases.md#linux-flatpak)
+or extract the tarball and run `./polished-map-ng` inside its folder.
+Install curl for the optional update check. To update an installed copy,
+download the new Setup, DMG or Debian package from the release page.
 
 Linux archives also include `polished-map-ng.desktop` and `polished-map-ng.png`
 for optional launcher integration. Before installing the desktop entry under

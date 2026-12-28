@@ -18,13 +18,12 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
+from installers import build_installer
 from package_docs import copy_documentation
+from package_files import COMMAND as EXECUTABLE, DISPLAY_NAME, write_checksum
 from windows_icon_resources import verify as verify_windows_icons
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-EXECUTABLE = "polished-map-ng"
 
 
 def package_stem(commit):
@@ -52,7 +51,7 @@ def verify_windows_paths(stage, archive_name):
 def copy_gui(destination, binaries, target, version):
     """Keep the existing bundle identifier so upgrades retain preferences."""
     executable = EXECUTABLE
-    display_name = "Polished Map NG"
+    display_name = DISPLAY_NAME
     identifier = "io.github.vulcandth.polished-map-ng.unified"
     suffix = ".exe" if "windows" in target else ""
     gui = destination / (executable + suffix)
@@ -254,10 +253,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=["source", "binary"])
     parser.add_argument("--target")
+    parser.add_argument("--installer", action="store_true",
+                        help="also wrap the verified binaries in a native installer or disk image")
     parser.add_argument("--output", type=Path, default=Path(".scratch/dist"))
     args = parser.parse_args()
     if args.kind == "binary" and not args.target:
         parser.error("binary requires --target")
+    if args.kind == "source" and args.installer:
+        parser.error("--installer requires binary")
     source_info = (json.loads(Path("BUILD-INFO.json").read_text(encoding="utf-8"))
                    if Path("BUILD-INFO.json").is_file() else {})
     if source_info and source_info.get("profile") not in ("ng", "unified"):
@@ -268,6 +271,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     output = args.output.resolve()
     info = {"commit": commit, "version": version, "development": True, "profile": "ng", "target": args.target,
+            "commit_time": (source_info.get("commit_time") if source_info else
+                            int(run("git", "show", "-s", "--format=%ct", commit))),
             "rustc": run("rustc", "-Vv").strip(), "build_host": platform.platform(),
             "source_archive": stem + "-source.tar.gz",
             "signing": "ad-hoc only" if args.target and "apple" in args.target else "unsigned"}
@@ -310,10 +315,9 @@ def main():
         if args.target and "windows" in args.target:
             verify_windows_paths(stage, archive_name)
         archive = archive_tree(output, root, name, fmt, archive_name)
-        with archive.open("rb") as file:
-            digest = hashlib.file_digest(file, "sha256").hexdigest()
-        archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
-        print(f"Packaged {archive.name} ({archive.stat().st_size:,} bytes)")
+        write_checksum(archive)
+        if args.installer:
+            write_checksum(build_installer(stage, output / archive_name, info))
 
 
 if __name__ == "__main__":

@@ -68,14 +68,27 @@ jobs:
               env.write('PACKAGE_ROOT=' + str(root.resolve()) + '\n')
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev pkg-config fonts-liberation
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev pkg-config fonts-liberation dpkg-dev desktop-file-utils
+      - name: Prepare pinned Inno Setup compiler
+        if: runner.os == 'Windows'
+        run: ./tools/installers/prepare-windows.ps1
+        working-directory: ${{ env.PACKAGE_ROOT }}
       - run: rustup show
       - run: rustup target add ${{ matrix.target }}
       - run: cargo test -p polished-map-platform --offline --locked --lib legacy_home --target ${{ matrix.target }}
         working-directory: ${{ env.PACKAGE_ROOT }}
       - run: cargo build --offline --release --locked --target ${{ matrix.target }} -p polished-map-gui -p polished-map-cli
         working-directory: ${{ env.PACKAGE_ROOT }}
-      - run: python tools/development_package.py binary --target ${{ matrix.target }} --output "${{ github.workspace }}/.scratch/dist"
+      - name: Package portable downloads and native installers
+        run: python tools/development_package.py binary --installer --target ${{ matrix.target }} --output "${{ github.workspace }}/.scratch/dist"
+        working-directory: ${{ env.PACKAGE_ROOT }}
+      - name: Check per-user install, reinstall and removal
+        if: runner.os == 'Windows'
+        run: ./tools/installers/check-windows.ps1 -OutputDirectory "${{ github.workspace }}/.scratch/dist"
+        working-directory: ${{ env.PACKAGE_ROOT }}
+      - name: Check Debian install and removal
+        if: runner.os == 'Linux'
+        run: bash tools/installers/check-linux.sh "${{ github.workspace }}/.scratch/dist"
         working-directory: ${{ env.PACKAGE_ROOT }}
       - name: Package and re-import Linux Flatpak
         if: runner.os == 'Linux'
