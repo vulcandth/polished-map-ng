@@ -88,6 +88,7 @@ pub fn discover_map(map: &Path, root: Option<&Path>) -> Result<MapMetadata, Proj
 
 pub(crate) struct Discovery {
     pub metadata: MapMetadata,
+    pub project: Option<ProjectRoot>,
     pub conflicting_tilesets: Option<(String, String)>,
 }
 
@@ -113,6 +114,7 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
     let Some(root) = metadata.root.clone() else {
         return Ok(Discovery {
             metadata,
+            project: None,
             conflicting_tilesets: None,
         });
     };
@@ -145,6 +147,7 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
     metadata.available_tilesets = options.choices.into_iter().map(|c| c.name).collect();
     Ok(Discovery {
         metadata,
+        project: Some(project),
         conflicting_tilesets: options.conflicting_tilesets,
     })
 }

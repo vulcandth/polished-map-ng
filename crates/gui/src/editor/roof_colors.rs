@@ -1,7 +1,7 @@
 //! master Main_Window::{load_roof_colors,load_roof_colors_cb,roof_*_cb}.
 //! LGPL-3.0-only. Manual imports deliberately omit the automatic outside/mono guard.
 use super::*;
-use polished_map_project::{RoofPaletteLayout, roof_palette_path};
+use polished_map_project::{RoofColorImport, RoofPaletteLayout};
 
 pub(super) const LAYOUTS: [(RoofPaletteLayout, &str); 5] = [
     (RoofPaletteLayout::Custom, "Custom"),
@@ -50,31 +50,23 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             return;
         };
-        let metadata = loaded.document.metadata();
-        if metadata.group == 0 {
-            self.error = Some("The map's group is unknown!".into());
-            return;
-        }
-        let Some(root) = &metadata.root else {
-            self.error = Some("The map's project root is unknown!".into());
-            return;
-        };
-        let path = roof_palette_path(root);
-        if self.palette_document().is_modified() {
-            self.pending_roof_colors = Some(path);
-        } else {
-            self.load_roof_colors_path(ctx, &path);
+        match RoofColorImport::for_map(&loaded.document, self.roof_palette_layout) {
+            Ok(source) if self.palette_document().is_modified() => {
+                self.pending_roof_colors = Some(source)
+            }
+            Ok(source) => self.load_project_roof_colors(ctx, &source),
+            Err(error) => self.error = Some(error.to_string()),
         }
     }
 
-    fn load_roof_colors_path(&mut self, ctx: &egui::Context, path: &std::path::Path) {
+    fn load_project_roof_colors(&mut self, ctx: &egui::Context, source: &RoofColorImport) {
         let Some(loaded) = &self.loaded else {
             return;
         };
         let group = loaded.document.metadata().group;
         let mut draft = self.palette_document().to_owned();
         let result = draft
-            .load_roof_colors(path, group, self.roof_palette_layout)
+            .load_project_roof_colors(source)
             .map_err(|e| e.to_string())
             .and_then(|()| self.commit_palettes(ctx, draft));
         match result {
@@ -99,10 +91,14 @@ impl Editor {
             }
             return;
         }
-        let Some(path) = &self.pending_roof_colors else {
+        let Some(source) = &self.pending_roof_colors else {
             return;
         };
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let name = source
+            .path()
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy();
         let message = format!("The palettes have been edited!\n\nLoad {name} anyway?");
         let (accept, cancel) = message_dialog::confirm(
             ctx,
@@ -113,12 +109,8 @@ impl Editor {
         );
         if cancel {
             self.pending_roof_colors = None;
-        } else if accept {
-            let path = self
-                .pending_roof_colors
-                .take()
-                .expect("pending roof color import");
-            self.load_roof_colors_path(ctx, &path);
+        } else if accept && let Some(source) = self.pending_roof_colors.take() {
+            self.load_project_roof_colors(ctx, &source);
         }
     }
 }
@@ -260,6 +252,36 @@ mod tests {
             );
             assert_eq!(fs::read(dir.path().join("Next.blk")).unwrap(), [0, 1]);
         }
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn loading_roof_colors_checks_the_project_again_after_confirmation() {
+        let (dir, mut h) = fixture(false, "INDOOR");
+        let ctx = h.ctx.clone();
+        let mut palettes = h.state().palette_document().to_owned();
+        palettes.mark_modified();
+        h.state_mut().commit_palettes(&ctx, palettes).unwrap();
+        let before = h.state().palette_document().content_hash();
+        invoke(&mut h);
+        h.get_by_label("The palettes have been edited!\n\nLoad roofs.pal anyway?");
+
+        let tiles = dir.path().join("gfx/tilesets");
+        let outside = tempfile::tempdir().unwrap();
+        fs::copy(tiles.join("roofs.pal"), outside.path().join("roofs.pal")).unwrap();
+        fs::rename(&tiles, dir.path().join("original")).unwrap();
+        project_tests::link_directory(outside.path(), &tiles);
+        h.key_press(egui::Key::Enter);
+        h.run();
+        assert!(
+            h.state()
+                .error
+                .as_deref()
+                .is_some_and(|s| s.contains("outside the project"))
+        );
+        assert!(h.state().roof_color_success.is_none());
+        assert_eq!(h.state().palette_document().content_hash(), before);
+        assert!(h.state().palette_document().is_modified());
     }
 
     #[test]

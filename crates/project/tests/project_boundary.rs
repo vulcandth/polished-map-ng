@@ -322,6 +322,45 @@ fn a_directory_change_before_roof_save_cannot_create_a_new_png() {
 }
 
 #[test]
+fn a_selected_project_alias_is_not_looked_up_again_for_later_imports() {
+    use polished_map_project::{
+        ClassicGraphicsOptions, EventDocument, MapDocument, MapPalettePlan, PaletteDocument,
+    };
+    let f = Fixture::new();
+    let alias = f.root.with_file_name("chosen");
+    let path = f.root.join("Town.1x1.blk");
+    fs::write(&path, [0]).unwrap();
+    for root in [&f.root, &f.sibling] {
+        fs::create_dir(root.join("maps")).unwrap();
+        fs::write(root.join("maps/Town.asm"), "\twarp_event 1, 2, TOWN, 1\n").unwrap();
+    }
+    let table = Path::new("gfx/tilesets/bg_tiles.pal");
+    for root in [&f.root, &f.sibling] {
+        fs::create_dir_all(root.join("gfx/tilesets")).unwrap();
+    }
+    fs::write(f.root.join(table), "\tRGB 31, 31, 31\n".repeat(32)).unwrap();
+    fs::write(f.sibling.join(table), "\tRGB 32, 0, 0\n").unwrap();
+    link_dir(&f.root, &alias);
+    let map = MapDocument::open_in_project(&path, &Default::default(), Some(&alias)).unwrap();
+    let options = ClassicGraphicsOptions {
+        special_palettes: false,
+        ..Default::default()
+    };
+    let mut plan = MapPalettePlan::for_map(&map, "demo", &options).unwrap();
+    assert_eq!(plan.next_import_path().unwrap(), alias.join(table));
+    fs::rename(&alias, f.root.with_file_name("previous")).unwrap();
+    link_dir(&f.sibling, &alias);
+    let mut palettes = PaletteDocument::default();
+    plan.advance(&mut palettes, true).unwrap();
+    palettes.verify_source().unwrap();
+    let events = EventDocument::open_for_map(&map).unwrap().unwrap();
+    assert_eq!(
+        events.source().path(),
+        f.root.join("maps/Town.asm").canonicalize().unwrap()
+    );
+}
+
+#[test]
 fn event_discovery_and_reload_reject_an_external_script_directory() {
     use polished_map_project::{EventDocument, MapDocument, event_script_path};
     let f = Fixture::new();

@@ -3,6 +3,7 @@
 //! Explicit session transitions let GUI and headless callers make the same import decisions.
 use crate::{
     ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError, RoofPaletteLayout,
+    asset_paths::ProjectRoot,
 };
 use polished_map_core::PaletteSet;
 use std::{
@@ -10,21 +11,91 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// Keep the user's spelling for prompts (especially Windows UNC paths).
+/// All lookup and loading uses the directory selected when the map opened.
+#[derive(Clone, Debug)]
+struct ImportPath {
+    source: PathBuf,
+    display: PathBuf,
+}
+
+impl ImportPath {
+    fn new(doc: &MapDocument, project: &ProjectRoot, source: PathBuf) -> Self {
+        let display = doc
+            .metadata()
+            .root
+            .as_ref()
+            .and_then(|root| {
+                source
+                    .strip_prefix(project.path())
+                    .ok()
+                    .map(|tail| root.join(tail))
+            })
+            .unwrap_or_else(|| source.clone());
+        Self { source, display }
+    }
+}
+
+/// Project table and map group selected for a roof-color overlay. A prompt
+/// may delay loading, so the path is checked when the colors are applied.
+#[derive(Clone, Debug)]
+pub struct RoofColorImport {
+    project: ProjectRoot,
+    path: ImportPath,
+    pub(crate) group: usize,
+    pub(crate) layout: RoofPaletteLayout,
+}
+
+impl RoofColorImport {
+    /// Prepare a manual import, including for indoor or monochrome maps.
+    ///
+    /// # Errors
+    /// The map must belong to a project and have a known map group.
+    pub fn for_map(
+        map: &impl AsRef<MapDocument>,
+        layout: RoofPaletteLayout,
+    ) -> Result<Self, ProjectError> {
+        let doc = map.as_ref();
+        let group = doc.metadata().group;
+        if group == 0 {
+            return Err(ProjectError::Format {
+                path: doc.path().into(),
+                message: "The map's group is unknown!".into(),
+            });
+        }
+        Ok(Self::new(doc, doc.project()?, layout))
+    }
+
+    fn new(doc: &MapDocument, project: &ProjectRoot, layout: RoofPaletteLayout) -> Self {
+        Self {
+            project: project.clone(),
+            path: ImportPath::new(doc, project, crate::roof_palette_path(project.path())),
+            group: doc.metadata().group,
+            layout,
+        }
+    }
+
+    /// Table name for the import prompt. Loading checks the destination again.
+    pub fn path(&self) -> &Path {
+        &self.path.display
+    }
+
+    pub(crate) fn resolve(&self) -> Result<PathBuf, ProjectError> {
+        self.project.resolve(&self.path.source)
+    }
+}
+
 #[derive(Clone, Debug)]
 enum Step {
     File {
-        path: PathBuf,
+        path: ImportPath,
         missing_ok: bool,
     },
     Select {
         automatic: Option<PaletteSet>,
         explicit: Option<PaletteSet>,
     },
-    Roof {
-        path: PathBuf,
-        group: usize,
-        layout: RoofPaletteLayout,
-    },
+    Roof(RoofColorImport),
 }
 
 /// Ordered default/special imports, contextual selection, then roof colors.
@@ -33,7 +104,7 @@ enum Step {
 /// it even if the default file is absent. Roof overlays never clear that flag.
 #[derive(Clone, Debug)]
 pub struct MapPalettePlan {
-    project: crate::asset_paths::ProjectRoot,
+    project: ProjectRoot,
     steps: VecDeque<Step>,
     rules: crate::discovery::Rules,
     prefer_custom: bool,
@@ -51,14 +122,8 @@ impl MapPalettePlan {
     ) -> Result<Self, ProjectError> {
         crate::graphics::validate_tileset(doc.path(), tileset)?;
         let metadata = doc.metadata();
-        let root = metadata
-            .root
-            .as_deref()
-            .ok_or_else(|| ProjectError::Format {
-                path: doc.path().into(),
-                message: "project root is required for palettes".into(),
-            })?;
-        let project = crate::asset_paths::ProjectRoot::new(root)?;
+        let project = doc.project()?.clone();
+        let root = project.path();
         let default_paths = [
             root.join("gfx/tilesets/bg_tiles.pal"),
             root.join("tilesets/bg.pal"),
@@ -69,7 +134,7 @@ impl MapPalettePlan {
             .unwrap_or(&default_paths[1])
             .clone();
         let mut steps = VecDeque::from([Step::File {
-            path,
+            path: ImportPath::new(doc, &project, path),
             missing_ok: true,
         }]);
         if options.special_palettes {
@@ -88,7 +153,7 @@ impl MapPalettePlan {
             ]);
             if let Some(path) = paths.into_iter().find(|p| p.is_file()) {
                 steps.push_back(Step::File {
-                    path,
+                    path: ImportPath::new(doc, &project, path),
                     missing_ok: false,
                 });
             }
@@ -108,11 +173,11 @@ impl MapPalettePlan {
             explicit: options.palette,
         });
         if options.roof_colors && !options.monochrome && metadata.has_outdoor_roof_group() {
-            steps.push_back(Step::Roof {
-                path: crate::roof_palette_path(root),
-                group: metadata.group,
-                layout: options.roof_layout,
-            });
+            steps.push_back(Step::Roof(RoofColorImport::new(
+                doc,
+                &project,
+                options.roof_layout,
+            )));
         }
         Ok(Self {
             project,
@@ -129,12 +194,17 @@ impl MapPalettePlan {
     /// GUI opens warn and continue when optional roof colors cannot be read.
     /// Other callers can keep the error or explicitly skip this step.
     pub fn next_is_roof_colors(&self) -> bool {
-        matches!(self.steps.front(), Some(Step::Roof { .. }))
+        matches!(self.steps.front(), Some(Step::Roof(_)))
     }
-    /// None indicates either contextual selection (no prompt) or the end of the plan.
+    pub(crate) fn missing_roof_colors(&self) -> bool {
+        matches!(self.steps.front(), Some(Step::Roof(source)) if !source.path.source.is_file())
+    }
+
+    /// Selected path for a prompt, or `None` for contextual selection or a finished plan.
     pub fn next_import_path(&self) -> Option<&Path> {
         match self.steps.front() {
-            Some(Step::File { path, .. } | Step::Roof { path, .. }) => Some(path),
+            Some(Step::File { path, .. }) => Some(&path.display),
+            Some(Step::Roof(source)) => Some(source.path()),
             _ => None,
         }
     }
@@ -151,6 +221,7 @@ impl MapPalettePlan {
         let mut draft = palettes.clone();
         match step {
             Step::File { path, missing_ok } if load => {
+                let path = &path.source;
                 if *missing_ok && !path.try_exists().map_err(|e| ProjectError::io(path, e))? {
                     draft.accept_missing_import();
                 } else {
@@ -179,13 +250,7 @@ impl MapPalettePlan {
                     }
                 }));
             }
-            Step::Roof {
-                path,
-                group,
-                layout,
-            } if load => {
-                draft.load_resolved_roof_colors(&self.project.resolve(path)?, *group, *layout)?
-            }
+            Step::Roof(source) if load => draft.load_project_roof_colors(source)?,
             _ => {}
         }
         *palettes = draft;

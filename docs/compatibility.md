@@ -571,6 +571,12 @@ The tests check both storage formats, collision files, graphics, roofs and
 event scripts. They also check internal links and explicit external file
 selection. A changed link must not permit a write, even if both files have
 the same contents. A rejected companion must leave the first file unchanged.
+Retarget the project alias after opening a map and check that later event
+imports use the original directory. Change the roof table's parent while
+confirming **Load Roof Colors** and verify that the palette stays edited
+and unchanged. The [recovery tests](../crates/project/src/transaction.rs)
+also verify that if JSON cannot encode a path, the save leaves all
+destinations unchanged and removes its temporary files.
 
 The [directory test](../crates/project/src/file_io/directory.rs) attempts a
 directory change between the last check and publication. The
@@ -578,6 +584,15 @@ directory change between the last check and publication. The
 **Resize Blockset** and Save. It checks the error, unsaved edits and file
 contents in both formats. These automated tests do not establish native
 acceptance.
+
+On Windows, repeat the [five-project editor tests](../crates/gui/src/editor/project_tests.rs)
+with the pinned checkouts in a disposable Ubuntu home directory. Point the
+five fixture variables and the test process's `TEMP` and `TMP` at directories
+on the same share. Run the ignored `pinned_projects` and `real_plusplus_`
+tests with the Windows test executable. Both `\\wsl$\Ubuntu\home\…` and
+`\\wsl.localhost\Ubuntu\home\…` passed map and asset saves, byte checks,
+reopening and temporary-directory cleanup. Use real directories for this
+check. The Windows share on the test host could not open Linux symbolic links.
 
 ## Controls and geometry
 

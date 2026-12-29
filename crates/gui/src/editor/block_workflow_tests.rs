@@ -462,19 +462,7 @@ fn resize_blockset_and_save_reject_redirected_project_assets_in_both_formats() {
         for name in &files {
             fs::copy(original.join(name), outside.path().join(name)).unwrap();
         }
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(outside.path(), &assets).unwrap();
-        #[cfg(windows)]
-        assert!(
-            std::process::Command::new("cmd.exe")
-                .args(["/D", "/C", "mklink", "/J"])
-                .arg(&assets)
-                .arg(outside.path())
-                .output()
-                .unwrap()
-                .status
-                .success()
-        );
+        project_tests::link_directory(outside.path(), &assets);
 
         h.state_mut().save_blockset();
         assert!(h.state().error.is_some());

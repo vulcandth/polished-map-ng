@@ -242,7 +242,7 @@ pub struct Editor {
     allow_256: bool,
     pending_palette_load: Option<PathBuf>,
     drag_and_drop: bool,
-    pending_roof_colors: Option<PathBuf>,
+    pending_roof_colors: Option<polished_map_project::RoofColorImport>,
     roof_color_success: Option<String>,
     roof_palette_layout: polished_map_project::RoofPaletteLayout,
     auto_special_palettes: bool,

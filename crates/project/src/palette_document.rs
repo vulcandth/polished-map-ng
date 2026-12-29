@@ -87,7 +87,19 @@ impl PaletteDocument {
         self.load_resolved_roof_colors(&path, group, layout)
     }
 
-    pub(crate) fn load_resolved_roof_colors(
+    /// Overlay a project table after validating its location, including after a prompt.
+    ///
+    /// # Errors
+    /// Rejects paths outside the project, unreadable tables and invalid colors or
+    /// groups. Failure preserves the palette contents, selection and dirty state.
+    pub fn load_project_roof_colors(
+        &mut self,
+        source: &crate::RoofColorImport,
+    ) -> Result<(), ProjectError> {
+        self.load_resolved_roof_colors(&source.resolve()?, source.group, source.layout)
+    }
+
+    fn load_resolved_roof_colors(
         &mut self,
         path: &Path,
         group: usize,

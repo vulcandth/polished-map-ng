@@ -29,7 +29,7 @@ impl ProjectRoot {
     /// the physical directory already chosen when opening that map.
     pub(crate) fn for_map(map: &crate::MapDocument) -> Result<Self, ProjectError> {
         match &map.metadata().root {
-            Some(root) => Self::new(root),
+            Some(_) => map.project().cloned(),
             None => Ok(Self(
                 map.path()
                     .parent()
@@ -41,6 +41,12 @@ impl ProjectRoot {
 
     pub(crate) fn read(&self, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
         file_io::read_resolved(&self.resolve(path)?, limit)
+    }
+
+    pub(crate) fn verify(&self) -> Result<(), ProjectError> {
+        file_io::Directory::open(&self.0)
+            .map(|_| ())
+            .map_err(|error| ProjectError::io(&self.0, error))
     }
 
     pub(crate) fn path(&self) -> &Path {

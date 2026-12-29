@@ -65,7 +65,7 @@ impl ClassicTilesetDocument {
         options: &ClassicGraphicsOptions,
         session: &PaletteDocument,
     ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        let root = doc.graphics_root()?;
+        let root = doc.project_root()?;
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();
         let plan = crate::MapPalettePlan::for_map(doc, name, &options)?;
@@ -94,7 +94,7 @@ impl ClassicTilesetDocument {
         name: &str,
         options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
-        let root = doc.graphics_root()?;
+        let root = doc.project_root()?;
         validate_tileset(root, name)?;
         let mut options = options.clone();
         options.monochrome |= !palette_map_path(root, name)?.is_file();

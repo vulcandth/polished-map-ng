@@ -24,6 +24,13 @@ struct Pending<'a> {
 }
 
 #[derive(Serialize)]
+struct Manifest<'a> {
+    version: u8,
+    purpose: &'static str,
+    entries: Vec<Entry<'a>>,
+}
+
+#[derive(Serialize)]
 struct Entry<'a> {
     target: &'a Path,
     before_sha256: Option<[u8; 32]>,
@@ -126,9 +133,13 @@ impl Recovery {
                 after_file,
             });
         }
-        let manifest = serde_json::to_vec_pretty(
-            &serde_json::json!({"version":1,"purpose":"multi-file editor save","entries":entries}),
-        )
+        // Serialize directly so unrepresentable paths return an error
+        // through the usual cleanup path instead of panicking in json!.
+        let manifest = serde_json::to_vec_pretty(&Manifest {
+            version: 1,
+            purpose: "multi-file editor save",
+            entries,
+        })
         .map_err(|e| ProjectError::Format {
             path: self.directory.path.clone(),
             message: e.to_string(),
@@ -182,6 +193,37 @@ mod tests {
     use super::*;
     use crate::file_io::optional_hash;
     use std::fs;
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn unrepresentable_manifest_path_fails_without_writing_or_leaving_backups() {
+        #[cfg(unix)]
+        let leaf = {
+            use std::os::unix::ffi::OsStringExt;
+            std::ffi::OsString::from_vec(vec![0xff])
+        };
+        #[cfg(windows)]
+        let leaf = {
+            use std::os::windows::ffi::OsStringExt;
+            std::ffi::OsString::from_wide(&[0xd800])
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let first = root.join("blocks.bin");
+        fs::write(&first, [1]).unwrap();
+        let changes = [first.clone(), root.join(leaf)].map(|path| Change {
+            expected: optional_hash(&path).unwrap(),
+            path,
+            bytes: vec![2],
+        });
+        assert!(matches!(
+            persist_pair(&changes),
+            Err(ProjectError::Format { .. })
+        ));
+        assert_eq!(fs::read(first).unwrap(), [1]);
+        assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+    }
+
     #[test]
     fn third_write_failure_rolls_back_replaced_and_new_files() {
         let dir = tempfile::tempdir().unwrap();

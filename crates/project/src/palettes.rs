@@ -166,9 +166,7 @@ pub(crate) fn map_palette_bank(
     while !plan.is_finished() {
         // Preserve deterministic headless behavior: absent optional roof colors
         // are ignored; existing malformed files are still errors.
-        let load =
-            !(plan.next_is_roof_colors() && plan.next_import_path().is_some_and(|p| !p.is_file()));
-        plan.advance(&mut palettes, load)?;
+        plan.advance(&mut palettes, !plan.missing_roof_colors())?;
     }
     Ok((palettes.bank().clone(), palettes.selected()))
 }

@@ -189,14 +189,7 @@ impl Loaded {
     ) -> Result<Self, ProjectError> {
         use documents::{MapDocument, PaletteDocument, PalettePlan};
         use polished_map_project::attributed;
-        let root = document
-            .metadata()
-            .root
-            .as_deref()
-            .ok_or_else(|| ProjectError::Format {
-                path: document.path().into(),
-                message: "A project root is required for graphics".into(),
-            })?;
+        let root = document.as_ref().project_root()?;
         let (graphics, tileset, blockset, attributed_assets, plan) = match (&document, palettes) {
             (MapDocument::Classic(doc), PaletteDocument::Classic(palettes)) => {
                 let (tiles, plan) =

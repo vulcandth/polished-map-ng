@@ -106,7 +106,7 @@ pub use legacy_preferences::{
     find_legacy_preferences,
 };
 pub use map_document::{MapDocument, MapOpenReport, MapSummary, OpenOptions, prepare_save_as};
-pub use map_palette_plan::MapPalettePlan;
+pub use map_palette_plan::{MapPalettePlan, RoofColorImport};
 pub use map_sizes::{MapSizeOptions, inspect_map_sizes};
 pub use native_fonts::{FontPlatform, NativeFontFace, NativeFonts};
 pub use palette_document::{PaletteDocument, prepare_palette_export};

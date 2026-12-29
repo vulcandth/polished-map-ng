@@ -581,8 +581,9 @@ for automatic event scripts.
 Links within the project can still refer to shared assets. Select an external
 file explicitly to use it. For Save As, select the destination file directly.
 A link at the final file name cannot give permission to replace its target.
-A later link change cannot redirect a save. The editor keeps unsaved changes
-if the save fails.
+A later link change cannot redirect a save. If a path cannot be represented
+in the recovery manifest, a multi-file save now reports an error before
+writing any destination. The editor keeps unsaved changes if the save fails.
 See [project boundary checks](compatibility.md#project-boundary-checks).
 
 ## Unified monochrome fallback follows document context
