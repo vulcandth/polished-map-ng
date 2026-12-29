@@ -17,7 +17,7 @@ from source. Work on
 project copies while compatibility testing is incomplete; project game assets are not
 included.
 
-![Polished Map NG editing Cherrygrove City](docs/images/editor.jpg)
+![Polished Map NG editing Cherrygrove City with the block picker, grid and event markers visible](docs/images/editor.png)
 
 Cherrygrove City from [Polished Crystal](https://github.com/Rangi42/polishedcrystal).
 

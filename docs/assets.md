@@ -210,11 +210,12 @@ fixture. Structural/roundtrip evidence is in the [plusplus audit](compatibility.
 
 ## README screenshot
 
-[The application screenshot](images/editor.jpg) shows `maps/CherrygroveCity.ablk`
-in Polished Map NG on Windows with Day palettes. The November 11, 2026
-documentation exception covers only this README illustration. This native
-capture provides no independent compatibility evidence. No map edits were
-saved and the underlying project assets are not bundled.
+[The application screenshot](images/editor.png) shows `maps/CherrygroveCity.ablk`
+from the [pinned Polished Crystal revision](../upstream.lock.toml) with Day
+palettes, grid and events. The editor rendered its dark theme offscreen on
+Windows at 2× display scale. The November 11, 2026 documentation exception
+covers only this README illustration. It supplies no native acceptance evidence.
+No map edits were saved and the underlying project assets are not bundled.
 
 Map and tileset artwork comes from [Polished Crystal](https://github.com/Rangi42/polishedcrystal)
 by Rangi42 and contributors, based on Pokémon Crystal. Game artwork is not
