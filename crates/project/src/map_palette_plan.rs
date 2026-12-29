@@ -33,6 +33,7 @@ enum Step {
 /// it even if the default file is absent. Roof overlays never clear that flag.
 #[derive(Clone, Debug)]
 pub struct MapPalettePlan {
+    project: crate::asset_paths::ProjectRoot,
     steps: VecDeque<Step>,
     rules: crate::discovery::Rules,
     prefer_custom: bool,
@@ -57,6 +58,7 @@ impl MapPalettePlan {
                 path: doc.path().into(),
                 message: "project root is required for palettes".into(),
             })?;
+        let project = crate::asset_paths::ProjectRoot::new(root)?;
         let default_paths = [
             root.join("gfx/tilesets/bg_tiles.pal"),
             root.join("tilesets/bg.pal"),
@@ -113,6 +115,7 @@ impl MapPalettePlan {
             });
         }
         Ok(Self {
+            project,
             steps,
             rules: doc.rules(),
             // Only a destination that supplies its own colors forces Custom.
@@ -151,8 +154,11 @@ impl MapPalettePlan {
                 if *missing_ok && !path.try_exists().map_err(|e| ProjectError::io(path, e))? {
                     draft.accept_missing_import();
                 } else {
-                    self.prefer_custom |=
-                        draft.load_with_rules(path, self.rules).map_err(|error| {
+                    self.prefer_custom |= self
+                        .project
+                        .resolve(path)
+                        .and_then(|resolved| draft.load_resolved(resolved, self.rules))
+                        .map_err(|error| {
                             if *missing_ok {
                                 error
                             } else {
@@ -177,7 +183,9 @@ impl MapPalettePlan {
                 path,
                 group,
                 layout,
-            } if load => draft.load_roof_colors(path, *group, *layout)?,
+            } if load => {
+                draft.load_resolved_roof_colors(&self.project.resolve(path)?, *group, *layout)?
+            }
             _ => {}
         }
         *palettes = draft;

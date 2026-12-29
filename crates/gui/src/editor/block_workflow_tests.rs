@@ -432,6 +432,67 @@ fn resize_blockset_cancel_noop_shrink_grow_and_clipboard_invalidation() {
     assert!(!h.state().is_modified());
 }
 
+#[cfg(any(unix, windows))]
+#[test]
+fn resize_blockset_and_save_reject_redirected_project_assets_in_both_formats() {
+    use std::fs;
+
+    for attributed in [false, true] {
+        let (dir, mut h) = if attributed {
+            crate::editor::attributed_assets::tests::fixture()
+        } else {
+            crate::editor::tileset_editor_tests::fixture(false, false)
+        };
+        menu(&mut h, "Resize Blockset…");
+        h.get_by_label("Block count").set_value_accesskit(1.0);
+        h.run();
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(h.state().loaded.as_ref().unwrap().graphics.block_count(), 1);
+        assert!(h.state().is_modified());
+
+        let outside = tempfile::tempdir().unwrap();
+        let assets = dir.path().join("data").join("tilesets");
+        let original = dir.path().join("original");
+        fs::rename(&assets, &original).unwrap();
+        let mut files = vec!["demo_metatiles.bin"];
+        if attributed {
+            files.push("demo_attributes.bin");
+        }
+        for name in &files {
+            fs::copy(original.join(name), outside.path().join(name)).unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outside.path(), &assets).unwrap();
+        #[cfg(windows)]
+        assert!(
+            std::process::Command::new("cmd.exe")
+                .args(["/D", "/C", "mklink", "/J"])
+                .arg(&assets)
+                .arg(outside.path())
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+
+        h.state_mut().save_blockset();
+        assert!(h.state().error.is_some());
+        assert!(h.state().is_modified());
+        for name in files {
+            let before = fs::read(original.join(name)).unwrap();
+            assert_eq!(before.len(), 32);
+            assert_eq!(fs::read(outside.path().join(name)).unwrap(), before);
+        }
+        if attributed {
+            assert_eq!(
+                fs::read(dir.path().join("tilesets/demo_collision.bin")).unwrap(),
+                [0; 8]
+            );
+        }
+    }
+}
+
 #[test]
 fn failed_block_preview_validation_preserves_document_and_textures() {
     let (_dir, mut h) = fixture();

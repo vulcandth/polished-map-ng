@@ -314,8 +314,17 @@ fn collect_asset_evidence(
     tileset: &str,
     evidence: &mut Vec<FormatEvidence>,
 ) -> Result<(), ProjectError> {
-    let attributes = AssetKind::Attributes.existing(root, tileset)?;
-    let blocks = AssetKind::ClassicBlocks.existing(root, tileset)?;
+    let project = crate::asset_paths::ProjectRoot::new(root)?;
+    let evidence_path = |kind: AssetKind| -> Result<_, ProjectError> {
+        let path = kind.existing(root, tileset)?;
+        if let Some(path) = &path {
+            // Report the selected spelling, but never infer a format from an external asset.
+            project.resolve(path)?;
+        }
+        Ok(path)
+    };
+    let attributes = evidence_path(AssetKind::Attributes)?;
+    let blocks = evidence_path(AssetKind::ClassicBlocks)?;
     for (path, format, kind) in [
         (
             attributes.clone(),
@@ -323,7 +332,7 @@ fn collect_asset_evidence(
             FormatEvidenceKind::OccurrenceAttributes,
         ),
         (
-            AssetKind::PaletteMap.existing(root, tileset)?,
+            evidence_path(AssetKind::PaletteMap)?,
             ProjectFormat::Master,
             FormatEvidenceKind::PaletteMap,
         ),

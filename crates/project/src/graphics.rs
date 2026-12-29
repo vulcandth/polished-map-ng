@@ -116,11 +116,17 @@ fn text<'a>(path: &Path, bytes: &'a [u8]) -> Result<&'a str, ProjectError> {
     })
 }
 
-pub fn read_tiles(
+pub(crate) fn read_project_tiles(
+    project: &crate::asset_paths::ProjectRoot,
     path: &Path,
-    png_platform: crate::PngPlatform,
-) -> Result<Vec<Tile>, ProjectError> {
-    read_tiles_for_storage(path, png_platform, crate::ProjectFormat::Master)
+    platform: crate::PngPlatform,
+    format: crate::ProjectFormat,
+) -> Result<(Vec<Tile>, crate::SaveTarget), ProjectError> {
+    let source = project.target(path)?;
+    let bytes = crate::file_io::read_resolved(source.path(), 8 * 1024 * 1024)?;
+    let tiles = decode_tiles(path, &bytes, platform, format)?;
+    source.verify()?;
+    Ok((tiles, source))
 }
 
 /// Read PNG, 2bpp, CHR or LZ tiles within the detected storage capacity.
@@ -134,6 +140,15 @@ pub fn read_tiles_for_storage(
     format: crate::ProjectFormat,
 ) -> Result<Vec<Tile>, ProjectError> {
     let bytes = read_bounded(path, 8 * 1024 * 1024)?;
+    decode_tiles(path, &bytes, png_platform, format)
+}
+
+fn decode_tiles(
+    path: &Path,
+    bytes: &[u8],
+    png_platform: crate::PngPlatform,
+    format: crate::ProjectFormat,
+) -> Result<Vec<Tile>, ProjectError> {
     let extension = path
         .extension()
         .and_then(|s| s.to_str())
@@ -144,15 +159,15 @@ pub fn read_tiles_for_storage(
         codecs::decode_tiles(bytes, storage).map_err(|e| ProjectError::codec(path, e))
     };
     match extension.as_str() {
-        "2bpp" => decode(&bytes),
+        "2bpp" => decode(bytes),
         "lz" => decode(
-            &codecs::decompress_lz(&bytes, storage.tile_capacity() * 16)
+            &codecs::decompress_lz(bytes, storage.tile_capacity() * 16)
                 .map_err(|e| ProjectError::codec(path, e))?,
         ),
         "chr" => decode(
-            &codecs::parse_asm(text(path, &bytes)?).map_err(|e| ProjectError::codec(path, e))?,
+            &codecs::parse_asm(text(path, bytes)?).map_err(|e| ProjectError::codec(path, e))?,
         ),
-        "png" => crate::png_import::read_png_tiles(path, &bytes, png_platform, storage),
+        "png" => crate::png_import::read_png_tiles(path, bytes, png_platform, storage),
         _ => Err(ProjectError::Format {
             path: path.into(),
             message: "unsupported graphics extension".into(),

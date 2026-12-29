@@ -1,17 +1,15 @@
 //! Master config.cpp/metatileset.cpp blockset paths and byte I/O.
 use crate::{
-    ProjectError, SaveTarget, codecs,
+    ProjectError, SaveTarget,
+    asset_paths::{AssetKind, ProjectRoot, read_source},
+    codecs,
     collisions::{CollisionDocument, validate_destination},
     file_io::{optional_hash, persist_bytes, prepare_target},
-    read_bounded,
     transaction::{Change, persist_pair},
 };
 use polished_map_core::Blockset;
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
 /// Block definitions and optional collision source with guarded paired saving.
@@ -50,8 +48,15 @@ impl BlocksetDocument {
     /// # Errors
     /// Rejects unreadable/oversized files, malformed assembly, and invalid block lengths.
     pub fn open(path: &Path) -> Result<Self, ProjectError> {
-        let path = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
-        let raw = read_bounded(&path, 4 * 1024 * 1024)?;
+        Self::open_with_collisions(path, None)
+    }
+
+    fn load(
+        project: Option<&ProjectRoot>,
+        path: &Path,
+        collisions: Option<&Path>,
+    ) -> Result<Self, ProjectError> {
+        let (path, raw) = read_source(project, path, 4 * 1024 * 1024)?;
         let hash = Sha256::digest(&raw).into();
         let bytes = if path
             .extension()
@@ -65,24 +70,32 @@ impl BlocksetDocument {
         } else {
             raw
         };
+        let mut blockset = Blockset::from_bytes(&bytes)?;
+        let collisions = collisions
+            .map(|p| CollisionDocument::open(project, p, blockset.blocks().len()))
+            .transpose()?;
+        if let Some(collision) = &collisions {
+            blockset = blockset.with_collisions(collision.rows())?;
+        }
         Ok(Self {
             path,
             hash,
-            blockset: Blockset::from_bytes(&bytes)?,
-            collisions: None,
+            blockset,
+            collisions,
         })
     }
     /// Discover and validate block definitions and optional collision data.
     ///
     /// # Errors
-    /// Invalid asset names, unreadable sources, or inconsistent block/collision
+    /// Invalid names, links outside the project, read failures, or inconsistent block/collision
     /// layouts return an error before a document is created.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
-        crate::graphics::validate_tileset(root, tileset)?;
-        Self::open_with_collisions(
-            &crate::asset_paths::AssetKind::ClassicBlocks.path(root, tileset)?,
-            crate::asset_paths::AssetKind::Collisions
-                .existing(root, tileset)?
+        let project = ProjectRoot::new(root)?;
+        Self::load(
+            Some(&project),
+            &AssetKind::ClassicBlocks.path(project.path(), tileset)?,
+            AssetKind::Collisions
+                .existing(project.path(), tileset)?
                 .as_deref(),
         )
     }
@@ -94,13 +107,7 @@ impl BlocksetDocument {
         path: &Path,
         collisions: Option<&Path>,
     ) -> Result<Self, ProjectError> {
-        let mut doc = Self::open(path)?;
-        if let Some(path) = collisions {
-            let collision = CollisionDocument::open(path, doc.blockset.blocks().len())?;
-            doc.blockset = doc.blockset.with_collisions(collision.rows())?;
-            doc.collisions = Some(collision);
-        }
-        Ok(doc)
+        Self::load(None, path, collisions)
     }
     /// Observed collision source path, if loaded.
     pub fn collision_path(&self) -> Option<&Path> {

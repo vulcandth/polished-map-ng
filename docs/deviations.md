@@ -571,6 +571,20 @@ nearest existing parent before treating that as an absent candidate. Valid
 compound-name and directory precedence remain unchanged. This prevents detection
 and loading from disagreeing about the files that determine storage.
 
+## Project links and automatic saves
+
+Automatic asset discovery rejects a file that resolves outside the selected
+project directory. This rule also applies to each companion file and the
+parent directory of a new output. A standalone map uses its own directory
+for automatic event scripts.
+
+Links within the project can still refer to shared assets. Select an external
+file explicitly to use it. For Save As, select the destination file directly.
+A link at the final file name cannot give permission to replace its target.
+A later link change cannot redirect a save. The editor keeps unsaved changes
+if the save fails.
+See [project boundary checks](compatibility.md#project-boundary-checks).
+
 ## Unified monochrome fallback follows document context
 
 Pinned master `Palette_Map::read_from` sets a global Monochrome flag when a palette

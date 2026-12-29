@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use polished_map_core::{Palette, PaletteBank, PaletteSet};
 
-use crate::{MapDocument, ProjectError, read_bounded};
+use crate::{MapDocument, ProjectError, file_io::read_resolved};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -150,7 +150,7 @@ pub(crate) fn parse_palette_table(text: &str) -> Result<(Vec<Palette>, bool), St
 }
 
 fn text(path: &Path) -> Result<String, ProjectError> {
-    String::from_utf8(read_bounded(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
+    String::from_utf8(read_resolved(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
         path: path.into(),
         message: e.to_string(),
     })

@@ -2855,10 +2855,12 @@ name = "polished-map-project"
 version = "0.1.0"
 dependencies = [
  "epaint_default_fonts",
+ "fastrand",
  "fontique",
  "image",
  "png",
  "polished-map-core",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "sha2",
@@ -2866,6 +2868,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "vello_cpu",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

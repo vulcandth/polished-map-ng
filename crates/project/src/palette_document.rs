@@ -2,9 +2,8 @@
 //! Export is explicit and independent of map/tileset saves.
 use crate::{
     ProjectError, SaveTarget,
-    file_io::{persist_bytes, prepare_target},
+    file_io::{observe, persist_bytes, prepare_target, read_resolved},
     palettes::parse_palette_table,
-    read_bounded,
 };
 use polished_map_core::{PaletteBank, PaletteCommand, PaletteSet};
 use sha2::{Digest, Sha256};
@@ -84,6 +83,16 @@ impl PaletteDocument {
         group: usize,
         layout: crate::RoofPaletteLayout,
     ) -> Result<(), ProjectError> {
+        let path = path.canonicalize().map_err(|e| ProjectError::io(path, e))?;
+        self.load_resolved_roof_colors(&path, group, layout)
+    }
+
+    pub(crate) fn load_resolved_roof_colors(
+        &mut self,
+        path: &Path,
+        group: usize,
+        layout: crate::RoofPaletteLayout,
+    ) -> Result<(), ProjectError> {
         crate::palettes::apply_roofs(&mut self.bank, path, group, layout)
     }
     /// Atomically validate/apply colors and mark nonempty batches dirty.
@@ -121,8 +130,20 @@ impl PaletteDocument {
         path: &Path,
         rules: crate::discovery::Rules,
     ) -> Result<bool, ProjectError> {
-        let source = prepare_target(path)?;
-        let raw = read_bounded(path, 4 * 1024 * 1024)?;
+        self.load_resolved(
+            path.canonicalize().map_err(|e| ProjectError::io(path, e))?,
+            rules,
+        )
+    }
+
+    pub(crate) fn load_resolved(
+        &mut self,
+        path: std::path::PathBuf,
+        rules: crate::discovery::Rules,
+    ) -> Result<bool, ProjectError> {
+        let source = observe(path)?;
+        let path = source.path();
+        let raw = read_resolved(path, 4 * 1024 * 1024)?;
         let text = std::str::from_utf8(&raw).map_err(|e| ProjectError::Format {
             path: path.into(),
             message: e.to_string(),

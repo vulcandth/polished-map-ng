@@ -560,6 +560,25 @@ corrections and unsupported malformed cases belong in [deviations](deviations.md
 These tests do not establish crash-safe filesystem-wide transactions; automatic
 journal discovery/replay remains A2.
 
+### Project boundary checks
+
+The [project tests](../crates/project/tests/project_boundary.rs) use separate
+temporary directories for a project and its external files. They check
+Windows junctions and Unix symbolic links. Windows file links require the
+symbolic link privilege or Developer Mode.
+
+The tests check both storage formats, collision files, graphics, roofs and
+event scripts. They also check internal links and explicit external file
+selection. A changed link must not permit a write, even if both files have
+the same contents. A rejected companion must leave the first file unchanged.
+
+The [directory test](../crates/project/src/file_io/directory.rs) attempts a
+directory change between the last check and publication. The
+[editor test](../crates/gui/src/editor/block_workflow_tests.rs) uses
+**Resize Blockset** and Save. It checks the error, unsaved edits and file
+contents in both formats. These automated tests do not establish native
+acceptance.
+
 ## Controls and geometry
 
 Source rectangles and input rules are encoded in GUI modules and tested without

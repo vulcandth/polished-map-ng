@@ -2,19 +2,22 @@
 //! two colors per palette set and include unused group zero. LGPL-3.0-only.
 use std::path::Path;
 
-use crate::{ProjectError, RoofPaletteLayout, parse_rgb_colors, read_bounded, roof_palette_path};
+use crate::{
+    ProjectError, RoofPaletteLayout, asset_paths::ProjectRoot, parse_rgb_colors, roof_palette_path,
+};
 
 /// Infer a roof layout only when the table and map-group count agree.
 /// Three sets are ambiguous without a recognized palette-order comment.
 /// Missing or unsupported metadata returns `None`; malformed RGB reports an
 /// error. This inspection never changes files or selects a fallback layout.
 pub fn infer_roof_palette_layout(root: &Path) -> Result<Option<RoofPaletteLayout>, ProjectError> {
+    let project = ProjectRoot::new(root)?;
     let path = roof_palette_path(root);
     if !path.is_file() {
         return Ok(None);
     }
     let read = |path: &Path| -> Result<String, ProjectError> {
-        String::from_utf8(read_bounded(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
+        String::from_utf8(project.read(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
             path: path.into(),
             message: e.to_string(),
         })

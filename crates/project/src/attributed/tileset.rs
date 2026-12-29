@@ -37,7 +37,7 @@ impl TilesetDocument {
         name: &str,
         platform: PngPlatform,
     ) -> Result<Self, ProjectError> {
-        let root = std::fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?;
+        let project = crate::asset_paths::ProjectRoot::new(root)?;
         let TileSources {
             before,
             main,
@@ -46,7 +46,7 @@ impl TilesetDocument {
             after_offset,
             parts,
             ..
-        } = TileSources::open(&root, name, platform, crate::ProjectFormat::PlusPlus)?;
+        } = TileSources::open(&project, name, platform, crate::ProjectFormat::PlusPlus)?;
         let loaded_tiles = after_offset + after.len();
         let mut tiles = vec![Tile::new([0; 64])?; 512];
         let mut defined = vec![false; 512];
@@ -58,7 +58,7 @@ impl TilesetDocument {
         }
         let model = RawTileset::new(tiles, defined)?;
         Ok(Self {
-            root,
+            root: project.path().to_owned(),
             name: name.into(),
             platform,
             model,

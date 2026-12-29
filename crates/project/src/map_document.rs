@@ -5,8 +5,7 @@ use crate::{
     MapMetadata, ProjectError, SaveTarget,
     codecs::parse_asm,
     discovery::Rules,
-    file_io::{hex_hash, persist_bytes, prepare_target},
-    read_bounded,
+    file_io::{hex_hash, persist_bytes, prepare_target, read_resolved},
 };
 use polished_map_core::Map;
 use serde::Serialize;
@@ -225,13 +224,9 @@ impl MapDocument {
         rules: Rules,
     ) -> Result<Self, ProjectError> {
         let map = Map::blank(width, height)?;
-        let root = fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?;
-        if !root.is_dir() {
-            return Err(ProjectError::Format {
-                path: root,
-                message: "project root must be a directory".into(),
-            });
-        }
+        let root = crate::asset_paths::ProjectRoot::new(root)?
+            .path()
+            .to_owned();
         Ok(Self {
             path: root.join(format!("NewMap.{}", rules.default_extension())),
             rules,
@@ -302,7 +297,7 @@ impl MapDocument {
             rules.validate_binary_path(&resolved)?;
         }
         let path = resolved;
-        let bytes = read_bounded(&path, 4 * 1024 * 1024)?;
+        let bytes = read_resolved(&path, 4 * 1024 * 1024)?;
         let metadata = crate::discover_map(&path, root)?;
         let dimensions = metadata.dimensions;
         let width = options
@@ -407,7 +402,7 @@ impl MapDocument {
                 ),
             });
         }
-        let current = read_bounded(&self.path, 4 * 1024 * 1024)?;
+        let current = read_resolved(&self.path, 4 * 1024 * 1024)?;
         let hash: [u8; 32] = Sha256::digest(&current).into();
         if hash != expected {
             return Err(ProjectError::Conflict(self.path.clone()));

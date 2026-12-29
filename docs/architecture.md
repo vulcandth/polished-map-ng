@@ -107,6 +107,16 @@ the clipboard share block snapshots, including occurrence attributes and
 collisions. The [tile sheet](../crates/gui/src/editor/block_editor/atlas.rs)
 packs the picker and preview into one nearest-neighbor texture.
 
+[Asset discovery](../crates/project/src/asset_paths.rs) resolves each automatic
+asset against the selected project directory. Documents retain the resolved
+path. Explicit opens and Save As use the user's file selection.
+
+The [directory adapter](../crates/project/src/file_io/directory.rs) holds each
+destination directory through staging, publication and rollback. Unix uses
+descriptor-relative operations. Windows holds directory handles that prevent
+renames and checks for reparse points. The adapter accepts only a file name
+for each operation within the directory.
+
 Project `map_document` owns the map lifecycle. [File I/O](../crates/project/src/file_io.rs)
 owns bounded reads, observed destinations, save previews (path, length and
 digest) and single-file publication. `transaction` owns paired

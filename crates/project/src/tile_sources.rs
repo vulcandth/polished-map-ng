@@ -3,8 +3,8 @@
 //! Only the storage adapter knows how to assign tile slots and trim a region.
 use crate::{
     PngPlatform, ProjectError, ProjectFormat, SaveTarget,
-    file_io::prepare_target,
-    graphics::{encode_grayscale_png, graphics_directory, graphics_path, read_tiles_for_storage},
+    asset_paths::ProjectRoot,
+    graphics::{encode_grayscale_png, graphics_directory, graphics_path, read_project_tiles},
     transaction::Change,
 };
 use polished_map_core::{RgbImage, Tile};
@@ -33,12 +33,12 @@ pub(crate) struct TileSources {
 
 impl TileSources {
     pub fn open(
-        root: &Path,
+        project: &ProjectRoot,
         name: &str,
         platform: PngPlatform,
         format: ProjectFormat,
     ) -> Result<Self, ProjectError> {
-        let directory = graphics_directory(root, name, format)?;
+        let directory = graphics_directory(project.path(), name, format)?;
         let (prefix, suffix) = name
             .split_once('.')
             .map(|(_, s)| s.split_once(',').unwrap_or((s, "")))
@@ -51,9 +51,7 @@ impl TileSources {
             if optional && !crate::asset_paths::is_file(&path)? {
                 return Ok((Vec::new(), None));
             }
-            let source = prepare_target(&path)?;
-            let tiles = read_tiles_for_storage(&path, platform, format)?;
-            source.verify()?;
+            let (tiles, source) = read_project_tiles(project, &path, platform, format)?;
             Ok((tiles, Some(source)))
         };
         let (main, main_source) = load(name, false)?;
@@ -96,7 +94,7 @@ impl TileSources {
                 let count = count.filter(|&n| n != 0 || format == ProjectFormat::Master);
                 parts.push(Part {
                     source,
-                    output: prepare_target(&directory.join(format!("{stem}.png")))?,
+                    output: project.target(&directory.join(format!("{stem}.png")))?,
                     offset,
                     count,
                 });

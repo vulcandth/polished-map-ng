@@ -3,11 +3,13 @@
 //! the base sheet. Multi-file output is staged before any destination is changed.
 use crate::{
     BlocksetDocument, ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError,
-    RoofDocument, SaveTarget, TilesetOutput, codecs,
-    file_io::{optional_hash, prepare_target},
+    RoofDocument, SaveTarget, TilesetOutput,
+    asset_paths::ProjectRoot,
+    codecs,
+    file_io::{optional_hash, read_resolved},
     graphics::{palette_map_path, tile_slot, validate_tileset},
     palettes::map_palette_bank,
-    read_bounded, tile_palettes,
+    tile_palettes,
     tile_sources::{Part, TileSources, encode_parts},
     transaction::{Change, persist_pair},
 };
@@ -127,6 +129,8 @@ impl ClassicTilesetDocument {
         options: &ClassicGraphicsOptions,
         palettes: PaletteDocument,
     ) -> Result<Self, ProjectError> {
+        let project = ProjectRoot::new(root)?;
+        let root = project.path();
         let TileSources {
             before,
             main,
@@ -136,7 +140,7 @@ impl ClassicTilesetDocument {
             parts,
             mut sources,
         } = TileSources::open(
-            root,
+            &project,
             name,
             options.png_platform,
             crate::ProjectFormat::Master,
@@ -144,13 +148,14 @@ impl ClassicTilesetDocument {
         let path = palette_map_path(root, name)?;
         let monochrome = options.monochrome || !path.is_file();
         let (ids, palette_source) = if !monochrome {
-            let observed = prepare_target(&path)?;
-            let raw = String::from_utf8(read_bounded(&path, 1024 * 1024)?).map_err(|e| {
-                ProjectError::Format {
-                    path: path.clone(),
-                    message: e.to_string(),
-                }
-            })?;
+            let observed = project.target(&path)?;
+            let raw =
+                String::from_utf8(read_resolved(observed.path(), 1024 * 1024)?).map_err(|e| {
+                    ProjectError::Format {
+                        path: path.clone(),
+                        message: e.to_string(),
+                    }
+                })?;
             observed.verify()?;
             let ids = codecs::parse_palette_map(&raw).map_err(|e| ProjectError::codec(&path, e))?;
             sources.push(observed.clone());
@@ -195,7 +200,7 @@ impl ClassicTilesetDocument {
             .transpose()?;
         Ok(Self {
             png_platform: options.png_platform,
-            root: std::fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?,
+            root: root.to_owned(),
             name: name.into(),
             initial: model.clone(),
             model,

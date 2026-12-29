@@ -6,7 +6,92 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::ProjectError;
+use crate::{ProjectError, SaveTarget, file_io};
+
+/// The user's directory choice, resolved once before looking up any assets.
+/// Only the checked, physical path may become a document's save destination.
+#[derive(Clone, Debug)]
+pub(crate) struct ProjectRoot(PathBuf);
+
+impl ProjectRoot {
+    pub(crate) fn new(root: &Path) -> Result<Self, ProjectError> {
+        let root = fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?;
+        if !root.is_dir() {
+            return Err(ProjectError::Format {
+                path: root,
+                message: "project root must be a directory".into(),
+            });
+        }
+        Ok(Self(root))
+    }
+
+    /// A standalone map has no project markers. Keep adjacent discovery in
+    /// the physical directory already chosen when opening that map.
+    pub(crate) fn for_map(map: &crate::MapDocument) -> Result<Self, ProjectError> {
+        match &map.metadata().root {
+            Some(root) => Self::new(root),
+            None => Ok(Self(
+                map.path()
+                    .parent()
+                    .ok_or(ProjectError::DestinationRequired)?
+                    .to_owned(),
+            )),
+        }
+    }
+
+    pub(crate) fn read(&self, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
+        file_io::read_resolved(&self.resolve(path)?, limit)
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub(crate) fn resolve(&self, path: &Path) -> Result<PathBuf, ProjectError> {
+        let resolved = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
+        // Path::starts_with compares complete components, including the volume.
+        if !resolved.starts_with(&self.0) {
+            return Err(ProjectError::Format {
+                path: path.into(),
+                message: format!(
+                    "automatic asset is outside the project directory {}",
+                    self.0.display()
+                ),
+            });
+        }
+        Ok(resolved)
+    }
+
+    /// A new output has no final entry yet. A dangling link is an entry, so
+    /// it must pass full resolution and cannot be treated as a new output.
+    pub(crate) fn target(&self, path: &Path) -> Result<SaveTarget, ProjectError> {
+        let resolved = match fs::symlink_metadata(path) {
+            Ok(_) => self.resolve(path)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+                    return Err(ProjectError::io(path, e));
+                };
+                self.resolve(parent)?.join(name)
+            }
+            Err(e) => return Err(ProjectError::io(path, e)),
+        };
+        file_io::observe(resolved)
+    }
+}
+
+/// Explicit file opens authorize the selected source independently of any project.
+pub(crate) fn read_source(
+    project: Option<&ProjectRoot>,
+    path: &Path,
+    limit: usize,
+) -> Result<(PathBuf, Vec<u8>), ProjectError> {
+    let resolved = match project {
+        Some(root) => root.resolve(path)?,
+        None => fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?,
+    };
+    let bytes = file_io::read_resolved(&resolved, limit)?;
+    Ok((resolved, bytes))
+}
 
 #[derive(Clone, Copy)]
 pub(crate) enum AssetKind {

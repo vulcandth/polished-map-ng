@@ -3,13 +3,14 @@
 mod catalog;
 pub use catalog::CollisionCatalog;
 
-use crate::{ProjectError, SaveTarget, file_io::prepare_target, read_bounded};
+use crate::{
+    ProjectError, SaveTarget,
+    asset_paths::{ProjectRoot, read_source},
+    file_io::prepare_target,
+};
 use polished_map_core::CollisionRow;
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
 struct AsmRow {
@@ -63,9 +64,12 @@ pub(crate) fn validate_destination(path: &Path, binary: bool) -> Result<(), Proj
 }
 
 impl CollisionDocument {
-    pub fn open(path: &Path, count: usize) -> Result<Self, ProjectError> {
-        let path = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
-        let raw = read_bounded(&path, 4 * 1024 * 1024)?;
+    pub fn open(
+        project: Option<&ProjectRoot>,
+        path: &Path,
+        count: usize,
+    ) -> Result<Self, ProjectError> {
+        let (path, raw) = read_source(project, path, 4 * 1024 * 1024)?;
         Self::from_bytes(path, raw, count)
     }
     pub fn from_bytes(path: PathBuf, raw: Vec<u8>, count: usize) -> Result<Self, ProjectError> {
