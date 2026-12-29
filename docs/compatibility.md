@@ -164,7 +164,10 @@ returned to the same position through the single View command. The native
 selector still uses the editor's validation. [Apple's shortcuts](https://support.apple.com/en-us/102650)
 also distinguish ⇧⌘Z from Undo. The [digit checks](../crates/gui/src/editor/block_hotkeys/tests.rs)
 exercise ⌘3 and ⌘4 with assigned blocks and reserve ⇧⌘3 and ⇧⌘4 for screenshots.
-Verify both shortcuts in the native menu and with the OS screenshot service enabled.
+In the same Mac environment the native menu and editor toggled Show Warp IDs
+and Hexadecimal once each. With the editor full screen, system-wide ⇧⌘3
+created a 1920×1080 PNG and ⇧⌘4 opened the selection overlay. Escape
+dismissed it. Both digit bindings, the selected block and Undo were unchanged.
 The in-window symbol font lacks U+2303, so it paints a caret for Control.
 AppKit and accessibility retain ⌃.
 
@@ -751,6 +754,14 @@ refer to opening another map and both byte arrays must be unchanged. Cancel
 and reverse the Close and Open Recent order. Only Close may proceed.
 Separate [digit binding tests](../crates/gui/src/editor/block_hotkeys/tests.rs)
 verify the selected block takes precedence over a conflicting recent shortcut.
+
+The earlier tests assigned digits after the selection had settled. On Mac,
+a sidebar release and Control+3 arrived in one frame and the previous block
+got the binding. The [gesture tests](../crates/gui/src/editor/project_tests/gestures.rs)
+place a digit before and after a sidebar release and after a secondary press
+on the map. Each should use the selection at that point in the sequence,
+even if the pointer has already crossed to the other panel. Check the next
+digit and Alt+digit after assignment and clearing, with no edit or undo step.
 
 ## Short menus and workspace keys
 

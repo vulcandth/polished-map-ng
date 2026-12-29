@@ -17,7 +17,7 @@ pub(super) fn transfers<T: Copy + Eq>(
     hit: impl Fn(Pos2) -> Option<T>,
 ) -> Vec<Transfer<T>> {
     let mut output = Vec::new();
-    if !enabled || !ui.is_enabled() || ui.ctx().any_popup_open() || !ui.input(|i| i.focused) {
+    if !enabled || !super::pointer::enabled(ui) {
         *press = None;
         *dragging = None;
         return output;

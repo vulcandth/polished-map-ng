@@ -1,6 +1,7 @@
 //! Block sidebar rendering, selection and dragging; upstream main-window.cpp/map-buttons.cpp.
 //! LGPL-3.0-only. Source revisions are pinned in upstream.lock.toml.
 use super::*;
+use block_hotkeys::BlockInput;
 
 impl Editor {
     pub(super) fn cancel_sidebar_gesture(&mut self) {
@@ -14,6 +15,7 @@ impl Editor {
         ui: &mut egui::Ui,
         block_size: f32,
         blocks: &map_buttons::BlockStyle,
+        input: &mut [BlockInput],
     ) {
         if self.reset_sidebar_scroll || self.sidebar_reveal.is_some() {
             self.sidebar_pan.reset();
@@ -71,7 +73,7 @@ impl Editor {
         }
         let output = widgets::scrollbar::show(ui, scroll, "blocks", block_size, |ui, _| {
             let rows = self.textures.len().div_ceil(4);
-            let (rect, response) = ui.allocate_exact_size(
+            let (rect, _) = ui.allocate_exact_size(
                 Vec2::new(block_size * 4.0, block_size * rows as f32),
                 Sense::click_and_drag(),
             );
@@ -97,20 +99,21 @@ impl Editor {
             // Metatile_Button sends its release callback to the pressed button;
             // select_metatile_cb acts only if the pointer is still over it.
             // Keep that cell identity even though egui uses one sidebar region.
-            let mut released = None;
-            if ui.is_enabled() && !pan.handled {
-                for event in ui.input(|i| i.events.clone()) {
-                    match event {
+            let picking = pointer::enabled(ui) && !pan.handled;
+            if picking {
+                let pick = |pos| hit(pos).filter(|_| pointer::on_layer(ui, pos));
+                for item in input {
+                    let BlockInput::Pointer(event) = item else {
+                        continue;
+                    };
+                    match *event {
                         egui::Event::PointerButton {
                             pos,
                             button,
                             pressed: true,
                             ..
-                        } if button != egui::PointerButton::Middle
-                            && (response.contains_pointer()
-                                || response.is_pointer_button_down_on()) =>
-                        {
-                            self.sidebar_press = hit(pos).map(|id| (button, id));
+                        } if button != egui::PointerButton::Middle => {
+                            self.sidebar_press = pick(pos).map(|id| (button, id));
                         }
                         egui::Event::PointerButton {
                             pos,
@@ -122,17 +125,19 @@ impl Editor {
                                 && held == button
                             {
                                 self.sidebar_press = None;
-                                if response.contains_pointer() && hit(pos) == Some(id) {
-                                    released = Some((id, button));
+                                if pick(pos) == Some(id) {
+                                    *item = BlockInput::Sidebar(id, button);
                                 }
                             }
                         }
-                        egui::Event::PointerGone => self.sidebar_press = None,
+                        egui::Event::PointerGone | egui::Event::WindowFocused(false) => {
+                            self.sidebar_press = None
+                        }
                         _ => {}
                     }
                 }
             }
-            if !ui.is_enabled() || !ui.input(|i| i.pointer.any_down()) {
+            if !picking || !ui.input(|i| i.pointer.any_down()) {
                 self.sidebar_press = None;
             }
             let Some(loaded) = &self.loaded else { return };
@@ -160,12 +165,6 @@ impl Editor {
                     if let Some(digit) = self.block_hotkeys.digit(id as u8) {
                         block_hotkeys::draw(ui.painter(), cell, digit, id as u8, self);
                     }
-                }
-            }
-            if let Some((id, button)) = released {
-                self.selected = id;
-                if button == egui::PointerButton::Secondary {
-                    self.prepare_block(ui.ctx());
                 }
             }
             for asset_drag::Transfer { from, to, copy } in drops {

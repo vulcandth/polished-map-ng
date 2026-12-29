@@ -57,7 +57,8 @@ This preparation does not waive native parity or final release acceptance.
 - [x] **R41:** Step through all four map scales with
   [two magnifiers](https://github.com/vulcandth/polished-map-ng/issues/159)
   and keep [Mac screenshot keys](https://github.com/vulcandth/polished-map-ng/issues/164)
-  free. [Scale checks](compatibility.md#map-scale) and [native menu checks](compatibility.md#editor-alignment-and-native-menus).
+  free. Preserve [block picks and digit assignments](compatibility.md#document-navigation)
+  in input order. [Scale checks](compatibility.md#map-scale) and [native menu checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R40:** Keep [scrollbar outlines](https://github.com/vulcandth/polished-map-ng/issues/158)
   on the moving thumb and [dropdown shadows](https://github.com/vulcandth/polished-map-ng/issues/161)
   clear of the field. [Scroll checks](compatibility.md#scrollbar-arrows) and [popup checks](compatibility.md#collision-suggestions).

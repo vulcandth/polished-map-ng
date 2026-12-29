@@ -62,6 +62,122 @@ fn assert_map(h: &Harness<'_, Editor>, cells: [u8; 4], undo: bool) {
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
 }
 
+fn batch_click(h: &mut Harness<'_, Editor>, pos: Pos2, button: PointerButton) {
+    for pressed in [true, false] {
+        send(h, pos, button, pressed, Modifiers::NONE);
+    }
+}
+
+fn digit(h: &mut Harness<'_, Editor>, key: Key, modifiers: Modifiers) {
+    h.input_mut()
+        .events
+        .extend([true, false].map(|pressed| Event::Key {
+            key,
+            physical_key: Some(key),
+            pressed,
+            repeat: false,
+            modifiers,
+        }));
+}
+
+#[test]
+fn sidebar_release_and_digit_assignment_follow_event_order() {
+    for (storage, right) in [
+        (Storage::TilePaletteMap, false),
+        (Storage::BlockOccurrences, true),
+    ] {
+        let (_dir, mut h) = gesture_map(storage, right);
+        h.ctx.set_os(OperatingSystem::Mac);
+        let sidebar = h.state().workspace_layout(h.ctx.content_rect()).sidebar;
+        let pos = Pos2::new(sidebar.x + 48.0, sidebar.y + 16.0);
+        send(&mut h, pos, PointerButton::Primary, true, Modifiers::NONE);
+        h.run();
+        assert_eq!(h.state().selected, 0);
+        // A digit before the release binds the old block, one after it binds the new one.
+        digit(&mut h, Key::Num4, Modifiers::CTRL);
+        send(&mut h, pos, PointerButton::Primary, false, Modifiers::NONE);
+        digit(&mut h, Key::Num3, Modifiers::CTRL);
+        h.run();
+        assert_eq!(h.state().selected, 1);
+        assert_eq!(h.state().block_hotkeys.digit(1), Some(3));
+        assert_eq!(h.state().block_hotkeys.digit(0), Some(4));
+        h.key_press(Key::Num4);
+        h.run();
+        assert_eq!(h.state().selected, 0);
+        h.key_press(Key::Num3);
+        h.run();
+        assert_eq!(h.state().selected, 1);
+        assert_map(&h, [0, 1, 0, 255], false);
+
+        // The secondary release opens Edit Block. Following keys belong to the modal.
+        batch_click(&mut h, pos, PointerButton::Secondary);
+        digit(&mut h, Key::Num4, Modifiers::CTRL);
+        h.run();
+        assert!(h.state().block_form.is_some());
+        assert_eq!(h.state().block_hotkeys.digit(0), Some(4));
+        assert_eq!(h.state().block_hotkeys.digit(1), Some(3));
+    }
+}
+
+#[test]
+fn map_pick_and_block_digits_in_one_frame_use_the_latest_selection() {
+    let (_dir, mut h) = gesture_map(Storage::BlockOccurrences, false);
+    h.ctx.set_os(OperatingSystem::Mac);
+    let pos = center(&h, 1);
+    digit(&mut h, Key::Num4, Modifiers::CTRL);
+    send(&mut h, pos, PointerButton::Secondary, true, Modifiers::NONE);
+    digit(&mut h, Key::Num3, Modifiers::CTRL);
+    send(
+        &mut h,
+        pos,
+        PointerButton::Secondary,
+        false,
+        Modifiers::NONE,
+    );
+    digit(&mut h, Key::Num4, Modifiers::NONE);
+    h.run();
+    assert_eq!(h.state().block_hotkeys.digit(1), Some(3));
+    assert_eq!(h.state().selected, 0);
+    assert_map(&h, [0, 1, 0, 255], false);
+}
+
+#[test]
+fn picker_click_survives_a_move_to_the_canvas_in_the_same_frame() {
+    let (_dir, mut h) = gesture_map(Storage::TilePaletteMap, true);
+    let sidebar = h.state().workspace_layout(h.ctx.content_rect()).sidebar;
+    let picker = Pos2::new(sidebar.x + 80.0, sidebar.y + 16.0);
+    let map = center(&h, 1);
+    batch_click(&mut h, picker, PointerButton::Primary);
+    digit(&mut h, Key::Num3, Modifiers::CTRL);
+    batch_click(&mut h, map, PointerButton::Secondary);
+    digit(&mut h, Key::Num4, Modifiers::CTRL);
+    h.run();
+    assert_eq!(h.state().block_hotkeys.digit(2), Some(3));
+    assert_eq!(h.state().block_hotkeys.digit(1), Some(4));
+    assert_map(&h, [0, 1, 0, 255], false);
+}
+
+#[test]
+fn assignment_after_a_pick_takes_precedence_over_open_recent() {
+    let (dir, mut h) = gesture_map(Storage::TilePaletteMap, false);
+    let path = dir.path().join("Classic.2x1.classic.blk");
+    h.state_mut().recent_maps.remember(path.clone());
+    let map = center(&h, 1);
+    batch_click(&mut h, map, PointerButton::Secondary);
+    digit(&mut h, Key::Num1, Modifiers::CTRL);
+    digit(&mut h, Key::Num1, Modifiers::ALT);
+    h.run();
+    assert!(h.state().open_form.is_none());
+    assert_eq!(h.state().block_hotkeys.digit(1), Some(1));
+    batch_click(&mut h, map, PointerButton::Secondary);
+    digit(&mut h, Key::Num1, Modifiers::CTRL | Modifiers::SHIFT);
+    digit(&mut h, Key::Num1, Modifiers::ALT);
+    h.run();
+    assert_eq!(h.state().open_form.as_ref().unwrap().path, path);
+    assert_eq!(h.state().block_hotkeys.digit(1), None);
+    assert_map(&h, [0, 1, 0, 255], false);
+}
+
 #[test]
 fn modified_map_presses_are_one_edit_even_after_modifier_release_and_motion() {
     for storage in [Storage::TilePaletteMap, Storage::BlockOccurrences] {

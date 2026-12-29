@@ -8,7 +8,7 @@ use shortcuts::DIGITS as KEYS;
 /// FLTK shortcuts use the unshifted digit. Winit may instead report `!` or
 /// another layout's punctuation as the logical key. Only normalize editor
 /// shortcuts, after the text-focus/modal guard; never rewrite text entry.
-pub(super) fn normalize_shifted_digits(ctx: &egui::Context) {
+fn normalize_shifted_digits(ctx: &egui::Context) {
     ctx.input_mut(|input| {
         for event in &mut input.events {
             if let egui::Event::Key {
@@ -54,50 +54,100 @@ impl BlockHotkeys {
     }
 }
 
+/// Pointer hit testing needs the scrolled rectangles, which are known only
+/// when each panel is laid out. Keep later digit presses in the same sequence.
+pub(super) enum BlockInput {
+    Pointer(egui::Event),
+    Digit(usize, egui::Modifiers),
+    Sidebar(u8, egui::PointerButton),
+    Map(pointer::Input<Point>),
+}
+
 impl Editor {
-    pub(super) fn block_hotkey_input(&mut self, ctx: &egui::Context) {
+    /// Return whether the digit selected a block and consumed the shortcut.
+    fn apply_digit(&mut self, digit: usize, modifiers: egui::Modifiers) -> bool {
+        if modifiers.ctrl {
+            if modifiers.shift {
+                self.block_hotkeys.0[digit] = None;
+            } else if usize::from(self.selected) < self.textures.len() {
+                self.block_hotkeys.assign(digit, self.selected);
+            }
+            // Source returns 0 here: e.g. Ctrl+Shift+3/4 also toggles View.
+            false
+        } else if let Some(id) = self.block_hotkeys.0[digit]
+            && usize::from(id) < self.textures.len()
+        {
+            self.selected = id;
+            self.sidebar_reveal = Some(id);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(super) fn deferred_digit(
+        &mut self,
+        digit: usize,
+        modifiers: egui::Modifiers,
+    ) -> Option<DocumentAction> {
+        if !self.apply_digit(digit, modifiers) && modifiers.matches_exact(egui::Modifiers::ALT) {
+            return self.recent_for_key(KEYS[digit]);
+        }
+        None
+    }
+
+    pub(super) fn block_input(&mut self, ctx: &egui::Context, keyboard: bool) -> Vec<BlockInput> {
+        if keyboard {
+            normalize_shifted_digits(ctx);
+        }
+        let mut batch = Vec::new();
         if self.loaded.is_none() {
-            return;
+            return batch;
         }
         let mac = ctx.os().is_mac();
+        let mut after_button = false;
+        let mut pending_binding = false;
         ctx.input_mut(|input| {
             input.events.retain(|event| {
-                let egui::Event::Key {
-                    key,
-                    pressed: true,
-                    modifiers,
-                    ..
-                } = event
-                else {
-                    return true;
-                };
-                let Some(digit) = KEYS.iter().position(|candidate| candidate == key) else {
-                    return true;
-                };
-                // On Mac, Command+digits belong to View and shifted variants
-                // to the OS screenshot commands. Block assignment uses Ctrl.
-                if mac && modifiers.command {
-                    return true;
-                }
-                if modifiers.ctrl {
-                    if modifiers.shift {
-                        self.block_hotkeys.0[digit] = None;
-                    } else if usize::from(self.selected) < self.textures.len() {
-                        self.block_hotkeys.assign(digit, self.selected);
+                let (key, modifiers) = match *event {
+                    egui::Event::Key {
+                        key,
+                        pressed: true,
+                        modifiers,
+                        ..
+                    } => (key, modifiers),
+                    egui::Event::PointerButton { .. }
+                    | egui::Event::PointerMoved(_)
+                    | egui::Event::PointerGone
+                    | egui::Event::WindowFocused(false) => {
+                        after_button |= matches!(event, egui::Event::PointerButton { .. });
+                        batch.push(BlockInput::Pointer(event.clone()));
+                        return true;
                     }
-                    // Source returns 0 here: e.g. Ctrl+Shift+3/4 also toggles View.
-                    true
-                } else if let Some(id) = self.block_hotkeys.0[digit]
-                    && usize::from(id) < self.textures.len()
-                {
-                    self.selected = id;
-                    self.sidebar_reveal = Some(id);
-                    false
-                } else {
-                    true
+                    _ => return true,
+                };
+                // On Mac, Command+digits belong to View or the OS, never block hotkeys.
+                if !keyboard || (mac && modifiers.command) {
+                    return true;
                 }
+                let Some(digit) = KEYS.iter().position(|candidate| *candidate == key) else {
+                    return true;
+                };
+                // Resolve keyboard-only selection before calculating sidebar scroll.
+                if !after_button {
+                    return !self.apply_digit(digit, modifiers);
+                }
+                // Leave unbound Alt+digits for Open Recent unless a queued
+                // assignment or clear could change which command owns the key.
+                if !modifiers.ctrl && !pending_binding && self.block_hotkeys.0[digit].is_none() {
+                    return true;
+                }
+                pending_binding |= modifiers.ctrl;
+                batch.push(BlockInput::Digit(digit, modifiers));
+                modifiers.ctrl
             });
         });
+        batch
     }
 }
 

@@ -23,9 +23,6 @@ impl Editor {
     }
 
     fn route_shortcuts(&mut self, ctx: &egui::Context) {
-        // Bound digits have precedence over the same Alt+number in Open Recent.
-        block_hotkeys::normalize_shifted_digits(ctx);
-        self.block_hotkey_input(ctx);
         if let Some(action) = self.document_shortcut(ctx) {
             self.request_document(ctx, action);
             return;
@@ -146,7 +143,9 @@ impl Editor {
         if !blocked && !self.uses_system_menu() {
             menu_popup::begin(&ctx);
         }
-        if !blocked && !ctx.egui_wants_keyboard_input() {
+        let keyboard = !blocked && !ctx.egui_wants_keyboard_input();
+        let mut input = self.block_input(&ctx, keyboard);
+        if keyboard {
             self.route_shortcuts(&ctx);
         }
         let blocked = self.interaction_blocked() || self.exit_approved;
@@ -196,11 +195,11 @@ impl Editor {
             ui.scope_builder(
                 egui::UiBuilder::new().max_rect(rect(layout.sidebar)),
                 |ui| {
-                    self.sidebar(ui, self.zoom.sidebar_size(), &blocks);
+                    self.sidebar(ui, self.zoom.sidebar_size(), &blocks, &mut input);
                 },
             );
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.canvas)), |ui| {
-                self.canvas(ui, &layout, &blocks);
+                self.canvas(ui, &layout, &blocks, input);
             });
             self.draw_rulers(ui, &layout, bounds.min);
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.status)), |ui| {
