@@ -1,5 +1,6 @@
-//! Pinned master Resize_Dialog::{refresh_content,anchor_button_cb} and
-//! Option_Dialog::refresh. LGPL-3.0-only. Client dimensions exclude native chrome.
+//! Resize dialog. See `Resize_Dialog::{refresh_content,anchor_button_cb}` and
+//! `Option_Dialog::refresh` in the classic reference source.
+//! LGPL-3.0-only. Client dimensions exclude the native window frame.
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -18,7 +19,8 @@ impl Layout {
         let offset = 10.0 + measure("Width:").max(measure("Height:")) + 4.0;
         let width = measure("999") + 4.0 + 22.0;
         let anchor_x = offset + width + 20.0;
-        // Source content reports 74px; its three 24px rows + 2px gaps occupy 76px.
+        // The original height is 74 points. Three 24-point rows with two 2-point gaps use 76
+        // points.
         let size = Vec2::new(220.0, 132.0);
         let [ok, cancel] = actions::row(Rect::from_min_size(Pos2::ZERO, size), windows);
         Self {

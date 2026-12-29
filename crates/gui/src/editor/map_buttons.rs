@@ -1,17 +1,19 @@
-//! Pixel geometry adapted from pinned master map-buttons.cpp::draw_map_button
-//! and draw_selection_border. Copyright Rangi/Polished Map contributors.
-//! LGPL-3.0-only. Explicit quads retain opaque one-point FLTK edges in egui.
+//! Map geometry from `map-buttons.cpp::draw_map_button` and `draw_selection_border` in the
+//! classic reference source.
+//! Copyright Rangi/Polished Map contributors. LGPL-3.0-only. Explicit quads keep the opaque
+//! one-point edges in egui.
 use super::*;
 
-/// The map highlights a hovered ID. The picker outlines a selection or drop
-/// target and can additionally mark unused blocks below the grid.
+/// The map highlights the ID under the pointer. The picker outlines the selection or drop
+/// target.
+/// It can also mark unused blocks below the grid.
 pub(super) enum Highlight {
     Map { hovered: bool },
     Picker { outlined: bool, unused: bool },
 }
 
-/// One set of display options for both views in the same frame. Textures and
-/// graphics are looked up at paint time because a drop can change them.
+/// Use the same display options in the two views for each frame.
+/// Look up textures and graphics at paint time because a drop can change them.
 pub(super) struct BlockStyle {
     priority: Option<priority::Textures>,
     grid: bool,
@@ -79,8 +81,7 @@ impl BlockStyle {
 }
 
 pub(super) fn grid_color(dark: bool) -> Color32 {
-    // themes.cpp: Greybird (the upstream Unix default) and Dark inactive color.
-    // Complete native theme selection remains separate from this renderer.
+    // Use the inactive colors from Greybird and Dark in themes.cpp.
     Color32::from_gray(if dark { 0x26 } else { 0x55 })
 }
 
@@ -166,7 +167,7 @@ mod tests {
                 }
             }
         }
-        // Event half-cells, tile/chip editors and palette swatches share the rings.
+        // Event cells, tile editors, block editors and palette samples use the same outlines.
         cases.extend([
             (16, false, false, true, false),
             (24, false, false, true, false),
@@ -279,7 +280,7 @@ mod tests {
         h.get_by_label("Cancel").click();
         h.run();
         assert!(!h.state().is_modified());
-        // Drag source and target both gain outlines while selection remains.
+        // Draw outlines for the drag source and target. Keep the selection visible.
         h.hover_at(Pos2::new(16.0, 63.0));
         h.drag_at(Pos2::new(16.0, 63.0));
         h.run();
@@ -291,7 +292,7 @@ mod tests {
         assert_eq!(dragged.get_pixel(32, 47).0, [0, 0, 0, 255]);
         assert_eq!(dragged.get_pixel(33, 48).0, [255, 255, 255, 255]);
         h.snapshot("sidebar-drag-borders");
-        // Release outside the sidebar must discard the drag, not edit either domain.
+        // Cancel a drag that ends outside the sidebar. The two data sets must stay unchanged.
         h.event(egui::Event::PointerButton {
             pos: Pos2::new(150.0, 100.0),
             button: egui::PointerButton::Primary,

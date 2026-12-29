@@ -63,8 +63,8 @@ fn warp_labels_cover_digit_patterns_and_both_display_modes() {
         });
     h.run();
     let image = h.render().unwrap();
-    // Independent source glyph for ID 1, including its opaque white border.
-    // This catches a painter/tessellator dropping the one-pixel black strokes.
+    // Use an independent glyph for ID 1 with an opaque white border. Make sure that the
+    // one-pixel black strokes stay visible.
     for (y, row) in [
         ".....", ".##..", "..#..", "..#..", "..#..", ".###.", ".....",
     ]

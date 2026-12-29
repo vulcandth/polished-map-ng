@@ -1,11 +1,12 @@
-//! File-list ordering from FLTK 1.4.5 numericsort.c, used by master selectors.
-//! FLTK copyright/license are retained in NOTICE.md and LICENSES/FLTK.txt.
+//! File order for selection lists from FLTK 1.4.5 `numericsort.c`.
+//! See `NOTICE.md` and `LICENSES/FLTK.txt` for copyright and license information.
 use std::{cmp::Ordering, fs, path::Path};
 
 use crate::ProjectError;
 
-/// Case-sensitive UTF-8 branch of FLTK's numeric comparison. The characters
-/// consumed just after numeric runs are intentionally not compared again.
+/// Compare UTF-8 names with the case-sensitive FLTK number rules.
+/// The comparison consumes the first character after a run of digits. Do not compare that
+/// character again.
 pub(crate) fn numeric_order(a: &str, b: &str) -> Ordering {
     let mut a = a.chars().peekable();
     let mut b = b.chars().peekable();
@@ -96,8 +97,8 @@ pub(crate) fn graphics_stems_with_case(
             names.push(name.to_owned());
         }
     }
-    // FLTK leaves equivalent numeric names tied. Resolve only those ties by
-    // filename so the project API does not depend on directory enumeration order.
+    // For equal numeric names, compare filenames. This makes the order independent of the
+    // directory listing.
     names.sort_by(|a, b| numeric_order(a, b).then_with(|| a.cmp(b)));
     Ok(names
         .into_iter()

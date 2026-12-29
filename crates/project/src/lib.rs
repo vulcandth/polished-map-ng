@@ -1,28 +1,29 @@
-//! Project discovery, codecs and persistence for Polished Map NG.
+//! Project search, file formats and saves for Polished Map NG.
 //!
-//! # Choosing an entry point
+//! # Select a loader
 //!
-//! Start with [`detect_map_format`] for a project whose storage is not known.
-//! Detection chooses a loader; it does not validate or convert asset contents.
-//! [`MapEncoding`] is independent of [`AttributeStorage`]: an ASM map can use
-//! either storage model. Preserve the returned context through editing and saving.
+//! If the project format is unknown, start with [`detect_map_format`]. The result selects a
+//! loader.
+//! The loader checks the file contents. [`MapEncoding`] and [`AttributeStorage`] are
+//! independent.
+//! An assembly map can use either type of tile storage. Keep the same project context for
+//! edits and saves.
 //!
 //! | Responsibility | API |
 //! |---|---|
 //! | Context and discovery | [`DetectedFormat`], [`discover_map`] |
 //! | Classic maps/blocks/graphics | [`MapDocument`], [`BlocksetDocument`], [`ClassicTilesetDocument`] |
-//! | Per-occurrence attributes | [`attributed`] |
-//! | Source-preserving events | [`EventDocument`] |
+//! | Attributes for each tile position | [`attributed`] |
+//! | Event scripts | [`EventDocument`] |
 //! | Shared decoding and bounded reads | [`codecs`], [`read_bounded`] |
 //! | Observed destinations and guarded writes | [`SaveTarget`], [`prepare_save_as`] |
 //! | CPU Print font adapters | [`PrintFonts`], [`NativeFonts`] |
 //!
-//! Open and discovery share the supported source layouts. The historical
-//! `plusplus` module and `Master*` imports remain aliases for existing Rust
-//! callers. See [`attributed`] for per-occurrence assets and
-//! [`ClassicTilesetDocument`] for tile palette maps.
+//! The `plusplus` module and the `Master*` types are compatibility names.
+//! Use [`attributed`] for blocks with tile attributes and [`ClassicTilesetDocument`] for tile
+//! palette maps.
 //!
-//! # Example: inspect context without opening a window or writing files
+//! # Inspect a project without a window or file changes
 //!
 //! ```no_run
 //! use std::path::Path;
@@ -32,12 +33,15 @@
 //! # Ok::<(), polished_map_project::FormatDetectionError>(())
 //! ```
 //!
-//! Reads/codecs return typed errors. Writes compare observed source hashes and
-//! stage replacements; a conflict requires reloading or obtaining new consent,
-//! not an unchecked retry. Multi-domain saves are not a whole-project transaction.
+//! File operations and codecs return typed errors. A write checks the recorded source hashes
+//! before replacement.
+//! After a conflict, reload the file or ask for a new overwrite decision.
+//! The editor saves each group of files independently. A later failure can leave earlier
+//! groups on disk.
 //!
-//! Derived from upstream master config.cpp, tiled-image.cpp, parse-asm.cpp,
-//! palette-map.cpp and tileset.cpp; see upstream.lock.toml. LGPL-3.0-only.
+//! This crate adapts `config.cpp`, `tiled-image.cpp`, `parse-asm.cpp`, `palette-map.cpp` and
+//! `tileset.cpp` from Polished Map.
+//! See `upstream.lock.toml` for the revisions. LGPL-3.0-only.
 
 #![deny(missing_docs)]
 
@@ -61,7 +65,7 @@ mod native_fonts;
 mod palette_document;
 mod palettes;
 
-/// Compatibility import for callers using the former branch-named module.
+/// Compatibility name for [`attributed`].
 #[doc(hidden)]
 pub use attributed as plusplus;
 mod png_export;

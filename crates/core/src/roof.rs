@@ -1,8 +1,9 @@
-//! master roof-window.cpp and Tileset::print_roof_rgb. LGPL-3.0-only.
+//! Roof edits from `roof-window.cpp` and `Tileset::print_roof_rgb` in Polished Map.
+//! LGPL-3.0-only.
 use crate::{RgbImage, Tile, TileCommand, Tileset, TilesetError, UNDEFINED_PALETTE};
 
-/// Nine roof tiles in file order. Roof commands use indices 0..8, corresponding
-/// to master slots $0A..$12. The GUI reverses rows; serialization does not.
+/// Nine roof tiles in file order. Indices 0 to 8 correspond to slots `$0A` to `$12`. Only the
+/// editor view reverses the rows.
 #[derive(Clone, Debug)]
 pub struct Roof {
     model: Tileset,
@@ -18,15 +19,19 @@ impl Roof {
             model: Tileset::new(tiles.into(), attributes.into())?,
         })
     }
-    /// Read the nine-tile model, including its dirty flag and palette attributes.
+    /// Read the nine tiles, their palette attributes and the change indicator.
     pub fn tileset(&self) -> &Tileset {
         &self.model
     }
-    /// Clear the dirty flag after successful persistence.
+    /// Clear the change indicator after a successful save.
     pub fn mark_saved(&mut self) {
         self.model.mark_saved();
     }
-    /// Base tileset acceptance updates roof palettes without dirtying roof pixels.
+    /// Apply the base tileset attributes. Keep the current state of the change indicator for
+    /// roof pixels.
+    ///
+    /// # Errors
+    /// An invalid palette attribute leaves the roof unchanged.
     pub fn synchronize_attributes(&mut self, attributes: [u8; 9]) -> Result<(), TilesetError> {
         let modified = self.model.is_modified();
         let commands: Vec<_> = attributes
@@ -70,9 +75,9 @@ impl Roof {
                     {
                         return Err(TilesetError::Image);
                     }
-                    // Upstream's max(width,8)/max(height,8) loops are only safe
-                    // for exactly 8×8. Clip larger images and retain uncovered
-                    // pixels for smaller ones; never spill into adjacent tiles.
+                    // The original loops use the larger of each image dimension and eight.
+                    // Limit the paste to the selected tile. Keep the pixels outside the pasted
+                    // area.
                     for y in 0..h.min(8) {
                         for x in 0..w.min(8) {
                             let p = (y * w + x) * 3;

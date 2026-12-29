@@ -141,7 +141,7 @@ fn bad_font_and_explicit_event_input_do_not_create_outputs() {
     );
     assert!(!ok, "{error}");
     assert!(!root.join("event.png").exists());
-    // No discovered event file is the same as printing with none loaded.
+    // A missing script must give the same image as a print without events.
     assert!(run(root, "no-events.png", &["--print-events"]).0);
 }
 

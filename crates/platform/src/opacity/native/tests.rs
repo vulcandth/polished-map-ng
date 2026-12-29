@@ -1,4 +1,4 @@
-//! These create only unmapped/hidden test windows; never borrow a user's window.
+//! Use only hidden test windows. Never borrow a user window for a test.
 use super::*;
 use raw_window_handle::{DisplayHandle, HandleError, RawDisplayHandle, WindowHandle};
 
@@ -12,7 +12,8 @@ fn native_windows_opacity_round_trips_on_a_hidden_window_and_preserves_style() {
     struct HiddenWindow(HWND);
     impl Drop for HiddenWindow {
         fn drop(&mut self) {
-            // SAFETY: this scope owns the window and remains on its creating thread.
+            // SAFETY: This scope owns the window. The call runs on the thread that created the
+            // window.
             unsafe {
                 DestroyWindow(self.0);
             }
@@ -35,8 +36,9 @@ fn native_windows_opacity_round_trips_on_a_hidden_window_and_preserves_style() {
             }
         }
     }
-    // SAFETY: STATIC is a built-in class, strings are terminated, and no parent,
-    // menu, instance data or creation parameter is provided. WS_VISIBLE is absent.
+    // SAFETY: STATIC is a system class. Strings end in NUL. The call supplies no parent, menu,
+    // instance data or creation parameter.
+    // The flags exclude WS_VISIBLE.
     let window = unsafe {
         const CLASS: &[u16] = &[83, 84, 65, 84, 73, 67, 0];
         CreateWindowExW(
@@ -71,7 +73,7 @@ fn native_windows_opacity_round_trips_on_a_hidden_window_and_preserves_style() {
         assert_ne!(result, 0, "{}", std::io::Error::last_os_error());
         assert_eq!(alpha, expected);
         assert_eq!(flags, LWA_ALPHA);
-        // SAFETY: same live HWND; style query does not retain resources.
+        // SAFETY: The query uses the same live HWND and keeps no resources.
         assert_eq!(
             unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) },
             original | WS_EX_LAYERED as isize
@@ -97,7 +99,8 @@ fn native_x11_opacity_round_trips_a_32_bit_cardinal_on_an_unmapped_window() {
     }
     impl Drop for HiddenWindow {
         fn drop(&mut self) {
-            // SAFETY: this guard exclusively owns both resources, created below.
+            // SAFETY: This guard is the only owner of the two resources that the code below
+            // creates.
             unsafe {
                 (self.api.XDestroyWindow)(self.display.as_ptr(), self.window);
                 (self.api.XCloseDisplay)(self.display.as_ptr());
@@ -125,8 +128,9 @@ fn native_x11_opacity_round_trips_a_32_bit_cardinal_on_an_unmapped_window() {
         }
     }
     let api = xlib::Xlib::open().unwrap();
-    // SAFETY: NULL selects DISPLAY; this test creates its own connection and
-    // window, with valid root/size. The window is never mapped onto the desktop.
+    // SAFETY: NULL selects DISPLAY. The test owns its connection and window. It supplies a
+    // valid root and dimensions.
+    // The window stays off the desktop.
     let owner = unsafe {
         let display = NonNull::new((api.XOpenDisplay)(ptr::null())).expect("Xvfb DISPLAY required");
         let root = (api.XDefaultRootWindow)(display.as_ptr());
@@ -147,9 +151,10 @@ fn native_x11_opacity_round_trips_a_32_bit_cardinal_on_an_unmapped_window() {
         let mut count = 0;
         let mut after = 0;
         let mut data = ptr::null_mut();
-        // SAFETY: same live connection/window, valid outputs, one property word.
-        // Xlib's returned allocation is read only when it reports one format-32
-        // item, and always released by XFree before any assertions can unwind.
+        // SAFETY: The window and connection stay valid. The call has writable outputs for one
+        // property word.
+        // Read the allocation only if Xlib reports one format-32 item. Release it with XFree
+        // before any assertion can fail.
         let (status, value) = unsafe {
             let atom = (owner.api.XInternAtom)(
                 owner.display.as_ptr(),

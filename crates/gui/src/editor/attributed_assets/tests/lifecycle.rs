@@ -1,4 +1,4 @@
-//! Full-profile lifecycle checks through the production plusplus constructor.
+//! Test the attributed map lifecycle through the editor.
 use super::*;
 
 fn bytes(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
@@ -114,7 +114,7 @@ fn attributed_new_map_create_save_close_and_reopen_reuses_shared_workflow() {
     assert!(!loaded.document.has_backing_file() && loaded.document.map().is_modified());
     assert!(loaded.attributed_assets.is_some());
     assert_eq!(bytes(dir.path()), before);
-    // The native save chooser is injected at its returned-path boundary.
+    // Supply the result path of the native Save dialog.
     let destination = dir.path().join("New.3x2.demo.ablk");
     h.state_mut().save_as_path(destination);
     crate::editor::save_feedback::tests::dismiss(&mut h);

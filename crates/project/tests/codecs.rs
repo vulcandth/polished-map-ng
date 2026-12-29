@@ -66,8 +66,8 @@ fn lz_malformed_data_is_bounded_and_never_panics() {
 
 #[test]
 fn lz_truncated_sequences_and_invalid_output_ranges_return_errors() {
-    // All seven commands plus a long header. None of the incomplete prefixes
-    // contains an end marker at a command boundary.
+    // Test all seven commands and a long header. No incomplete prefix has a terminator at a
+    // command boundary.
     let valid = [
         2, 0x12, 0x34, 0x56, 0x22, 0xab, 0x44, 1, 2, 0x62, 0x83, 0x80, 0xa2, 0x82, 0xc2, 0x82,
         0xec, 39, 0xff,
@@ -77,8 +77,8 @@ fn lz_truncated_sequences_and_invalid_output_ranges_return_errors() {
         assert!(decompress_lz(&valid[..end], 4096).is_err(), "prefix {end}");
     }
 
-    // Original code can read/write outside initialized data on these inputs;
-    // never send them to the C++ differential harness.
+    // The original code can access uninitialized data with these inputs. Keep them out of the
+    // C++ comparison tests.
     for input in [
         &[0x80, 0x80, 0xff][..],   // Relative address before the start.
         &[0, 7, 0x80, 0, 1, 0xff], // Absolute address in the unwritten tail.
@@ -156,8 +156,8 @@ fn capacity_and_padding_follow_storage_with_compatible_rust_imports() {
     );
     assert_eq!(decode_2bpp(&[0; 4112]), Err(CodecError::TileLength));
 
-    // Long zero-fill commands each emit 1024 bytes. Check both exact limits
-    // and a complete tile beyond each limit, even through the file reader.
+    // Each long zero command gives 1024 bytes. Test the file reader at each limit and one tile
+    // beyond it.
     for (banks, format) in [(1, ProjectFormat::Master), (2, ProjectFormat::PlusPlus)] {
         let mut data = [0xef, 0xff].repeat(banks * 4);
         data.push(0xff);

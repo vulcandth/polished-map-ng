@@ -1,9 +1,9 @@
-//! Automatic project context for Polished Map NG.
+//! Automatic project detection for Polished Map NG.
 //!
-//! Asset evidence follows both pinned config.cpp implementations (see
-//! upstream.lock.toml). Root markers locate a project, not its format: both
-//! project families can contain Makefile and main.asm. A .blk is also shared.
-//! Detection never writes or falls back to another parser after a load error.
+//! For the asset search sequence, see the two `config.cpp` revisions in `upstream.lock.toml`.
+//! The two formats can use `Makefile`, `main.asm` and `.blk`. Project markers locate the root
+//! only.
+//! Detection makes no file changes. A load error does not start another parser.
 #![deny(missing_docs)]
 
 use std::path::{Path, PathBuf};
@@ -17,41 +17,43 @@ use crate::{
     discovery::{Discovery, TilesetChoice, discover_context},
 };
 
-/// The on-disk attribute model, independent of application identity/preferences.
+/// Map asset format, independent of the application settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProjectFormat {
-    /// Classic per-tile palettes; the historical name is retained in the public API/JSON.
+    /// Classic palettes for each tile. The public API and JSON keep the original name.
     Master,
-    /// Per-occurrence attributes with two tile banks; public API/JSON retain the old name.
+    /// Two tile banks with attributes for each tile in a block. The public API and JSON keep
+    /// the original name.
     PlusPlus,
 }
 
-/// Where the project stores palette, flip and priority information.
-/// Unconfigured sessions start with the single-bank tile palette model.
+/// Location of palette, flip and priority data. The default is one bank with a palette map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AttributeStorage {
-    /// Palette and priority are associated with a raw tile through a palette map.
+    /// A palette map associates a palette and priority with each tile.
     #[default]
     TilePaletteMap,
-    /// Each tile occurrence stores palette, bank, flips and priority in a companion row.
+    /// An attribute file stores the palette, bank, flips and priority for each tile position
+    /// in a block.
     BlockOccurrences,
 }
 
-/// Map encoding is independent of tile attributes. Both models can import ASM.
+/// Map data format. The two tile formats permit assembly imports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MapEncoding {
     /// One raw block ID per byte.
     Binary,
-    /// Block IDs decoded from supported assembly data directives.
+    /// Block IDs from supported assembly data statements.
     Assembly,
 }
 
 impl AttributeStorage {
-    /// Valid binary map extensions, without the dot. The first is the default
-    /// for New and Save As. ASM imports always require a binary destination.
+    /// Binary map extensions without the dot. New and Save As use the first extension by
+    /// default.
+    /// For an assembly import, specify a binary destination.
     pub fn binary_extensions(self) -> &'static [&'static str] {
         match self {
             Self::TilePaletteMap => &["blk"],
@@ -89,7 +91,7 @@ impl ProjectFormat {
         self.attribute_storage().default_extension()
     }
 
-    /// Attribute ownership implied by this format, independent of map encoding.
+    /// Location of the attributes for this format. It is independent of the map encoding.
     pub fn attribute_storage(self) -> AttributeStorage {
         match self {
             Self::Master => AttributeStorage::TilePaletteMap,
@@ -97,7 +99,7 @@ impl ProjectFormat {
         }
     }
 
-    /// Physical tile capacity; editing limits/settings can be narrower.
+    /// Maximum number of tiles for the format. Editor settings can limit the available range.
     pub fn tile_capacity(self) -> usize {
         self.attribute_storage().tile_capacity()
     }
@@ -105,7 +107,7 @@ impl ProjectFormat {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-/// Reason a file contributes evidence for a storage model.
+/// Why a file indicates a particular format.
 pub enum FormatEvidenceKind {
     /// A format-specific map suffix, such as `.ablk`.
     MapExtension,
@@ -115,13 +117,13 @@ pub enum FormatEvidenceKind {
     OccurrenceAttributes,
     /// A classic `.bst` or assembly `.CEL` blockset.
     LegacyBlockset,
-    /// Binary block definitions without an occurrence-attribute companion are
-    /// also valid classic monochrome data; a palette map is not required.
+    /// Binary block definitions without tile attributes can indicate classic monochrome data.
+    /// A palette map is optional.
     UnattributedBlocks,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-/// One discovered fact used to select a loader or explain a conflict.
+/// A file and its role in the choice of loader.
 pub struct FormatEvidence {
     /// Storage model indicated by this fact.
     pub format: ProjectFormat,
@@ -131,8 +133,8 @@ pub struct FormatEvidence {
     pub path: PathBuf,
 }
 
-/// Detection is context, not validation of the assets' contents. The chosen
-/// loader must still validate all data, and must not retry another format.
+/// The result selects a loader. The loader must check all file contents. Do not retry with a
+/// different format on failure.
 #[derive(Debug)]
 pub struct DetectedFormat {
     format: ProjectFormat,
@@ -142,34 +144,35 @@ pub struct DetectedFormat {
 }
 
 impl DetectedFormat {
-    /// Selected storage model; its contents have not yet been decoded.
+    /// Selected format before the loader reads the assets.
     pub fn format(&self) -> ProjectFormat {
         self.format
     }
-    /// How the selected map bytes must be decoded.
+    /// Encoding of the map bytes.
     pub fn encoding(&self) -> MapEncoding {
         self.encoding
     }
-    /// Resolved root, dimensions and selected asset context.
+    /// Project root, dimensions and asset selection.
     pub fn metadata(&self) -> &MapMetadata {
         &self.metadata
     }
-    /// Facts considered during detection, retained for diagnostics.
+    /// File evidence for diagnostics.
     pub fn evidence(&self) -> &[FormatEvidence] {
         &self.evidence
     }
 }
 
 #[derive(Debug, Error)]
-/// Missing, contradictory or unreadable context; no fallback interpretation is applied.
+/// Missing, inconsistent or unreadable project data. The caller must resolve the error before
+/// a load.
 pub enum FormatDetectionError {
     #[error(transparent)]
     /// Discovery or file inspection failed.
     Project(#[from] ProjectError),
     #[error("{path}: choose a project folder and tileset to identify this map's attribute storage")]
-    /// No decisive asset evidence; the caller must supply project/tileset context.
+    /// The caller must supply more project or tileset information to determine the format.
     ContextRequired {
-        /// Map or tileset whose context is insufficient.
+        /// Map or tileset with insufficient data.
         path: PathBuf,
     },
     #[error(
@@ -177,11 +180,11 @@ pub enum FormatDetectionError {
     )]
     /// Supported metadata dialects disagree about the selected tileset.
     ConflictingTilesets {
-        /// Map whose metadata disagrees.
+        /// Map with conflicting metadata.
         path: PathBuf,
         /// Tileset selected by the classic metadata rules.
         master: String,
-        /// Tileset selected by the extended metadata rules.
+        /// Tileset from the attributed metadata rules.
         plusplus: String,
     },
     #[error(
@@ -191,14 +194,17 @@ pub enum FormatDetectionError {
     ConflictingEvidence {
         /// Map or tileset under inspection.
         path: PathBuf,
-        /// Conflicting facts; retained so callers can explain the ambiguity.
+        /// Conflicting evidence for the error message.
         evidence: Vec<FormatEvidence>,
     },
 }
 
-/// Nearest ancestor containing any supported root marker. An explicit root in
-/// `detect_map_format` bypasses this search. IO failures are never treated as
-/// evidence that an ancestor or asset does not exist.
+/// Find the nearest parent with `Makefile`, `makefile`, `main.asm` or `layout.link`.
+/// An explicit root in [`detect_map_format`] skips this search. Returns `None` if no marker
+/// exists.
+///
+/// # Errors
+/// Returns an error if the current directory or a project marker is inaccessible.
 pub fn try_find_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectError> {
     let absolute = if map.is_absolute() {
         map.to_path_buf()
@@ -217,9 +223,11 @@ pub fn try_find_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectError
     Ok(None)
 }
 
-/// Determine the storage model using the map's actual metadata or an explicitly
-/// selected *tileset*, never a global mode or the first directory-list entry.
-/// Missing/broken attributes do not trigger a fallback after choosing attributed storage.
+/// Determine the format from map metadata or the selected tileset.
+/// For a result with attributes, missing or incorrect data must stop the load.
+///
+/// # Errors
+/// Reports project search errors, insufficient evidence or conflicting metadata and assets.
 pub fn detect_map_format(
     map: &Path,
     root: Option<&Path>,
@@ -228,9 +236,9 @@ pub fn detect_map_format(
     MapInspection::read(map, root)?.detect(tileset)
 }
 
-/// One scan of a map's headers, dimensions and labeled tileset choices.
-/// Use this to populate Open options and determine initial storage without
-/// repeating directory scans. Read again when confirming a selection.
+/// Map headers, dimensions and labeled tilesets from one search. Use this result to initialize
+/// the Open dialog.
+/// Read the project again when the user confirms the selection.
 pub struct MapInspection {
     map: PathBuf,
     encoding: MapEncoding,
@@ -278,11 +286,11 @@ impl MapInspection {
         &self.discovered.choices
     }
 
-    /// Inspect asset evidence for the selected tileset or the discovered hint.
+    /// Examine the files for the selected tileset or the name from the project.
     ///
     /// # Errors
-    /// Reports contradictory, missing or inaccessible evidence. The caller
-    /// can still offer a choice using the names obtained before detection.
+    /// Reports conflicting, missing or inaccessible data. The caller can show the available
+    /// names from the initial search.
     pub fn detect(self, tileset: Option<&str>) -> Result<DetectedFormat, FormatDetectionError> {
         let Self {
             map,
@@ -324,8 +332,11 @@ impl MapInspection {
     }
 }
 
-/// Resolve a tileset independently of the currently open map's filename.
-/// Used when changing assets; no companion file is converted or written.
+/// Determine the tileset format independently of the current map name. This operation makes no
+/// file changes.
+///
+/// # Errors
+/// Returns an error for missing, inconsistent or inaccessible asset data.
 pub fn detect_tileset_format(
     root: &Path,
     tileset: &str,

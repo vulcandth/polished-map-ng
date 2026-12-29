@@ -1,4 +1,5 @@
-//! Real project smoke tests use an ignored, pinned checkout; no game assets are redistributed.
+//! Run basic checks on the reference checkout. Keep its assets out of the repository and
+//! packages.
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 use polished_map_project::{
@@ -81,8 +82,8 @@ fn pinned_contextual_palette_bank_edits_switches_and_exports_without_touching_pr
     let blocks = BlocksetDocument::open_in_project(&root, "johto").unwrap();
     let selected = tiles.palettes().selected();
     let bank = tiles.palettes().bank().clone();
-    // Explicit manual import matches automatic loading on the real table,
-    // without requiring a GUI or changing the on-disk project.
+    // Compare manual and automatic imports from the same project table. Leave the project
+    // files unchanged.
     let roof_path = polished_map_project::roof_palette_path(&root);
     let roof_bytes = fs::read(&roof_path).unwrap();
     let mut manual = ClassicTilesetDocument::open_for_map(
@@ -315,8 +316,8 @@ fn pinned_johto_tileset_edit_save_and_reopen_preserves_other_pixels_and_sources(
         doc.content_hash(blocks.blockset()),
         reopened.content_hash(blocks.blockset())
     );
-    // Validate decoding and serialization on real data, without claiming an
-    // original-application differential or redistributing its assets.
+    // Test decoding and serialization on real data. This test does not run the original
+    // application.
     let encoded = fs::read(temp.path().join("gfx/tilesets/johto.png")).unwrap();
     assert_eq!(&encoded[24..26], &[2, 0]);
     for (path, bytes) in originals {
@@ -399,7 +400,7 @@ fn pinned_pokecrystal_roofs_load_without_changing_base_graphics() {
         base == reloaded,
         "loading a roof must not change a later base load"
     );
-    // Edit only a temporary copy of the real blockset; never alter the fixture.
+    // Edit only a temporary copy of the blockset. Keep the reference project unchanged.
     let mut blocks =
         polished_map_project::BlocksetDocument::open_in_project(&root, "johto").unwrap();
     let source = blocks.path().to_path_buf();
@@ -543,8 +544,8 @@ fn pinned_pokecrystal_maps_discover_open_and_render() {
     let root = PathBuf::from(
         std::env::var_os("POLISHED_MAP_POKECRYSTAL").expect("set POLISHED_MAP_POKECRYSTAL"),
     );
-    // Named map dimensions from the pinned map_constants.asm, with the
-    // source's three-block border included in the headless requirement.
+    // Use dimensions from map_constants.asm. Include the three-block border in the buffer
+    // size.
     for (name, required) in [
         ("NewBarkTown", 240),
         ("GoldenrodCity", 624),
@@ -596,9 +597,10 @@ fn pinned_pokecrystal_maps_discover_open_and_render() {
     );
     assert_eq!(opened, 236);
     assert_eq!(graphics.len(), 35);
-    // These shared files have no matching map-name metadata in the pinned project.
-    // Upstream also asks the user to choose dimensions/tileset. Use a real owning
-    // map for explicit options here; do not invent a unique owner in discovery.
+    // The project has no map name metadata for these shared files. The original editor asks
+    // for dimensions and a tileset.
+    // Supply options from one map that uses each file. The search cannot choose a unique
+    // owner.
     let shared = [
         ("DeptStore1F", "GoldenrodDeptStore1F"),
         ("DeptStore2F", "GoldenrodDeptStore2F"),

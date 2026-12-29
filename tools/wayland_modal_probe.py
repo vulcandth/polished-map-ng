@@ -1,7 +1,7 @@
-"""Verify native modal ownership on a private Wayland protocol peer.
+"""Test modal window ownership with a private Wayland peer.
 
-Checks all parent identities, optional modal hints, nesting, recreation, and
-teardown. No desktop, GPU or GUI automation; compositor placement is separate.
+Examine each parent, optional modal hints, nesting, replacement and resource removal.
+No desktop, GPU or GUI automation is necessary. Test window placement with a compositor.
 """
 import json
 import os

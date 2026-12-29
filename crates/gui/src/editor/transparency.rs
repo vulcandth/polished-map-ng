@@ -1,12 +1,13 @@
-//! master initialize/transparent_cb/apply_transparency/exit_cb and main.cpp.
-//! LGPL-3.0-only. Opacity belongs to the native window, never rendered map data.
+//! Window opacity from `initialize`, `transparent_cb`, `apply_transparency`, `exit_cb` and
+//! `main.cpp`.
+//! LGPL-3.0-only. Opacity affects only the native window. Map pixels stay unchanged.
 use super::*;
 use polished_map_platform::{OpacityError, WindowOpacity};
 
 #[derive(Default)]
 pub(super) struct Transparency {
-    // Preserve startup intent if this desktop cannot apply it. The menu reflects
-    // accepted native requests, so a failed restore does not claim transparency.
+    // Keep the saved preference if the desktop cannot apply it. The menu shows the state that
+    // the system accepted.
     preferred: bool,
     applied: bool,
     pending: Option<bool>,
@@ -73,8 +74,8 @@ impl Editor {
                 self.complete_transparency(enabled, result.map_err(OpacityError::Unsupported));
             }
             if let Some(reason) = egui_winit::window_opacity::take_unavailable(ctx, viewport) {
-                // The native adapter reset the root AND frame to opaque. Retain
-                // startup intent, but never leave the menu claiming transparency.
+                // The adapter restored full opacity to the window and frame. Keep the
+                // preference and clear the menu mark.
                 self.transparency.applied = false;
                 self.error = Some(reason.to_owned());
             }

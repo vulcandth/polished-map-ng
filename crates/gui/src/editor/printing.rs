@@ -1,5 +1,6 @@
-//! master Print_Options_Dialog, Main_Window::print_cb and print preferences.
-//! LGPL-3.0-only. Native picker/worker dispatch is separate from headless UI tests.
+//! Print settings and output from `Print_Options_Dialog` and `Main_Window::print_cb` in the
+//! classic reference source.
+//! LGPL-3.0-only. Headless tests can replace the native file dialog and worker.
 use super::*;
 use menu_popup::ShortcutHint;
 use polished_map_core::{
@@ -114,8 +115,8 @@ fn export_file(
         .save_file()
 }
 
-/// Native choosers confirm the selected file. Confirm again only if the
-/// default extension changes the destination to another existing file.
+/// The native dialog confirms the chosen path. Ask again only if the default extension selects
+/// a different existing file.
 fn approved_export(path: &std::path::Path, extension_added: bool, exists: bool) -> bool {
     !extension_added
         || !exists
@@ -267,7 +268,7 @@ impl Editor {
             );
             let font = egui::TextStyle::Body.resolve(ui.style());
             let measure = |label: &str| crate::editor::fonts::width(ui, &font, label);
-            // text_width(label,pad) adds pad on BOTH sides in master utils.cpp.
+            // In utils.cpp, text_width(label, pad) adds pad on each side.
             let heading = measure("Show:") + 8.0;
             let labels = ["Grid", "IDs", "Priority", "Events", "Warp IDs"];
             let widths = labels.map(|label| measure(label) + 4.0 + 22.0);
@@ -348,7 +349,7 @@ impl Editor {
         let decision = modal.decision(ctx, clicked, !copy);
         let cancel = decision == actions::Decision::Cancel;
         if !busy && (decision != actions::Decision::Pending || copy) {
-            // The source stores all five values BEFORE checking cancellation.
+            // The original dialog stores all five values before the cancellation check.
             if let Some(layout) = form.sheet {
                 self.blockset_print = BlocksetPrint {
                     layout,
@@ -373,8 +374,8 @@ impl Editor {
                     },
                     Some(&form),
                 );
-                // Keep the native surface focused until Wayland has accepted the
-                // asynchronous selection. Closing it first can clear seat focus.
+                // Keep the window in focus until Wayland accepts the selection. An early close
+                // can clear the seat focus.
                 if copy {
                     self.print_form = Some(form);
                 }
@@ -384,8 +385,8 @@ impl Editor {
         }
     }
 
-    /// Native App adapter injects picker and worker; interaction tests can supply
-    /// deterministic adapters without opening a chooser or touching the clipboard.
+    /// The native application supplies the file dialog and worker. Tests can replace them to
+    /// avoid native dialogs and clipboard access.
     pub(super) fn dispatch_print(
         &mut self,
         ctx: &egui::Context,

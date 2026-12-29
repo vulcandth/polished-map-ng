@@ -1,7 +1,7 @@
-//! Pinned master/plusplus map-buttons.cpp::Pixel_Button::handle and
-//! Tileset_Window/Roof_Window::change_pixel_cb. Process delivered pointer events
-//! in order, including a complete gesture in one frame; do not invent pixels
-//! between native motion events. LGPL-3.0-only.
+//! Pixel input from `Pixel_Button::handle` in `map-buttons.cpp` and `change_pixel_cb` in
+//! `Tileset_Window` and `Roof_Window`.
+//! Process pointer events in order, even within one frame. Paint only the pixels that receive
+//! events. LGPL-3.0-only.
 use super::*;
 use crate::editor::pointer::{self, PaintAction};
 

@@ -1,17 +1,17 @@
-//! Whole-window opacity from master Main_Window::apply_transparency (LGPL-3.0-only).
-//! macOS uses NSWindow's equivalent because upstream's non-Windows path is X11.
+//! Window opacity from `Main_Window::apply_transparency` (LGPL-3.0-only).
+//! The macOS adapter uses `NSWindow`. Linux has separate X11 and Wayland paths.
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod native;
 
-/// The two source settings, without an arbitrary-opacity extension.
+/// The two opacity settings for a native window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowOpacity {
     #[default]
     /// Full opacity.
     Opaque,
-    /// The supported translucent mode: 75% opacity.
+    /// Translucent window at 75% opacity.
     Transparent,
 }
 
@@ -24,7 +24,7 @@ impl WindowOpacity {
         }
     }
 
-    /// Win32 uses floor(alpha * 255), hence 191 rather than rounded 192.
+    /// Win32 alpha in the range 0 to 255. At 75%, `floor(alpha * 255)` gives 191.
     pub const fn alpha8(self) -> u8 {
         match self {
             Self::Opaque => u8::MAX,
@@ -32,7 +32,7 @@ impl WindowOpacity {
         }
     }
 
-    /// X11 CARDINAL / Wayland multiplier, retaining floor(alpha * UINT32_MAX).
+    /// X11 CARDINAL or Wayland multiplier, equal to `floor(alpha * UINT32_MAX)`.
     pub const fn alpha32(self) -> u32 {
         match self {
             Self::Opaque => u32::MAX,
@@ -42,12 +42,12 @@ impl WindowOpacity {
 }
 
 #[derive(Debug, thiserror::Error)]
-/// Failure to apply a window-opacity request; callers retain the last accepted state.
+/// Failure to set window opacity. The caller keeps the last state that the system accepted.
 pub enum OpacityError {
     #[error(
         "Wayland opacity must be dispatched through the window's native connection and event queue"
     )]
-    /// Use the existing winit Wayland connection rather than this handle-only API.
+    /// Use the window's current winit connection and queue on Wayland.
     WaylandProtocolRequired,
     #[error("Native window handle unavailable: {0}")]
     /// A borrowed window or display handle is unavailable.
@@ -56,15 +56,20 @@ pub enum OpacityError {
     /// This platform or handle type has no supported opacity implementation.
     Unsupported(&'static str),
     #[error("Could not set window opacity: {0}")]
-    /// The native API rejected the request, with a platform diagnostic.
+    /// The native interface rejected the request and supplied a diagnostic message.
     Native(String),
 }
 
-/// Set the owner's whole-window opacity on its UI thread. Handles are borrowed
-/// only for this call and never retained. X11 completion means the property was
-/// sent; a compositor must honor it. This does not alter client drawing/exports.
-/// Wayland returns [`OpacityError::WaylandProtocolRequired`]; the caller must
-/// dispatch through the patched winit window on its existing connection/queue.
+/// Set the opacity of the complete window on its UI thread. The function borrows handles only
+/// for the call.
+/// On X11, success confirms that the adapter sent the property. The compositor controls the
+/// visible effect.
+/// The setting has no effect on map pixels or exports.
+///
+/// # Errors
+/// On Wayland, returns [`OpacityError::WaylandProtocolRequired`]. Use the winit window with
+/// its current connection and queue.
+/// Other errors indicate an unavailable handle, an unsupported system or a failed native call.
 pub fn set_window_opacity(
     owner: &(impl HasWindowHandle + HasDisplayHandle),
     opacity: WindowOpacity,

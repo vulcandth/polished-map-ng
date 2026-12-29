@@ -1,19 +1,19 @@
-//! Native map editor and deterministic egui embedding surface.
+//! Desktop map editor and egui controls for embedded use.
 //!
-//! Desktop callers normally use [`NativeStartup::discover_ng`] and
-//! [`NativeStartup::run`]. [`Editor::new_ng`] embeds the same editor in an
-//! existing eframe application. Both paths detect the asset format when loading a map.
+//! Use [`NativeStartup::discover_ng`] and [`NativeStartup::run`] for the desktop application.
+//! Use [`Editor::new`] in an existing eframe application. In each case, the editor detects the
+//! format when it opens a map.
 //!
-//! # Contributor entry points
+//! # Source layout
 //!
-//! `editor` owns session state and coordinates feature modules. Its `startup`
-//! module builds sessions, `frame` drives input/drawing, `documents` dispatches
-//! storage-specific operations, and `widgets` contains reusable controls.
-//! [`geometry`] holds testable layout calculations without creating a window.
-//! Editing and persistence belong in `polished_map_core` and
-//! `polished_map_project`, respectively.
+//! `editor` manages each session. `startup` creates it. `frame` handles input and display.
+//! `documents` selects the adapter for each format. `widgets` supplies the common controls.
 //!
-//! LGPL-3.0-only; upstream adaptations retain attribution in their modules.
+//! [`geometry`] calculates the layout without a window.
+//! `polished_map_core` provides the edit operations. `polished_map_project` reads and writes
+//! the files.
+//!
+//! LGPL-3.0-only. Each module identifies the original source where applicable.
 
 #![deny(missing_docs)]
 

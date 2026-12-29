@@ -1,4 +1,4 @@
-//! Search and free-text collision edits through real project loading and saving.
+//! Test collision search and text input through project file operations.
 use super::*;
 use crate::editor::block_workflow_tests::open_block;
 use egui::{Key, Modifiers};
@@ -123,7 +123,7 @@ fn collision_tab_and_typing_in_one_frame_replace_only_the_new_field() {
             Some("XWALL")
         );
 
-        // A frame can contain both Tab and the first characters for the next field.
+        // A frame can contain Tab and the first characters for the next field.
         let [down, up] = crate::editor::widgets::tab_events(Modifiers::NONE);
         h.input_mut().events.extend([
             egui::Event::Text("Y".into()),

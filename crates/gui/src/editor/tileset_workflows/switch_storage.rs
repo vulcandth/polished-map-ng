@@ -1,5 +1,5 @@
-//! Asset-model changes preserve the byte map and event histories. Prepare and
-//! render everything before changing active storage or palette caches.
+//! Keep the map bytes and history of map and event edits across a format change.
+//! Prepare all assets and render the result before a change to the format or palette cache.
 use super::*;
 
 impl Editor {
@@ -15,8 +15,8 @@ impl Editor {
             .with_other_storage(name)
             .map_err(|e| e.to_string())?;
         let palettes = self.palettes_for_open(document.storage());
-        // First use of this model imports project colors. Returning to a cached
-        // model retains its full session, including edits, as Change Tileset does.
+        // On first use, import colors from the project. When the format has a previous
+        // session, restore it with its edits.
         let initialize_palettes = self.inactive_palettes.is_none();
         let mut warnings = Vec::new();
         let mut candidate = Loaded::prepare_assets(

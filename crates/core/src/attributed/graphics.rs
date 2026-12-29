@@ -1,6 +1,8 @@
-//! Pinned plusplus deep-tile.cpp, tileset-window.cpp, metatileset.cpp and
-//! image.cpp. LGPL-3.0-only. Pixel algorithms and map/Print composition are shared
-//! with master; occurrence attributes and raw definition state remain separate.
+//! Raw tile data for attributed blocks. The code adapts `deep-tile.cpp`, `tileset-window.cpp`,
+//! `metatileset.cpp` and `image.cpp` from Polished Map++. LGPL-3.0-only.
+//!
+//! The two formats share the pixel operations and the map and Print code. Each format keeps
+//! its own rules for tile attributes and definition flags.
 use super::{AttributeBlockset, BankOrder, Error, TileReference};
 use crate::{
     Map, Palette, Point, RasterError, RgbImage, Tile, TilesetError, UNDEFINED_COLORS, pixel_edit,
@@ -11,19 +13,21 @@ const MONOCHROME: Palette = [[255; 3], [85; 3], [170; 3], [0; 3]];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-/// Serializable copy of one tile and its definition flag; occurrence attributes are separate.
+/// A copy of one tile and its definition flag for serialization. The block stores the
+/// attributes independently.
 pub struct RawTileSnapshot {
-    /// 64 row-major hue indices in 0–3; validated when applied.
+    /// 64 hue indices from 0 to 3 in row order. The command checks each value.
     pub pixels: Vec<u8>,
-    /// Whether the tile is defined for preview and export trimming.
+    /// True if the tile has a definition for previews and export.
     pub defined: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-/// Pixel and definition-state edits; never changes palettes/flips on block occurrences.
+/// Changes to pixels and definition flags. The operations keep the palette and flips of each
+/// tile position.
 pub enum RawTileCommand {
-    /// Restore one pixel/definition snapshot.
+    /// Restore the pixels and definition flag of one tile.
     Set {
         /// Loaded raw tile index in graphics-sheet order.
         tile: u16,
@@ -80,29 +84,30 @@ pub enum RawTileCommand {
         /// Second raw tile index.
         b: u16,
     },
-    /// Clear all pixels and mark the tile undefined.
+    /// Clear all pixels. Set the definition flag to false.
     Delete {
         /// Loaded raw tile index in graphics-sheet order.
         tile: u16,
     },
-    /// Quantize RGB pixels into the sheet, clipping to its enabled extent.
+    /// Convert RGB pixels to tile hues within the enabled sheet area.
     ImportRgb {
         /// Loaded raw tile index in graphics-sheet order.
         tile: u16,
-        /// Input image width in pixels, in 1–2048.
+        /// Image width in pixels (1 to 2048).
         width: u16,
-        /// Input image height in pixels, in 1–2048.
+        /// Image height in pixels (1 to 2048).
         height: u16,
-        /// Packed row-major RGB bytes, exactly width × height × 3.
+        /// RGB bytes in row order. The length must equal width × height × 3.
         pixels: Vec<u8>,
         #[serde(default)]
-        /// Allow import into all 32 sheet rows instead of the first 16.
+        /// Permit an import into all 32 rows. The default limit is 16 rows.
         allow_512: bool,
     },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-/// Validated 1–512 raw tiles and matching definition flags, without palette ownership.
+/// A sheet of 1 to 512 tiles with a definition flag for each tile. The sheet stores no
+/// palettes.
 pub struct RawTileset {
     tiles: Vec<Tile>,
     defined: Vec<bool>,
@@ -110,10 +115,11 @@ pub struct RawTileset {
 }
 
 impl RawTileset {
-    /// Construct a clean raw sheet.
+    /// Create a sheet with no unsaved changes.
     ///
     /// # Errors
-    /// Returns [`Error::GraphicsLength`] for an empty/oversized sheet or mismatched flags.
+    /// Returns [`Error::GraphicsLength`] if the count is outside 1 to 512 or the number of
+    /// flags differs.
     pub fn new(tiles: Vec<Tile>, defined: Vec<bool>) -> Result<Self, Error> {
         if tiles.is_empty() || tiles.len() > 512 || tiles.len() != defined.len() {
             return Err(Error::GraphicsLength);
@@ -128,15 +134,15 @@ impl RawTileset {
     pub fn tiles(&self) -> &[Tile] {
         &self.tiles
     }
-    /// Definition flags corresponding one-to-one to [`Self::tiles`].
+    /// One definition flag for each tile in [`Self::tiles`].
     pub fn defined(&self) -> &[bool] {
         &self.defined
     }
-    /// Whether a successful edit has marked the raw sheet dirty.
+    /// True if the sheet has an edit since the last save or load.
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Clear the dirty flag after persistence succeeds.
+    /// After a successful save, clear the change indicator.
     pub fn mark_saved(&mut self) {
         self.modified = false;
     }
@@ -147,10 +153,10 @@ impl RawTileset {
             Err(Error::TileIndex(id))
         }
     }
-    /// Copy one tile for clipboard/draft operations.
+    /// Copy one tile for a draft or the clipboard.
     ///
     /// # Errors
-    /// Returns [`Error::TileIndex`] when the tile is not loaded.
+    /// Returns [`Error::TileIndex`] if the sheet does not contain the tile.
     pub fn snapshot(&self, tile: u16) -> Result<RawTileSnapshot, Error> {
         let i = self.index(tile)?;
         Ok(RawTileSnapshot {
@@ -158,10 +164,10 @@ impl RawTileset {
             defined: self.defined[i],
         })
     }
-    /// Apply a command batch on a clone and publish only after every command validates.
+    /// Apply a command batch to a copy. Replace the sheet only if all commands succeed.
     ///
     /// # Errors
-    /// Invalid indices, hues or image payloads leave the original sheet unchanged.
+    /// Invalid indices, hues or image data leave the original sheet unchanged.
     pub fn apply_batch(&mut self, commands: &[RawTileCommand]) -> Result<(), Error> {
         let mut draft = self.clone();
         for c in commands {
@@ -170,10 +176,11 @@ impl RawTileset {
         *self = draft;
         Ok(())
     }
-    /// Validate and apply one pixel command, marking the sheet dirty even for a no-op.
+    /// Apply one pixel command. A successful command sets the change indicator even if the
+    /// data stays the same.
     ///
     /// # Errors
-    /// Invalid indices, hues or image payloads leave the original sheet unchanged.
+    /// Invalid indices, hues or image data leave the original sheet unchanged.
     pub fn apply(&mut self, command: &RawTileCommand) -> Result<(), Error> {
         match command {
             RawTileCommand::Set { tile, value } => {
@@ -274,8 +281,8 @@ impl RawTileset {
         self.defined = defined;
         Ok(())
     }
-    /// Unlike master, clear every unused blank tile, including tile zero and
-    /// interior holes. Keep its pixels and the sticky dirty state unchanged.
+    /// Clear the definition flag for each unused blank tile, even at index zero or inside the
+    /// sheet. The pixels and change indicator stay the same.
     pub fn trim_unused(&mut self, blocks: &AttributeBlockset, order: BankOrder) {
         let mut used = [false; 512];
         for (offsets, attrs) in blocks.offsets().blocks().iter().zip(blocks.attributes()) {
@@ -289,7 +296,10 @@ impl RawTileset {
             }
         }
     }
-    /// Monochrome raw-tile preview; undefined tiles use the source diagnostic palette.
+    /// Render a monochrome tile preview. An undefined tile uses the diagnostic colors.
+    ///
+    /// # Errors
+    /// Returns [`Error::TileIndex`] if the tile is outside the sheet.
     pub fn render_tile(&self, id: u16) -> Result<RgbImage, Error> {
         let i = self.index(id)?;
         let palette = if self.defined[i] {
@@ -307,8 +317,11 @@ impl RawTileset {
                 .collect(),
         })
     }
-    /// Export linear sheet order with white row padding. Bound the source tail
-    /// before scanning, avoiding upstream image.cpp's nonzero-offset overread.
+    /// Export tiles in sheet order with white padding. Without an explicit count, the scan
+    /// stops at the last defined tile in the specified range.
+    ///
+    /// # Errors
+    /// Returns a layout error for an empty region or a region outside the sheet.
     pub fn export_region(&self, offset: usize, count: Option<usize>) -> Result<RgbImage, Error> {
         let tail = self
             .defined
@@ -334,8 +347,8 @@ impl RawTileset {
     }
 }
 
-/// CPU canvas/Print renderer. Per-occurrence palettes and flips are resolved
-/// here; the shared map/Print compositor never assumes master tile attributes.
+/// CPU renderer for the canvas and Print. It applies the palette and flips for each tile
+/// position in a block.
 #[derive(Clone, Debug)]
 pub struct Graphics {
     raw: RawTileset,
@@ -376,9 +389,10 @@ impl Graphics {
             .ok()
             .map(|tiles| tiles.map(|t| t.priority()))
     }
-    /// Render a 32×32 block. Absent IDs use the shared empty-block image.
-    /// The fallible signature matches the shared rendering interface; this adapter
-    /// currently has no error-producing branch.
+    /// Render a 32 × 32 block. A missing ID gives the empty block image.
+    ///
+    /// The shared renderer interface permits errors. This implementation always returns an
+    /// image.
     pub fn render_block(&self, id: u8) -> Result<RgbImage, RasterError> {
         let Ok(tiles) = self.blocks.block(id) else {
             return Ok(crate::raster::empty_block());
@@ -397,8 +411,8 @@ impl Graphics {
             pixels,
         })
     }
-    /// Render one occurrence for the block editor using the same roof, palette,
-    /// undefined-color and flip rules as the map compositor.
+    /// Render one tile in the block editor with the same roof, palette, undefined colors and
+    /// flips as the map.
     pub fn render_tile(&self, tile: TileReference) -> RgbImage {
         RgbImage {
             width: 8,
@@ -431,25 +445,26 @@ impl Graphics {
         }
         pixels
     }
-    /// Compose the complete map from block images using the shared CPU renderer.
+    /// Make the complete map from block images with the shared CPU renderer.
     ///
     /// # Errors
-    /// Propagates composition errors from the shared renderer.
+    /// Returns errors from the shared renderer.
     pub fn render_map(&self, map: &Map) -> Result<RgbImage, RasterError> {
         crate::raster::render_map(self, map)
     }
-    /// Render every defined block in ID order, 16 columns wide, with black padding.
+    /// Render the blocks in ID order with 16 columns and black padding.
     ///
     /// # Errors
-    /// Returns the raster error if a block cannot be rendered.
+    /// Returns a raster error if the renderer cannot make a block image.
     pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
         crate::raster::render_sheet(self, self.block_count())
     }
 
-    /// Compose map pixels and optional overlays using caller-provided text masks.
+    /// Render a map with optional overlays and text masks from the caller.
     ///
     /// # Errors
-    /// Propagates rasterization failures, invalid text masks and compositor bounds errors.
+    /// Invalid text masks, raster errors or an image outside the size limits can stop the
+    /// operation.
     pub fn render_print<F>(
         &self,
         map: &Map,

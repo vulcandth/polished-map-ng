@@ -1,4 +1,4 @@
-//! Windows ChooseColorW bridge matching master palette-window.cpp.
+//! Windows paths, message fonts and the `ChooseColorW` dialog from `palette-window.cpp`.
 #![allow(unsafe_code)]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::UI::Controls::Dialogs::{
@@ -9,8 +9,9 @@ pub(super) fn legacy_roaming_appdata() -> Option<std::path::PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::UI::Shell::{CSIDL_APPDATA, SHGFP_TYPE_CURRENT, SHGetFolderPathW};
     let mut buffer = [0u16; 260];
-    // SAFETY: writable MAX_PATH buffer for this synchronous query; null handles
-    // select the current user. No CSIDL_FLAG_CREATE, so this cannot create data.
+    // SAFETY: This synchronous query has a writable MAX_PATH buffer. Null handles select the
+    // current user.
+    // The flags exclude CSIDL_FLAG_CREATE, so the query cannot create data.
     let result = unsafe {
         SHGetFolderPathW(
             std::ptr::null_mut(),
@@ -31,12 +32,13 @@ pub(super) fn message_font_family() -> Option<String> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         NONCLIENTMETRICSW, SPI_GETNONCLIENTMETRICS, SystemParametersInfoW,
     };
-    // SAFETY: NONCLIENTMETRICSW is a plain Win32 output struct; zero initializes
-    // its integer/LOGFONT fields, then cbSize supplies the required ABI size.
+    // SAFETY: NONCLIENTMETRICSW contains only integers and LOGFONT fields. Zero initializes
+    // these fields.
+    // Set cbSize to the required ABI size before the call.
     let mut metrics: NONCLIENTMETRICSW = unsafe { std::mem::zeroed() };
     metrics.cbSize = std::mem::size_of::<NONCLIENTMETRICSW>() as u32;
-    // SAFETY: writable, aligned output remains alive throughout this synchronous
-    // read-only system-settings query. No callback, owner or persistence flags.
+    // SAFETY: The aligned, writable output stays valid for the synchronous query.
+    // The call uses no callback, owner or flags that store changes.
     let ok = unsafe {
         SystemParametersInfoW(
             SPI_GETNONCLIENTMETRICS,
@@ -55,14 +57,17 @@ pub(super) fn message_font_family() -> Option<String> {
         .flatten()
 }
 
-/// Custom colors persist for this application session, without mutable globals.
+/// Store custom colors for the life of this picker.
 #[derive(Default)]
 pub struct ColorPicker {
     custom_colors: [u32; 16],
 }
 impl ColorPicker {
-    /// Run the native modal chooser on the owner's UI thread. Cancel leaves the
-    /// caller's color unchanged; genuine common-dialog failures return an error.
+    /// Open the native color dialog on the owner's UI thread. Returns `None` on cancellation.
+    ///
+    /// # Errors
+    /// Returns an error for an unavailable or non-Windows handle or if the native dialog
+    /// fails.
     pub fn choose(
         &mut self,
         owner: &impl HasWindowHandle,
@@ -80,17 +85,18 @@ impl ColorPicker {
             Flags: CC_FULLOPEN | CC_RGBINIT,
             ..Default::default()
         };
-        // SAFETY: options has the correct ABI and size; the borrowed owner handle
-        // and exclusively borrowed writable 16-COLORREF array remain valid during
-        // this synchronous call. No hook/template flags or pointers are enabled.
-        // The GUI invokes this on its UI thread with a live palette-window owner
-        // (or eframe's root Frame for the embedded fallback).
+        // SAFETY: The options have the required ABI and size. The borrowed owner and 16
+        // writable COLORREF entries stay valid throughout the synchronous call.
+        // Only this call has write access to the array. The options enable no hooks or
+        // templates.
+        // The UI thread supplies the live palette window or the root frame for an embedded
+        // dialog.
         if unsafe { ChooseColorW(&mut options) } != 0 {
             let c = options.rgbResult;
             Ok(Some([c as u8, (c >> 8) as u8, (c >> 16) as u8]))
         } else {
-            // SAFETY: Parameterless status query immediately after this thread's
-            // common dialog returned, with no intervening common-dialog call.
+            // SAFETY: This thread calls the status query immediately after the dialog returns.
+            // No other dialog call intervenes.
             let error = unsafe { CommDlgExtendedError() };
             if error == 0 {
                 Ok(None)

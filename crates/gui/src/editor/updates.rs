@@ -1,4 +1,4 @@
-//! User-initiated GitHub release checks. No updater process or startup network I/O.
+//! Search GitHub releases only on request. Startup uses no network connection.
 use super::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -128,8 +128,8 @@ fn select(bytes: &[u8], commit: Option<&str>, suffix: Option<&str>) -> Result<Re
     })
 }
 
-// Use only the OS-provided curl, without local curl configuration. Bound
-// reads ourselves too, since older curl versions trust Content-Length.
+// Use the system curl and skip local settings. Limit the response because older versions can
+// trust Content-Length.
 fn fetch(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     #[cfg(windows)]
     let path =
@@ -333,7 +333,7 @@ impl Updates {
         ui.add(egui::Label::new(egui::RichText::new(message).strong()).truncate())
             .on_hover_text(message);
         ui.hyperlink_to("Open release page", link);
-        // Resizing the window changes the space between the content and footer.
+        // Window size controls the space between the content and footer.
         ui.add_space((ui.available_height() - actions::SIZE.y).max(0.0));
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

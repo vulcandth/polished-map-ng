@@ -48,8 +48,9 @@ fn explicit_tile_modes_reload_slots_and_palettes_without_mutating_source_or_file
                 new.palettes().content_hash(),
                 original.palettes().content_hash()
             );
-            // Tileset::read_graphics: source indices 60..df shift +20;
-            // e0..ff wrap -80 when the full 256-tile option is disabled.
+            // With 256 Tiles off, Tileset::read_graphics moves indices $60 through $DF up by
+            // $20.
+            // It moves $E0 through $FF down by $80.
             for i in 0..256 {
                 let slot = if allow_256 || i < 0x60 {
                     i
@@ -215,7 +216,7 @@ fn replacement_reloads_assets_and_keeps_session_palettes_roof_and_modes() {
             .pixels[..3],
         &[17, 34, 51]
     );
-    // Successful preparation and malformed/missing assets never mutate the source session.
+    // Keep the source session unchanged after success and after a missing or invalid asset.
     fs::write(root.join("data/tilesets/01_metatiles.bin"), [0; 15]).unwrap();
     assert!(doc.prepare_replacement("01").is_err());
     assert!(doc.prepare_replacement("missing").is_err());

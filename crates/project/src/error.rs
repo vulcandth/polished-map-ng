@@ -1,43 +1,43 @@
-//! Shared project errors and stable CLI error-code mapping. LGPL-3.0-only.
+//! Project errors and CLI categories. LGPL-3.0-only.
 use crate::codecs::CodecError;
 use polished_map_core::{BlocksetError, MapError, RasterError};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-/// Project I/O, parsing, model-validation, or guarded-save failure.
+/// File access, format, model or save errors.
 ///
-/// Use [`Self::code`] for the existing CLI/JSON category; display text adds
-/// context for humans. A conflict requires reloading or observing a new target.
+/// Use [`Self::code`] for the CLI JSON category. The display text gives details for the user.
+/// After a conflict, reload the file or check the destination again.
 pub enum ProjectError {
     #[error("{path}: {source}")]
     /// A filesystem operation failed.
     Io {
-        /// Affected file, or recovery directory for `RecoveryRequired`.
+        /// File or directory for the failed operation.
         path: PathBuf,
         #[source]
         /// Underlying operating-system error.
         source: std::io::Error,
     },
     #[error("{path}: {message}")]
-    /// A file, path, or requested format is unsupported or malformed.
+    /// The file, path or requested format is invalid or unsupported.
     Format {
-        /// Affected file, or recovery directory for `RecoveryRequired`.
+        /// Path of the invalid input or output.
         path: PathBuf,
         /// Human-readable explanation of the failure.
         message: String,
     },
     #[error("{0} changed on disk since it was read; reload or preview again before saving")]
-    /// Observed file content changed before a guarded operation.
+    /// The file changed after the previous check.
     Conflict(PathBuf),
     #[error(
         "paired save failed and could not fully roll back; recovery files are in {path}: {message}"
     )]
-    /// A multi-file save failed and rollback left recovery files.
+    /// A save failed and the writer could not restore all files.
     RecoveryRequired {
-        /// Affected file, or recovery directory for `RecoveryRequired`.
+        /// Directory with the recovery files.
         path: PathBuf,
-        /// Human-readable explanation of the failure.
+        /// Description of the failure to restore the files.
         message: String,
     },
     #[error("map dimensions are unknown; supply width/height or use Name.WxH.tileset.blk")]
@@ -46,10 +46,10 @@ pub enum ProjectError {
     #[error(
         "{0}\nTo skip automatic special palettes, turn off Options → Auto-Load Special Palettes."
     )]
-    /// A map's optional automatic special-palette import failed.
+    /// The automatic import of a special palette failed.
     AutomaticSpecialPalette(#[source] Box<ProjectError>),
     #[error("this map has no backing file; use Save As")]
-    /// An unsaved or context-changed map requires Save As.
+    /// After a new map, assembly import or format change, use Save As.
     DestinationRequired,
     #[error(transparent)]
     /// The byte-map model rejected an operation.
@@ -61,7 +61,8 @@ pub enum ProjectError {
     /// Classic block or collision validation failed.
     Blockset(#[from] BlocksetError),
     #[error(transparent)]
-    /// Attributed model validation failed; the variant name is retained for API compatibility.
+    /// The attributed model rejected the data. The variant keeps its original name for API
+    /// compatibility.
     PlusPlus(#[from] polished_map_core::attributed::Error),
     #[error(transparent)]
     /// Tile pixels, attributes, or an export layout are invalid.
@@ -87,9 +88,9 @@ impl ProjectError {
             message: error.to_string(),
         }
     }
-    /// Stable machine-readable category used in CLI JSON errors.
+    /// Category for CLI errors in JSON.
     ///
-    /// Historical category spellings remain unchanged for existing consumers.
+    /// Existing clients depend on the exact category names.
     pub fn code(&self) -> &'static str {
         match self {
             Self::AutomaticSpecialPalette(source) => source.code(),

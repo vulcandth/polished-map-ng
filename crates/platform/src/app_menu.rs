@@ -1,6 +1,6 @@
-//! AppKit bridge for the desktop menu. The editor owns commands and validation.
-//! The target only queues actions and wakes the event loop. It never borrows
-//! editor state during nested AppKit tracking or dialog callbacks.
+//! AppKit adapter for the application menu. The editor owns commands and checks their state.
+//! The target queues actions and wakes the event loop. It never borrows editor state in nested
+//! menu or dialog callbacks.
 #![allow(unsafe_code)]
 use super::MenuItem;
 use objc2::{AnyThread, DefinedClass, MainThreadOnly, define_class, msg_send, rc::Retained, sel};
@@ -28,14 +28,14 @@ define_class!(
     struct Target;
 
     impl Target {
-        // SAFETY: only installed as the action of NSMenuItem senders.
+        // SAFETY: Only NSMenuItem instances send this action.
         #[unsafe(method(polishedMapAction:))]
         fn invoke(&self, sender: &NSMenuItem) {
             self.enqueue(sender);
         }
 
-        // SAFETY: the target belongs only to this menu. Use AppKit's standard
-        // selector so it recognizes our View item and doesn't add another one.
+        // SAFETY: Only this menu owns the target. The standard selector lets AppKit recognize
+        // the View command and prevents a duplicate.
         #[unsafe(method(toggleFullScreen:))]
         fn toggle_full_screen(&self, sender: &NSMenuItem) {
             self.enqueue(sender);
@@ -54,14 +54,14 @@ impl Target {
     }
 }
 
-/// Main-thread owner of the weakly referenced AppKit menu target.
+/// The main thread owns this object. AppKit menu items keep weak references to its target.
 pub struct AppMenu {
     target: Retained<Target>,
     previous: Vec<MenuItem>,
 }
 
 impl AppMenu {
-    /// Create a menu on the app thread. Other threads must use the embedded UI.
+    /// Create the menu target. Returns `None` outside the application thread.
     pub fn new(wake: impl Fn() + 'static) -> Option<Self> {
         let mtm = MainThreadMarker::new()?;
         let object = Target::alloc(mtm).set_ivars(Actions {
@@ -77,7 +77,8 @@ impl AppMenu {
         })
     }
 
-    /// Drain one activation. The caller rechecks enabled state before dispatch.
+    /// Take the next action from the queue. The caller checks again that the command is
+    /// available.
     pub fn take_action(&self) -> Option<String> {
         let action = self.target.ivars().queue.borrow_mut().pop_front();
         if !self.target.ivars().queue.borrow().is_empty() {
@@ -161,8 +162,8 @@ impl AppMenu {
         if let Some(image) = menu_image(command) {
             item.setImage(Some(&image));
         }
-        // SAFETY: AppMenu retains the main-thread target, which implements
-        // both menu actions above. NSMenuItem holds a weak reference.
+        // SAFETY: AppMenu keeps the target on the main thread. It implements the two menu
+        // actions. NSMenuItem holds a weak reference.
         unsafe { item.setTarget(Some(&self.target)) };
         menu.addItem(&item);
     }
@@ -186,8 +187,8 @@ fn bitmap_rep(pixels: &[u8]) -> Option<Retained<NSBitmapImageRep>> {
         4096 => 32,
         _ => return None,
     };
-    // SAFETY: null planes request owned storage. Each validated square
-    // contains four interleaved bytes per pixel, including straight alpha.
+    // SAFETY: Null planes request storage that the bitmap owns. Each square has four
+    // interleaved bytes per pixel, including straight alpha.
     let bitmap = unsafe {
         NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bitmapFormat_bytesPerRow_bitsPerPixel(
             NSBitmapImageRep::alloc(), std::ptr::null_mut(), side, side, 8, 4, true,
@@ -241,7 +242,7 @@ fn make_item(
         "F1" => "\u{f704}",
         "F9" => "\u{f70c}",
         "F10" => "\u{f70d}",
-        // Tab belongs to the focused control and is handled by the editor.
+        // The editor sends Tab to the active control.
         "Tab" => "",
         other => other,
     };

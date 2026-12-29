@@ -1,10 +1,10 @@
-//! Five-project acceptance on private temporary copies; no game assets are shipped.
+//! Tests on temporary copies of the five reference projects. Packages exclude all game assets.
 use super::*;
 use polished_map_core::{BlockCommand, CollisionRow, EventCommand};
 use std::collections::BTreeMap;
 
-// Copy discovery inputs and editable assets byte-for-byte. Deliberately omit
-// repository metadata, build products and unrelated game graphics.
+// Copy the necessary project files byte for byte. Exclude repository data, build output and
+// unrelated graphics.
 fn copy_input(path: &Path, target: &Path, originals: &mut BTreeMap<PathBuf, Vec<u8>>) {
     let metadata = fs::symlink_metadata(path).unwrap();
     assert!(
@@ -103,9 +103,9 @@ fn assets(h: &Harness<'_, Editor>) -> Assets {
         let tiles = loaded.tileset.as_ref().unwrap();
         Assets {
             blocks: blocks.bytes(),
-            // Classic monochrome PNGs synthesize palette attributes on import.
-            // Row padding can revive unused blank slots after trim; compare the
-            // attributes actually referenced by blocks, not that transient tail.
+            // A classic monochrome PNG gets palette attributes on import. Row padding can
+            // restore empty slots after a trim.
+            // Compare only the attributes that the blocks use.
             attributes: blocks
                 .bytes()
                 .iter()
@@ -250,7 +250,7 @@ fn edit_event(h: &mut Harness<'_, Editor>) {
 }
 
 fn edit_palette(h: &mut Harness<'_, Editor>, root: &Path) {
-    // Exercise the shared palette dialog, including Gen 1's monochrome row.
+    // Test the shared palette dialog and the monochrome row for the first game generation.
     let palette = if h.state().palette_monochrome() { 8 } else { 0 };
     let slot = ColorSlot {
         set: h.state().palette_document().selected(),
@@ -362,8 +362,8 @@ fn pinned_projects_cross_storage_asset_saves_follow_selected_context() {
     let copy = tempfile::tempdir().unwrap();
     let root = copy.path();
     let mut originals = copy_inputs(&classic, root);
-    // Keep real classic assets and add a complete attributed compound tileset.
-    // The synthetic map/events avoid implying that either game can mix formats.
+    // Use real classic files and a complete attributed compound tileset.
+    // The map and events are synthetic. The test checks the editor across formats.
     let attributed_files = [
         "gfx/tilesets/johto_traditional.johto_common.png",
         "gfx/tilesets/johto_common.png",
@@ -437,7 +437,7 @@ fn pinned_projects_cross_storage_asset_saves_follow_selected_context() {
                 path.display()
             );
         }
-        // The storage guard remains even after all companion assets are saved.
+        // A save of all companion files must keep the storage check in effect.
         let document = &mut h.state_mut().loaded.as_mut().unwrap().document;
         assert!(document.needs_save_as());
         assert!(document.save().is_err());
@@ -456,6 +456,6 @@ fn pinned_projects_cross_storage_asset_saves_follow_selected_context() {
         assert_eq!(fs::read(&path).unwrap(), [1, 1]);
         assert_eq!(fs::read(&source).unwrap(), [0, 1]);
     }
-    // Both outputs live under maps/, leaving the root-level source untouched.
+    // Put the two outputs in maps/ to protect the source in the project root.
     assert_originals(originals);
 }

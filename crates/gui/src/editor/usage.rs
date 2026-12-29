@@ -1,4 +1,4 @@
-//! Scope-limited visual hints only. Script references cannot be inferred from map bytes.
+//! Display hints for data in the map. Map bytes alone cannot identify references from scripts.
 use super::*;
 
 impl Loaded {

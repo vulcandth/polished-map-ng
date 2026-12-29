@@ -1,8 +1,8 @@
-"""Exercise the real winit opacity adapter against an isolated Wayland protocol peer.
+"""Test the winit opacity adapter with a private Wayland peer on Linux.
 
-Linux only. Uses Python's Unix sockets and the locked crates' original protocol
-XML; no compositor, GPU, desktop access or additional Python packages. This
-verifies wire requests and resource lifetime, NOT rendered compositor pixels.
+Use Unix sockets and the protocol XML from the locked crates. No compositor, GPU, desktop or
+third-party Python packages are necessary.
+The test checks requests and resource lifetime. Examine visible results with the compositor.
 """
 import array
 from collections import deque
@@ -31,9 +31,9 @@ def blob(value):
 
 
 def schemas(artifacts):
-    # Cargo's actual compiler artifacts identify the exact protocol sources used
-    # by this native test. Whole-workspace metadata would unnecessarily fetch
-    # every GUI dependency on a fresh machine, even with a platform-only build.
+    # Use the Cargo build output to find the protocol source files for this test.
+    # Complete workspace metadata can download unnecessary GUI dependencies for a platform-only
+    # build.
     def package(name):
         roots = {Path(a["manifest_path"]).parent for a in artifacts
                  if a.get("reason") == "compiler-artifact" and a["target"]["name"] == name.replace("-", "_")}
@@ -99,19 +99,19 @@ class Peer:
             try:
                 self.connection.sendall(word(object_id) + word(((len(body) + 8) << 16) | opcode) + body)
             except (BrokenPipeError, ConnectionResetError):
-                # A client can close with cleanup replies still unread. Keep
-                # parsing requests already received; exit status and complete
-                # resource/state assertions below distinguish teardown from a
-                # crash or premature disconnect.
+                # A client can close before it reads the final replies. Process all requests
+                # that arrived before the close.
+                # Examine the exit status and final resource state to detect a crash or early
+                # disconnection.
                 self.connection_closed = True
 
     def retire(self, object_id):
-        if object_id < 0xff000000:  # Server-created IDs use their separate range.
+        if object_id < 0xff000000:  # The server has its own range of IDs.
             self.emit(1, "delete_id", object_id)
         del self.objects[object_id]
 
     def consume_fd(self, interface, request, fd):
-        os.close(fd)  # Base peer only receives SHM; it does not inspect pixels.
+        os.close(fd)  # The peer receives shared memory without a pixel check.
 
     def tick(self):
         pass
@@ -256,7 +256,7 @@ class Peer:
         elif call == "wl_surface.commit":
             self.surface_commit(object_id)
         elif call == "wl_surface.frame":
-            # No renderer requests frames in this probe, but support callbacks.
+            # Accept callbacks even though this test has no renderer to request frames.
             self.emit(v["callback"], "done", 0)
             self.retire(v["callback"])
         elif call == "wl_surface.destroy":
@@ -314,8 +314,8 @@ def run_scenario(binary, definitions, scenario, peer_type=Peer, test_name="nativ
             listener.settimeout(20)
             env = dict(os.environ, WAYLAND_DISPLAY=address, XDG_RUNTIME_DIR=directory)
             env[env_name] = scenario
-            # This inherited FD would take precedence over WAYLAND_DISPLAY and
-            # could attach a test to the caller's compositor instead of our peer.
+            # An inherited descriptor takes priority over WAYLAND_DISPLAY. Remove it to keep
+            # the test on the private connection.
             env.pop("WAYLAND_SOCKET", None)
             with tempfile.TemporaryFile() as output:
                 process = subprocess.Popen([str(binary), test_name, "--ignored", "--exact", "--nocapture"],

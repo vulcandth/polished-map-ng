@@ -1,6 +1,6 @@
-//! Storage-specific tile interpretation behind the shared canvas/Print interface.
-//! The plusplus renderer retains occurrence banks/palettes/flips/priority; it
-//! is never flattened into master's palette-per-tile model. LGPL-3.0-only.
+//! Tile data for the map and Print. Keep the bank, palette, flips and priority of each
+//! attributed tile in a block.
+//! Classic data has one palette per tile. LGPL-3.0-only.
 use polished_map_core::{
     Events, Map, PrintError, PrintFont, PrintOptions, PrintStyle, PrintTextMask, RasterError,
     RgbImage, attributed,

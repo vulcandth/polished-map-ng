@@ -1,5 +1,6 @@
-//! Pin each directory from the volume root down. Open the reparse point
-//! itself for inspection. Denying delete sharing prevents a component swap.
+//! Hold each directory open from the volume root. Open each reparse point itself for
+//! inspection.
+//! Deny delete sharing to prevent replacement of a component.
 use super::Directory;
 use std::{
     ffi::OsStr,
@@ -38,8 +39,8 @@ impl Directory {
             }
             guards.push(handle);
         }
-        // Each ancestor is now nonempty and its child cannot be renamed.
-        // Check again in case it changed while opening the next component.
+        // Each parent now has a child that cannot move. After you open a child, examine the
+        // parent directory again for changes.
         for guard in &guards {
             checked_metadata(guard)?;
         }
@@ -53,8 +54,8 @@ impl Directory {
         checked_metadata(self.guards.last().expect("absolute directory")).map(|_| ())
     }
 
-    // An empty NTFS directory can acquire a reparse point in place. Deny
-    // write access to the directory object itself while creating entries.
+    // An empty NTFS directory can become a reparse point in place.
+    // Deny write access to the directory object during entry creation.
     fn lock(&self) -> io::Result<File> {
         let guard = OpenOptions::new()
             .read(true)
@@ -101,9 +102,10 @@ impl Directory {
         stage: impl FnOnce(&mut File) -> Result<(), crate::ProjectError>,
     ) -> Result<(), crate::ProjectError> {
         let io = |e| crate::ProjectError::io(&self.path, e);
-        // MoveFileEx needs write sharing on the destination directory.
-        // Keep it nonempty with an exclusive delete-on-close file until the
-        // rename finishes, even for a new output in an otherwise empty folder.
+        // For MoveFileEx, permit write sharing on the destination directory. Keep the
+        // directory nonempty until the rename finishes.
+        // Use an exclusive file that the system deletes on close, even for a new output in an
+        // empty folder.
         let lock = self.lock().map_err(io)?;
         let _pin = tempfile::tempfile_in(&self.path).map_err(io)?;
         drop(lock);

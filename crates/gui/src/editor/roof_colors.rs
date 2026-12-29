@@ -1,5 +1,6 @@
-//! master Main_Window::{load_roof_colors,load_roof_colors_cb,roof_*_cb}.
-//! LGPL-3.0-only. Manual imports deliberately omit the automatic outside/mono guard.
+//! Roof color imports from `Main_Window::{load_roof_colors,load_roof_colors_cb,roof_*_cb}` in
+//! the classic reference source.
+//! LGPL-3.0-only. Manual imports skip the outdoor and monochrome checks.
 use super::*;
 use polished_map_project::{RoofColorImport, RoofPaletteLayout};
 
@@ -239,7 +240,7 @@ mod tests {
             } else {
                 assert_ne!(after, before);
             }
-            // The success modal also guards document shortcuts.
+            // The confirmation also blocks document shortcuts.
             h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
             h.run();
             assert!(h.state().loaded.is_some());
@@ -334,7 +335,8 @@ mod tests {
         h.run();
         assert!(h.state().pending_roof_colors.is_none());
         assert_eq!(h.state().palette_document().content_hash(), before);
-        // Invalid preferred table is an error, not a partial import or legacy fallback.
+        // An invalid preferred table must stop the import. Keep the colors unchanged and skip
+        // the alternative file.
         let path = dir.path().join("gfx/tilesets/roofs.pal");
         let table = fs::read(&path).unwrap();
         fs::write(&path, "\tRGB 32,0,0\n").unwrap();
@@ -401,7 +403,7 @@ mod tests {
             assert_eq!(h.state().roof_palette_layout, layout);
             assert_eq!(h.state().palette_document().content_hash(), before);
             assert!(!h.state().is_modified());
-            // Closing the popup keeps the next iteration independent of submenu policy.
+            // Close the popup to make the next iteration independent of the submenu state.
             h.key_press(egui::Key::Escape);
             h.run();
         }

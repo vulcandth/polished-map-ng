@@ -1,8 +1,8 @@
-"""Verify production window startup requests, without a desktop or GPU.
+"""Test native window startup requests without a desktop or GPU.
 
-Fullscreen must take precedence over maximization throughout creation. A native
-Weston 9 restart exposed an unmaximize request after fullscreen configuration;
-that compositor then configured a zero-sized fullscreen surface and rejected it.
+Full screen mode must take priority over maximization throughout startup. On Weston 9 a later
+request to cancel maximization caused a surface of zero size.
+The compositor rejected that surface.
 """
 import sys
 from wayland_opacity_probe import Peer, build_probe, run_scenario, word

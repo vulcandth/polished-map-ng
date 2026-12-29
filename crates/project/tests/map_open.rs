@@ -1,4 +1,5 @@
-//! Source-derived master Map::read_blocks/read_asm_blocks prefix semantics.
+//! Tests for blocks beyond the specified size for `Map::read_blocks` and
+//! `Map::read_asm_blocks` in the classic reference source.
 use polished_map_core::{Command, MapError, Point};
 use polished_map_project::{MapDocument, OpenOptions, ProjectError, prepare_save_as};
 use sha2::{Digest, Sha256};

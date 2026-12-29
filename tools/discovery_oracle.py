@@ -1,7 +1,8 @@
-"""Compile pinned master or plusplus metadata discovery with inert UI storage.
+"""Compile the original map metadata search for classic or attributed projects.
 
-Generated code is LGPL-3.0-only. ASCII fixture paths use standard streams;
-native file dialogs, ASM decoding and filesystem case behavior are not simulated.
+Use test controls and standard streams for ASCII paths. Test native dialogs, assembly decoding
+and platform case rules independently.
+Generated code is LGPL-3.0-only.
 """
 import argparse
 import hashlib

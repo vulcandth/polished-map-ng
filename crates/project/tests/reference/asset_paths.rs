@@ -1,4 +1,4 @@
-//! Public-loader observations against unchanged master Config path functions.
+//! Compare the public loader with the original `Config` path functions for classic assets.
 use polished_map_project::{
     BlocksetDocument, ClassicGraphicsOptions, ClassicTilesetDocument, MapDocument, MapPalettePlan,
     OpenOptions, PaletteDocument, RoofDocument, event_script_path, roof_palette_path,
@@ -52,7 +52,7 @@ fn path(reference: &Value, key: &str) -> PathBuf {
 }
 
 fn canonical(path: &Path) -> PathBuf {
-    // Save targets canonicalize their parent even when the output does not exist.
+    // Save targets use the canonical parent even for a new output file.
     fs::canonicalize(path).unwrap_or_else(|_| {
         fs::canonicalize(path.parent().unwrap())
             .unwrap()
@@ -147,8 +147,8 @@ fn graphics_directories_extensions_compound_sources_and_outputs_match_source() {
                 fs::create_dir_all(root.join(directory)).unwrap();
                 paths(root, name)
             };
-            // A compound name always requires the full stem. An exact match in
-            // the other directory is a different case covered separately below.
+            // For a compound name, use the full stem. Another test checks the full name in the
+            // other directory.
             if name != "demo" {
                 graphics(root, "gfx/tilesets", "demo", "2bpp", 1);
             }
@@ -165,8 +165,8 @@ fn graphics_directories_extensions_compound_sources_and_outputs_match_source() {
                 }
             }
             compare_graphics(root, name);
-            // Remove optional sources first, then main. Each rung compares both
-            // read precedence and the original PNG destinations (even if absent).
+            // Remove optional sources first. Then remove the main source.
+            // At each step, compare the search order and PNG paths, even for absent outputs.
             for part in parts.iter().skip(1).chain(parts.iter().take(1)) {
                 for ext in ["png", "2bpp", "CHR", "2bpp.lz"] {
                     fs::remove_file(root.join(format!("{directory}/{part}.{ext}"))).unwrap();
@@ -184,15 +184,15 @@ fn empty_mapdata_hides_an_exact_match_only_in_the_original_loader() {
     let root = dir.path();
     graphics(root, "gfx/tilesets", "demo", "2bpp", 1);
     graphics(root, "MAPDATA", "demo", "CHR", 2);
-    compare_graphics(root, "demo"); // Both prefer the actual MAPDATA file.
+    compare_graphics(root, "demo"); // The two searches prefer the actual MAPDATA file.
 
     fs::remove_file(root.join("MAPDATA/demo.CHR")).unwrap();
     let original = path(&paths(root, "demo"), "graphics");
     assert_eq!(original.parent().unwrap(), root.join("MAPDATA"));
     assert!(!original.exists());
 
-    // NG selects by asset. An empty directory must not hide a valid sheet or
-    // redirect the PNG output away from its source.
+    // Search for the asset itself. An empty directory must not hide a valid sheet or change
+    // the PNG destination.
     let doc = ClassicTilesetDocument::open_in_project(root, "demo", &Default::default()).unwrap();
     let gfx = root.canonicalize().unwrap().join("gfx/tilesets");
     assert_eq!(doc.source_files().len(), 1);
@@ -249,7 +249,7 @@ fn block_collision_and_palette_map_precedence_match_source() {
             write(root, p, [0; 16]);
         }
     }
-    // The legacy block layout creates MAPDATA; source graphics must follow it.
+    // The original block layout creates MAPDATA. Put the reference graphics there also.
     graphics(root, "MAPDATA", name, "2bpp", 1);
     for p in &collision_paths {
         if p.ends_with(".bin") {
@@ -427,7 +427,7 @@ fn unsaved_maps_and_missing_landmarks_do_not_invent_palette_sources() {
         fs::create_dir_all(root.join(directory)).unwrap();
         write(root, "maps/Town.blk", [0]);
         write(root, "maps/Town.pal", "");
-        // New has no filename; these tempting names must never be inferred.
+        // New has no filename. The search must ignore these names.
         write(root, "NewMap.pal", "");
         write(root, &format!("{directory}/.pal"), "");
         write(root, &format!("{directory}/landmark_town.pal"), "");

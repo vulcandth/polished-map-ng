@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Assemble development binaries or complete, offline-rebuildable source.
+"""Prepare development binaries or a complete source package for an offline build.
 
-Run from the repository root. Uses only Python's standard library and Cargo/Git.
-Never includes ignored working projects or external reference checkouts.
+Run from the repository root. Use the Python standard library, Cargo and Git.
+Exclude ignored projects and external reference checkouts.
 """
 import argparse
 import hashlib
@@ -39,10 +39,10 @@ TARGET_NAMES = {
 
 
 def verify_windows_paths(stage, archive_name):
-    """Allow Explorer's extra ZIP-named folder under a 64-character Downloads path."""
+    """Allow space for the folder that Explorer creates under a 64-character Downloads path."""
     for path in stage.rglob("*"):
         relative = path.relative_to(stage.parent).as_posix()
-        # MAX_PATH includes the trailing NUL. Also leave room for directory creation.
+        # MAX_PATH includes the final NUL. Reserve space for directory creation.
         length = 64 + 1 + len(archive_name) + 1 + len(relative)
         if length >= 248:
             raise ValueError(f"Windows extraction path is too long ({length}): {relative}")
@@ -86,7 +86,7 @@ def run(*args, cwd=None):
 
 
 def select_packages(packages, graph):
-    """Fail closed if Cargo's selected graph cannot be mapped to package sources."""
+    """Stop if a package source is missing for a dependency that Cargo selected."""
     selected = set(re.findall(r"^(\S+) v(\S+)", graph, re.MULTILINE))
     if not selected:
         raise ValueError("Empty production dependency graph")
@@ -103,24 +103,24 @@ def select_packages(packages, graph):
 
 
 def locked_packages(root):
-    """Read the same offline Cargo metadata in CI, the source tree and target builds."""
+    """Use the same offline Cargo metadata in CI, the source tree and platform builds."""
     return json.loads(run("cargo", "metadata", "--locked", "--offline", "--all-features",
                           "--format-version", "1", cwd=root))["packages"]
 
 
 def production_packages(target):
-    # Include build generators/proc macros conservatively: generated code may be
-    # embedded. Exclude dev-only crates, optional test features and other targets.
+    # Include build tools and procedural macros because their output can enter the binary.
+    # Exclude test dependencies, optional test features and unrelated targets.
     graph = run("cargo", "tree", "--locked", "--offline", "--target", target,
                 "-p", "polished-map-gui", "-p", "polished-map-cli",
                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}")
-    # Metadata's platform filter can omit host build dependencies during cross
-    # compilation. Let the tree select the host/target graph from full metadata.
+    # A platform filter on metadata can exclude host tools during a cross build.
+    # Use the dependency tree to select host and target packages from the complete metadata.
     return select_packages(locked_packages(Path.cwd()), graph)
 
 
 def source_commit():
-    """A Git package must describe committed source, not a mixed working tree."""
+    """A package from Git must match the files in its commit."""
     if run("git", "status", "--porcelain", "--untracked-files=normal").strip():
         raise ValueError("Commit or remove working-tree changes before packaging")
     return run("git", "rev-parse", "HEAD").strip()
@@ -128,8 +128,8 @@ def source_commit():
 
 def package_revision(kind, source_info):
     if source_info:
-        # An extracted archive nested inside a Git checkout must not accidentally
-        # archive that parent repository under the inherited source identity.
+        # An extracted archive can be inside another Git checkout. Keep the original archive
+        # identity and exclude the parent repository.
         if kind == "source":
             raise ValueError("Source packaging requires a Git checkout, not an extracted archive")
         commit = source_info.get("commit")
@@ -160,9 +160,9 @@ def archive_tree(output, root, name, fmt, archive_name=None):
     if fmt != "zip":
         return Path(shutil.make_archive(str(output / archive_name), fmt, root, name))
     archive = output / (archive_name + ".zip")
-    # Cargo registry sources use reproducible epoch timestamps, predating ZIP's
-    # 1980 limit. Clamp only archive metadata; retain exact license/asset bytes
-    # and Unix executable modes (needed when macOS extracts the app bundle).
+    # Cargo source timestamps can precede the 1980 ZIP limit. Adjust only the archive dates.
+    # Keep the exact file bytes and Unix permissions so that macOS can run the extracted
+    # application.
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED,
                          strict_timestamps=False) as zipped:
         for path in [root / name, *sorted((root / name).rglob("*"))]:
@@ -170,8 +170,8 @@ def archive_tree(output, root, name, fmt, archive_name=None):
     return archive
 
 
-# Cargo can name an arbitrary license file. These rules apply only to additional
-# documents found by convention, including nested font and third-party notices.
+# Cargo can specify any license filename. These rules find additional notices, including nested
+# fonts and third-party terms.
 NOTICE_NAME = re.compile(r"(?:LICEN[CS]ES?|COPYING|COPYRIGHTS?|NOTICES?|AUTHORS)(?:[-_. ]|$)", re.I)
 NON_DOCUMENT_SUFFIXES = {
     ".c", ".cc", ".cpp", ".h", ".hpp", ".js", ".py", ".rs", ".ts",
@@ -180,7 +180,7 @@ NON_DOCUMENT_SUFFIXES = {
 
 
 def notice_files(package, root):
-    """Keep declared terms and nested notices even inside source and test directories."""
+    """Keep declared licenses and nested notices, including files in source and test directories."""
     files = {root / package["license_file"]} if package.get("license_file") else set()
     for path in root.rglob("*"):
         if (NOTICE_NAME.match(path.name) and path.suffix.lower() not in NON_DOCUMENT_SUFFIXES
@@ -193,7 +193,7 @@ def notice_files(package, root):
 
 
 def resolve_notices(packages, supplements):
-    """Check every package before copying anything, including other platforms in CI."""
+    """Validate each package before the first copy. Include packages for other CI targets."""
     resolved = []
     for package in packages:
         root = Path(package["manifest_path"]).parent
@@ -206,7 +206,7 @@ def resolve_notices(packages, supplements):
 
 
 def notices(destination, packages):
-    """Keep selected dependencies' original notice bytes and pinned supplements."""
+    """Keep the original notices and recorded supplements for the selected dependencies."""
     inventory = []
     for package, root, files, original in resolve_notices(packages, supplemental_notices()):
         name = f'{package["name"]}-{package["version"]}'
@@ -221,8 +221,8 @@ def notices(destination, packages):
         if original:
             supplement = dict(original, files=[])
             for file in original["files"]:
-                # Many crates share one upstream notice. Keep it once, with an
-                # inventory path relative to LICENSES (not a missing source path).
+                # Crates can share a notice. Keep one copy and record its path relative to
+                # LICENSES.
                 relative = Path(file["path"]).relative_to("LICENSES")
                 target = destination / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -284,13 +284,13 @@ def main():
             subprocess.run(["git", "archive", "--format=tar", "HEAD", "-o", str(archive)], check=True)
             with tarfile.open(archive) as tar:
                 tar.extractall(stage, filter="data")
-            # Preserve the patched native crates in vendor/; registry dependencies
-            # are separate. Cargo emits the exact source replacement configuration.
+            # Keep patched native crates in vendor/ and registry sources in another directory.
+            # Cargo supplies the source replacement configuration.
             config = run("cargo", "vendor", "--locked", "--versioned-dirs", "third-party", cwd=stage)
             (stage / ".cargo").mkdir(exist_ok=True)
             with (stage / ".cargo/config.toml").open("a", encoding="utf-8") as file:
                 file.write("\n" + config)
-            # A missing notice for another target must surface before any platform build.
+            # Examine notices for all targets before the first platform build.
             resolve_notices(locked_packages(stage), supplemental_notices(stage))
             (stage / "BUILD-INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
         else:
@@ -305,7 +305,7 @@ def main():
             if bundle is not None:
                 subprocess.run(["codesign", "--force", "--sign", "-", str(bundle)], check=True)
                 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
-            # Run the shipped CLI, not a separate debug artifact.
+            # Run the CLI from the package.
             subprocess.run([str(stage / ("polished-map" + suffix)), "--help"], check=True, stdout=subprocess.DEVNULL)
         fmt = "zip" if args.target and ("windows" in args.target or "apple" in args.target) else "gztar"
         if args.target and "windows" in args.target:

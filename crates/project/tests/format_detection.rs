@@ -1,4 +1,4 @@
-//! Pinned external projects; never copy game graphics into this repository.
+//! Format detection in the reference projects. Keep game graphics out of the repository.
 use polished_map_core::{Command, Point};
 use polished_map_project::{FormatDetectionError, ProjectFormat, detect_map_format};
 use std::{
@@ -27,12 +27,12 @@ fn check_project(root: &Path, extension: &str, format: ProjectFormat) -> (usize,
         };
         assert_eq!(detected.format(), format, "{}", path.display());
         let Some(tileset) = detected.metadata().tileset.as_deref() else {
-            // An .ablk identifies storage but shared maps can still lack a
-            // unique owning header. The GUI must request actual tileset context.
+            // An .ablk file identifies the format. A shared file can have multiple headers.
+            // Request a tileset when the selection is unclear.
             needs_tileset += 1;
             continue;
         };
-        // Resolve the same real companion files the actual loaders consume.
+        // Examine the same companion files that the loaders use.
         match format {
             ProjectFormat::Master => {
                 verify_master_map(root, &path, tileset, copies.path());
@@ -62,8 +62,8 @@ fn verify_master_map(root: &Path, path: &Path, tileset: &str, copies: &Path) {
     if let Some((width, height)) = metadata.dimensions
         && usize::from(width) * usize::from(height) != fs::read(path).unwrap().len()
     {
-        // Both pinned Gen 1 constants explicitly document this shortened map.
-        // Upstream's default open fails too; the user must choose its real size.
+        // The two first-generation projects document this shorter map. The original open also
+        // fails with the default size. Use the actual dimensions.
         assert_eq!(path.file_name().unwrap(), "UndergroundPathNorthSouth.blk");
         assert_eq!((width, height), (4, 24));
         assert_eq!(fs::read(path).unwrap().len(), 92);

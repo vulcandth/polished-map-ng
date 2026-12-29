@@ -1,11 +1,11 @@
-//! One Tab stop per editing grid. Cells retain their pointer and accessibility
-//! actions. Arrow navigation moves a cursor without painting or changing tools.
+//! One Tab stop for each grid. Cells keep pointer and accessibility actions.
+//! Arrow keys move the cursor and keep the pixels and tool unchanged.
 use eframe::egui::{self, Key, Pos2, Rect, Sense, Ui, Vec2};
 
 pub(in crate::editor) const TILE: f32 = 16.0;
 pub(in crate::editor) const COLUMNS: usize = 16;
 pub(in crate::editor) const SHEET_WIDTH: f32 = COLUMNS as f32 * TILE;
-// Preserve all sixteen tile columns beside the shared scrollbar and both frame edges.
+// Keep all 16 tile columns visible beside the scrollbar and frame.
 pub(in crate::editor) const VIEW_WIDTH: f32 = SHEET_WIDTH + super::scrollbar::WIDTH;
 pub(in crate::editor) const FRAME_WIDTH: f32 = VIEW_WIDTH + 2.0;
 pub(in crate::editor) const CELL_CLICK: Sense = Sense::CLICK;
@@ -55,7 +55,7 @@ impl Grid {
         )
     }
 
-    /// Half-open cell bounds give each shared edge a single owner.
+    /// Each cell includes its start and excludes its end. Only one cell owns each edge.
     pub fn index_at(self, pos: Pos2) -> Option<usize> {
         let delta = (pos - self.origin) / self.side;
         if !delta.is_finite()
@@ -102,7 +102,7 @@ impl Grid {
         }
     }
 
-    /// Call before cell painting. Paint the cursor last, above opaque textures.
+    /// Call before you draw the cells. Draw the cursor last so it stays above the textures.
     pub fn keyboard(
         self,
         ui: &Ui,
@@ -172,8 +172,8 @@ pub(in crate::editor) struct Cursor {
 }
 
 impl Cursor {
-    /// When raw pointer events already dispatched the stroke, keep keyboard
-    /// navigation and accessibility clicks without repeating the release.
+    /// If the raw events already applied the stroke, skip the release. Keep keyboard input and
+    /// accessibility clicks active.
     pub fn activated(&self, index: usize, response: &egui::Response) -> bool {
         self.activate == Some(index)
             || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary))

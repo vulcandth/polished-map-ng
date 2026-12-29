@@ -145,8 +145,8 @@ fn compound_save_hints_require_a_unique_current_discovery_match() {
             ..Default::default()
         };
         assert_eq!(metadata.filename_tileset_hint().unwrap(), Some("johto"));
-        // The saved metadata is unchanged; fresh inventory must notice a newly
-        // competing base or numeric alias, including the other graphics root.
+        // Keep the saved metadata unchanged. Search the two graphics directories for a new
+        // matching base name or numeric alias.
         write(root, extra, "");
         let hint = metadata.filename_tileset_hint().unwrap();
         assert_eq!(hint, expected, "{extra}");

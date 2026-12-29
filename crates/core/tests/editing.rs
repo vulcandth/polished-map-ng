@@ -13,7 +13,8 @@ fn fill_is_four_connected_and_undo_redo_is_reversible() {
     assert!(map.is_modified());
     assert!(map.undo());
     assert_eq!(map.blocks(), original);
-    assert!(map.is_modified()); // Upstream keeps dirty status until save.
+    // Undo can restore the saved bytes while the command history records an edit.
+    assert!(map.is_modified());
     assert!(map.redo());
     assert_eq!(map.blocks()[0], 2);
 }

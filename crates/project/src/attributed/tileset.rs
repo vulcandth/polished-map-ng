@@ -1,5 +1,6 @@
-//! Pinned plusplus Tileset::read_graphics/write_graphics and Config PNG paths.
-//! LGPL-3.0-only. Shared codecs, PNG encoding and guarded staging supply I/O.
+//! Raw graphics from `Tileset::read_graphics`, `Tileset::write_graphics` and the `Config` PNG
+//! paths in Polished Map++.
+//! The two formats share the codecs and file writer. LGPL-3.0-only.
 use crate::{
     PngPlatform, ProjectError, SaveTarget, TilesetOutput,
     tile_sources::{Part, TileSources, encode_parts},
@@ -13,10 +14,10 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
-/// Raw graphics, definition flags and observed component files for attributed blocks.
+/// Raw graphics, definition flags and component files for attributed blocks.
 ///
-/// The model has 512 slots; palette/flip/priority ownership remains in the
-/// blockset. Compound graphics retain separate output files.
+/// The model has 512 slots. The blockset owns palettes, flips and priority. Each component of
+/// a compound tileset has its own output file.
 pub struct TilesetDocument {
     root: PathBuf,
     name: String,
@@ -27,11 +28,11 @@ pub struct TilesetDocument {
 }
 
 impl TilesetDocument {
-    /// Read PNG, 2bpp, CHR or LZ components with per-occurrence attributes.
+    /// Read PNG, 2bpp, CHR or LZ graphics for attributed blocks.
     ///
     /// # Errors
-    /// Rejects invalid names, read/decode failures, compound layouts exceeding
-    /// 512 slots, and source files changing during observation.
+    /// Rejects invalid names, read or decode failures, layouts above 512 slots and file
+    /// changes during the read.
     pub fn open_in_project(
         root: &Path,
         name: &str,
@@ -66,7 +67,10 @@ impl TilesetDocument {
             parts,
         })
     }
-    /// Load replacement graphics from the same project with the same PNG interpretation.
+    /// Load replacement graphics from the same project with the same PNG options.
+    ///
+    /// # Errors
+    /// Returns the errors from [`Self::open_in_project`].
     pub fn replacement(&self, name: &str) -> Result<Self, ProjectError> {
         Self::open_in_project(&self.root, name, self.platform)
     }
@@ -79,15 +83,15 @@ impl TilesetDocument {
     pub fn name(&self) -> &str {
         &self.name
     }
-    /// PNG alpha/desaturation policy selected when opening.
+    /// PNG alpha and grayscale rules for this document.
     pub fn png_platform(&self) -> PngPlatform {
         self.platform
     }
-    /// Loaded extent including compound row padding, before 512-slot model padding.
+    /// Number of tiles after row padding for compound files and before expansion to 512 slots.
     pub fn loaded_tile_count(&self) -> usize {
         self.loaded_tiles
     }
-    /// Whether the loaded extent uses more than the first 256 slots.
+    /// True if the loaded extent uses more than the first 256 slots.
     pub fn enables_512_tiles(&self) -> bool {
         self.loaded_tiles > 256
     }
@@ -95,12 +99,15 @@ impl TilesetDocument {
     pub fn model(&self) -> &RawTileset {
         &self.model
     }
-    /// Main_Window::save_tileset trims definitions even on a clean save, without
-    /// making the pixel document dirty or writing source files.
+    /// Clear unused definitions in memory as in `Main_Window::save_tileset`.
+    /// This operation keeps the edit state and source files unchanged.
     pub fn trim_unused(&mut self, blocks: &AttributeBlockset, order: BankOrder) {
         self.model.trim_unused(blocks, order);
     }
-    /// Apply validated raw-tile commands atomically; invalid commands preserve all tiles.
+    /// Apply a batch of raw tile commands as one edit.
+    ///
+    /// # Errors
+    /// If a command fails validation, the model keeps all previous tiles.
     pub fn apply_batch(&mut self, commands: &[RawTileCommand]) -> Result<(), ProjectError> {
         self.model.apply_batch(commands)?;
         Ok(())
@@ -109,14 +116,15 @@ impl TilesetDocument {
     pub fn outputs(&self) -> Vec<&SaveTarget> {
         self.parts.iter().map(|p| &p.output).collect()
     }
-    /// Observed files that supplied pixels, omitting absent optional components.
+    /// Files that supplied pixels. The list excludes missing optional components.
     pub fn sources(&self) -> Vec<&SaveTarget> {
         self.parts
             .iter()
             .filter_map(|p| p.source.as_ref())
             .collect()
     }
-    /// Build CPU graphics from cloned tiles/blocks, eight palettes and bank order.
+    /// Build CPU graphics from copies of the tiles and blocks, eight palettes and the bank
+    /// order.
     pub fn graphics(
         &self,
         blocks: &AttributeBlockset,
@@ -125,7 +133,10 @@ impl TilesetDocument {
     ) -> Graphics {
         Graphics::new(self.model.clone(), blocks.clone(), palettes, order)
     }
-    /// Check all observed input/output hashes; read failures or changes return errors.
+    /// Validate the hashes of all input and output files.
+    ///
+    /// # Errors
+    /// Returns an error if a file changed or a read fails.
     pub fn verify_unchanged(&self) -> Result<(), ProjectError> {
         for target in self
             .parts
@@ -136,7 +147,7 @@ impl TilesetDocument {
         }
         Ok(())
     }
-    /// Fingerprint local source/output observations and PNG policy, excluding edits.
+    /// Hash the source and output records and PNG options. Exclude unsaved edits.
     pub fn content_hash(&self) -> String {
         let mut hash = Sha256::new();
         hash.update([self.platform as u8]);
@@ -172,10 +183,10 @@ impl TilesetDocument {
         }
         Ok((draft, changes))
     }
-    /// Describe trimmed PNG outputs without writing or adopting the draft.
+    /// Describe the PNG files after a trim. Keep the draft and files unchanged.
     ///
     /// # Errors
-    /// Changed source/output hashes, export layouts, encoding, or reads can fail.
+    /// Rejects changed files, invalid export layouts, encoding errors and read errors.
     pub fn preview_save(
         &self,
         blocks: &AttributeBlockset,
@@ -188,8 +199,12 @@ impl TilesetDocument {
             .map(TilesetOutput::from)
             .collect())
     }
-    /// Preserve source PNG destinations, including optional compound names.
-    /// All outputs encode before any replacement; imported binary sources stay intact.
+    /// Save the component PNG files to their original destinations. Encode all files before
+    /// the first replacement.
+    /// Imported binary files stay unchanged.
+    ///
+    /// # Errors
+    /// Rejects changed files, invalid export layouts, encoding errors and file access errors.
     pub fn save(
         &mut self,
         blocks: &AttributeBlockset,
@@ -201,7 +216,7 @@ impl TilesetDocument {
         }
         persist_pair(&changes)?;
         for part in &mut self.parts {
-            // The staging layer rejected duplicate destinations before writing.
+            // The file writer checks for duplicate destinations before the first write.
             if let Some(c) = changes.iter().find(|c| c.path == part.output.path) {
                 part.output.hash = Some(Sha256::digest(&c.bytes).into());
                 part.source = Some(part.output.clone());

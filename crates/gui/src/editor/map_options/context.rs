@@ -1,4 +1,4 @@
-//! Automatic Open/New context for both project formats.
+//! Project and map detection for Open and New in the two formats.
 use super::*;
 use polished_map_project::{
     DetectedFormat, FormatDetectionError, MapInspection, ProjectError, detect_map_format,
@@ -18,7 +18,7 @@ impl OpenForm {
     pub(in crate::editor) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
         let inspection = MapInspection::read(&self.detection_path(), Some(root))?;
-        // Only New may preselect the first choice for a map with no hint.
+        // Only New can select the first item by default if the map has no hint.
         let selected = if self.new_map {
             inspection
                 .tilesets()

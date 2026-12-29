@@ -1,4 +1,4 @@
-//! Borrowed native handles; no pointers or OS objects escape these calls.
+//! Native window operations. All handles and pointers stay within the calls that borrow them.
 #![allow(unsafe_code)]
 use super::*;
 use raw_window_handle::RawWindowHandle;
@@ -25,8 +25,9 @@ pub(super) fn apply(
         ));
     };
     let hwnd = window.hwnd.get() as _;
-    // SAFETY: handle borrows the live owner for the entire call. These APIs use
-    // no caller buffers. Zero is a valid previous style, so inspect LastError.
+    // SAFETY: The handle borrows the live owner for the complete call. These calls use no
+    // caller buffers.
+    // Zero can be a valid previous style. Examine LastError.
     unsafe {
         SetLastError(0);
         let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
@@ -77,8 +78,8 @@ pub(super) fn apply(
     let _main_thread = objc2::MainThreadMarker::new().ok_or(OpacityError::Unsupported(
         "Window opacity must be changed on the main UI thread",
     ))?;
-    // SAFETY: raw-window-handle guarantees this is a live NSView, borrowed from
-    // owner for this scope. MainThreadMarker verifies AppKit's thread contract.
+    // SAFETY: raw-window-handle supplies a live NSView from the owner for this scope.
+    // MainThreadMarker checks the AppKit thread requirement.
     let view = unsafe { window.ns_view.cast::<objc2_app_kit::NSView>().as_ref() };
     let window = view.window().ok_or(OpacityError::Unsupported(
         "The view is not attached to a window",
@@ -113,12 +114,13 @@ pub(super) fn apply(
         .ok_or(OpacityError::Unsupported("The Xlib display is unavailable"))?;
     let xlib = xlib::Xlib::open().map_err(|error| OpacityError::Native(error.to_string()))?;
     let display = display.as_ptr().cast::<xlib::Display>();
-    // XChangeProperty format=32 takes native unsigned longs, even on LP64.
-    // Do not pass a u32 pointer: Xlib would read beyond it on 64-bit Linux.
+    // XChangeProperty with format 32 takes native unsigned longs, even on LP64.
+    // With a pointer to u32, Xlib can read past the value on 64-bit Linux.
     let value = c_ulong::from(opacity.alpha32());
-    // SAFETY: both handles are borrowed from the same live owner. Xlib access
-    // is serialized with its display lock, the atom string is NUL terminated,
-    // and one native long remains alive until XChangeProperty copies it.
+    // SAFETY: The two handles borrow the same live owner. The display lock serializes Xlib
+    // access.
+    // The atom string ends in NUL. One native long stays valid until XChangeProperty copies
+    // it.
     unsafe {
         (xlib.XLockDisplay)(display);
         let atom = (xlib.XInternAtom)(display, c"_NET_WM_WINDOW_OPACITY".as_ptr(), 0);

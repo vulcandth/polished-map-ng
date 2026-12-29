@@ -1,4 +1,5 @@
-//! Map and blockset save orchestration; upstream Main_Window save callbacks. LGPL-3.0-only.
+//! Map and blockset saves. See the `Main_Window` save callbacks in the reference sources.
+//! LGPL-3.0-only.
 use super::*;
 
 impl Editor {
@@ -69,8 +70,8 @@ impl Editor {
         }
         if let Some(loaded) = &mut self.loaded {
             let modified = loaded.document.map().differs_from_saved();
-            // master save_map(false): acknowledging an oversized input does
-            // not dirty the map. A clean Save Map must not truncate its source.
+            // A warning about trailing bytes does not modify the map. Save Map must keep those
+            // bytes on an unchanged map.
             if !modified {
                 let name = save_feedback::basename(loaded.document.path());
                 self.status = "Map saved".into();
@@ -129,7 +130,7 @@ impl Editor {
         self.finish_blockset_save(result);
     }
 
-    /// Both native destinations must be chosen before preparing or writing either file.
+    /// Select the two destination files before you prepare or write the first file.
     pub(super) fn save_blockset_choice(&mut self, choice: Option<(PathBuf, Option<PathBuf>)>) {
         let Some((path, collision)) = choice else {
             self.save_ui.steps.clear();
@@ -173,8 +174,8 @@ impl Editor {
             .set_directory(source.parent().unwrap_or(source))
             .set_file_name(name.file_name().unwrap_or_default().to_string_lossy())
             .save_file();
-        // The native Save dialog supplies the overwrite decision. Observe the target
-        // immediately after it returns, then recheck before atomic replacement.
+        // The native Save dialog asks before replacement. Validate the target when the dialog
+        // returns and again before the atomic replacement.
         self.save_map_choice(path);
     }
 

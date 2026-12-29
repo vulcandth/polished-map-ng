@@ -1,4 +1,4 @@
-//! Main toolbar controls and command dispatch; upstream Main_Window. LGPL-3.0-only.
+//! Main toolbar and command input from `Main_Window`. LGPL-3.0-only.
 use super::*;
 
 fn toggle(

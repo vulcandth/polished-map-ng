@@ -10,8 +10,8 @@ impl Map {
         self.expand_tiles(blocks, None)
     }
 
-    /// Export GBC tile ID, attribute byte pairs in tile-row order. Bank,
-    /// flips, priority and palette come from each occurrence, independent of display order.
+    /// Export each GBC tile ID and its attribute byte in row order. Each position supplies its
+    /// bank, flips, priority and palette independently of the display order.
     ///
     /// # Errors
     /// Returns the first missing block reference.
@@ -24,7 +24,7 @@ impl Map {
         blocks: &Blockset,
         attrs: Option<&[[u8; 16]]>,
     ) -> Result<Vec<u8>, BlocksetError> {
-        // Map guarantees exactly width * height cells and axes <= 255.
+        // The map has width × height cells. Each axis has a limit of 255 blocks.
         let len = self.blocks().len() * if attrs.is_some() { 32 } else { 16 };
         let mut bytes = Vec::with_capacity(len);
         for row in self.blocks().chunks_exact(usize::from(self.width())) {

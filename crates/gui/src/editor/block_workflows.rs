@@ -1,10 +1,11 @@
-//! Both pinned main-window.cpp copy/paste/swap, select_metatile_cb and add_sub_metatiles.
-//! Dialog geometry: Option_Dialog::refresh and Add_Sub_Dialog::refresh_content.
+//! Block edits, transfers and changes to the block count. See `main-window.cpp`
+//! (`select_metatile_cb` and `add_sub_metatiles`).
+//! For dimensions, see `Option_Dialog::refresh` and `Add_Sub_Dialog::refresh_content`.
 use super::*;
 use polished_map_core::attributed::AttributeCommand;
 use polished_map_core::{BlockCommand, CollisionRow};
 
-/// Both Edit Block and the clipboard must retain all companion data for a block.
+/// Keep all data for a block in Edit Block and on the clipboard.
 #[derive(Clone)]
 pub(super) struct BlockSnapshot {
     pub(super) id: u8,
@@ -110,8 +111,8 @@ impl Editor {
             .as_ref()
             .is_some_and(|l| l.attributed_assets.is_some())
         {
-            // Only storage-independent operations may use the common command route.
-            // A plain Set/Paint lacks occurrence attributes and must never flatten them.
+            // Use common commands only for operations that apply to the two formats.
+            // A plain Set or Paint loses the attributes of each tile in the block.
             let translated = commands
                 .iter()
                 .map(|c| match c {
@@ -146,7 +147,7 @@ impl Editor {
         let Some(doc) = &mut loaded.blockset else {
             return false;
         };
-        // Keep the document and its preview together even if graphics validation fails.
+        // Keep the document and its preview together if the graphics check fails.
         let mut draft = doc.blockset().clone();
         let MapGraphics::Classic(graphics) = &loaded.graphics else {
             self.error = Some("Block offset commands require classic graphics".into());
@@ -242,8 +243,8 @@ impl Editor {
         self.status = format!("Blockset changed ({} blocks)", self.textures.len());
     }
 
-    /// Both editing a blockset and replacing its tileset can invalidate
-    /// the selected block, sidebar target, digit bindings and clipboard.
+    /// A blockset edit or tileset change can invalidate the selection, sidebar target, digit
+    /// shortcuts and clipboard.
     pub(super) fn reconcile_block_selection(&mut self) {
         let count = self.textures.len();
         self.block_hotkeys.prune(count);
@@ -273,8 +274,8 @@ impl Editor {
     }
 
     pub(super) fn block_shortcuts(&mut self, ctx: &egui::Context) {
-        // eframe translates OS clipboard shortcuts to these events; the clipboard
-        // contents are intentionally private, as in master, and never parsed as blocks.
+        // eframe converts system clipboard shortcuts to these events. The editor keeps a
+        // private block clipboard and ignores system text.
         let (paste, cut) = ctx.input(|i| {
             (
                 i.events
@@ -290,9 +291,9 @@ impl Editor {
             self.paste_block(ctx);
             self.paste_shortcut_handled = true;
         }
-        // egui-winit consumes Cmd/Ctrl+V key-down even when the OS clipboard is
-        // empty. Its key-up still reaches us. Use that as a fallback for our
-        // private clipboard without replacing the user's system clipboard.
+        // egui-winit consumes Cmd/Ctrl+V even if the system clipboard is empty.
+        // In that case, use the key release for the private clipboard. Keep the system
+        // clipboard unchanged.
         if let Some(command) = ctx.input(|i| {
             i.events.iter().find_map(|e| match e {
                 egui::Event::Key {

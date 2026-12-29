@@ -1,9 +1,8 @@
-"""Reproduce the reviewed Open/Load/Load Palettes component comparisons.
+"""Compare parts of the Open, Load and Load Palettes icons.
 
-Requires Pillow and the independently downloaded Fugue 3.5.6 archive. It neither
-downloads nor imports artwork. Full-image/source verification remains in
-icon_assets.py; these comparisons support, but do not replace, the human review
-and attribution chain documented in docs/assets.md.
+Supply Pillow and a local Fugue 3.5.6 archive. The tool does not download or import artwork.
+Use icon_assets.py for the complete image checks. See docs/assets.md for visual comparisons
+and credits.
 """
 import argparse
 import hashlib
@@ -47,7 +46,7 @@ def main():
         assert len(arrow) == 28
         assert arrow == source_mask("arrow-000-small", 127, 4, 3)
 
-        # Isolate the small bulb's non-document colors plus its white highlights.
+        # Isolate the colors and white highlights of the small bulb from the document.
         background = {(255, 255, 255, 255), (0x80, 0x91, 0x91, 255)}
         bulb = {pos for pos, color in palettes.items()
                 if 8 <= pos[0] <= 12 and 4 <= pos[1] <= 12 and color not in background}
@@ -55,8 +54,8 @@ def main():
         assert len(bulb) == 32
         assert bulb == source_mask("light-bulb-small", 74, 3, 1)
 
-        # Load reuses Open's complete folder/document with a three-color recolor.
-        # The modified arrow is excluded; no claim of an unchanged Fugue arrow.
+        # Load uses the folder and document from Open with three color changes. Exclude the
+        # modified arrow from this comparison.
         recolor = {(0x8b, 0x5c, 0, 255): (0x5a, 0x7c, 0x9d, 255),
                    (0xa9, 0x7d, 0x26, 255): (0x72, 0x94, 0xad, 255),
                    (0xfa, 0xd8, 0x94, 255): (0xa1, 0xc3, 0xd9, 255)}

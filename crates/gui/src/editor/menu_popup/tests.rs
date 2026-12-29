@@ -109,9 +109,8 @@ fn released_alt_in_the_same_native_frame_still_opens_both_profile_menus() {
                     Editor::new(cc)
                 }
             });
-        // SendInput/native event queues can deliver the entire chord between
-        // frames. The pressed event retains Alt even though current modifiers
-        // are already empty when the editor processes the frame.
+        // A native queue can send the complete shortcut between frames. The press event keeps
+        // Alt after the user releases it.
         for (modifiers, opens) in [
             (egui::Modifiers::NONE, false),
             (egui::Modifiers::CTRL | egui::Modifiers::ALT, false),
@@ -167,9 +166,8 @@ fn mac_option_mnemonic_text_does_not_edit_the_previous_focused_field() {
         );
     h.get_by_role(egui::Role::TextInput).focus();
     h.run();
-    // macOS Option+F reports the physical F key and the printable character ƒ.
-    // Queue both in the same native input frame (harness key helpers otherwise
-    // run after the raw input, which would type ƒ before pressing Option+F).
+    // On macOS, Option+F sends F and ƒ. Send the two events in the same frame.
+    // The test key helper sends the character first.
     h.input_mut().events.extend([
         egui::Event::ModifiersChanged(egui::Modifiers::ALT),
         egui::Event::Key {
@@ -295,7 +293,7 @@ fn held_alt_prefers_open_items_and_submenus_fall_back_to_the_parent() {
         .build_eframe(|cc| Editor::new(cc));
     h.key_combination_modifiers(egui::Modifiers::ALT, &[egui::Key::V]);
     h.run();
-    // Alt+T toggles the View checkbox, not the top-level Tools menu.
+    // Alt+T must change the View option and keep the Tools menu closed.
     h.key_combination_modifiers(egui::Modifiers::ALT, &[egui::Key::T]);
     h.run();
     assert!(h.state().dark);
@@ -305,7 +303,7 @@ fn held_alt_prefers_open_items_and_submenus_fall_back_to_the_parent() {
     h.key_press(egui::Key::L);
     h.run();
     assert!(h.query_by_label("Night").is_some());
-    // Palettes has no Z: search its parent and toggle map zoom.
+    // Palettes has no Z. Search the parent menu and change the map zoom.
     h.key_press(egui::Key::Z);
     h.run();
     assert!(h.state().zoom.enlarged());
@@ -320,7 +318,7 @@ fn held_alt_prefers_open_items_and_submenus_fall_back_to_the_parent() {
         polished_map_core::PaletteSet::Nite
     );
     assert!(h.query_by_label("Show Warp IDs").is_none());
-    // Closing the popup must invalidate cached mnemonic rows.
+    // Clear the cached access keys when the popup closes.
     h.key_press(egui::Key::D);
     h.run();
     assert_eq!(
@@ -369,8 +367,8 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                     );
                     let image = h.render().unwrap();
                     let pixel = |x: f32, y: f32, gray: u8| {
-                        // Verify every physical pixel in the source logical pixel,
-                        // including the outer edge at 2× (no half-pixel strokes).
+                        // Examine each physical pixel in a logical pixel. Include the outer
+                        // edge at 2×.
                         for dx in 0..dpi {
                             for dy in 0..dpi {
                                 assert_eq!(
@@ -403,9 +401,8 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                         };
                         let row = h.get_by_role_and_label(role, item.name).rect();
                         let (upper, lower) = if dark { (56, 116) } else { (186, 218) };
-                        // The row's own trailing padding also contributes to
-                        // the visible space. Place the bevel two points into
-                        // the gap to center it between adjacent row contents.
+                        // The row already has space below the text. Move the bevel two points
+                        // into the gap to center it between rows.
                         for column in 3..row.width() as u32 - 3 {
                             let x = row.left() + column as f32;
                             pixel(x, row.bottom() + 2.0, upper);
@@ -523,7 +520,7 @@ fn popup_rows_reserve_images_and_align_shortcuts_at_both_font_sizes_and_dpi_scal
                 Some("Ctrl+Shift+S")
             );
 
-            // Text paint positions are checked independently of widget bounds.
+            // Measure the text position independently of the control bounds.
             let mut key_x = Vec::new();
             for shape in &h.output().shapes {
                 // Inspect popup text independently of the separate toolbar layer.

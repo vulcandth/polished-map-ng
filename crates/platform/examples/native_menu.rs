@@ -1,6 +1,5 @@
-//! Main-thread AppKit menu probe. No window, graphics surface or document.
-//! The editor tests cover the model. This checks the installed selectors,
-//! modifier masks and action queue after AppKit has processed that model.
+//! Test the AppKit menu on the main thread without a window or document.
+//! After AppKit installs the menu, check the selectors, modifier masks and action queue.
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -53,8 +52,7 @@ fn main() {
             if item.isHidden() || item.isAlternate() {
                 continue;
             }
-            // Also catch the original custom command coexisting with a
-            // system-supplied fullscreen item after AppKit updates the menu.
+            // Look for a second full screen command after AppKit updates the menu.
             if item.title().to_string() == "Full Screen"
                 || item.action() == Some(sel!(toggleFullScreen:))
             {

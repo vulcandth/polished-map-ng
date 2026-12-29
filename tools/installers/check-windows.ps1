@@ -1,4 +1,4 @@
-# Exercise the actual installer on a clean, disposable Windows runner only.
+# Test the installer only on a clean, disposable Windows runner.
 param([Parameter(Mandatory)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {

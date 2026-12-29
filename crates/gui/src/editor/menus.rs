@@ -1,5 +1,4 @@
-//! Main_Window::initialize menu groups at pinned master. LGPL-3.0-only.
-//! Unported actions/themes/preferences remain listed in docs/compatibility.md.
+//! Editor menus from `Main_Window::initialize` in the classic reference source. LGPL-3.0-only.
 use super::*;
 
 impl Editor {
@@ -248,8 +247,8 @@ impl Editor {
         ui.group("Options", |ui| {
             let enabled = has_context && !attributed;
 
-            // Attributed tiles always support priority. The classic edit
-            // preference is retained for the next classic color tileset.
+            // Attributed tiles always support priority. Keep the classic preference for the
+            // next classic color tileset.
             let mut allowed = self.can_show_priority();
             if ui.checkbox(
                 enabled && self.supports_classic_priority(),
@@ -688,7 +687,7 @@ mod tests {
     #[test]
     fn edit_history_and_mode_menu_actions_use_existing_state_transitions() {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-        // A loaded map alone is insufficient: this fixture has no known group.
+        // The map is open but its group is unknown.
         h.get_by_label("Data").click();
         h.run();
         assert!(

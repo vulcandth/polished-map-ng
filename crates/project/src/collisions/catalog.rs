@@ -1,5 +1,5 @@
-//! Optional symbol completion for the four arguments to RGBDS tilecoll.
-//! Read declarations only. Do not evaluate expressions or expand assembler code.
+//! Optional suggestions for the four arguments of the RGBDS `tilecoll` macro.
+//! Read only declarations. Skip expressions and macro expansion.
 use crate::{
     ProjectError,
     asset_paths::{ProjectRoot, is_file},
@@ -7,8 +7,9 @@ use crate::{
 use polished_map_core::{BlockCommand, Blockset, CollisionRow};
 use std::{collections::HashSet, path::Path};
 
-/// Names the current project declares with a COLL_ prefix. Each tilecoll
-/// argument uses the suffix alone. An absent catalog never restricts editing.
+/// The project declares names with a `COLL_` prefix. Each `tilecoll` argument uses only the
+/// suffix.
+/// Users can enter text even if the project has no catalog.
 #[derive(Debug, Default)]
 pub struct CollisionCatalog {
     names: Vec<String>,
@@ -16,12 +17,13 @@ pub struct CollisionCatalog {
 }
 
 impl CollisionCatalog {
-    /// Read the first collision_constants.asm or .inc in the project's
-    /// constants directory. Missing constants yield an empty catalog.
+    /// Read the first `collision_constants.asm` or `collision_constants.inc` file in
+    /// `constants`.
+    /// Missing constants give an empty catalog. The caller can use free text if the catalog is
+    /// unavailable.
     ///
     /// # Errors
-    /// The selected file must be readable UTF-8 of at most one MiB.
-    /// A caller can fall back to free text if it is unavailable.
+    /// Rejects a file above 1 MiB, invalid UTF-8 and read errors.
     pub fn discover(root: &Path) -> Result<Self, ProjectError> {
         let project = ProjectRoot::new(root)?;
         for file in ["collision_constants.asm", "collision_constants.inc"] {
@@ -48,8 +50,7 @@ impl CollisionCatalog {
             let mut words = code.split_ascii_whitespace();
             let Some(first) = words.next() else { continue };
             if first.eq_ignore_ascii_case("if") || first.eq_ignore_ascii_case("macro") {
-                // The names remain useful suggestions, but an unexpanded
-                // conditional or macro cannot establish a safe default.
+                // Suggest these names but do not infer a default from a conditional or macro.
                 conditional = true;
             }
             let enumerated = first.eq_ignore_ascii_case("const");
@@ -94,16 +95,17 @@ impl CollisionCatalog {
         Self { names, floor_zero }
     }
 
-    /// Distinct suffixes in project declaration order. Numeric-looking names
-    /// retain their spelling and leading zeros.
+    /// Unique suffixes in declaration order. Keep the exact digits, including any initial
+    /// zeros.
     pub fn names(&self) -> &[String] {
         &self.names
     }
 
-    /// Resize and initialize only newly added assembly rows, in one batch.
-    /// Use FLOOR when the first declaration explicitly defines it as zero.
-    /// Otherwise preserve the existing blank placeholders. Binary rows always
-    /// use zero. The blockset validates the count when applying the batch.
+    /// Prepare a resize and initialize only new rows in the batch.
+    /// Use `FLOOR` if the first declaration sets it to zero. Otherwise keep the blank assembly
+    /// fields.
+    /// New binary rows always use zero. The blockset checks the count when it applies the
+    /// batch.
     pub fn resize_commands(&self, blocks: &Blockset, count: u16) -> Vec<BlockCommand> {
         let mut commands = vec![BlockCommand::Resize { count }];
         if self.floor_zero

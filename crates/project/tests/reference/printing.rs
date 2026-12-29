@@ -1,5 +1,5 @@
-//! Compare composition with unchanged original Print functions and decoded PNGs.
-//! The synthetic coverage masks intentionally do not assert native font fidelity.
+//! Compare the output of the original Print functions with decoded PNG files.
+//! Synthetic masks check layout. Test native fonts independently.
 use polished_map_core::{
     EventDefinition, EventKind, Events, Graphics, Map, PrintFont, PrintOptions, PrintStyle,
     PrintTextMask, Tile,
@@ -45,7 +45,7 @@ fn print_composition_matches_compiled_original_for_all_options() {
         rgba.extend_from_slice(decoded.as_raw());
     }
     fs::write(&assets, rgba).unwrap();
-    // Off-map warps still advance the numbering; the first visible warp is 16.
+    // Count warps outside the map. The first visible warp has number 16.
     let mut definitions: Vec<_> = (0..15)
         .map(|_| definition(EventKind::WarpEvent, -6, -6, false))
         .collect();
@@ -57,7 +57,7 @@ fn print_composition_matches_compiled_original_for_all_options() {
             index % 2 == 0,
         ));
     }
-    // Overlaps, exact edges, and ink overhanging a nominally off-map rectangle.
+    // Include overlaps, exact edges and pixels that extend onto the map from outside it.
     for (x, y) in [(-1, 0), (0, -1), (4, 0), (0, 4), (3, 3), (0, 0)] {
         definitions.push(definition(EventKind::WarpEvent, x, y, true));
     }

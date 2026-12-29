@@ -19,7 +19,7 @@ fn overworld_buffer_accounts_for_border_and_widens_maximum_dimensions() {
 
 #[test]
 fn all_nine_anchors_place_old_pixels_and_zero_fill_the_remainder() {
-    // Source-derived acceptance vectors: a 2×2 map inside a 4×4 destination.
+    // The expected values use a 2 × 2 map inside a 4 × 4 destination.
     for (anchor, (x, y)) in ResizeAnchor::ALL.into_iter().zip([
         (0, 0),
         (1, 0),
@@ -52,7 +52,8 @@ fn shrinking_center_truncates_toward_zero_and_resize_clears_both_histories() {
     .unwrap();
     map.undo();
     assert!(map.can_redo());
-    // -1 / 2 == 0: centered 4×3 -> 3×2 drops the right and bottom edges.
+    // Integer division gives −1 / 2 = 0. A centered change from 4 × 3 to 3 × 2 removes the
+    // right and bottom edges.
     map.resize(3, 2, ResizeAnchor::Center).unwrap();
     assert_eq!(map.blocks(), [1, 2, 3, 5, 6, 7]);
     assert!(!map.can_undo());

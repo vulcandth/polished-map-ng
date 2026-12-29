@@ -1,5 +1,5 @@
-//! Paired offsets, occurrence attributes and collision persistence.
-//! Adapted from pinned plusplus metatileset.cpp; LGPL-3.0-only.
+//! Block offsets, tile attributes and collision files from `metatileset.cpp` in Polished
+//! Map++. LGPL-3.0-only.
 use crate::{
     ProjectError, SaveTarget,
     asset_paths::{AssetKind, ProjectRoot, read_source},
@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 
 #[derive(Debug)]
-/// Paired tile offsets/attributes and optional collisions with guarded group saving.
+/// Tile offsets, attributes and optional collisions that the editor saves together.
 pub struct BlocksetDocument {
     offsets: SaveTarget,
     attributes: SaveTarget,
@@ -20,10 +20,10 @@ pub struct BlocksetDocument {
     blockset: AttributeBlockset,
 }
 
-/// Observe an offsets/attributes destination, defaulting to `.bin`.
+/// Examine a destination for offsets or attributes. If the path has no extension, add `.bin`.
 ///
 /// # Errors
-/// Rejects other extensions, invalid paths, and observation failures.
+/// Rejects other extensions, invalid paths and file access errors.
 pub fn prepare_binary_save_as(path: &Path) -> Result<SaveTarget, ProjectError> {
     let path = if path.extension().is_none() {
         path.with_extension("bin")
@@ -63,11 +63,11 @@ fn read_binary(
 }
 
 impl BlocksetDocument {
-    /// Load distinct offsets, attribute and optional collision files.
+    /// Load tile offsets, attributes and optional collisions from separate files.
     ///
     /// # Errors
-    /// Rejects invalid binary sizes, mismatched companion lengths, duplicate
-    /// paths, and source read/parse errors.
+    /// Rejects duplicate paths, incorrect sizes, different block counts and files that the
+    /// loader cannot read or decode.
     pub fn open(
         offsets: &Path,
         attributes: &Path,
@@ -108,11 +108,11 @@ impl BlocksetDocument {
             blockset,
         })
     }
-    /// Discover and validate block definitions and optional collision data.
+    /// Find and check the block definitions and optional collision data.
     ///
     /// # Errors
-    /// Invalid names, links outside the project, read failures, or inconsistent block/collision
-    /// layouts return an error before a document is created.
+    /// Returns an error for invalid names, links outside the project, file access errors or
+    /// inconsistent data.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
         let project = ProjectRoot::new(root)?;
         let root = project.path();
@@ -121,11 +121,11 @@ impl BlocksetDocument {
         let collision = AssetKind::Collisions.existing(root, tileset)?;
         Self::load(Some(&project), &offsets, &attributes, collision.as_deref())
     }
-    /// Observed path of the tile-offset/block-definition file.
+    /// Path of the tile offset file.
     pub fn path(&self) -> &Path {
         &self.offsets.path
     }
-    /// Observed path of the per-occurrence attribute bytes.
+    /// Path of the file with one attribute byte for each tile position in a block.
     pub fn attribute_path(&self) -> &Path {
         &self.attributes.path
     }
@@ -137,14 +137,14 @@ impl BlocksetDocument {
     pub fn blockset(&self) -> &AttributeBlockset {
         &self.blockset
     }
-    /// Edit through the validated block commands; saves include attached collisions.
+    /// Edit through the block commands. A save includes attached collision data.
     pub fn blockset_mut(&mut self) -> &mut AttributeBlockset {
         &mut self.blockset
     }
-    /// Recheck observed block, attribute (when present), and collision files.
+    /// Validate the offset, attribute and optional collision files again.
     ///
     /// # Errors
-    /// Returns an I/O error or [`ProjectError::Conflict`] for changed content.
+    /// Returns an I/O error or [`ProjectError::Conflict`] for a file change.
     pub fn verify_unchanged(&self) -> Result<(), ProjectError> {
         for (path, hash) in [
             (&self.offsets.path, self.offsets.hash),
@@ -159,14 +159,15 @@ impl BlocksetDocument {
         }
         Ok(())
     }
-    /// Save dirty block data and attached companions with conflict checks.
+    /// Save modified blocks, attributes and attached collision data.
     ///
-    /// Clean saves still verify observed files. Failed multi-file publication
-    /// attempts rollback; incomplete rollback returns recovery-file locations.
+    /// The file checks also apply to a save without edits. If a replacement fails, the writer
+    /// tries to restore the original files.
+    /// Only a successful save clears the modified state.
     ///
     /// # Errors
-    /// Rejects changed sources, invalid output layouts, or filesystem failures.
-    /// Dirty state clears only after successful publication.
+    /// Rejects file changes, invalid output layouts and file access errors. If restoration
+    /// fails, the error identifies the recovery files.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         if !self.blockset.is_modified() {
             return self.verify_unchanged();
@@ -181,8 +182,12 @@ impl BlocksetDocument {
             collision.as_ref(),
         )
     }
-    /// All related destinations are required. No format conversion or inferred
-    /// overwrite of an unrelated attribute/collision file is performed.
+    /// Save offsets and attributes to separate binary files. Supply a collision target only if
+    /// the document has collision data.
+    ///
+    /// # Errors
+    /// Rejects invalid formats, inconsistent collision data, duplicate or changed destinations
+    /// and file access errors.
     pub fn save_as(
         &mut self,
         offsets: &SaveTarget,

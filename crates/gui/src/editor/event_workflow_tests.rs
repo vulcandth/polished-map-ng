@@ -293,8 +293,7 @@ fn event_options_enter_dispatch_and_field_mode_are_fixed_until_reopen() {
         h.run();
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
         h.run();
-        // Shrinking a wrapped input does not turn it single-line. Growing a
-        // short input does not turn it multiline or enlarge the dialog.
+        // A change to the text length must keep the original input mode and dialog size.
         let replacement = if long {
             "SHORT".into()
         } else {
@@ -314,7 +313,7 @@ fn event_options_enter_dispatch_and_field_mode_are_fixed_until_reopen() {
             "{label}, long={long}"
         );
         if long {
-            // Enter inserts a newline; Escape still discards the entire draft.
+            // Enter adds a new line. Escape discards the full draft.
             assert!(h.get_by_label(label).value().unwrap().contains('\n'));
             h.key_press(egui::Key::Escape);
             h.run();
@@ -412,7 +411,7 @@ fn event_options_numeric_enter_commits_without_accepting_and_default_enter_accep
 #[test]
 fn event_cursor_and_game_boy_guide_follow_hover_zoom_and_modal_guards() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
-    // The cursor and guide work before any event script is loaded.
+    // The cursor and guide work without an event script.
     h.state_mut().event_ui.mode = true;
     h.hover_at(Pos2::new(264.0, 167.0));
     h.run();
@@ -543,7 +542,7 @@ fn game_boy_guide_preserves_clipping_fill_and_one_point_outlines_at_every_zoom()
             .with_clip_rect(clip);
         event_workflows::draw_event_cursor(&painter, origin, zoom.block_size() / 2.0, &mut state);
         let mut output = ctx.end_pass();
-        output.textures_delta.clear(); // Shape inspection needs no font atlas upload.
+        output.textures_delta.clear(); // Shape inspection uses no font atlas upload.
         assert_eq!(state.screen, Some(expected));
         assert_eq!(output.shapes.len(), 3);
         for (index, shape) in output.shapes.iter().enumerate() {
@@ -594,8 +593,8 @@ fn game_boy_guide_tracks_scrolled_content_and_clips_at_viewport_edge() {
     assert_eq!(after.event_x, before.event_x);
     assert_eq!(after.event_y, before.event_y + 8);
     assert_eq!(h.state().event_ui.screen.unwrap(), frame);
-    // Move close to the scroll area's top edge: the logical guide extends
-    // outside the viewport, while the painter clips its fill and outlines.
+    // Move near the upper edge. The guide extends past the viewport. The painter must clip the
+    // fill and outlines.
     h.hover_at(Pos2::new(280.0, 55.0));
     h.run();
     assert!(h.state().event_ui.screen.unwrap().top() < 47.0);
@@ -663,8 +662,8 @@ fn event_editor_requests_preserve_saved_script_and_dispatch_errors() {
     assert!(h.state().is_modified());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
 
-    // Shift has priority even on the second click; a non-warp event does not
-    // launch an editor or navigate anywhere.
+    // Shift takes priority on each click. If the event is not a warp, keep the map and the
+    // editor unchanged.
     for _ in 0..2 {
         for pressed in [true, false] {
             h.input_mut().time = Some(ctx.input(|i| i.time) + 0.05);
@@ -936,8 +935,8 @@ fn event_drag_survives_pointer_batches() {
             .into_iter()
             .enumerate()
             {
-                // Harness::event runs each event in a separate frame. Native
-                // adapters can deliver the entire gesture in one RawInput.
+                // Harness::event sends each event in a separate frame. A native adapter can
+                // send a full gesture in one RawInput.
                 h.input_mut().events.push(event);
                 if batching == 0 || (batching == 2 && step == 2) {
                     h.run();
@@ -1110,7 +1109,7 @@ fn event_options_geometry_fields_and_actual_canvas_drag_match_source() {
         .entries()[0];
     assert_eq!(event.definition().prefix.as_deref(), Some("SPRITE_BLUE,"));
     assert_eq!(event.definition().x, 3);
-    // Internal asset transfers can be disabled without disabling event movement.
+    // Event movement must work with asset transfers off.
     h.state_mut().drag_and_drop = false;
     let from = h.get_by_label("Event 0: person_event").rect().center();
     let to = Pos2::new(264.0, 167.0); // event cell (1,1), independent of block coordinates
@@ -1365,8 +1364,8 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
     h.state_mut().event_action(EventAction::Warp(0), &ctx);
     h.run();
     h.get_by_label("OK").click();
-    // Dispatch the click without requiring a background worker to settle within
-    // Harness::run's frame budget. The bounded loop below waits for completion.
+    // Send the click once. Wait for the worker in the loop below because Harness::run limits
+    // the number of frames.
     h.step();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while h.state().loading.is_some() && std::time::Instant::now() < deadline {

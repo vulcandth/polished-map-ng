@@ -1,7 +1,6 @@
-//! Read-only graphics previews for the reviewed Change Roof/Tileset dialogs.
-//! Uses the same asset discovery and codecs as acceptance; no document is replaced
-//! until OK. A single worker and latest-selection check bound work and prevent
-//! a slow earlier selection from painting over the current choice.
+//! Read-only previews for Change Roof and Change Tileset.
+//! The preview and OK use the same file search and decoders. Only OK replaces the document.
+//! One worker prepares the image. Show the result only if it matches the current selection.
 use super::*;
 use polished_map_core::Tile;
 
@@ -185,9 +184,10 @@ impl Preview {
 }
 
 fn tileset_client_height(image_height: f32, screen_height: f32) -> f32 {
-    // 44 above the preview, 14 before actions, 22 for buttons, 10 below.
-    // Leave room for the host heading, borders and native decorations. Only
-    // oversized sheets scroll; growing selector lists have their own limit.
+    // Reserve 44 points above the preview, 14 before the buttons, 22 for the buttons and 10
+    // below.
+    // Reserve space for the window frame. The sheet and the list each have their own scroll
+    // limits.
     (image_height.max(256.0) + 90.0).min((screen_height - 96.0).max(180.0))
 }
 

@@ -121,8 +121,8 @@ fn channel_controls_and_set_selection_refresh_colors_without_map_edits() {
 #[test]
 fn toolbar_palette_sets_share_menu_state_and_preserve_edits_and_history() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
-    // Preserve an existing palette edit and a map undo/redo boundary while
-    // switching all six sets. Palette selection itself must create neither.
+    // Switch through all six sets. Keep the palette edit and map history unchanged.
+    // A selection alone must add no history step.
     open(&mut h);
     h.get_by_label("GRAY color 3").click();
     h.run();
@@ -506,8 +506,8 @@ fn palette_separators_and_preview_remain_visible_in_both_themes() {
                 })
                 .rect();
             let image = h.render().unwrap();
-            // Label metrics give fractional origins. Sample the same pixel
-            // boundaries that egui snaps the filled rectangles to.
+            // The label width can include a fraction of a point. Test the same pixel
+            // boundaries that egui uses for the fill.
             let pixel = |x: f32, y: f32| image.get_pixel(x.round() as u32, y.round() as u32).0;
             let divider = if dark {
                 h.ctx.global_style().visuals.widgets.inactive.bg_fill

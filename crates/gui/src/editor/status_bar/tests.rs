@@ -119,7 +119,7 @@ fn fields_follow_hover_halves_bases_mode_leave_and_document_lifetime() {
     h.get_by_label("X/Y (0, 0)");
     h.key_press(egui::Key::Tab);
     h.run();
-    // Event coordinates are available even without an event script loaded.
+    // Show event coordinates even if the map has no event script.
     h.get_by_label("Event: X/Y (0, 0)");
     h.hover_at(Pos2::new(256.0, 159.0));
     h.run();
@@ -158,7 +158,7 @@ fn fields_follow_hover_halves_bases_mode_leave_and_document_lifetime() {
         anchor: ResizeAnchor::TopLeft,
     });
     h.run();
-    // Count and dimensions remain decimal while the global hover base is hex.
+    // Keep the count and dimensions in decimal when the ID under the pointer uses hexadecimal.
     h.get_by_label("Blocks: 256");
     h.get_by_label("Map: 20 x 10");
     h.state_mut().close_map();

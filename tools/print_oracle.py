@@ -1,10 +1,13 @@
-"""Compile unchanged master Print functions with a deterministic raster driver.
+"""Compile the original Print functions with a test renderer.
 
-This verifies composition, not native FLTK text or display-driver rasterization.
-Font masks are deliberately synthetic, including overhang and partial coverage.
-Original event/priority/warp PNGs are extracted, decoded by the Rust test, and
-passed back as raw RGBA. No game assets or native fonts are used/distributed.
-Generated code/assets remain ignored; original portions are LGPL-3.0-only.
+Use synthetic font masks for overhang and partial coverage. The Rust test decodes the original
+event, priority and warp PNG files.
+The driver gets RGBA pixels. The checks cover image layout. Test native text and display
+drivers independently.
+
+Keep the generated code and images out of packages. The test uses no game assets or system
+fonts.
+Original portions are LGPL-3.0-only.
 """
 import argparse
 import hashlib

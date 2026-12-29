@@ -1,7 +1,7 @@
-"""Compile pinned plusplus tile addressing and block placement without FLTK.
+"""Compile the original Polished Map++ tile address and block placement functions without FLTK.
 
-Original method bodies are unchanged; the harness supplies widget values only.
-Generated source is LGPL-3.0-only and stays in ignored scratch storage.
+The test controls supply values to the original methods. Keep generated source in the
+temporary directory. LGPL-3.0-only.
 """
 import argparse
 import hashlib

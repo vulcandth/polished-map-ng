@@ -1,6 +1,5 @@
-//! Bounded reads, observed destinations and guarded single-file replacement.
-//! LGPL-3.0-only. No map or graphics semantics belong in this module.
-//! Multi-file staging/recovery is coordinated by `transaction`.
+//! File size limits, destination checks and replacement of one file at a time. LGPL-3.0-only.
+//! `transaction` handles preparation and recovery for groups of files.
 mod directory;
 pub(crate) use directory::Directory;
 
@@ -12,8 +11,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// A destination observed before an overwrite decision. Saving rechecks its content.
-/// Construct with `prepare_save_as`; fields are private so callers cannot skip observation.
+/// Destination and file state before the overwrite decision. The writer checks the content
+/// again before replacement.
+/// Use [`crate::prepare_save_as`] for a classic map or the target function for the applicable
+/// file type.
 #[derive(Clone, Debug)]
 pub struct SaveTarget {
     pub(crate) path: PathBuf,
@@ -21,7 +22,7 @@ pub struct SaveTarget {
 }
 
 impl SaveTarget {
-    /// Check both contents and absence against the original observation.
+    /// Detect file changes, creation or removal.
     pub(crate) fn verify(&self) -> Result<(), ProjectError> {
         if optional_hash(&self.path)? != self.hash {
             return Err(ProjectError::Conflict(self.path.clone()));
@@ -33,7 +34,7 @@ impl SaveTarget {
     pub fn path(&self) -> &Path {
         &self.path
     }
-    /// Whether a file existed when this target was observed, not a fresh disk check.
+    /// True if the file existed at the time of the check.
     pub fn exists(&self) -> bool {
         self.hash.is_some()
     }
@@ -54,8 +55,8 @@ pub(crate) fn prepare_target(path: &Path) -> Result<SaveTarget, ProjectError> {
         .unwrap_or_else(|| Path::new("."));
     let parent = fs::canonicalize(parent).map_err(|e| ProjectError::io(parent, e))?;
     let path = parent.join(filename);
-    // The native dialog confirms the selected name. Never transfer that
-    // approval to a different file by following a link at the final name.
+    // A native dialog confirms the selected filename. Do not follow a link at that name to a
+    // different target.
     if path.is_symlink() {
         return Err(ProjectError::Format {
             path,
@@ -65,7 +66,7 @@ pub(crate) fn prepare_target(path: &Path) -> Result<SaveTarget, ProjectError> {
     observe(path)
 }
 
-/// Keep this exact path. Resolving it again could adopt a new link after approval.
+/// Keep this exact path. A second path search could follow a new link after confirmation.
 pub(crate) fn observe(path: PathBuf) -> Result<SaveTarget, ProjectError> {
     let hash = optional_hash(&path)?;
     Ok(SaveTarget { path, hash })
@@ -91,8 +92,8 @@ pub(crate) fn read_resolved(path: &Path, limit: usize) -> Result<Vec<u8>, Projec
     Destination::open(path)?.read(limit)
 }
 
-/// Hold the same directory while decoding and rechecking the source. Hash the
-/// bytes actually parsed, so a different observation can never authorize a save.
+/// Keep the same directory during decoding and the second file check.
+/// Use the hash of the bytes that the decoder read as the condition for a save.
 pub(crate) fn read_verified<T>(
     path: PathBuf,
     limit: usize,
@@ -106,7 +107,7 @@ pub(crate) fn read_verified<T>(
     Ok((SaveTarget { path, hash }, value))
 }
 
-/// Decode a UTF-8 source before accepting its save precondition.
+/// Decode UTF-8 text before you record the file state for a save.
 pub(crate) fn read_verified_text<T>(
     path: PathBuf,
     limit: usize,
@@ -165,7 +166,7 @@ impl<'a> Destination<'a> {
             Err(e) => return Err(ProjectError::io(self.path, e)),
         };
         let permissions = metadata.permissions();
-        // Graphics imports allow eight MiB. Individual parsers retain tighter limits.
+        // Graphics imports allow 8 MiB. Each parser can have a lower limit.
         let bytes = read_from(file, self.path, 8 * 1024 * 1024)?;
         Ok(Some(Snapshot { bytes, permissions }))
     }
@@ -197,7 +198,7 @@ impl<'a> Destination<'a> {
                 file.set_permissions(snapshot.permissions).map_err(io)?;
             }
             file.sync_all().map_err(io)?;
-            // External writers do not participate in our save protocol.
+            // External programs can change the file between checks.
             self.verify(expected)?;
             Ok(())
         })
@@ -211,13 +212,13 @@ impl<'a> Destination<'a> {
     }
 }
 
-/// Read a file without accepting more than `limit` bytes.
+/// Read a file with a maximum of `limit` bytes.
 ///
-/// Reads at most one byte beyond the limit to detect oversized input.
+/// To detect excessive length, read at most one byte beyond the limit.
 ///
 /// # Errors
-/// Returns an I/O error for inaccessible files and a format error when
-/// the byte limit is exceeded.
+/// Returns an I/O error for an inaccessible file and a format error for a file above the
+/// limit.
 pub fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
     let file = fs::File::open(path).map_err(|e| ProjectError::io(path, e))?;
     read_from(file, path, limit)
@@ -237,7 +238,8 @@ fn read_from(file: fs::File, path: &Path, limit: usize) -> Result<Vec<u8>, Proje
     Ok(bytes)
 }
 
-/// Observe a raw tilemap destination before confirming an overwrite.
+/// Examine a tilemap destination before the overwrite decision. If the path has no extension,
+/// add `.tilemap`.
 ///
 /// # Errors
 /// Rejects other extensions and inaccessible destinations.
@@ -258,10 +260,11 @@ pub fn prepare_tilemap_export(path: &Path) -> Result<SaveTarget, ProjectError> {
     prepare_target(&path)
 }
 
-/// Write an approved tilemap destination, checking it has not changed.
+/// Write raw bytes to a confirmed `.tilemap` destination. Validate the target again before
+/// replacement.
 ///
 /// # Errors
-/// Reports invalid destinations, conflicts and I/O failures.
+/// Rejects invalid destinations, conflicts and file access errors.
 pub fn write_tilemap_export(target: &SaveTarget, data: &[u8]) -> Result<(), ProjectError> {
     if !target
         .path
@@ -313,9 +316,9 @@ fn tilemap_export_checks_extension_and_overwrite() {
 }
 
 #[derive(Debug, serde::Serialize)]
-/// Read-only write preview used by tiles, roofs, and event scripts.
+/// Preview of one file in a proposed save.
 ///
-/// The historical name does not imply that every described output is graphics.
+/// Tiles, roofs and event scripts use this type. A preview makes no file changes.
 pub struct TilesetOutput {
     /// Destination file.
     pub path: PathBuf,

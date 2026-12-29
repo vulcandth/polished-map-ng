@@ -2,8 +2,8 @@ use super::*;
 use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::{Harness, kittest::Queryable};
 
-/// Compare our outline directly to the rectangle egui filled on this frame.
-/// The clamped position alone cannot tell us how much of the thumb is visible.
+/// Compare the outline with the rectangle that egui fills in this frame.
+/// The limited scroll position alone cannot give the visible thumb length.
 fn check_thumbs(h: &Harness<'_, (Vec2, Vec2)>) -> Vec2 {
     let mut sizes = Vec2::ZERO;
     for bar in h.get_all_by_role(egui::Role::ScrollBar) {
@@ -298,7 +298,7 @@ fn disabling_the_scrollbar_gates_arrows_pages_and_quick_drags_together() {
     h.run();
     assert_eq!(h.state().1, 16.0);
 
-    // Disable and click in the same frame, before the measured layout refreshes.
+    // Disable the control and click in the same frame, before the next layout pass.
     h.state_mut().0 = false;
     h.get_by_label("Scroll down").click();
     h.run();
@@ -343,7 +343,7 @@ fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
             h.step();
             assert_eq!(h.state().0.x, x);
         }
-        // Cross egui's long-press threshold without generating new pointer events.
+        // Pass the long press limit without new pointer events.
         for step in 1..=15 {
             h.input_mut().time = Some(at + 0.62 + f64::from(step) * 0.11);
             h.step();

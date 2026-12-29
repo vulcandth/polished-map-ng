@@ -1,8 +1,9 @@
-//! master Tile::draw_with_priority and Metatileset::draw_metatile. LGPL-3.0-only.
+//! Priority display from `Tile::draw_with_priority` and `Metatileset::draw_metatile` in the
+//! classic reference source. LGPL-3.0-only.
 use super::*;
 use polished_map_core::PriorityPattern;
 
-/// Three immutable nearest-filtered textures shared by all views in one context.
+/// All views in one context share three read-only textures with nearest-neighbor filters.
 #[derive(Clone)]
 pub(super) struct Textures([egui::TextureHandle; 3]);
 

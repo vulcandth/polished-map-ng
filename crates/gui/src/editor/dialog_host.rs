@@ -1,5 +1,6 @@
-//! Native hosting for the pinned master's Modal_Dialog/Option_Dialog and editor
-//! windows. Client geometry stays independent of native decorations. LGPL-3.0-only.
+//! Native dialogs and editor windows. See `Modal_Dialog` and `Option_Dialog` in the classic
+//! reference source.
+//! Measure the client area independently of the native window frame. LGPL-3.0-only.
 use super::*;
 
 #[derive(Clone, Default)]
@@ -27,7 +28,7 @@ fn error_id() -> egui::ViewportId {
     main_id("nested-error")
 }
 
-/// Release a previous native owner before opening another primary dialog.
+/// Release the previous native owner before you open another primary dialog.
 pub(super) fn active(ctx: &egui::Context, kind: Option<&str>) {
     let key = egui::Id::unique("active-native-dialog");
     let next = kind.map(main_id);
@@ -63,8 +64,9 @@ fn centered(parent: Rect, size: Vec2, decoration_offset: Vec2) -> Pos2 {
     parent.center() - size * 0.5 - decoration_offset
 }
 
-/// Common creation path for Help and modal forms. Windows chooses caption
-/// colors before the first frame. Only modal forms request X11 dialog hints.
+/// Create the window for Help or a modal form. On Windows, set caption colors before the first
+/// frame.
+/// Only modal forms request X11 dialog hints.
 pub(super) fn secondary_window(title: &str) -> egui::ViewportBuilder {
     let builder = egui::ViewportBuilder::default()
         .with_title(title)
@@ -79,8 +81,9 @@ pub(super) enum Placement {
     Center,
 }
 
-/// A resizable companion window. Submit size and placement on opening only,
-/// so a native resize never races a size request from the next frame.
+/// Create a window that the user can resize.
+/// Set size and position only when the window opens. A later frame must keep the size that the
+/// user chose.
 pub(super) struct Companion {
     pub title: &'static str,
     pub viewport: egui::ViewportId,
@@ -113,8 +116,8 @@ impl Companion {
         }
     }
 
-    /// Return true when an enabled window receives a close request. The
-    /// caller owns its content and may also close it from a button or shortcut.
+    /// Return true for a close request on an enabled window. The caller can also close it with
+    /// a button or shortcut.
     pub fn show(
         self,
         ctx: &egui::Context,
@@ -141,8 +144,8 @@ impl Companion {
             }
             window.show(ctx, draw);
         } else {
-            // Center the outer frame. The owner's decorations usually predict
-            // the child's, except when the owner is fullscreen, for example.
+            // Center the outer frame. The parent frame usually gives the child border size,
+            // except in full screen mode.
             let (parent, decorations) = ctx.input(|i| {
                 let v = i.viewport();
                 let extra = v
@@ -180,16 +183,16 @@ impl Companion {
     }
 }
 
-/// Keep the entire form operation inside the viewport callback: pre-render
-/// clipboard shortcuts and post-render Enter/Escape must read the child input.
+/// Keep the form in the viewport callback. Clipboard shortcuts use the child input before
+/// display. Enter and Escape use it after display.
 pub(super) fn show(
     ctx: &egui::Context,
     id: egui::ViewportId,
     mut content: impl FnMut(&egui::Context),
 ) {
-    // eframe maps the parent after its first frame is painted. Creating a
-    // transient before that commit lets a Wayland compositor center it on an
-    // unmapped, zero-sized parent, placing the form partly off screen.
+    // eframe maps the parent after the first frame. Before that, Wayland can center a dialog
+    // on a parent of zero size.
+    // Part of the dialog can then fall outside the screen.
     if !ctx.embed_viewports() && ctx.cumulative_frame_nr() == 0 {
         ctx.request_repaint();
         return;
@@ -221,8 +224,7 @@ pub(super) fn show(
         builder = builder.with_position(centered(parent_rect, size, Vec2::ZERO));
     }
     if let Err(reason) = egui_winit::modal_windows::set_parent(ctx, id, parent) {
-        // Internal relationship errors must be visible, never silently degrade
-        // ownership. They do not authorize discarding the retained draft.
+        // Report window ownership errors and keep the draft.
         log_native_error(ctx, reason);
     }
     ctx.show_viewport_immediate(id, builder, |ui, _| {
@@ -236,8 +238,8 @@ pub(super) fn show(
         if child_ctx.input(|i| i.viewport().close_requested()) {
             child_ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if !blocked {
-                // All source forms route unhandled Escape through Cancel.
-                // Close cancels even when a popup would normally consume Esc.
+                // Escape cancels the form if no control takes the key. A window close request
+                // always cancels the form.
                 egui::Popup::close_all(child_ctx);
                 child_ctx.input_mut(|i| {
                     i.events.push(egui::Event::Key {
@@ -320,8 +322,8 @@ pub(super) struct ClientResponse {
 }
 
 impl ClientResponse {
-    /// Check both sides of the frame. A key opening or closing a child
-    /// popup must never also submit or cancel the underlying form.
+    /// Look for popups before and after the frame. A key that opens or closes a popup must
+    /// leave the form open.
     pub fn decision(
         &self,
         ctx: &egui::Context,
@@ -354,7 +356,7 @@ impl ClientResponse {
     }
 }
 
-/// Simple OK/Cancel forms delegate both layout and keyboard routing.
+/// Share the layout and shortcuts for simple OK and Cancel forms.
 pub(super) fn confirm(
     ctx: &egui::Context,
     id: egui::Id,
@@ -381,9 +383,9 @@ pub(super) fn client(
     let any_popup_open = egui::Popup::is_any_open(ctx);
     let layer = egui::LayerId::new(egui::Order::Middle, id);
     let bounds = ctx.content_rect();
-    // A bare Ui does not register an Area. Layer-aware input (sliders, default
-    // resets, panning and ordered pixel gestures) must see this native client,
-    // while higher popup layers must still win hit-testing.
+    // A bare Ui does not register an Area. Register the native client for input such as
+    // sliders and drag operations.
+    // Popups above the client must get input first.
     ctx.memory_mut(|memory| {
         memory.areas_mut().set_state(
             layer,
@@ -399,8 +401,7 @@ pub(super) fn client(
         id,
         egui::UiBuilder::new().layer_id(layer).max_rect(bounds),
     );
-    // egui popups cannot escape a native viewport. Source FLTK choices used
-    // separate windows, so tiny source clients need room for a scrollable list.
+    // egui limits a list to its native viewport. Allow space for the list in the Open dialog.
     if id == egui::Id::unique("open-options") {
         ui.set_min_height(300.0);
     }
@@ -426,12 +427,11 @@ pub(super) fn client(
         any_popup_open,
     }
 }
-/// The old caption remains only for embedded/headless modal clients.
+/// Set the native window title or draw the heading in an embedded form.
 pub(super) fn heading(ui: &mut egui::Ui, title: &str) {
     if native(ui.ctx()) {
         let key = state_key(ui.ctx().viewport_id());
-        // Every viewport command requests a repaint, even for an unchanged
-        // title. A brush change should update the caption once and then idle.
+        // Each title command requests a repaint. Update the title only when it changes.
         let changed = ui.ctx().data_mut(|d| {
             let state = d.get_temp_mut_or_default::<State>(key);
             if state.title == title {

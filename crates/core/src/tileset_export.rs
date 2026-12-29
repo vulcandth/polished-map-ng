@@ -1,9 +1,12 @@
-//! master palette-map.cpp, Image::write_tileset_image and Tileset::print_rgb.
+//! Classic export from `palette-map.cpp`, `Image::write_tileset_image` and
+//! `Tileset::print_rgb` in Polished Map.
 use crate::{RgbImage, Tileset, TilesetError, UNDEFINED_PALETTE};
 
 impl Tileset {
-    /// Preserve upstream bank/gap/line conventions. Empty maps return an error
-    /// instead of the original backwards-read underflow.
+    /// Make assembly text with the original bank order, gaps and line breaks.
+    ///
+    /// # Errors
+    /// Returns [`TilesetError::ExportLayout`] if no tile has a palette.
     pub fn palette_map_asm(
         &self,
         allow_256: bool,
@@ -58,9 +61,12 @@ impl Tileset {
         Ok(text)
     }
 
-    /// Grayscale pixels before PNG encoding. Offsets/counts are master tile-slot
-    /// coordinates, not file tile order. Unsafe compound offset/height pairs
-    /// fail rather than reproducing the original out-of-bounds writes.
+    /// Make a grayscale image for PNG output. The offset and count refer to classic tile
+    /// slots. They can differ from positions in the file.
+    ///
+    /// # Errors
+    /// Returns [`TilesetError::ExportLayout`] for an empty range, an invalid range or an
+    /// output row outside the image.
     pub fn export_region(
         &self,
         offset: usize,

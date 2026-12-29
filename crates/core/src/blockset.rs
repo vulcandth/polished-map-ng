@@ -1,4 +1,4 @@
-//! Master metatileset.cpp and block-window.cpp editing rules. LGPL-3.0-only.
+//! Block edits from `metatileset.cpp` and `block-window.cpp` in Polished Map. LGPL-3.0-only.
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -14,10 +14,10 @@ pub enum BlocksetError {
     /// The requested block ID is not loaded.
     Block(u8),
     #[error("tile coordinate ({0}, {1}) is outside the 4×4 block")]
-    /// The tile-cell coordinate lies outside the block's 4×4 grid.
+    /// The cell is outside the 4 × 4 block.
     Coordinate(u16, u16),
     #[error("collision rows must match the block count and use one format")]
-    /// Collision rows differ in format or do not correspond one-to-one with blocks.
+    /// The collision rows must use one format. Each block must have one row.
     CollisionLayout,
     #[error("collision field contains a delimiter, NUL or line break")]
     /// An assembly field contains a delimiter, line break or NUL.
@@ -27,7 +27,7 @@ pub enum BlocksetError {
     CollisionTextLength,
 }
 
-/// Quadrant order: top left, top right, bottom left, bottom right.
+/// The quadrants start at the top left and continue in row order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "format",
@@ -36,14 +36,15 @@ pub enum BlocksetError {
     deny_unknown_fields
 )]
 pub enum CollisionRow {
-    /// Uninterpreted assembly collision expressions; delimiters are validated on attachment/edit.
+    /// Assembly collision expressions. The code checks delimiters when you attach or edit a
+    /// row.
     Asm([String; 4]),
     /// Four binary collision codes in quadrant order.
     Binary([u8; 4]),
 }
 
 impl CollisionRow {
-    /// Whether the row uses binary codes rather than assembly expressions.
+    /// True if the row uses binary collision codes.
     pub fn is_binary(&self) -> bool {
         matches!(self, Self::Binary(_))
     }
@@ -71,7 +72,7 @@ impl CollisionRow {
     }
 }
 
-/// Block definitions have their own sticky dirty flag and no upstream undo stack.
+/// A blockset with its own change indicator. The editor manages undo independently.
 #[derive(Clone, Debug)]
 pub struct Blockset {
     blocks: Vec<[u8; 16]>,
@@ -81,20 +82,20 @@ pub struct Blockset {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-/// Block edits; apply atomically with [`Blockset::apply_batch`] when grouping commands.
+/// Block commands. Use [`Blockset::apply_batch`] to apply a group as one operation.
 pub enum BlockCommand {
     /// Replace one existing collision row.
     SetCollisions {
         /// Destination block ID.
         block: u8,
-        /// Replacement row in the already attached collision format.
+        /// Replacement row in the current collision format.
         collision: CollisionRow,
     },
     /// Paint the selected brush into one block.
     Paint {
         /// Destination block ID.
         block: u8,
-        /// Starting tile-cell coordinate within the 4×4 block.
+        /// Initial tile position in the 4 × 4 block.
         at: Point,
         /// Selected raw tile ID.
         tile: u8,
@@ -102,7 +103,7 @@ pub enum BlockCommand {
         /// Modifier-controlled footprint and source stride.
         brush: BlockBrush,
         #[serde(default)]
-        /// Permit reserved tile slots instead of applying classic 192-tile skips.
+        /// Permit all tile slots without the skips for classic 192-tile graphics.
         allow_256: bool,
     },
     /// Replace all 16 raw tile IDs in one block.
@@ -126,7 +127,7 @@ pub enum BlockCommand {
         /// Second block ID.
         b: u8,
     },
-    /// Grow with empty blocks/collisions or truncate to the requested count.
+    /// Add empty block and collision rows or remove rows from the end.
     Resize {
         /// New block count in 1–256.
         count: u16,
@@ -134,10 +135,10 @@ pub enum BlockCommand {
 }
 
 impl Blockset {
-    /// Load complete row-major 4×4 block definitions as clean state.
+    /// Load 4 × 4 blocks in row order with no unsaved changes.
     ///
     /// # Errors
-    /// Rejects empty input, partial 16-byte rows, or more than 256 blocks.
+    /// Rejects empty input, incomplete rows of 16 bytes or more than 256 blocks.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, BlocksetError> {
         if bytes.is_empty() || bytes.len() > 4096 || !bytes.len().is_multiple_of(16) {
             return Err(BlocksetError::Length);
@@ -152,10 +153,10 @@ impl Blockset {
     pub fn blocks(&self) -> &[[u8; 16]] {
         &self.blocks
     }
-    /// Attach collision rows to the current definitions.
+    /// Attach collision rows to the block definitions.
     ///
     /// # Errors
-    /// Requires one row per block, a single row format, and valid assembly fields.
+    /// Returns an error for a row count mismatch, mixed formats or invalid assembly fields.
     pub fn with_collisions(mut self, rows: Vec<CollisionRow>) -> Result<Self, BlocksetError> {
         if rows.len() != self.blocks.len()
             || rows.iter().any(|r| r.is_binary() != rows[0].is_binary())
@@ -168,14 +169,14 @@ impl Blockset {
         self.collisions = Some(rows);
         Ok(self)
     }
-    /// Attached collision rows, or `None` if no collision source was loaded.
+    /// Collision rows, or `None` if the blockset has no collision source.
     pub fn collisions(&self) -> Option<&[CollisionRow]> {
         self.collisions.as_deref()
     }
-    /// Validate the complete draft before changing the active blockset.
+    /// Validate a full draft before a change to the active blockset.
     ///
     /// # Errors
-    /// Any invalid command leaves the original blocks, collisions and dirty state unchanged.
+    /// An invalid command leaves the blocks, collisions and change indicator unchanged.
     pub fn apply_batch(&mut self, commands: &[BlockCommand]) -> Result<(), BlocksetError> {
         let mut draft = self.clone();
         for command in commands {
@@ -184,31 +185,34 @@ impl Blockset {
         *self = draft;
         Ok(())
     }
-    /// Serialize block offsets in row-major block order; collision bytes are separate.
+    /// Write block offsets in row order. Collision bytes have their own file.
     pub fn bytes(&self) -> Vec<u8> {
         self.blocks.iter().flatten().copied().collect()
     }
-    /// Whether a successful edit has marked the blockset dirty.
+    /// True if a successful command set the change indicator.
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Clear the dirty flag only after offsets and attached collisions have been persisted.
+    /// Clear the change indicator only after a successful save of the offsets and any
+    /// collision data.
     pub fn mark_saved(&mut self) {
         self.modified = false;
     }
-    /// Borrow one block's 16 tile IDs.
+    /// Get the 16 tile IDs of one block.
     ///
     /// # Errors
-    /// Returns [`BlocksetError::Block`] for an ID beyond the loaded blockset.
+    /// Returns [`BlocksetError::Block`] for an ID outside the blockset.
     pub fn block(&self, id: u8) -> Result<&[u8; 16], BlocksetError> {
         self.blocks
             .get(usize::from(id))
             .ok_or(BlocksetError::Block(id))
     }
-    /// Validate before changing anything. Accepting even an unchanged draft marks dirty.
+    /// Validate and apply one command. Success sets the change indicator even if the data
+    /// stays the same.
     ///
     /// # Errors
-    /// Rejects invalid block/cell indices, resize counts or collision fields before mutation.
+    /// Invalid block or cell indices, resize counts or collision fields leave the blockset
+    /// unchanged.
     pub fn apply(&mut self, command: &BlockCommand) -> Result<(), BlocksetError> {
         match command {
             BlockCommand::SetCollisions { block, collision } => {
@@ -272,19 +276,19 @@ impl Blockset {
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-/// The eight source brush patterns selected by Shift/Ctrl/Alt combinations.
-/// `Default` paints one cell; modifiers change footprint and source-tile strides.
+/// The eight brush patterns for combinations of Shift, Ctrl and Alt. The default brush paints
+/// one cell. Modifiers change the pattern size and the steps between source tiles.
 pub struct BlockBrush {
-    /// Double the footprint; Shift alone paints the alternating 2×2 pattern.
+    /// Double the pattern size. Shift alone gives the alternating 2 × 2 pattern.
     pub shift: bool,
-    /// Use the sheet-row stride (or reversed stride when combined with Alt).
+    /// Use a step of 16 between rows. With Alt, move back by the pattern width.
     pub ctrl: bool,
-    /// Select the alternate stride family.
+    /// Use consecutive tiles. With Ctrl, reverse the order of the source rows.
     pub alt: bool,
 }
 
 impl BlockBrush {
-    /// Source UI hint for this modifier combination; the one-cell brush has an empty hint.
+    /// Help text for this key combination. The one-cell brush has an empty hint.
     pub fn label(self) -> &'static str {
         [
             "",
@@ -300,7 +304,7 @@ impl BlockBrush {
     pub(crate) fn side(self) -> u16 {
         (if self.ctrl || self.alt { 2 } else { 1 }) * if self.shift { 2 } else { 1 }
     }
-    /// Shared brush footprint/stride; each format owns address conversion.
+    /// Common pattern size and steps. Each format converts the tile addresses independently.
     pub(crate) fn placements(self) -> impl Iterator<Item = (u16, u16, i16)> {
         let checkered = self.shift && !self.ctrl && !self.alt;
         let n = self.side() as i16;
@@ -320,11 +324,11 @@ impl BlockBrush {
             })
         })
     }
-    /// Paint a draft with upstream's byte wrapping, clipping and 0x60 tile skip.
+    /// Paint a draft with the original rules for byte wrap, block edges and the `0x60` tile
+    /// gap. The `allow_256` option controls the reserved slots.
     ///
     /// # Errors
-    /// Returns [`BlocksetError::Coordinate`] when the starting cell is outside 4×4.
-    /// The brush itself clips at block edges; `allow_256` controls reserved-slot handling.
+    /// Returns [`BlocksetError::Coordinate`] if the first cell is outside the 4 × 4 block.
     pub fn paint(
         self,
         draft: &mut [u8; 16],

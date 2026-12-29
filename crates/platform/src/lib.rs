@@ -1,5 +1,6 @@
-//! Narrow platform interop for native dialogs, window opacity and script editing.
-//! LGPL-3.0-only. GUI, project and core crates retain their unsafe-code prohibition.
+//! Platform interfaces for menus, windows, dialogs, fonts, preferences and scripts.
+//! LGPL-3.0-only.
+//! The GUI, project and core crates forbid unsafe code.
 #![deny(missing_docs)]
 
 #[cfg(target_os = "macos")]
@@ -7,8 +8,8 @@ mod app_menu;
 #[cfg(target_os = "macos")]
 pub use app_menu::AppMenu;
 
-/// Opt out of automatic AppKit tabs for this process. Call on the main thread
-/// before creating the first editor window so companion windows follow suit.
+/// Disable automatic AppKit window tabs for this process. Call on the main thread before the
+/// first editor window opens.
 #[cfg(target_os = "macos")]
 pub fn disable_automatic_window_tabs() {
     if let Some(main) = objc2_foundation::MainThreadMarker::new() {
@@ -25,11 +26,11 @@ pub struct MenuItem {
     pub title: String,
     /// Control, Command, Shift and Option symbols followed by the key, or empty.
     pub shortcut: String,
-    /// Optional 16 by 16 toolbar artwork in row-major RGBA order.
+    /// Optional 16 × 16 toolbar image in row-major RGBA order.
     pub icon: Option<&'static [u8; 1024]>,
-    /// Optional 32 by 32 straight-alpha RGBA representation of the same 16-point icon.
+    /// Optional 32 × 32 straight-alpha RGBA image for the same 16-point icon.
     pub icon_2x: Option<&'static [u8; 4096]>,
-    /// Whether the active document and modal state allow this command.
+    /// True if the active document and modal state allow this command.
     pub enabled: bool,
     /// Checked or selected in the current document.
     pub checked: bool,
@@ -52,8 +53,9 @@ mod win32;
 #[cfg(windows)]
 pub use win32::ColorPicker;
 
-/// Windows' configured message-box font family, as used by upstream themes.cpp.
-/// On macOS use the system control font. Other systems use ordered fallbacks.
+/// Return the Windows message box font family or the macOS system control font family.
+/// If the query fails or the system has no adapter, return `None`. The caller can select a
+/// fallback font.
 pub fn message_font_family() -> Option<String> {
     #[cfg(windows)]
     {
@@ -75,8 +77,9 @@ pub fn message_font_family() -> Option<String> {
     }
 }
 
-/// Current Windows roaming profile, using the same redirected-folder lookup as
-/// pinned FLTK. Read-only; does not create folders. Other platforms return None.
+/// Find the Windows roaming application data folder for original preferences. Follow folder
+/// redirection. Do not create a directory.
+/// Returns `None` on other platforms or if the search fails.
 pub fn legacy_roaming_appdata() -> Option<std::path::PathBuf> {
     #[cfg(windows)]
     {

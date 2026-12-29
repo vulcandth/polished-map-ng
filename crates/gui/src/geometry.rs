@@ -1,4 +1,4 @@
-//! Formulas from pinned upstream main-window.cpp::update_layout and event.h.
+//! Layout calculations from `Main_Window::update_layout` in `main-window.cpp` and `event.h`.
 
 mod zoom;
 pub(crate) use zoom::MapZoom;
@@ -7,7 +7,7 @@ pub(crate) use zoom::MapZoom;
 pub const MENU_HEIGHT: f32 = 21.0;
 /// Toolbar strip height in logical points.
 pub const TOOLBAR_HEIGHT: f32 = 26.0;
-// Review correction: the status strip shares the toolbar's height and inset.
+// The status bar uses the toolbar height and inset.
 /// Status strip height in logical points.
 pub const STATUS_HEIGHT: f32 = TOOLBAR_HEIGHT;
 /// Blank workspace border measured in map blocks.
@@ -27,22 +27,22 @@ pub struct Rect {
 }
 
 #[derive(Debug)]
-/// Computed workspace regions; independent of native window placement.
+/// Workspace regions independent of the native window position.
 pub struct Layout {
     /// Block-picker viewport, including its scrollbar allocation.
     pub sidebar: Rect,
-    /// Map viewport after reserving sidebar, rulers and status strip.
+    /// Map area after the sidebar, rulers and status bar take their space.
     pub canvas: Rect,
     /// Bottom status strip.
     pub status: Rect,
     /// Map block extent in logical points, independent of the picker size.
     pub block_size: f32,
-    /// Ruler regions when rulers are enabled.
+    /// Ruler regions, if the view shows rulers.
     pub rulers: Option<RulerRects>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-/// Horizontal/vertical rulers and their shared corner.
+/// Horizontal and vertical rulers with their common corner.
 pub struct RulerRects {
     /// Ruler above the map viewport.
     pub horizontal: Rect,
@@ -53,7 +53,7 @@ pub struct RulerRects {
 }
 
 impl Layout {
-    /// Return the window menu strip to the workspace when AppKit owns the menu.
+    /// Return the menu bar space to the workspace when AppKit supplies the menu.
     pub(crate) fn system_menu(mut self, native: bool) -> Self {
         if native {
             for rect in [&mut self.sidebar, &mut self.canvas] {
@@ -70,7 +70,7 @@ impl Layout {
         self
     }
 
-    /// Place the picker on the right while preserving the available canvas size.
+    /// Put the block picker on the right. Keep the canvas size.
     pub(crate) fn sidebar_on_right(mut self, right: bool) -> Self {
         if right {
             let width = self.sidebar.width;
@@ -85,8 +85,9 @@ impl Layout {
         self
     }
 
-    /// Compute regions from client width/height and scrollbar width in logical points.
-    /// Negative remaining body dimensions are clamped to zero.
+    /// Calculate the layout from the client width, client height and scrollbar width in
+    /// logical points.
+    /// Use zero for negative dimensions in the remaining area.
     pub fn new(width: f32, height: f32, zoom: bool, rulers: bool, scrollbar: f32) -> Self {
         Self::for_zoom(width, height, zoom.into(), rulers, scrollbar)
     }
@@ -170,9 +171,9 @@ pub fn snap_to_pixel(point: f32, pixels_per_point: f32) -> f32 {
     (point * pixels_per_point).round() / pixels_per_point
 }
 
-/// Main_Window::update_zoom scales nonnegative integer scroll positions.
-/// Quantize egui's fractional scrolling at the transition to retain integer
-/// division when zooming out. Invalid/transient negative offsets start at zero.
+/// Scale the integer scroll position as in `Main_Window::update_zoom`.
+/// Round down before the scale change and after division by two. Use zero for a negative or
+/// nonfinite offset.
 pub fn zoom_scroll(offset: f32, zoom: bool) -> f32 {
     let offset = if offset.is_finite() {
         offset.max(0.0).floor()
@@ -186,10 +187,10 @@ pub fn zoom_scroll(offset: f32, zoom: bool) -> f32 {
     }
 }
 
-/// Main_Window::open_map's initial position, shared by Open and New.
-/// The source adds a scrollbar allowance even before visibility is resolved.
-/// Its strict margin comparison and integer half are intentional: this is not
-/// equivalent to clamping the half-surplus to the margin.
+/// Initial offset for Open and New from `Main_Window::open_map`.
+/// Include the scrollbar allowance even before the layout determines visibility.
+/// If the surplus exceeds the margin, use the full margin. Otherwise use half the nonnegative
+/// surplus and round down.
 pub fn open_scroll(content: f32, viewport: f32, block_size: f32, scrollbar: f32) -> f32 {
     let surplus = content.trunc() - viewport.trunc() + scrollbar.trunc();
     let margin = MAP_MARGIN * block_size;
@@ -200,23 +201,25 @@ pub fn open_scroll(content: f32, viewport: f32, block_size: f32, scrollbar: f32)
     }
 }
 
-/// master Map::block_under, Block::right_half/bottom_half and
-/// Main_Window::update_event_cursor. Coordinates are relative to the map origin.
+/// Cursor position relative to the map origin. See `Map::block_under`, `Block::right_half`,
+/// `Block::bottom_half` and `Main_Window::update_event_cursor`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EventCursor {
     /// Map-block column containing the cursor.
     pub block_x: u8,
     /// Map-block row containing the cursor.
     pub block_y: u8,
-    /// Event-grid column; two cells span one map block.
+    /// Event column. Two cells span one map block.
     pub event_x: u16,
-    /// Event-grid row; two cells span one map block.
+    /// Event row. Two cells span one map block.
     pub event_y: u16,
 }
 impl EventCursor {
-    /// Resolve pointer coordinates in logical points, optionally overriding the
-    /// block location with event-grid coordinates. Returns `None` for invalid scale,
-    /// nonfinite pointer coordinates or a block outside the map.
+    /// Find the block and event cell at a pointer position in logical points.
+    /// Optional event coordinates select the block. The pointer selects the half of that block
+    /// on each axis.
+    /// Returns `None` for a nonpositive or nonfinite scale, nonfinite pointer coordinates or a
+    /// block outside the map.
     pub fn at(
         x: f32,
         y: f32,
@@ -244,7 +247,8 @@ impl EventCursor {
         })
     }
 
-    /// master Main_Window::update_gameboy_screen, in map-relative logical points.
+    /// Game Boy screen rectangle from `Main_Window::update_gameboy_screen` in logical points
+    /// relative to the map.
     pub fn game_boy_screen(self, cell: f32) -> Rect {
         Rect {
             x: (f32::from(self.event_x) - 4.0) * cell,

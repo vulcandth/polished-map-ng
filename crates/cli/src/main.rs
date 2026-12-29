@@ -1,5 +1,5 @@
-//! Experimental CLI for classic maps, graphics, palettes and events. LGPL-3.0-only.
-//! Event commands use the full macro catalog.
+//! Experimental CLI for classic maps, graphics, palettes and events. LGPL-3.0-only. Event
+//! commands use the full macro catalog.
 mod args;
 mod commands;
 mod output;

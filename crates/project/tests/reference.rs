@@ -1,4 +1,4 @@
-//! Optional differential run; requires the pinned C++ oracle built by tools/reference_oracle.py.
+//! Optional comparison with the C++ reference program from `tools/reference_oracle.py`.
 use polished_map_core::{PaletteBank, PaletteSet};
 use polished_map_project::codecs::decode_2bpp;
 use std::{fs, process::Command};
@@ -519,7 +519,7 @@ fn every_bitplane_pair_and_default_palette_match_compiled_upstream() {
         }
     }
 }
-// Only the macros recognized by the pinned C++ oracle belong in its input.
+// Send only the macros that the C++ reference program recognizes.
 use polished_map_core::EventKind;
 const ORIGINAL_EVENTS: [EventKind; 22] = [
     EventKind::Warp,

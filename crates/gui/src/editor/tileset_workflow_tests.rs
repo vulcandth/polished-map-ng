@@ -422,7 +422,7 @@ fn every_replaced_dirty_domain_warns_and_both_cancel_stages_preserve_edits() {
             assert!(h.state().is_modified());
             assert_eq!(current(&h).name(), "demo");
         }
-        // Accepting the unchanged selection reloads assets and clears their edits.
+        // OK reloads the assets and clears their edits even if the selection stays the same.
         open(&mut h);
         h.get_by_label("Change Tileset").click();
         h.run();

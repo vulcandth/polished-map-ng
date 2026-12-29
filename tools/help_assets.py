@@ -1,9 +1,11 @@
-"""Verify/rebuild NG Help and pinned upstream references without network access.
+"""Validate or generate Help and the reference documents offline.
 
-The bundled original is a C++ concatenation of literals and version constants.
-Expand only that known grammar, then parse its HTML subset into display blocks.
-No JavaScript, images, remote resources or runtime HTML parser are involved.
-LGPL-3.0-only; original text Copyright 2021 Rangi and Polished Map contributors.
+The original C++ source combines string literals and version constants. Expand only that
+syntax.
+Convert the supported HTML elements to display blocks. The editor uses no HTML parser or
+remote content.
+
+LGPL-3.0-only. Original text Copyright 2021 Rangi and Polished Map contributors.
 """
 import argparse
 import hashlib
@@ -20,7 +22,7 @@ ASSETS = ROOT / "crates/gui/assets/help"
 
 
 def expand(source, windows, profile="master"):
-    # C++ translation normalizes physical CRLF source lines before raw literals.
+    # C++ normalizes physical CRLF lines before it reads raw literals.
     source = source.replace("\r\n", "\n")
     constants = {
         "PROGRAM_NAME": "Polished Map++" if profile == "plusplus" else "Polished Map", "CURRENT_YEAR": "2021",
@@ -180,8 +182,9 @@ def main():
     parser.add_argument("--git", default="git")
     parser.add_argument("--profile", choices=["master", "plusplus"])
     args = parser.parse_args()
-    # NG preserves the original manual's structure/prose with targeted corrections
-    # and merged format-specific controls. Immutable upstream sources stay intact.
+    # Keep the original manual structure and text with corrections for this editor and the two
+    # formats.
+    # Keep the reference inputs unchanged.
     current = Document()
     current.feed((ASSETS / "ng-help.html").read_text(encoding="utf8"))
     current.close()

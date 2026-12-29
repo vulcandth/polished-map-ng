@@ -1,5 +1,6 @@
-//! master event.cpp, main-window.cpp and Event_Options_Dialog adaptations.
-//! LGPL-3.0-only. Event cells span half a map block with six cells of margin.
+//! Event input. See `event.cpp`, `main-window.cpp` and `Event_Options_Dialog` in the classic
+//! reference source. LGPL-3.0-only.
+//! An event cell spans half a map block. The margin is six cells wide.
 mod canvas;
 mod dialog;
 #[cfg(test)]
@@ -121,8 +122,6 @@ pub(super) fn resize_with_events(loaded: &mut Loaded, command: &Command) -> Resu
     Ok(true)
 }
 
-/// Deliberately preserves upstream's extra cell at exact negative boundaries.
-/// Inputs are logical points relative to the map origin, after scrolling/DPI.
 impl Editor {
     fn request_event_script(&mut self, index: Option<usize>) {
         let Some(doc) = self.loaded.as_ref().and_then(|l| l.events.as_ref()) else {
@@ -143,8 +142,8 @@ impl Editor {
         }
     }
 
-    /// The native App adapter supplies the launcher. Headless interaction tests
-    /// retain the request unless explicitly dispatching to a test launcher.
+    /// The native application supplies the launcher. Headless tests keep the request unless
+    /// they supply a test launcher.
     pub(super) fn dispatch_event_script(
         &mut self,
         ctx: &egui::Context,
@@ -347,8 +346,8 @@ impl Editor {
     pub(super) fn event_shortcuts(&mut self, ctx: &egui::Context) {
         let shift = egui::Modifiers::COMMAND | egui::Modifiers::SHIFT;
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Tab)) {
-            // egui prepares focus traversal before widgets consume input.
-            // Cancel it when Tab is used as the original mode shortcut.
+            // egui prepares focus changes before the controls get input. Cancel the change
+            // when Tab switches modes.
             ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
             self.set_event_mode(!self.event_ui.mode);
         }

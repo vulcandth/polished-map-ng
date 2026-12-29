@@ -1,4 +1,4 @@
-//! Independent source-derived vectors for master tileset.cpp composition.
+//! Independent tests from `tileset.cpp` for classic graphics.
 use std::{fs, path::Path};
 
 use polished_map_core::{Graphics, day_palettes};
@@ -13,7 +13,7 @@ fn write(root: &Path, name: &str, data: impl AsRef<[u8]>) {
 }
 
 fn setup(root: &Path) {
-    // One metatile per tile ID lets us inspect every slot through public rendering.
+    // Use one block per tile ID to check every slot through the public renderer.
     let blocks: Vec<_> = (0..=255).flat_map(|id| [id; 16]).collect();
     write(root, "data/tilesets/demo_metatiles.bin", blocks);
     write(
@@ -41,7 +41,7 @@ fn compound_files_pad_rows_use_full_name_and_apply_global_palette_indices() {
     );
     write(root, "gfx/tilesets/before.2bpp", [0, 255].repeat(8));
     write(root, "gfx/tilesets/after.2bpp", [255; 16]);
-    // The base graphics are deliberately different; only block/palette paths fall back.
+    // The base graphics differ. Only block and palette paths use the fallback.
     write(root, "gfx/tilesets/demo.2bpp", [0; 16]);
     let mut palettes = "\ttilepal 0, GREEN\n".repeat(32);
     palettes.push_str(&"\ttilepal 0, RED\n".repeat(224));
@@ -147,7 +147,7 @@ fn roof_replaces_exactly_nine_slots_and_uses_destination_palettes() {
         assert!(load_classic_map_graphics(&doc, "demo", &options).is_err());
     }
     fs::remove_file(root.join("gfx/tilesets/roofs/roof.2bpp")).unwrap();
-    // A stream containing only the terminator has no roof tiles.
+    // A stream with only a terminator has no roof tiles.
     write(root, "gfx/tilesets/roofs/roof.2bpp.lz", [0xff]);
     assert!(load_classic_map_graphics(&doc, "demo", &options).is_err());
     let options = ClassicGraphicsOptions {

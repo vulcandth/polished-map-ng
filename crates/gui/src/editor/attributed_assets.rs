@@ -1,6 +1,6 @@
-//! Pinned plusplus Main_Window asset/palette ownership and open/save sequencing.
-//! LGPL-3.0-only. Keeps raw tiles, attribute blocks, roofs and palettes separate;
-//! shared editor controls call the existing project documents for persistence.
+//! Tiles, blocks with attributes, roofs and palettes for attributed maps.
+//! The editor keeps these assets separate. Project documents read and write them.
+//! See `Main_Window` in the attributed reference source. LGPL-3.0-only.
 use super::*;
 use polished_map_core::attributed::BankOrder;
 use polished_map_project::{ProjectError, attributed};
@@ -18,9 +18,9 @@ pub(super) struct AttributedAssets {
     pub order: BankOrder,
     pub allow_512: bool,
 }
-/// A borrowed composition for the active map or one proposed replacement.
-/// Callers can override one draft without mutating the live assets or losing
-/// the selected palette, roof, or VRAM order during preview.
+/// A view of the current or proposed map assets.
+/// A preview can replace one draft and keep the palette, roof and VRAM order. The map assets
+/// stay unchanged.
 pub(super) struct RenderInputs<'a> {
     pub blocks: &'a polished_map_core::attributed::AttributeBlockset,
     pub tiles: &'a attributed::TilesetDocument,

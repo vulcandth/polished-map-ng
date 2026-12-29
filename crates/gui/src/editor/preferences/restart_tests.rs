@@ -29,7 +29,7 @@ fn preferences_survive_restart_with_both_capability_sets_and_separate_identity()
     let mut h = restore(&storage);
     assert!(!h.state().dark && !h.state().monochrome && !h.state().allow_512);
     let editor = h.state_mut();
-    editor.monochrome = true; // Effective fallback must not become a preference.
+    editor.monochrome = true; // A temporary fallback must leave the preference unchanged.
     assert!(!Preferences::capture(editor).monochrome);
     editor.allow_256 = true;
     editor.allow_512 = true;
@@ -38,7 +38,7 @@ fn preferences_survive_restart_with_both_capability_sets_and_separate_identity()
     editor.bank_order = polished_map_core::attributed::BankOrder::Bank0First;
     editor.recent_maps.remember("master.blk".into());
     editor.recent_maps.remember("plus.ablk".into());
-    // Saving an attributed map must still use the same application key.
+    // Use the same application key after a save of an attributed map.
     editor.unloaded_palettes = polished_map_project::attributed::PaletteDocument::default().into();
     assert!(editor.storage() == documents::Storage::BlockOccurrences);
     let expected = Preferences::capture(editor);

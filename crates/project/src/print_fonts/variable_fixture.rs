@@ -1,9 +1,11 @@
-//! Test-only in-memory variation tables around the existing licensed Hack face.
-//! No changed font file is bundled or written. OpenType fvar/gvar/tuple formats:
-//! https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats
-//! At wght=700, A's outline moves +100 units and its advance grows +500 units.
-//! This intentionally minimal fixture tests instance propagation, not a font
-//! production/export tool or a claim of full variable-font conformance.
+//! Variable font test data in memory for the supplied Hack font. The test writes and
+//! distributes no modified font file.
+//! See [OpenType variation
+//! formats](https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats).
+//!
+//! At `wght=700`, the outline of A moves 100 units to the right. Its advance increases by 500
+//! units.
+//! This fixture checks that the renderer uses the selected axis value.
 use skrifa::{FontRef, MetadataProvider};
 use std::collections::BTreeMap;
 
@@ -63,7 +65,7 @@ pub(crate) fn variable_hack() -> Vec<u8> {
     push16(&mut fvar, 256);
     tables.insert(*b"fvar", fvar);
 
-    // Private point-number list zero means all outline and four phantom points.
+    // A zero count for the point list includes all outline points and four phantom points.
     let mut deltas = vec![0];
     for _ in 0..points {
         deltas.extend([0, 100]);
@@ -92,8 +94,7 @@ pub(crate) fn variable_hack() -> Vec<u8> {
     gvar.extend(tuple);
     tables.insert(*b"gvar", gvar);
 
-    // Rebuild the SFNT directory and checksums; all other test-face tables stay
-    // unchanged. Readers in this test do not rely on an invalid checksum.
+    // Rebuild the SFNT directory and checksums. Keep all other font tables unchanged.
     tables.get_mut(b"head").unwrap()[8..12].fill(0);
     let n = tables.len() as u16;
     let power = 1u16 << n.ilog2();

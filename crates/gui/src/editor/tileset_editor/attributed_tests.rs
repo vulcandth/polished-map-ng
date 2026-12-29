@@ -678,8 +678,8 @@ fn roof_image_paste_clips_to_selected_tile_and_wrong_storage_accept_is_rejected(
         egui::Modifiers::SHIFT,
     );
     h.run();
-    // Roof_Window::paste_tile_graphics_cb targets only _selected. The shared
-    // safe clipping policy bounds upstream's unchecked larger-image loop.
+    // Roof_Window::paste_tile_graphics_cb starts at _selected. Clip larger images to the
+    // available area.
     assert_eq!(pixels(&h, 6), [3; 64]);
     for id in [0, 1, 2, 3, 4, 5, 7, 8] {
         assert_eq!(pixels(&h, id), [0; 64]);

@@ -1,5 +1,5 @@
-//! Shared block controls; pinned Block_Window::initialize clients are
-//! master 466×304 and plusplus 477×432. LGPL-3.0-only.
+//! Shared block controls. `Block_Window::initialize` uses 466 × 304 points for classic blocks
+//! and 477 × 432 for attributed blocks. LGPL-3.0-only.
 use super::*;
 use block_workflows::BlockSnapshot;
 use polished_map_core::{BlockBrush, CollisionRow};
@@ -41,8 +41,8 @@ impl BlockForm {
         }
     }
 
-    // Block_Window::initialize reserves room for the hover ID even at rest.
-    // The nominal 130-point attributed column can be narrower than both IDs.
+    // Block_Window reserves space for the ID under the pointer.
+    // The two IDs can exceed the 130-point width of the attribute column.
     fn headings(&self, ui: &mut egui::Ui, area: Rect, name: Option<&str>) {
         const GAP: f32 = 4.;
         let font = egui::TextStyle::Body.resolve(ui.style());
@@ -154,7 +154,7 @@ impl Editor {
                 }
                 MapGraphics::Attributed(_) => [false; 256],
             },
-            // Occurrence priority is always displayed in this editor.
+            // Always show the priority of each tile in the block.
             show_priority: occurrence.is_some() || self.priority_visible(),
             occurrence,
             windows_buttons: cfg!(target_os = "windows"),
@@ -314,7 +314,7 @@ impl Editor {
                 }
             }
             cursor.paint(ui);
-            // Register the controls below the block after both drawing grids.
+            // Register the controls below the block after the two drawing grids.
             form.occurrence_controls(ui, area, &priority);
             let labels = [
                 "Collision top left",
@@ -408,9 +408,9 @@ pub(super) fn selection_border(ui: &egui::Ui, cell: Rect) {
 
 fn quadrant_icon(ui: &egui::Ui, field: Rect, quadrant: usize, enabled: bool) {
     use icons::Icon;
-    // OS_Input/OS_Hex_Spinner use outside FL_ALIGN_LEFT. FLTK 1.4.5
-    // Fl_Group::draw_outside_label right-aligns the image three points before
-    // the field; fl_draw centers the 16-point image in its 22-point height.
+    // The original OS_Input and OS_Hex_Spinner have a left label (FL_ALIGN_LEFT).
+    // FLTK 1.4.5 leaves three points between the image and field.
+    // It centers the 16-point image in the 22-point field height.
     let bounds = Rect::from_min_size(
         Pos2::new(field.left() - 19.0, field.center().y - 8.0),
         Vec2::splat(16.0),
@@ -472,7 +472,7 @@ mod tests {
             install(&h.ctx);
             crate::editor::block_workflow_tests::open_block(&mut h, 0);
             let form = h.state_mut().block_form.as_mut().unwrap();
-            // Wide digits expose the collision even when small IDs fit.
+            // Wide digits expose an overlap that small IDs can hide.
             form.id = 0xdd;
             form.selected = 0x28;
             form.tiles[0] = 0xaa;
@@ -612,7 +612,7 @@ mod tests {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
         crate::editor::block_workflow_tests::open_block(&mut h, 0);
         assert!(h.state().block_form.as_ref().unwrap().collision.is_none());
-        // Snapshot button order is explicit, independent of the CI host.
+        // Use the same button order on all test hosts.
         h.state_mut().block_form.as_mut().unwrap().windows_buttons = true;
         for collision in [
             None,
@@ -652,10 +652,10 @@ mod tests {
             }
             #[cfg(feature = "visual-tests")]
             {
-                // Source XPM geometry: outer box at (1..=13, 1..=13),
-                // central lines at x/y=7; pink fills one 5×5 quadrant.
-                // Check the image in the actual dialog, independently of the
-                // icon renderer or its decoded asset accessor.
+                // The XPM border spans 1 through 13 on the two axes. The center lines cross at
+                // (7, 7).
+                // One 5 × 5 quadrant is pink. Test the dialog result independently of the icon
+                // renderer.
                 let image = h.render().unwrap();
                 for i in 0..4 {
                     let x = 281.0

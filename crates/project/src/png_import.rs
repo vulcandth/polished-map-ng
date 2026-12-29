@@ -1,12 +1,12 @@
-//! master Tiled_Image::read_png_graphics and FLTK 1.4.5 PNG/desaturation behavior.
-//! LGPL-3.0-only adaptation; original FLTK attribution/terms in NOTICE.md and
-//! LICENSES/FLTK.txt. PNG expansion/STRIP_16 precedes platform RGBA handling.
+//! PNG decoding and grayscale from `Tiled_Image::read_png_graphics` and FLTK 1.4.5.
+//! The decoder expands samples and applies `STRIP_16` before the platform rules for RGBA.
+//! LGPL-3.0-only adaptation. See `NOTICE.md` and `LICENSES/FLTK.txt` for FLTK terms.
 use crate::ProjectError;
 use polished_map_core::Tile;
 use std::{io::Cursor, path::Path};
 
-/// Select the original PNG import behavior explicitly for reproducible headless
-/// work. Only Windows clears RGB in fully transparent expanded RGBA pixels.
+/// Select platform rules for a reproducible PNG import. Only Windows clears RGB when alpha is
+/// zero after expansion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[repr(u8)]
@@ -44,8 +44,8 @@ pub(crate) fn read_png_tiles(
             bytes: 8 * 1024 * 1024,
         },
     );
-    // FLTK uses png_set_expand and png_set_strip_16. Generic image conversion
-    // rounds u16 samples instead, which changes hues around 64/128/192.
+    // FLTK uses png_set_expand and png_set_strip_16. A conversion that rounds 16-bit samples
+    // can change hues near 64, 128 and 192.
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     decoder.set_ignore_text_chunk(true);
     decoder.set_ignore_iccp_chunk(true);

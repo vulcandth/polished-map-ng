@@ -106,7 +106,7 @@ fn compound_load_pads_rows_and_save_preserves_binary_sources_and_component_bound
         TilesetDocument::open_in_project(root, "main.before,after", PngPlatform::Unix).unwrap();
     assert_eq!(reopened.model().tiles()[32].hues()[0], 3);
     assert_eq!(reopened.loaded_tile_count(), 96);
-    // After PNG promotion, unrelated edits to the old binary import do not conflict.
+    // After a PNG save, the old binary input no longer participates in conflict checks.
     fs::write(root.join("gfx/tilesets/before.2bpp"), b"obsolete").unwrap();
     doc.apply_batch(&[C::Paint {
         tile: 33,
@@ -179,7 +179,8 @@ fn empty_optional_before_retains_source_output_semantics_and_total_is_bounded() 
     }])
     .unwrap();
     doc.save(&blocks(), BankOrder::default()).unwrap();
-    // Original output count 0 means infer from the sheet, even for absent before.
+    // In the original code, zero means calculate the count from the sheet, even without a
+    // prefix file.
     assert_eq!(
         fs::read(dir.path().join("gfx/tilesets/missing.png")).unwrap(),
         fs::read(dir.path().join("gfx/tilesets/main.missing.png")).unwrap()
@@ -293,7 +294,7 @@ fn real_graphics_edit_save_reopen_preserves_rendering_and_roofs() {
     let temp = tempfile::tempdir().unwrap();
     let dest = temp.path();
     fs::create_dir_all(dest.join("gfx/tilesets/roofs")).unwrap();
-    // Only temporary copies are edited. Never redistribute the fixture or renders.
+    // Edit only temporary copies. Keep the project and output images out of packages.
     for entry in fs::read_dir(root.join("gfx/tilesets")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|e| e == "png") {

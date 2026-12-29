@@ -163,7 +163,7 @@ fn roof_save_preserves_base_files_and_dirty_state_and_reopens_in_file_order() {
         fs::read(root.join("gfx/tilesets/roofs/test.2bpp")).unwrap(),
         [255; 9 * 16]
     );
-    // Saving base graphics leaves a newly dirty roof untouched.
+    // A save of the base graphics must keep new roof edits unchanged.
     doc.roof_mut()
         .unwrap()
         .roof_mut()

@@ -7,8 +7,8 @@ use egui_kittest::{Harness, kittest::Queryable};
 use polished_map_core::{Command, EventKind, Point, ResizeAnchor};
 use std::fs;
 
-// The shared editor loads a real plusplus map and attribute-aware renderer.
-// Synthetic colors/tile pixels avoid redistributing external fixture artwork.
+// Use the attributed map loader and renderer. Synthetic colors and pixels keep game artwork
+// out of the fixture.
 fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     use polished_map_core::{
         Tile,
@@ -27,7 +27,8 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     tiles[511] = Tile::new(hues).unwrap();
     let raw = RawTileset::new(tiles, vec![true; 512]).unwrap();
     let mut offsets = [0; 32];
-    offsets[0] = 255; // default bank order: bank 0 upper half is ordinal 511.
+    // In the default order, the last tile in the upper half of bank 0 has index 511.
+    offsets[0] = 255;
     let mut attributes = [0; 32];
     attributes[0] = 0xe7; // palette 7, bank 0, X/Y flip, priority.
     let blocks = AttributeBlockset::from_bytes(&offsets, &attributes).unwrap();
@@ -391,8 +392,9 @@ fn attributed_canvas_and_print_copy_keep_upper_bank_flips_and_occurrence_palette
     let loaded = h.state().loaded.as_ref().unwrap();
     let image = loaded.graphics.render_map(loaded.document.map()).unwrap();
     assert_eq!((image.width, image.height), (64, 32));
-    // The first occurrence is tile 511 with palette 7 and both flips. Only its
-    // bottom-right pixel has hue 3; the other block and slots use tile 0.
+    // The first tile is 511 with palette 7 and horizontal and vertical flips. Only the lower
+    // right pixel has hue 3.
+    // The other slots and block use tile 0.
     for y in 0..32 {
         for x in 0..64 {
             let expected = if x == 7 && y == 7 {
@@ -416,7 +418,7 @@ fn attributed_canvas_and_print_copy_keep_upper_bank_flips_and_occurrence_palette
     h.get_by_label("Copy").click();
     h.run();
     let job = h.state_mut().print_request.take().unwrap();
-    // Print captures a snapshot; subsequent map edits must not alter it.
+    // Print keeps a copy. Later map edits must leave that copy unchanged.
     h.state_mut().apply(Command::Paint {
         points: vec![Point { x: 0, y: 0 }],
         block: 1,

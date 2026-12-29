@@ -1,5 +1,5 @@
-//! Compatibility names for the event macros adapted from the pinned
-//! map-events.cpp catalogs. LGPL-3.0-only.
+//! Compatibility names for event macros from the original `map-events.cpp` catalogs.
+//! LGPL-3.0-only.
 use crate::EventKind;
 
 /// Compatibility alias for [`EventKind::ALL`].

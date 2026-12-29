@@ -1,4 +1,4 @@
-; Use the verified staging tree. Keep this identity stable across dev updates.
+; Use the verified package files. Keep the installer identity across updates.
 [Setup]
 AppId=io.github.vulcandth.polished-map-ng
 AppName=Polished Map NG

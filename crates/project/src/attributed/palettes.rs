@@ -1,6 +1,7 @@
-//! Pinned plusplus colors.cpp and Main_Window::open_map/load_palettes.
-//! Reuses master RGB editing/export, roof overlays and import continuations,
-//! restricting the session to eight game palettes. LGPL-3.0-only.
+//! Palette operations from `colors.cpp`, `Main_Window::open_map` and
+//! `Main_Window::load_palettes` in Polished Map++.
+//! The two formats share color edits, export, roof colors and import steps. Attributed maps
+//! use eight palettes per set. LGPL-3.0-only.
 use super::MapDocument;
 use crate::{
     ClassicGraphicsOptions, ProjectError, RoofPaletteLayout, SaveTarget, discovery::Rules,
@@ -9,10 +10,10 @@ use polished_map_core::{ColorSlot, Palette, PaletteCommand, PaletteSet};
 use std::path::Path;
 
 #[derive(Clone, Debug, Default)]
-/// Palette session restricted to eight game palettes per set.
+/// Palette session with eight game palettes per set.
 ///
-/// Delegates import/export and dirty-state handling to [`crate::PaletteDocument`];
-/// monochrome slots and monochrome-only imports are excluded.
+/// [`crate::PaletteDocument`] handles import, export and edit state. This adapter excludes
+/// monochrome slots and monochrome-only imports.
 pub struct PaletteDocument {
     inner: crate::PaletteDocument,
 }
@@ -29,12 +30,18 @@ impl PaletteDocument {
     pub fn colors(&self, set: PaletteSet) -> [Palette; 8] {
         std::array::from_fn(|i| self.inner.bank().colors(set)[i])
     }
-    /// Read an RGB8 hue. Invalid palette (not 0..=7) or hue indices return an error.
+    /// Read an RGB8 color.
+    ///
+    /// # Errors
+    /// Rejects a palette index above 7 or a hue index above 3.
     pub fn color(&self, slot: ColorSlot) -> Result<[u8; 3], ProjectError> {
         validate_slot(slot)?;
         Ok(self.inner.bank().color(slot)?)
     }
-    /// Read a color through RGB5 clipboard quantization; invalid slots return an error.
+    /// Copy a color at RGB5 precision.
+    ///
+    /// # Errors
+    /// Rejects a palette index above 7 or a hue index above 3.
     pub fn copy_color(&self, slot: ColorSlot) -> Result<[u8; 3], ProjectError> {
         validate_slot(slot)?;
         Ok(self.inner.bank().copy_color(slot)?)
@@ -43,42 +50,48 @@ impl PaletteDocument {
     pub fn selected(&self) -> PaletteSet {
         self.inner.selected()
     }
-    /// Change the display set without dirtying colors.
+    /// Select a set for display without a change to the edit state.
     pub fn select(&mut self, set: PaletteSet) {
         self.inner.select(set);
     }
-    /// Whether edits or dialog acceptance have marked this session dirty.
+    /// True if the session has edits or an accepted palette draft.
     pub fn is_modified(&self) -> bool {
         self.inner.is_modified()
     }
-    /// Mark accepted palette edits dirty even if color values did not change.
+    /// Mark the draft as modified even if the values stayed the same.
     pub fn mark_modified(&mut self) {
         self.inner.mark_modified();
     }
-    /// Fingerprint RGB8 colors, selection and import source; see [`crate::PaletteDocument::content_hash`].
+    /// Hash the RGB8 colors, selection and import source. See
+    /// [`crate::PaletteDocument::content_hash`].
     pub fn content_hash(&self) -> String {
         self.inner.content_hash()
     }
-    /// Check imported source content; returns read errors or a conflict if changed.
+    /// Compare the imported file with the last recorded hash.
+    ///
+    /// # Errors
+    /// Returns a read error or a conflict if the file changed.
     pub fn verify_source(&self) -> Result<(), ProjectError> {
         self.inner.verify_source()
     }
-    /// Import recognized game-palette layouts, preserving unaffected sets.
+    /// Import game palettes. Keep sets outside the import unchanged.
     ///
-    /// Monochrome-only layouts leave colors/selection intact. Successful imports
-    /// clear dirty state. Callers resolve pending edits before loading.
+    /// A monochrome-only file leaves the colors and selection unchanged. Every successful
+    /// import records the file and clears the modified state.
+    /// Resolve unsaved edits before import.
     ///
     /// # Errors
-    /// Read, UTF-8, RGB parsing, and observation conflicts leave the session intact.
+    /// A read error, invalid UTF-8 or RGB data, or a file conflict leaves the session
+    /// unchanged.
     pub fn load(&mut self, path: &Path) -> Result<(), ProjectError> {
         self.inner
             .load_with_rules(path, Rules::PlusPlus)
             .map(|_| ())
     }
-    /// Overlay a map group’s roof hues without changing dirty state or selection.
+    /// Apply the roof colors for a map group. Keep the current selection and edit state.
     ///
     /// # Errors
-    /// Invalid RGB data, missing groups, or reads fail without changing colors.
+    /// Invalid RGB data, a missing group or a read error leaves the colors unchanged.
     pub fn load_roof_colors(
         &mut self,
         path: &Path,
@@ -99,7 +112,11 @@ impl PaletteDocument {
         self.inner.load_project_roof_colors(source)
     }
 
-    /// Validate both ends of transfers before executing any command.
+    /// Before the first edit, validate all color changes and each transfer source and
+    /// destination.
+    ///
+    /// # Errors
+    /// Rejects invalid slots, channels and color values without a partial edit.
     pub fn apply_batch(&mut self, commands: &[PaletteCommand]) -> Result<(), ProjectError> {
         for command in commands {
             match command {
@@ -114,24 +131,27 @@ impl PaletteDocument {
         }
         self.inner.apply_batch(commands)
     }
-    /// Export all six sets, with RGB5 quantization and shared conflict protection.
+    /// Export all six sets at RGB5 precision. The caller confirms an existing destination.
+    ///
+    /// # Errors
+    /// Returns an error for a changed source or destination or if file access fails.
     pub fn export(&mut self, target: &SaveTarget) -> Result<(), ProjectError> {
         self.inner.export(target, false)
     }
 }
 
 #[derive(Clone, Debug)]
-/// Palette selection and import options for attributed map opening.
+/// Palette options for an attributed map.
 pub struct PaletteOptions {
     /// Explicit set, or automatic selection from map metadata.
     pub palette: Option<PaletteSet>,
-    /// Retained for source compatibility. The editor theme never selects a game palette.
+    /// Compatibility field. The editor theme has no effect on the game palette.
     pub dark_theme: bool,
-    /// Import discovered map/landmark/tileset-specific palette files.
+    /// Import special palettes for the map, landmark or tileset.
     pub special_palettes: bool,
-    /// Include the map-group roof-color overlay step.
+    /// Apply roof colors for the map group.
     pub roof_colors: bool,
-    /// Set ordering in the roof-color table.
+    /// Order of the sets in the roof color table.
     pub roof_layout: RoofPaletteLayout,
 }
 
@@ -147,18 +167,19 @@ impl Default for PaletteOptions {
     }
 }
 
-/// Ordered default/special import, contextual selection, then roof overlay.
-/// Callers retain the same consent/skip/error boundaries as the master session.
+/// Import the default and special palettes, select a set and apply the roof colors in that
+/// order.
+/// The two formats share the same user decisions and error checks.
 #[derive(Clone, Debug)]
 pub struct MapPalettePlan {
     inner: crate::MapPalettePlan,
 }
 
 impl MapPalettePlan {
-    /// Build an import plan using attributed discovery precedence.
+    /// Prepare the palette import steps for an attributed map.
     ///
     /// # Errors
-    /// Rejects invalid tileset names, missing roots, or failed path resolution.
+    /// Rejects invalid tileset names, missing project roots and path errors.
     pub fn for_map(
         doc: &MapDocument,
         tileset: &str,
@@ -175,26 +196,29 @@ impl MapPalettePlan {
             inner: crate::MapPalettePlan::for_map(&doc.inner, tileset, &shared)?,
         })
     }
-    /// Inspect pending steps without exposing unrestricted palette edits.
+    /// Inspect the import steps through a read-only reference.
     pub fn steps(&self) -> &crate::MapPalettePlan {
         &self.inner
     }
-    /// Whether no import or selection step remains.
+    /// True if the plan has completed all steps.
     pub fn is_finished(&self) -> bool {
         self.inner.is_finished()
     }
-    /// Whether the next step is an optional roof-color overlay.
+    /// True if the next step is an optional roof-color overlay.
     pub fn next_is_roof_colors(&self) -> bool {
         self.inner.next_is_roof_colors()
     }
-    /// Next import path; `None` means automatic selection or a finished plan.
+    /// Path for the next import. `None` can indicate automatic selection or the end of the
+    /// plan.
     pub fn next_import_path(&self) -> Option<&Path> {
         self.inner.next_import_path()
     }
-    /// Execute one step, or skip a file/roof import when `load` is false.
+    /// Run one step. If `load` is false, skip the file or roof import. Automatic selection
+    /// still runs.
     ///
-    /// Automatic selection still runs. Read/parse errors preserve both plan and
-    /// session, allowing the caller to report the failure or explicitly skip.
+    /// # Errors
+    /// A read or format error leaves the plan and session unchanged. The caller can report the
+    /// error or skip that import.
     pub fn advance(
         &mut self,
         palettes: &mut PaletteDocument,

@@ -1,5 +1,6 @@
-//! Shared Change Roof and Change Tileset dialog. The optional roof has a
-//! synthetic first row. Tilesets may have a display label distinct from the file.
+//! Change Roof and Change Tileset dialogs.
+//! The roof list starts with an option to remove the roof. A tileset label can differ from its
+//! filename.
 use super::*;
 use polished_map_project::TilesetChoice;
 
@@ -87,8 +88,8 @@ impl Form {
         self.choices.name(self.selected)
     }
 
-    /// Keep the draft while choosing or after a failed application.
-    /// The same selection drives preview and commit, including the empty roof.
+    /// Keep the draft until the change succeeds or the user cancels.
+    /// Preview and OK use the same selection, even when there is no roof.
     pub(in crate::editor) fn run(
         mut self,
         ctx: &egui::Context,
@@ -129,7 +130,7 @@ impl Form {
             ui.style_mut().override_font_id = Some(font.clone());
             let width = |text: &str| crate::editor::fonts::width(ui, &font, text);
             let offset = 10.0 + width(layout.label) + 4.0;
-            // Include button padding and arrow, and retain the right margin.
+            // Include the button padding and arrow in the width. Keep the right margin.
             let combo_width = ((0..layout.count)
                 .map(|i| width(self.choices.label(i)))
                 .fold(0.0, f32::max)

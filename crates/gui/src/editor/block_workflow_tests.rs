@@ -93,8 +93,8 @@ fn sidebar_release_cannot_cross_cell_boundaries_or_escape_into_blank_space() {
     let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
     h.state_mut().drag_and_drop = false;
     h.run();
-    // Two pixels across the cell border is below egui's usual click-drag
-    // threshold, but must not act as a click on a different original button.
+    // The pointer can cross a cell boundary below the drag threshold.
+    // Two pixels of movement must not turn a press into a click on a different button.
     for button in [egui::PointerButton::Primary, egui::PointerButton::Secondary] {
         for (from, to) in [
             (Pos2::new(31.0, 63.0), Pos2::new(33.0, 63.0)),
@@ -175,7 +175,7 @@ fn scrolled_sidebar_releases_respect_the_visible_clip_boundary() {
     h.run();
     assert_eq!(h.state().sidebar_scroll, 13.0);
     h.state_mut().selected = 1;
-    // Row zero now spans y=34..66 but only y>=47 belongs to the sidebar.
+    // Row zero spans y=34..66. The sidebar starts at y=47.
     pointer(
         &mut h,
         Pos2::new(16.0, 50.0),
@@ -289,7 +289,7 @@ fn menu(h: &mut Harness<'_, Editor>, label: &str) {
 #[test]
 fn clipboard_snapshot_paste_and_live_id_swap_preserve_collisions_and_map() {
     let (dir, mut h) = fixture();
-    // Copy remembers block zero's value. Swap later uses the live source ID.
+    // Copy keeps the value of block zero. A later exchange uses the current source ID.
     menu(&mut h, "Copy Block");
     assert!(!h.state().is_modified());
     h.state_mut().selected = 1;
@@ -298,7 +298,7 @@ fn clipboard_snapshot_paste_and_live_id_swap_preserve_collisions_and_map() {
     h.state_mut().selected = 2;
     menu(&mut h, "Paste Block");
     assert_blocks(&h, &[1, 0, 0]);
-    // Native clipboard events operate on the internal snapshot, not external text.
+    // Native clipboard events use the internal copy. Ignore system text.
     h.state_mut().selected = 0;
     h.input_mut().events.push(egui::Event::Copy);
     h.run();
@@ -503,7 +503,7 @@ fn private_paste_works_with_empty_system_clipboard_and_does_not_repeat_on_releas
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::C);
     h.run();
     h.state_mut().selected = 1;
-    // egui-winit produces only this release when the OS clipboard has no contents.
+    // If the system clipboard is empty, egui-winit sends only the key release.
     h.key_up_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
     h.run();
     assert_blocks(&h, &[0, 0, 2]);

@@ -1,8 +1,9 @@
-//! Main-frame scheduling, keyboard routing and view composition. LGPL-3.0-only.
+//! Main window updates, keyboard input and layout. LGPL-3.0-only.
 use super::*;
 
 impl Editor {
-    /// File drops and painting must agree even with a right sidebar or system menu.
+    /// File drops and paint operations must use the same coordinates for each sidebar position
+    /// and with system menus.
     pub(super) fn workspace_layout(&self, bounds: Rect) -> geometry::Layout {
         geometry::Layout::for_zoom(
             bounds.width(),
@@ -121,9 +122,9 @@ impl Editor {
         }
     }
 
-    /// Advance pending editor work and draw one embedded frame.
-    /// The desktop launcher uses the `eframe::App` adapter for OS dispatch; direct
-    /// callers can use this surface for deterministic egui interaction tests.
+    /// Process editor work and draw one embedded frame.
+    /// The desktop application uses [`eframe::App`] for system events. Tests can supply egui
+    /// input directly.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.poll_workers(&ctx);
@@ -183,8 +184,8 @@ impl Editor {
                     },
                 );
             });
-            // Controls can change zoom/rulers during this frame. Size content
-            // before applying the scaled offset, so the old extent cannot clamp it.
+            // The zoom or rulers can change in this frame. Measure the new content before you
+            // apply the scaled offset.
             let layout = self.workspace_layout(bounds);
             if self.canvas_zoom.sidebar_size() != self.zoom.sidebar_size() {
                 self.reset_sidebar_scroll = true;
@@ -225,12 +226,12 @@ impl eframe::App for Editor {
     }
 
     fn auto_save_interval(&self) -> std::time::Duration {
-        // Main_Window::exit_cb persists preferences only on exit.
+        // Main_Window::exit_cb saves preferences only at exit.
         std::time::Duration::MAX
     }
 
     fn persist_egui_memory(&self) -> bool {
-        // Document scroll, widget focus and transient modal state are not settings.
+        // Exclude document scroll, control focus and temporary dialog state from preferences.
         false
     }
 

@@ -1,5 +1,5 @@
-//! Exercise the production clipboard reader against an independent X11 owner.
-//! FLTK 1.4.5 Fl_x.cxx advertises only image/bmp for copied graphics.
+//! Test the clipboard reader with an independent X11 owner. FLTK 1.4.5 `Fl_x.cxx` offers only
+//! `image/bmp` for graphics.
 #![cfg(target_os = "linux")]
 
 use std::{
@@ -20,7 +20,7 @@ use x11rb::{
 };
 
 fn bmp() -> Vec<u8> {
-    // Independent 2x1, 24-bit BITMAPINFOHEADER: red then green, padded scanline.
+    // A 2 × 1 image with a 24-bit BITMAPINFOHEADER. The row contains red, green and padding.
     let mut bytes = vec![0; 62];
     bytes[..2].copy_from_slice(b"BM");
     bytes[2..6].copy_from_slice(&62u32.to_le_bytes());

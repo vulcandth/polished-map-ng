@@ -1,5 +1,6 @@
-# The runner's preinstalled Inno Setup version can change. Use the upstream
-# release asset digest and isolate the compiler from the files being shipped.
+# The runner can have a different Inno Setup version. Compare the release file with the
+# publisher's digest.
+# Keep the compiler separate from the package files.
 $ErrorActionPreference = 'Stop'
 $filename = 'innosetup-7.1.1-x64.exe'
 $download = Join-Path $env:RUNNER_TEMP $filename

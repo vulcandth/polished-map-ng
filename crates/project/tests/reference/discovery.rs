@@ -1,4 +1,4 @@
-//! Binary-map metadata observations from unchanged master discovery functions.
+//! Compare binary map metadata with the original search for classic maps.
 use polished_map_project::discover_map;
 use serde_json::json;
 use std::{fs, path::Path, process::Command};
@@ -12,8 +12,8 @@ fn write(root: &Path, name: &str, contents: &str) {
 fn compare(root: &Path, filename: &str) {
     let map = root.join(filename);
     fs::write(&map, [0; 6]).unwrap();
-    // Ask the unchanged source about the bare map. Filename overrides in NG
-    // replace individual fields while retaining the independently discovered context.
+    // Test the original map name without hints first. Then check that a filename hint replaces
+    // only the applicable field.
     let bare = map.with_file_name(format!(
         "{}.{}",
         filename.split('.').next().unwrap(),
@@ -111,8 +111,7 @@ fn metadata_profiles_match_original_source() {
         );
         compare(dir.path(), "Town.blk");
     }
-    // Each existing file wins even when it has no matching map; do not search
-    // lower-priority profiles for a more convenient match.
+    // Stop at the first existing file even if it has no declaration for this map.
     let dir = tempfile::tempdir().unwrap();
     for (path, source) in [
         (
@@ -185,9 +184,9 @@ fn metadata_profiles_match_original_source() {
         "data/maps/blocks.asm",
         "Town_Blocks:\nOther_Blocks:\n\tINCBIN \"Shared.blk\"\n",
     );
-    // Upstream does not follow INCBIN references to attribute shared block files.
+    // The original search skips INCBIN references to shared block files.
     compare(dir.path(), "Shared.blk");
-    // The first matching header wins, even when its tileset token is unresolved.
+    // Use the first matching header even if its tileset is unknown.
     write(
         dir.path(),
         "data/maps/maps.asm",

@@ -1,5 +1,5 @@
-//! The active map owns its tiles, roof and palette session as a unit.
-//! A preview borrows its proposed colors until all block textures succeed.
+//! The map owns its tiles, roof and palettes. A preview borrows proposed colors until all
+//! block textures are ready.
 use super::{MapGraphics, PaletteDocument, PalettePlan, PaletteRef, ProjectError};
 use crate::editor::{Loaded, attributed_assets};
 

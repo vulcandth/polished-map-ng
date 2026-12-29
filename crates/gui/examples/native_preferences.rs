@@ -1,5 +1,6 @@
-//! Native settings save/restart probe. Uses disposable paths, never user stores.
-//! Opens short-lived native windows; use a private display on Linux and CI elsewhere.
+//! Test the storage of preferences across restarts.
+//! The test opens temporary windows and uses a separate directory for settings.
+//! On Linux, use a private display.
 use std::{
     fs,
     process::{Command, ExitStatus},

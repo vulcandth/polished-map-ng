@@ -42,8 +42,9 @@ fn attribute_lengths_padding_and_automatic_512_threshold_match_source() {
         assert!(AttributeBlockset::from_bytes(&vec![0; size], &[]).is_err());
     }
     let b = AttributeBlockset::from_bytes(&[0x80; 16], &[8; 16]).unwrap();
-    assert!(!b.enables_512_tiles(BankOrder::Bank1First)); // Exactly $100.
-    assert!(b.enables_512_tiles(BankOrder::Bank0First)); // $180 in alternate order.
+    // The reference to exactly `$100` must not enable the larger sheet.
+    assert!(!b.enables_512_tiles(BankOrder::Bank1First));
+    assert!(b.enables_512_tiles(BankOrder::Bank0First)); // Position `$180` with bank 0 first.
 }
 
 #[test]

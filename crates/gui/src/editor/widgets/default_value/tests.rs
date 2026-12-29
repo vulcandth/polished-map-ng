@@ -299,7 +299,7 @@ fn middle_reset_palette_channels_keep_selection_defaults_across_hex_and_channel_
             .unwrap(),
         quantized
     );
-    // Selecting the same swatch again captures its current channels.
+    // Select the same color again to record its present channel values.
     h.get_by_label("R channel").set_value_accesskit(7.0);
     h.run();
     h.get_by_label("GRAY color 1").click();

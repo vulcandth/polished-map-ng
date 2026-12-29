@@ -31,7 +31,8 @@ fn storage_rebinding_keeps_edits_history_source_hash_and_explicit_save_boundary(
         Err(ProjectError::DestinationRequired)
     ));
     let mut classic = attributed.with_classic_tileset("classic").unwrap();
-    assert!(classic.needs_save_as()); // Switching back does not silently authorize the old source.
+    // If you return to the first format, you must specify the destination.
+    assert!(classic.needs_save_as());
     assert!(classic.map().can_undo());
     classic.map_mut().undo();
     assert_eq!(classic.map().blocks(), [0, 1]);

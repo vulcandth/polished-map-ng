@@ -1,4 +1,4 @@
-//! Master Main_Window::initialize and widgets.cpp::Toolbar::draw layout vectors.
+//! Layout checks for `Main_Window::initialize` and `Toolbar::draw` in `widgets.cpp`.
 use super::*;
 use egui_kittest::{
     Harness,
@@ -125,7 +125,7 @@ fn complete_toolbar_keeps_source_order_bounds_and_empty_document_guards_across_d
                 "{name}"
             );
         }
-        // Narrow windows clip the row rather than reflowing controls into the map.
+        // A narrow window clips the row. Keep the controls out of the map.
         h.set_size(Vec2::new(480.0, 400.0));
         h.run();
         for (name, x) in BEFORE_PALETTES {

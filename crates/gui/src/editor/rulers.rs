@@ -1,6 +1,6 @@
-//! Ruler layout/drawing adapted from Rangi42's pinned master `ruler.cpp`.
-//! LGPL-3.0-only. Logical geometry matches integer FLTK positions; fractional
-//! egui scrolling translates the same cells without rounding away alignment.
+//! Map rulers from Rangi42's `ruler.cpp` in the classic reference source. LGPL-3.0-only.
+//! Start with the original integer positions. Apply the full scroll offset to keep each cell
+//! in alignment.
 use super::*;
 
 #[derive(Debug, PartialEq)]
@@ -14,9 +14,9 @@ struct Cell {
 fn cells(length: f32, scroll: f32, size: f32, hovered: Option<i32>, blocks: bool) -> Vec<Cell> {
     let first = (scroll / size).floor() as i32;
     let mut cells = Vec::new();
-    // Pixel rounding may put an unscrolled content origin slightly *after*
-    // the viewport origin. Floor division must pair with a positive remainder
-    // in that case; Rust's signed `%` would mislabel the first cell by one.
+    // Pixel rounding can move the content origin past the start of the viewport.
+    // Use floor division with a nonnegative remainder. A signed remainder can shift the first
+    // label by one cell.
     let mut start = first as f32 * size - scroll;
     let mut coordinate = first - 6;
     while start < length {
@@ -38,9 +38,8 @@ fn label(coordinate: i32, hex: bool) -> String {
     if !hex {
         coordinate.to_string()
     } else if coordinate < 0 {
-        // ruler.cpp adds a trailing newline, but FLTK 1.4.5 fl_draw.cxx consumes
-        // it without adding an empty line. egui would render an extra line, so
-        // omit it here to preserve the original visible text and baseline.
+        // FLTK 1.4.5 fl_draw.cxx ignores the final newline from ruler.cpp.
+        // Exclude it here because egui adds a line for it and moves the text.
         format!("-{:02X}", -coordinate)
     } else {
         format!("{coordinate:02X}")
@@ -56,7 +55,7 @@ struct Axis {
 }
 
 fn maximum(dimension: Option<u8>) -> i32 {
-    // master Map::max_event_x/y; the remaining ticks still span the viewport.
+    // Map::max_event_x/y limits the labels. Continue the tick marks across the viewport.
     dimension.map_or(i32::MAX, |n| (i32::from(n) * 2 + 5).min(249))
 }
 
@@ -72,7 +71,7 @@ impl Editor {
         });
         let foreground = ui.visuals().strong_text_color();
         let background = ui.visuals().panel_fill;
-        // Match egui's scroll track so the adjacent thumb has a distinct edge.
+        // Match the scroll track to give the thumb a distinct edge.
         let fill = ui.visuals().extreme_bg_color;
         let edge = Color32::from_rgb(
             (f32::from(foreground.r()) * 0.4 + f32::from(background.r()) * 0.6) as u8,
@@ -268,8 +267,8 @@ mod tests {
             modifiers: egui::Modifiers::NONE,
         });
         h.run();
-        // egui rounds the content origin (160 - 37.5) to 123 logical points.
-        // Follow the actual 37-point displacement, not the raw wheel delta.
+        // egui rounds the content origin (160 - 37.5) to 123 logical points. Use the actual
+        // displacement of 37 points.
         assert_eq!(h.state().ruler_scroll.x, 37.0);
         assert_eq!(
             h.state().ruler_cursor.map(|c| (c.event_x, c.event_y)),

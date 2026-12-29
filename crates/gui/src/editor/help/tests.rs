@@ -177,8 +177,7 @@ fn native_window_builder_uses_source_size_offset_and_reopen_position() {
 
 #[test]
 fn help_geometry_scrolling_links_and_close_without_a_native_window() {
-    // Use the Windows example from the report for identical screenshots
-    // across hosts. All three guides have independent content checks.
+    // Use the Windows example on every host. Separate tests check the text for each platform.
     let blocks = document_for("windows");
     let mut help = HelpWindow {
         ..Default::default()
@@ -238,7 +237,7 @@ fn help_geometry_scrolling_links_and_close_without_a_native_window() {
         delta: Vec2::new(0.0, -100000.0),
         modifiers: egui::Modifiers::NONE,
     });
-    // Egui's smooth wheel animation needs more frames for this end-of-document jump.
+    // Use more frames for the smooth scroll to the end of the document.
     h.run_steps(8);
     h.run();
     assert!(h.state().scroll > 500.0);
@@ -266,8 +265,7 @@ fn menu_f1_and_nonmodal_help_preserve_editor_state_and_modal_guards() {
         .click();
     h.run();
     assert!(h.state().help_window.open);
-    // Help is not included in the editor's modal guard: controls outside its
-    // embedded test window and the native parent remain usable.
+    // Help has its own window. The main editor must accept input while Help is open.
     h.get_by_label("View").click();
     h.run();
     h.get_by_role_and_label(egui::Role::CheckBox, "Grid")

@@ -1,4 +1,4 @@
-"""Native amd64 development package with dependencies from both executables."""
+"""Make an amd64 Debian package with dependencies from the two executables."""
 
 from pathlib import Path
 import shutil
@@ -9,7 +9,9 @@ from package_files import APP_ID, CLI, COMMAND, stage_linux
 
 
 def dependencies(root: Path, prefix: Path) -> str:
-    """Ask the build host for ABI requirements and add libraries opened at runtime."""
+    """Get the ABI requirements from the build host. Add the libraries that the application opens
+    at runtime.
+    """
     (root / "debian").mkdir()
     (root / "debian/control").write_text(
         f"Source: {COMMAND}\n\nPackage: {COMMAND}\nArchitecture: amd64\n", encoding="utf-8")
@@ -28,7 +30,7 @@ def dependencies(root: Path, prefix: Path) -> str:
 
 
 def version(info: dict) -> str:
-    """Sort successive dev builds by commit time, before the stable version."""
+    """Sort development builds by commit time before the stable version."""
     stamp = info["commit_time"]
     if not isinstance(stamp, int) or stamp <= 0:
         raise ValueError("The Debian package needs a source commit timestamp")

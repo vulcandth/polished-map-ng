@@ -1,9 +1,10 @@
-"""Build an oracle using unmodified bitplane conversion and palette defaults.
+"""Compile the original bitplane conversion and palette defaults.
 
-Usage: python tools/reference_oracle.py --checkout .reference/master
-       --output .scratch/reference-2bpp --cxx g++
-The generated source is a derivative of Polished Map (LGPL-3.0-only).
-Only valid inputs are compared; this is not a full application parity test.
+Run python tools/reference_oracle.py --checkout .reference/master --output
+.scratch/reference-2bpp --cxx g++ from the repository root.
+
+Generated source derives from Polished Map (LGPL-3.0-only). The tests compare valid inputs for
+these functions only.
 """
 
 import argparse

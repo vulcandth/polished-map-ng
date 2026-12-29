@@ -1,4 +1,4 @@
-//! Event-field form layout, text editing and draft acceptance. LGPL-3.0-only.
+//! Event fields, text input and draft checks. LGPL-3.0-only.
 use super::*;
 
 impl Editor {
@@ -58,8 +58,8 @@ impl Editor {
                     if measured_field_lines(s, field_width, measure) <= 1 {
                         22.0
                     } else {
-                        // Preserve the source's opening mode, but size wrapped
-                        // text using the actual renderer and its inner width.
+                        // Keep the initial input mode. Use the active font and inner field
+                        // width to measure wrapped text.
                         (ui.painter()
                             .layout(
                                 s.clone(),
@@ -75,8 +75,8 @@ impl Editor {
                     }
                 })
             };
-            // Option_Dialog::show refreshes once. Editing text must not resize
-            // the dialog or change an input's mode underneath the cursor.
+            // Option_Dialog::show sets the layout once. Keep the input mode and size constant
+            // during edits.
             let first_frame = form.field_heights.is_none();
             let [ph, sh] = *form.field_heights.get_or_insert_with(|| {
                 [
@@ -134,8 +134,7 @@ impl Editor {
             .into_iter()
             .zip(&mut form.defaults)
             {
-                // FLTK places the coordinate label outside the control. Do not
-                // wrap X into the slightly narrower measured Y-label width.
+                // FLTK puts the label outside the field. Use the width of X if Y is narrower.
                 ui.painter().text(
                     area.min + Vec2::new(x - 3.0, y + 11.0),
                     egui::Align2::RIGHT_CENTER,
@@ -208,8 +207,9 @@ impl Editor {
 }
 
 fn outside_field_label(ui: &egui::Ui, control: Rect, text: &str, font: &egui::FontId) {
-    // Fl_Group::draw_outside_label leaves three pixels. Multiline inputs use
-    // FL_ALIGN_LEFT_TOP; single-line labels are vertically centered.
+    // Fl_Group::draw_outside_label leaves three pixels. Align multiline labels at the top
+    // (FL_ALIGN_LEFT_TOP).
+    // Center single-line labels vertically.
     let (y, align) = if control.height() > 22.0 {
         (control.top(), egui::Align2::RIGHT_TOP)
     } else {
@@ -224,9 +224,10 @@ fn outside_field_label(ui: &egui::Ui, control: Rect, text: &str, font: &egui::Fo
     );
 }
 
-/// FLTK fl_measure/expand_text_ with draw_symbols=false: wrap at ASCII spaces,
-/// never split an oversized first word, and do not count a trailing newline
-/// as an extra line. Width measurements remain supplied by the active font.
+/// Match `fl_measure` and `expand_text_` with `draw_symbols=false`. Wrap at ASCII spaces.
+/// Keep the first word unchanged even if it exceeds the width. Ignore a final newline in the
+/// line count.
+/// Measure with the active font.
 pub(in crate::editor) fn measured_field_lines(
     text: &str,
     width: f32,
@@ -277,15 +278,15 @@ pub(in crate::editor) fn measured_field_lines(
     lines
 }
 
-/// A source input keeps its opening bounds and scrolls internally as text grows.
+/// Keep the initial input bounds and scroll the text inside them.
 const EVENT_FIELD_MARGIN: egui::Margin = egui::Margin::symmetric(4, 3);
 
 fn event_field(ui: &mut egui::Ui, rect: Rect, text: &mut String, name: &str) -> egui::Response {
     if rect.height() <= 22.0 {
         return ui.put(rect, widgets::singleline(text).cursor_at_end(false));
     }
-    // The frame stays outside the scroll area, so its bottom edge remains
-    // visible even after editing grows the contents beyond their opening size.
+    // Keep the frame outside the scroll area so that the lower edge stays visible as text
+    // grows.
     let background = ui.painter().add(egui::Shape::Noop);
     let inner = rect - EVENT_FIELD_MARGIN;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));

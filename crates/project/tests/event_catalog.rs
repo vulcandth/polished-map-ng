@@ -53,8 +53,8 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
         ])
         .unwrap();
     document.save().unwrap();
-    // The upstream serializer pads changed decimal coordinates to two
-    // characters. Untouched records keep their original spacing and endings.
+    // The original writer pads edited decimal coordinates to two characters. Keep the spaces
+    // and line endings of other records.
     let expected = MIXED
         .replace("warp 1, 2, 3,", "warp  2,  3, 3,")
         .replace("pokemon_event 4, 5,", "pokemon_event  5,  6,");
@@ -76,9 +76,9 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
 #[test]
 #[ignore = "requires all five pinned project fixture environment variables"]
 fn catalog_reads_five_pinned_script_sets_without_changing_source() {
-    // Independent counts of indented event declarations in the pinned sources,
-    // excluding three-argument script warps. A byte-identical round trip alone
-    // would also succeed if the parser silently skipped a whole macro family.
+    // Count indented declarations independently of the parser. Exclude script warps with three
+    // arguments.
+    // A byte comparison alone cannot detect a group of macros that the parser skips.
     for (variable, directory, expected_count, expected_events) in [
         ("POLISHED_MAP_POKERED", "data/maps/objects", 223, 1931),
         ("POLISHED_MAP_POKEYELLOW", "data/maps/objects", 224, 1964),

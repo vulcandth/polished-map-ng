@@ -1,7 +1,7 @@
-"""Catch previously duplicated editor policy in new production code.
+"""Examine editor code for duplicate control setup and dimensions.
 
-These are narrow source checks for known constructors and constants. Rust
-interaction tests cover the actual behavior, including runtime style overrides.
+The tool checks known constructors and constants. Rust interaction tests check behavior and
+style changes at runtime.
 """
 from pathlib import Path
 import re
@@ -9,12 +9,12 @@ import sys
 
 EDITOR = Path(__file__).resolve().parents[1] / "crates/gui/src/editor"
 
-# Each entry names the source-level escape hatch and its intended owner.
+# Each entry specifies the construct and the module that owns it.
 RULES = (
     (r"\bTextEdit\s*::\s*singleline", ("widgets.rs",), "the shared single-line field"),
     (r"\bComboBox\s*::\s*(?:new|from_\w+)", ("widgets/dropdown.rs",), "the shared dropdown"),
     (r"\bModal\s*::\s*new", ("dialog_host.rs",), "the shared modal host"),
-    # The root startup builder creates the app itself, never a secondary window.
+    # The startup builder creates the application window only.
     (r"\bViewportBuilder\s*::\s*default", ("dialog_host.rs", "preferences/native_startup.rs"),
      "the shared child window builder"),
     (r"\.bar_width\s*=", ("widgets/scrollbar.rs",), "the shared scrollbar width"),
@@ -27,7 +27,7 @@ RULES = (
 
 
 def violations(path: str, source: str):
-    """Yield actionable messages. Independent test vectors may use literals."""
+    """Report the location and rule. Independent test data can use literal values."""
     if any(part in ("tests", "tests.rs") or part.endswith("_tests.rs")
            for part in Path(path).parts):
         return

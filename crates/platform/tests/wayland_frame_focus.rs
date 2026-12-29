@@ -1,4 +1,4 @@
-//! Real keyboard routing through client decorations against a private Wayland peer.
+//! Test keyboard input through the client window frame with a private Wayland peer.
 #![cfg(target_os = "linux")]
 #![allow(unsafe_code)]
 
@@ -56,8 +56,8 @@ impl ApplicationHandler for Probe {
                 else {
                     panic!("probe must use its private Wayland connection");
                 };
-                // SAFETY: the event loop owns this display on the sole dispatch
-                // thread. Drain native resource teardown before exiting.
+                // SAFETY: The event loop owns this display on the only dispatch thread. Wait
+                // for resource removal before exit.
                 assert!(
                     unsafe {
                         (wayland_client_handle().wl_display_roundtrip)(
@@ -72,8 +72,8 @@ impl ApplicationHandler for Probe {
     }
 
     fn about_to_wait(&mut self, _: &ActiveEventLoop) {
-        // Winit queues focus events separately from the close request. Verify
-        // after the complete native batch has been dispatched, not mid-batch.
+        // Winit queues focus events independently of the close request. Examine the result
+        // after the complete batch.
         if self.close_requested && self.window.is_some() {
             assert_eq!(self.keys, 7, "root, all five frame parts, and root again");
             assert_eq!(self.focus, [true, false].repeat(7));

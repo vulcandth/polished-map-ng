@@ -1,5 +1,5 @@
-//! Pinned master/plusplus Tileset_Window/Roof_Window and map-buttons.cpp.
-//! Shared pixel controls and separate format drafts; LGPL-3.0-only.
+//! Tileset and roof editors from `Tileset_Window`, `Roof_Window` and `map-buttons.cpp`.
+//! The two formats share pixel controls and keep separate drafts. LGPL-3.0-only.
 mod clipboard;
 mod dialog;
 use super::*;
@@ -260,8 +260,8 @@ impl Editor {
             draft,
             selected: if roof { 6 } else { 0 },
             roof,
-            // Roof_Window::show has no priority argument. Avoid the original
-            // Deep_Tile_Button's invalid Roof_Window -> Tileset_Window cast.
+            // Roof_Window::show has no priority argument. Do not cast a Roof_Window to a
+            // Tileset_Window for priority input.
             show_priority,
             hue: 0,
             clipboard: None,
@@ -316,7 +316,8 @@ impl Editor {
         if form.draft.matches_loaded(loaded) {
             return Ok(());
         }
-        // Upstream accepts the complete draft and marks dirty even without edits.
+        // The original editor marks the accepted draft as modified even if the user made no
+        // edits.
         let value = form.draft.snapshot(0)?;
         form.draft.set_snapshot(0, value)?;
         let storage = if form.draft.is_attributed() {
@@ -413,8 +414,8 @@ impl Editor {
             self.saved_message(name);
             return;
         }
-        // The source acknowledges the main PNG once, even for compound sheets,
-        // followed by its palette map. Use observed destinations, not new path discovery.
+        // Report the main PNG once, even for a compound sheet. Then report its palette map.
+        // Use the paths from the save operation.
         let expected = format!("{}.png", doc.name());
         let outputs = doc.outputs();
         let graphics = outputs

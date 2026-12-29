@@ -1,11 +1,13 @@
-//! master Main_Window::{open_map,close_cb,exit_cb,modified_filename} and Modal_Dialog.
-//! LGPL-3.0-only. Closing a document retains session palettes/view preferences.
+//! Open, close and exit actions. See
+//! `Main_Window::{open_map,close_cb,exit_cb,modified_filename}` and `Modal_Dialog` in the
+//! classic reference source.
+//! LGPL-3.0-only. The session keeps palettes and view preferences when a document closes.
 use super::*;
 use polished_map_project::{SaveTarget, prepare_palette_export};
 
-/// One continuation owns the unsaved-changes prompt, even if the platform
-/// delivers several commands in one frame. Recent files and drops already
-/// have a path. Warps may also skip Map Options when discovery is complete.
+/// Only one action can own the prompt for unsaved changes.
+/// Recent files and drops supply a path. A warp can skip Map Options if the editor has all
+/// necessary data.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum DocumentAction {
     New,
@@ -33,8 +35,8 @@ impl DocumentAction {
 }
 
 impl Editor {
-    /// Navigation takes precedence over editing in a batch. Once a prompt or
-    /// native chooser opens, a following Save or Undo must not touch the map.
+    /// Process navigation before edits in a batch. If a prompt or file dialog opens, ignore
+    /// later Save or Undo requests.
     pub(super) fn document_shortcut(&self, ctx: &egui::Context) -> Option<DocumentAction> {
         let mac = ctx.os().is_mac();
         let native = self.uses_system_menu();
@@ -101,7 +103,7 @@ impl Editor {
         }
     }
 
-    /// Check the visible draft first, then the other storage model's cached draft.
+    /// Examine the visible draft first. Then check the draft for the other format.
     pub(super) fn unexported_palettes(&self) -> Option<(documents::Storage, bool)> {
         if self.palette_document().is_modified() {
             return Some((
@@ -185,7 +187,7 @@ impl Editor {
 
     pub(super) fn close_map(&mut self) {
         self.save_ui = Default::default();
-        // Upstream colors and selected set are global, outside Tileset::clear.
+        // The original editor keeps colors and the selected set outside Tileset::clear.
         self.unloaded_palettes = self.palette_document().to_owned();
         self.loaded = None;
         self.roof_choices_available = false;
@@ -195,7 +197,8 @@ impl Editor {
         self.status = "Map closed".into();
     }
 
-    /// Gestures and copied occurrences never cross document or storage boundaries.
+    /// Clear gestures and copies of tiles in blocks when the document or storage format
+    /// changes.
     pub(super) fn reset_block_input(&mut self) {
         self.block_clipboard = None;
         self.cancel_sidebar_gesture();
@@ -203,8 +206,8 @@ impl Editor {
         self.stroke.clear();
     }
 
-    /// Run after replacing or removing the document. A new map starts at the
-    /// configured margin, while an empty workspace scrolls to the origin.
+    /// Reset the view after a document change. Use the configured margin for a new map and the
+    /// origin for an empty workspace.
     pub(super) fn reset_document_view(&mut self) {
         self.history = Default::default();
         self.pending_document = None;
@@ -248,7 +251,7 @@ impl Editor {
         } else if let Some(tileset) = &loaded.tileset
             && tileset.tileset().is_modified()
         {
-            // The first observed graphics file is the main part, before companions.
+            // The main graphics file comes before the other files in the list.
             return tileset
                 .source_files()
                 .first()
@@ -676,7 +679,7 @@ mod tests {
             dirty(h.state_mut(), dir.path(), domain);
         }
         let before = source_bytes(dir.path());
-        // The warning reports the first modified domain in upstream priority order.
+        // The warning shows the first change in the original priority order.
         assert_eq!(h.state().modified_filename(), "Map.2x1.blk");
         h.get_by_label("File").click();
         h.run();
@@ -716,7 +719,7 @@ mod tests {
                 assert_eq!(fs::read(path).unwrap(), bytes);
             }
         }
-        // A concurrent map edit must not be overwritten by the dedicated action.
+        // The separate action must keep concurrent map edits.
         h.state_mut().apply(Command::Paint {
             points: vec![Point { x: 1, y: 0 }],
             block: 0,
@@ -872,7 +875,7 @@ mod tests {
         ctx.begin_pass(Default::default());
         editor.request_document(&ctx, DocumentAction::Exit);
         let mut output = ctx.end_pass();
-        // No renderer is installed for this command-only context.
+        // This command test uses no renderer.
         output.textures_delta.clear();
         assert!(!editor.exit_approved && editor.pending_document.is_some());
         assert!(!output.viewport_output.values().any(|v| {
@@ -994,8 +997,8 @@ mod navigation_tests {
         h.run();
         assert!(h.state().is_modified());
         assert!(h.state().loaded.is_some() && !h.state().interaction_blocked());
-        // Reverse the order. A hard-coded Recent-before-Close priority
-        // would resume the wrong action here.
+        // Reverse the sequence. If Recent always has priority over Close, the prompt resumes
+        // the wrong action.
         for (key, modifiers) in [
             (egui::Key::W, egui::Modifiers::COMMAND),
             (egui::Key::Num1, egui::Modifiers::ALT),

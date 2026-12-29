@@ -1,12 +1,13 @@
-//! Per-occurrence block attributes and bank addressing, adapted from
-//! `tile.cpp`, `block-window.cpp` and `metatileset.cpp` at the plusplus revision
-//! in upstream.lock.toml. Copyright Rangi42 and Polished Map NG contributors.
-//! LGPL-3.0-only. Each tile in a block has its own attributes.
+//! Tile attributes and bank addresses for each position in a block.
 //!
-//! [`AttributeBlockset`] pairs each block's 16 offsets with 16 attribute bytes.
-//! [`TileReference`] interprets those bytes; [`RawTileset`] edits pixels without
-//! changing occurrence attributes. [`Graphics`] combines both for CPU rendering.
-//! Classic per-tile palettes remain in the crate-root [`crate::Tileset`] model.
+//! The code adapts `tile.cpp`, `block-window.cpp` and `metatileset.cpp` from the Polished
+//! Map++ revision in `upstream.lock.toml`. Copyright Rangi42 and Polished Map NG contributors.
+//! LGPL-3.0-only.
+//!
+//! [`AttributeBlockset`] pairs 16 offsets with 16 attribute bytes per block. [`TileReference`]
+//! interprets those bytes. [`RawTileset`] edits pixels independently of the attributes.
+//! [`Graphics`] combines the two for CPU rendering. Classic palettes belong to
+//! [`crate::Tileset`].
 //!
 //! ```
 //! use polished_map_core::attributed::{BankOrder, TileReference};
@@ -24,20 +25,20 @@ use thiserror::Error;
 use crate::{BlockBrush, BlockCommand, Blockset, BlocksetError, CollisionRow, Point};
 
 mod graphics;
-// Preserve existing imports; source syntax is independent of attribute storage.
+// Keep the existing import path. Event syntax is independent of attribute storage.
 #[doc(hidden)]
 pub use crate::event_catalog::{EVENT_KINDS, event_kind_from_macro};
 pub use graphics::{Graphics, RawTileCommand, RawTileSnapshot, RawTileset};
 
-/// Ordering of the upper halves of the two VRAM banks in the graphics sheet.
-/// The first 256 entries are bank 0:00–7f followed by bank 1:00–7f in both modes.
+/// Sequence of the upper halves of the two VRAM banks. The two sequences start with `$0:00–7f`
+/// and then `$1:00–7f`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BankOrder {
     #[default]
-    /// Bank 1 owns sheet ordinals 0x100–0x17f; this is the default ordering.
+    /// The default order gives positions `0x100–0x17f` to bank 1.
     Bank1First,
-    /// Bank 0 owns sheet ordinals 0x100–0x17f.
+    /// This order gives positions `0x100–0x17f` to bank 0.
     Bank0First,
 }
 
@@ -51,7 +52,7 @@ pub enum Error {
     /// Tile count is outside 1–512 or the definition flags have a different length.
     GraphicsLength,
     #[error(transparent)]
-    /// A shared block/collision invariant was violated.
+    /// The block data and collisions do not meet the common requirements.
     Blockset(#[from] BlocksetError),
     #[error("attribute data must contain complete 16-byte rows, at most one per block")]
     /// Attribute bytes contain a partial row or more rows than the offsets.
@@ -64,8 +65,7 @@ pub enum Error {
     Palette(u8),
 }
 
-/// A tile occurrence in a block, not a raw graphics tile. Bit 4 is unused and
-/// canonicalized away by the original attribute reader/writer.
+/// A tile reference at one position in a block. The original reader and writer clear bit 4.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TileReference {
     offset: u8,
@@ -73,25 +73,25 @@ pub struct TileReference {
 }
 
 impl TileReference {
-    /// Decode an offset and attribute byte, clearing unused attribute bit 4.
+    /// Decode the offset and attribute bytes. The result has bit 4 clear.
     pub fn from_bytes(offset: u8, attribute: u8) -> Self {
         Self {
             offset,
             attribute: attribute & 0xef,
         }
     }
-    /// Create a reference to a raw sheet ordinal, with palette zero and no flips/priority.
+    /// Make a reference to a tile in the sheet with palette zero, no flips and no priority.
     ///
     /// # Errors
-    /// Returns [`Error::TileIndex`] for ordinals at or above 512.
+    /// Returns [`Error::TileIndex`] for an index of 512 or more.
     pub fn from_index(index: u16, order: BankOrder) -> Result<Self, Error> {
         if index >= 512 {
             return Err(Error::TileIndex(index));
         }
         Ok(Self::from_brush_index(i32::from(index), order))
     }
-    // The upstream brush can step below 0 or above 511. Preserve Tile::bank_offset
-    // for those signed intermediates, rather than inventing modulo-512 wrapping.
+    // The original brush can step outside 0–511. Use the signed `Tile::bank_offset`
+    // calculation. A remainder modulo 512 gives different results.
     fn from_brush_index(index: i32, order: BankOrder) -> Self {
         let offset = (index & 0x7f) as u8 | if index >= 0x100 { 0x80 } else { 0 };
         let bank1 = match order {
@@ -104,7 +104,7 @@ impl TileReference {
     pub fn offset(self) -> u8 {
         self.offset
     }
-    /// Canonical stored attribute byte; unused bit 4 is always clear.
+    /// Stored attribute byte. Bit 4 is always clear.
     pub fn attribute(self) -> u8 {
         self.attribute
     }
@@ -112,23 +112,23 @@ impl TileReference {
     pub fn palette(self) -> u8 {
         self.attribute & 7
     }
-    /// Whether bit 3 selects VRAM bank 1.
+    /// True if bit 3 selects VRAM bank 1.
     pub fn bank1(self) -> bool {
         self.attribute & 8 != 0
     }
-    /// Whether bit 5 mirrors the occurrence horizontally.
+    /// True if bit 5 mirrors the occurrence horizontally.
     pub fn x_flip(self) -> bool {
         self.attribute & 0x20 != 0
     }
-    /// Whether bit 6 mirrors the occurrence vertically.
+    /// True if bit 6 mirrors the occurrence vertically.
     pub fn y_flip(self) -> bool {
         self.attribute & 0x40 != 0
     }
-    /// Whether bit 7 marks the occurrence as priority.
+    /// True if bit 7 marks the occurrence as priority.
     pub fn priority(self) -> bool {
         self.attribute & 0x80 != 0
     }
-    /// Resolve the stored offset/bank into a 0–511 raw-sheet ordinal.
+    /// Convert the stored offset and bank to a tile index from 0 to 511.
     pub fn index(self, order: BankOrder) -> u16 {
         let offset = u16::from(self.offset);
         match order {
@@ -149,9 +149,8 @@ impl TileReference {
     }
 }
 
-/// Byte-sized map/block IDs with a separate 16-byte attribute row per block.
-/// Offset and collision operations reuse the master-independent block storage;
-/// callers cannot mutate that storage independently of the attribute rows.
+/// A blockset with one byte per block ID and 16 attribute bytes per block. The public
+/// operations keep offsets, collisions and attributes together.
 #[derive(Clone, Debug)]
 pub struct AttributeBlockset {
     offsets: Blockset,
@@ -160,10 +159,10 @@ pub struct AttributeBlockset {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-/// Validated block operations that keep offsets, attributes and collisions aligned.
-/// Apply with [`AttributeBlockset::apply`] or [`AttributeBlockset::apply_batch`].
+/// Block operations that keep offsets, attributes and collisions in the same order. Use
+/// [`AttributeBlockset::apply`] or [`AttributeBlockset::apply_batch`].
 pub enum AttributeCommand {
-    /// Replace all 16 occurrences; unused attribute bit 4 is cleared.
+    /// Replace all 16 tile references. The operation clears bit 4 in each attribute.
     Set {
         /// Destination block ID.
         block: u8,
@@ -172,13 +171,13 @@ pub enum AttributeCommand {
         /// Row-major occurrence attribute bytes.
         attributes: [u8; 16],
     },
-    /// Paint a tile brush with occurrence attributes at a block-cell coordinate.
+    /// Paint a tile pattern and its attributes at a cell in the block.
     Paint {
         /// Destination block ID.
         block: u8,
-        /// Starting cell within the 4×4 block.
+        /// Initial cell in the 4 × 4 block.
         at: Point,
-        /// Selected raw-sheet ordinal in 0–511.
+        /// Index of the selected tile in the sheet (0 to 511).
         tile: u16,
         /// Occurrence palette index in 0–7.
         palette: u8,
@@ -192,10 +191,10 @@ pub enum AttributeCommand {
         /// Set the occurrence priority bit.
         priority: bool,
         #[serde(default)]
-        /// Brush footprint; defaults to a single cell.
+        /// Brush pattern. The default is one cell.
         brush: BlockBrush,
         #[serde(default)]
-        /// Interpretation of raw-sheet ordinals; does not reorder stored bytes.
+        /// Order of tiles in the sheet. This setting does not change the stored bytes.
         order: BankOrder,
     },
     /// Copy offsets, attributes and optional collisions to another block.
@@ -212,23 +211,23 @@ pub enum AttributeCommand {
         /// Second block ID.
         b: u8,
     },
-    /// Resize all companion rows together; new block rows are empty.
+    /// Resize all companion rows together. New blocks have zero offsets and attributes.
     Resize {
         /// New block count in 1–256.
         count: u16,
     },
-    /// Replace one existing collision row without changing tile occurrences.
+    /// Replace one collision row. The tile references stay the same.
     SetCollisions {
         /// Destination block ID.
         block: u8,
-        /// Replacement collision fields matching the existing layout.
+        /// Replacement fields in the current collision format.
         collision: CollisionRow,
     },
 }
 
 impl AttributeBlockset {
-    /// Short whole-row attribute files are valid in the reference; missing rows
-    /// retain zero attributes. Partial rows and excess rows are errors.
+    /// Read complete rows of attributes. Missing rows at the end get zero attributes. A
+    /// partial row or a row beyond the block count causes an error.
     pub fn from_bytes(offsets: &[u8], attributes: &[u8]) -> Result<Self, Error> {
         let offsets = Blockset::from_bytes(offsets)?;
         if !attributes.len().is_multiple_of(16) || attributes.len() > offsets.blocks().len() * 16 {
@@ -243,7 +242,7 @@ impl AttributeBlockset {
             attributes: rows,
         })
     }
-    /// Shared block offsets and collision rows; read-only to protect paired attributes.
+    /// Read-only block offsets and collisions. Changes must keep the attribute rows in order.
     pub fn offsets(&self) -> &Blockset {
         &self.offsets
     }
@@ -251,15 +250,15 @@ impl AttributeBlockset {
     pub fn attributes(&self) -> &[[u8; 16]] {
         &self.attributes
     }
-    /// Serialize complete attribute rows in block order, with bit 4 cleared.
+    /// Write complete rows in block order with bit 4 clear.
     pub fn attribute_bytes(&self) -> Vec<u8> {
         self.attributes.iter().flatten().copied().collect()
     }
-    /// Whether an edit has marked this paired blockset dirty.
+    /// True if this blockset has unsaved edits.
     pub fn is_modified(&self) -> bool {
         self.offsets.is_modified()
     }
-    /// Clear the dirty flag after all companion files have been persisted.
+    /// After a successful save of all companion files, clear the change indicator.
     pub fn mark_saved(&mut self) {
         self.offsets.mark_saved();
     }
@@ -281,8 +280,8 @@ impl AttributeBlockset {
             TileReference::from_bytes(offsets[i], self.attributes[usize::from(id)][i])
         }))
     }
-    /// Match the original automatic 512-tile option threshold, including its
-    /// strict >0x100 test. Graphics count may independently enable that option.
+    /// Test for an index above `0x100`. An index of `0x100` does not enable 512 tiles. The
+    /// graphics count can enable this option independently.
     pub fn enables_512_tiles(&self, order: BankOrder) -> bool {
         self.offsets
             .blocks()
@@ -295,10 +294,10 @@ impl AttributeBlockset {
                     .any(|(&o, &a)| TileReference::from_bytes(o, a).index(order) > 0x100)
             })
     }
-    /// Apply commands to a draft, committing only if every command succeeds.
+    /// Apply a batch to a draft. Accept it only if all commands succeed.
     ///
     /// # Errors
-    /// Any command validation error leaves the original blockset unchanged.
+    /// An invalid command leaves the original blockset unchanged.
     pub fn apply_batch(&mut self, commands: &[AttributeCommand]) -> Result<(), Error> {
         let mut draft = self.clone();
         for command in commands {
@@ -307,7 +306,7 @@ impl AttributeBlockset {
         *self = draft;
         Ok(())
     }
-    /// Each command validates completely before touching the active state.
+    /// Validate the full command before a change to the blockset.
     pub fn apply(&mut self, command: &AttributeCommand) -> Result<(), Error> {
         match command {
             AttributeCommand::Set {

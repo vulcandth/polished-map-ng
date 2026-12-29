@@ -1,6 +1,7 @@
-//! Palette slider from master widgets.cpp::OS_Slider/Default_Slider and
-//! FLTK 1.4.5 Fl_Slider.cxx::handle. LGPL-3.0-only adaptation; see NOTICE.md.
-//! Retains source interaction with the earlier rounded egui slider appearance.
+//! Palette slider from `OS_Slider` and `Default_Slider` in `widgets.cpp` and
+//! `Fl_Slider.cxx::handle` in FLTK 1.4.5.
+//! LGPL-3.0-only adaptation. See `NOTICE.md`. The slider uses the original input rules and a
+//! round egui handle.
 use eframe::egui::{self, Rect, Sense, Vec2};
 
 #[derive(Clone, Copy)]
@@ -54,8 +55,8 @@ fn move_value(
             *offcenter = (mouse - x).min(grip);
         }
         let scaled = f64::from(x) * 31.0 / f64::from(travel);
-        // FL/math.h provides floor(v+.5) for Windows; Unix uses rint with
-        // its default ties-to-even mode. Values are nonnegative here.
+        // For these nonnegative values, FL/math.h on Windows uses floor(v + 0.5). Unix rint
+        // rounds ties to even by default.
         let next = if cfg!(windows) {
             (scaled + 0.5).floor()
         } else {
@@ -63,8 +64,8 @@ fn move_value(
         } as u8;
         if retry && next == value {
             *offcenter = grip / 2;
-            // The original retries with the same xx; only the capture offset
-            // changes for the following drag event. Do not recenter this click.
+            // The original code tries again with the same xx. Only the offset for the next
+            // drag event changes. Keep the click position.
             retry = false;
         } else {
             return next.min(31);
@@ -99,8 +100,7 @@ impl NiceSlider<'_> {
             .filter(|drag| frame <= drag.frame.saturating_add(1));
         let active = ui.is_enabled() && ui.input(|i| i.focused) && !ui.ctx().any_popup_open();
         let width = rect.width() as i32;
-        // Keep the original 22-point source control's drag extent independently
-        // of the theme's painted handle size.
+        // Use the drag range of the 22-point control for all handle sizes.
         let hit_grip = 16;
         if active {
             for event in ui.input(|i| i.events.clone()) {
@@ -239,8 +239,8 @@ impl NiceSlider<'_> {
                 node.add_action(action);
             }
         });
-        // Match egui 0.37's slider rail/round handle using the current theme.
-        // Painting is separate from the source-compatible input above.
+        // Draw the egui rail and round handle with the current theme. The input calculation is
+        // independent of the theme.
         let visuals = ui.style().interact(&response);
         let inactive = &ui.visuals().widgets.inactive;
         let rail = Rect::from_center_size(

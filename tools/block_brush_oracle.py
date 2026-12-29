@@ -1,7 +1,8 @@
-"""Compile the unmodified master block placement callback with a minimal UI harness.
+"""Compile the original block placement callback with test controls.
 
-The harness supplies clicks, tile IDs and cleared chips; this tests placement math,
-not FLTK dispatch or visual behavior. Generated code is LGPL-3.0-only.
+The test supplies clicks, tile IDs and empty cells. It checks placement independently of FLTK
+input and display.
+Generated code is LGPL-3.0-only.
 """
 import argparse
 import hashlib

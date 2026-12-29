@@ -1,4 +1,4 @@
-"""Regressions for archives built from reproducibly timestamped Cargo sources."""
+"""Test packages with fixed timestamps from Cargo sources."""
 import os
 import hashlib
 import json

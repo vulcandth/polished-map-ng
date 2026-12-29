@@ -1,5 +1,5 @@
-//! Protocol integration test. tools/wayland_opacity_probe.py supplies a private
-//! Wayland peer; no running desktop, GPU, screenshot or production FFI is needed.
+//! Test opacity with a private Wayland peer from `tools/wayland_opacity_probe.py`.
+//! The test uses no desktop, GPU or screenshot.
 #![cfg(target_os = "linux")]
 #![allow(unsafe_code)]
 
@@ -17,8 +17,8 @@ fn flush(owner: &impl HasDisplayHandle) {
     let RawDisplayHandle::Wayland(display) = owner.display_handle().unwrap().as_raw() else {
         panic!("probe must use its private Wayland connection");
     };
-    // SAFETY: the owner keeps this libwayland display alive for the call. The
-    // probe is single-threaded, has no concurrent renderer, and never owns it.
+    // SAFETY: The owner keeps the libwayland display alive for this call. The test borrows it
+    // on one thread without a concurrent renderer.
     assert!(
         unsafe { (wayland_client_handle().wl_display_flush)(display.display.as_ptr().cast()) } >= 0
     );
@@ -28,9 +28,10 @@ fn commit(window: &Window) {
     let RawWindowHandle::Wayland(surface) = window.window_handle().unwrap().as_raw() else {
         panic!("probe must use a Wayland surface");
     };
-    // SAFETY: live borrowed wl_surface, opcode 6 is the zero-argument commit
-    // request in wayland.xml. This substitutes only the renderer's commit; all
-    // opacity/frame requests originate in the actual vendored adapter.
+    // SAFETY: The test borrows a live wl_surface. Opcode 6 in wayland.xml is the commit
+    // request with no arguments.
+    // Only this request replaces the renderer call. The vendored adapter supplies all opacity
+    // and frame requests.
     unsafe {
         (wayland_client_handle().wl_proxy_marshal)(surface.surface.as_ptr().cast(), 6);
     }
@@ -68,8 +69,8 @@ impl ApplicationHandler for Probe {
                         commit(window);
                         window.set_whole_window_opacity(0xbfff_ffff).unwrap();
                         commit(window);
-                        // Peer now changes to server-owned decorations. Wait
-                        // for the adapter's native capability-loss event.
+                        // The server now controls the window frame. Wait for the adapter to
+                        // report loss of the capability.
                     }
                     "server-frame" => {
                         assert!(result.unwrap_err().contains("compositor-owned"));
@@ -92,17 +93,17 @@ impl ApplicationHandler for Probe {
             }
             WindowEvent::Destroyed => {
                 self.destroyed = true;
-                // WindowState has now destroyed the native resources; flush
-                // them while the event loop still owns the connection.
+                // WindowState has released the native resources. Send the requests while the
+                // event loop owns the connection.
                 flush(event_loop);
                 let RawDisplayHandle::Wayland(display) =
                     event_loop.display_handle().unwrap().as_raw()
                 else {
                     unreachable!();
                 };
-                // SAFETY: live borrowed display on the sole dispatch thread,
-                // outside libwayland dispatch. This default-queue roundtrip
-                // ensures the peer has consumed teardown before we disconnect.
+                // SAFETY: The only dispatch thread borrows a live display outside libwayland
+                // event dispatch.
+                // The default queue round trip confirms resource removal before disconnection.
                 assert!(
                     unsafe {
                         (wayland_client_handle().wl_display_roundtrip)(

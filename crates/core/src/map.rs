@@ -1,4 +1,4 @@
-//! Shared byte-ID map edits and bounded history; adapted from pinned map.cpp. LGPL-3.0-only.
+//! Map edits and history from `map.cpp` in Polished Map. LGPL-3.0-only.
 use std::collections::VecDeque;
 
 use serde::{Deserialize, Serialize};
@@ -6,18 +6,17 @@ use thiserror::Error;
 
 const HISTORY_LIMIT: usize = 100;
 
-/// Integer coordinates whose units are defined by the receiving operation.
-/// Map commands use blocks, block commands use tile cells, and pixel-edit
-/// commands use pixels within an 8×8 tile.
+/// Integer coordinates. Map commands use blocks. Block commands use tile cells. Pixel commands
+/// use pixels in an 8 × 8 tile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Point {
-    /// Horizontal coordinate, increasing to the right.
+    /// Horizontal coordinate. Values increase to the right.
     pub x: u16,
-    /// Vertical coordinate, increasing downwards.
+    /// Vertical coordinate. Values increase downwards.
     pub y: u16,
 }
 
-/// Placement of the old map inside the resized rectangle, as in Resize_Dialog.
+/// Position of the original map after a resize, as in `Resize_Dialog`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResizeAnchor {
@@ -30,7 +29,7 @@ pub enum ResizeAnchor {
     /// Keep the left edge fixed and center vertically.
     MiddleLeft,
     #[default]
-    /// Center the old contents on both axes; odd deltas truncate toward zero.
+    /// Center the initial contents on the two axes. Odd differences round toward zero.
     Center,
     /// Keep the right edge fixed and center vertically.
     MiddleRight,
@@ -56,7 +55,7 @@ impl ResizeAnchor {
         Self::BottomRight,
     ];
 
-    /// Block-coordinate translation; event coordinates move by twice this amount.
+    /// Displacement in blocks. Event coordinates change by twice this amount.
     pub fn offset(self, old: (u8, u8), new: (u8, u8)) -> (i16, i16) {
         use ResizeAnchor::*;
         let dx = i16::from(new.0) - i16::from(old.0);
@@ -75,22 +74,24 @@ impl ResizeAnchor {
     }
 }
 
-/// An edit operation. Painting a drag is one history entry; resize clears history.
+/// A change to the map. The core model records a stroke as one step and clears its history on
+/// resize. The editor keeps its own resize history.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
-    /// Paint a complete drag as one history entry, including a no-op drag.
+    /// Paint a complete stroke as one step, even if the block IDs stay the same.
     Paint {
-        /// Map-block coordinates to paint; all are validated before changing any cell.
+        /// Block coordinates to paint. The operation checks all coordinates before it changes
+        /// a cell.
         points: Vec<Point>,
-        /// Replacement block ID; graphics availability is a renderer concern.
+        /// Replacement block ID. The renderer checks the available graphics.
         block: u8,
     },
-    /// Flood-fill connected cells sharing the seed cell's block ID.
+    /// Fill connected cells that have the same block ID as the first cell.
     Fill {
         /// Flood-fill seed in map-block coordinates.
         at: Point,
-        /// Replacement block ID; graphics availability is a renderer concern.
+        /// Replacement block ID. The renderer checks the available graphics.
         block: u8,
     },
     /// Replace one block ID everywhere in the map.
@@ -107,7 +108,8 @@ pub enum Command {
         /// Second block ID.
         b: u8,
     },
-    /// Resize clears both history stacks, matching master Main_Window::resize_map.
+    /// Resize the map. A size change clears the two core history stacks, as in
+    /// `Main_Window::resize_map`.
     Resize {
         /// New width in 1–255 map blocks.
         width: u16,
@@ -120,7 +122,7 @@ pub enum Command {
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
-/// Rejected dimensions, byte counts or block coordinates; edits validate before mutation.
+/// Invalid map size, byte count or block coordinates. Checks occur before a change.
 pub enum MapError {
     #[error("map dimensions must be between 1 and 255; got {width}×{height}")]
     /// At least one axis is outside the supported 1–255 block range.
@@ -143,7 +145,7 @@ pub enum MapError {
     Coordinate(u16, u16),
 }
 
-/// A validated byte-ID map with bounded undo/redo history.
+/// A map with one byte per block ID and a limit on undo and redo.
 #[derive(Clone, Debug)]
 pub struct Map {
     width: u8,
@@ -157,10 +159,10 @@ pub struct Map {
 }
 
 impl Map {
-    /// New, unsaved map of block zero, without an initial undo entry.
+    /// Create an unsaved map of block zero with empty history.
     ///
     /// # Errors
-    /// Returns [`MapError::Dimensions`] unless both axes are in 1–255 blocks.
+    /// Returns [`MapError::Dimensions`] unless the width and height are from 1 to 255 blocks.
     pub fn blank(width: u16, height: u16) -> Result<Self, MapError> {
         if !(1..=255).contains(&width) || !(1..=255).contains(&height) {
             return Err(MapError::Dimensions { width, height });
@@ -175,10 +177,10 @@ impl Map {
         Ok(map)
     }
 
-    /// Load row-major block IDs as a clean map with empty history.
+    /// Load block IDs in row order with empty history and no unsaved changes.
     ///
     /// # Errors
-    /// Rejects axes outside 1–255 and any byte count other than width × height.
+    /// Rejects dimensions outside 1 to 255 or a byte count that differs from width × height.
     pub fn from_bytes(width: u16, height: u16, blocks: Vec<u8>) -> Result<Self, MapError> {
         if !(1..=255).contains(&width) || !(1..=255).contains(&height) {
             return Err(MapError::Dimensions { width, height });
@@ -210,34 +212,35 @@ impl Map {
     pub fn height(&self) -> u8 {
         self.height
     }
-    /// Main_Window::save_map: WRAM includes a three-block border on every side.
-    /// Widen before arithmetic: the largest valid map needs 68,121 bytes.
+    /// WRAM size in bytes with the three-block border on each side from
+    /// `Main_Window::save_map`. The largest valid map uses 68,121 bytes.
     pub fn overworld_buffer_bytes(&self) -> u32 {
         (u32::from(self.width) + 6) * (u32::from(self.height) + 6)
     }
-    /// Row-major block IDs; immutable access keeps history and dirty state consistent.
+    /// Block IDs in row order. Read-only access protects history and the change indicator.
     pub fn blocks(&self) -> &[u8] {
         &self.blocks
     }
-    /// Whether editing has marked the map dirty; a no-op command also marks dirty.
+    /// True if the change indicator is set. A command that keeps all block IDs can also set
+    /// it. Use [`Self::differs_from_saved`] to compare the contents.
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Whether dimensions or block IDs differ from the last successful save or open.
-    /// A newly created map has no saved state, even when every block is zero.
+    /// True if the dimensions or block IDs differ from the last successful save or open. A new
+    /// map has no saved state, even if all IDs are zero.
     pub fn differs_from_saved(&self) -> bool {
         self.modified
             && (self.saved_size != Some((self.width, self.height)) || self.blocks != self.saved)
     }
 
-    /// Call only after persistence succeeds.
+    /// Record the current dimensions and block IDs after a successful save.
     pub fn mark_saved(&mut self) {
         self.saved.clone_from(&self.blocks);
         self.saved_size = Some((self.width, self.height));
         self.modified = false;
     }
-    /// Exchange edits and dimension-specific history with a resize checkpoint.
-    /// Each side retains its own saved baseline, even after an intervening save.
+    /// Exchange edits and history with a resize checkpoint. Each map keeps its own saved
+    /// dimensions and block IDs.
     pub fn swap_edits(&mut self, checkpoint: &mut Self) {
         use std::mem::swap;
         swap(&mut self.width, &mut checkpoint.width);
@@ -251,11 +254,11 @@ impl Map {
         }
     }
 
-    /// Whether an earlier pixel snapshot is available in the bounded history.
+    /// True if the map has an earlier set of block IDs to restore.
     pub fn can_undo(&self) -> bool {
         !self.past.is_empty()
     }
-    /// Whether an undone snapshot can be reapplied.
+    /// True if the map has an edit to redo.
     pub fn can_redo(&self) -> bool {
         !self.future.is_empty()
     }
@@ -275,12 +278,12 @@ impl Map {
         Ok(self.blocks[self.index(point)?])
     }
 
-    /// Validate the complete command before changing state. Returns whether it changed pixels.
+    /// Apply a complete command. Returns `true` if the dimensions or block IDs change.
+    ///
+    /// History holds up to 100 steps. See [`Self::resize`] for the effect of a size change.
     ///
     /// # Errors
-    /// Invalid coordinates or resize dimensions leave pixels and history unchanged.
-    /// Other commands retain at most 100 undo entries; use [`Self::resize`] for
-    /// the distinct resize/history boundary.
+    /// An invalid coordinate or size leaves the map and its history unchanged.
     pub fn apply(&mut self, command: &Command) -> Result<bool, MapError> {
         if let Command::Resize {
             width,
@@ -348,10 +351,10 @@ impl Map {
         Ok(self.record(next))
     }
 
-    /// Resize with zero-filled borders and clear history. An unchanged size does nothing.
+    /// Resize the map. New cells get block zero. A size change clears the history.
     ///
     /// # Errors
-    /// Returns [`MapError::Dimensions`] without mutation for axes outside 1–255.
+    /// Returns [`MapError::Dimensions`] without a change for dimensions outside 1 to 255.
     pub fn resize(
         &mut self,
         width: u16,
@@ -385,7 +388,7 @@ impl Map {
         Ok(true)
     }
 
-    // Upstream remembers even a no-op click and keeps its modified flag until save.
+    // The original editor records a click even if it does not change a block ID.
     fn record(&mut self, next: Vec<u8>) -> bool {
         let changed = next != self.blocks;
         self.future.clear();
@@ -394,8 +397,8 @@ impl Map {
         changed
     }
 
-    /// Restore the previous pixel snapshot; return `false` when history is empty.
-    /// Dirty state remains sticky, including when undo returns to saved contents.
+    /// Restore the previous block IDs. Returns `false` for an empty undo stack. Undo can set
+    /// the change indicator but cannot clear it.
     pub fn undo(&mut self) -> bool {
         let Some(previous) = self.past.pop_back() else {
             return false;
@@ -408,8 +411,8 @@ impl Map {
         true
     }
 
-    /// Restore the next undone snapshot; return `false` when none exists.
-    /// Like undo, this does not clear the sticky dirty flag.
+    /// Apply the next edit again. Returns `false` for an empty redo stack. Redo can set the
+    /// change indicator but cannot clear it.
     pub fn redo(&mut self) -> bool {
         let Some(next) = self.future.pop_back() else {
             return false;

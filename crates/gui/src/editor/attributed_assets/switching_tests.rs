@@ -178,7 +178,7 @@ fn tileset_dirty_guards_and_failed_replacement_preserve_live_assets() {
             assert_eq!(assets(&h).blocks.blockset().attribute_bytes(), hashes.1);
             assert_eq!(assets(&h).roof.as_ref().unwrap().content_hash(), hashes.2);
         }
-        // A malformed replacement must not discard any accepted unsaved domain.
+        // A bad replacement must keep all changes that the user accepted but did not save.
         fs::write(dir.path().join("gfx/tilesets/other.2bpp"), [1]).unwrap();
         menu(&mut h, "Tools", "Change Tileset…");
         h.get_by_label("Change Tileset").click();
@@ -388,7 +388,7 @@ fn mode_options_are_profile_specific_reload_guarded_and_bank_order_only_redraws(
         a.palettes.content_hash(),
     );
     for (order, hue) in [(BankOrder::Bank0First, 1), (BankOrder::Bank1First, 2)] {
-        // Original B mnemonic, through the same menu row as pointer activation.
+        // The B shortcut must activate the same menu item as a click.
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::O);
         h.run();
         h.key_press(egui::Key::B);

@@ -1,4 +1,4 @@
-//! Real editor routing, with OS-specific raw modifiers independent of the host.
+//! Test editor input with platform modifiers that are independent of the host.
 use super::*;
 use egui::{Event, Key, Modifiers, PointerButton, os::OperatingSystem};
 use pointer::MAC_COMMAND;
@@ -93,7 +93,8 @@ fn sidebar_release_and_digit_assignment_follow_event_order() {
         send(&mut h, pos, PointerButton::Primary, true, Modifiers::NONE);
         h.run();
         assert_eq!(h.state().selected, 0);
-        // A digit before the release binds the old block, one after it binds the new one.
+        // A digit before release selects the old block for the shortcut. A digit after release
+        // selects the new block.
         digit(&mut h, Key::Num4, Modifiers::CTRL);
         send(&mut h, pos, PointerButton::Primary, false, Modifiers::NONE);
         digit(&mut h, Key::Num3, Modifiers::CTRL);
@@ -109,7 +110,7 @@ fn sidebar_release_and_digit_assignment_follow_event_order() {
         assert_eq!(h.state().selected, 1);
         assert_map(&h, [0, 1, 0, 255], false);
 
-        // The secondary release opens Edit Block. Following keys belong to the modal.
+        // The secondary release opens Edit Block. Send later keys to that dialog.
         batch_click(&mut h, pos, PointerButton::Secondary);
         digit(&mut h, Key::Num4, Modifiers::CTRL);
         h.run();
@@ -292,7 +293,7 @@ fn modified_map_presses_are_one_edit_even_after_modifier_release_and_motion() {
                 assert_map(&h, [0, 1, 0, 255], false);
             }
         }
-        // A pick delivered after a replacement in the same frame uses the new ID.
+        // A selection after a replacement in the same frame uses the new ID.
         send(&mut h, first, PointerButton::Primary, true, MAC_COMMAND);
         send(
             &mut h,
@@ -321,7 +322,7 @@ fn modified_map_presses_are_one_edit_even_after_modifier_release_and_motion() {
         h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
         h.run();
 
-        // A stroke entering from the margin or from another tool cannot edit a block.
+        // A stroke that starts in the margin or a different tool cannot edit a block.
         let margin = first - Vec2::X * 32.0;
         send(
             &mut h,

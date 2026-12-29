@@ -1,5 +1,6 @@
-//! Master Option_Dialog::refresh and Map_Options_Dialog::refresh_content.
-//! LGPL-3.0-only. The caption/advanced section are outside the source client.
+//! Map Options. See `Option_Dialog::refresh` and `Map_Options_Dialog::refresh_content` in the
+//! classic source. LGPL-3.0-only.
+//! The title and project options are outside the original client area.
 mod context;
 use super::*;
 
@@ -251,15 +252,15 @@ impl Editor {
                 )
             });
             clicked = actions::Decision::clicked(&ok, &cancel);
-            // Keep NG project overrides outside the measured source client.
+            // Keep project options outside the original client area.
             if let Some(error) = &form.detection_error {
                 ui.label(error);
             }
             egui::CollapsingHeader::new("Project options")
                 .open((form.root != form.choices_root).then_some(true))
                 .show(ui, |ui| {
-                    // The collapsed body's indent is not a right margin. Native
-                    // dialogs have no enclosing Modal frame to supply padding.
+                    // Allow a right margin in addition to the left indent. Native dialogs have
+                    // no outer frame to supply that space.
                     let right = bounds.right() - 10.0;
                     ui.set_max_width((right - ui.max_rect().left()).max(0.0));
                     ui.style_mut().override_font_id = Some(font.clone());
@@ -359,8 +360,8 @@ impl Editor {
                 });
             ui.add_space(10.0);
         });
-        // Revalidate after editing the project root so a stale choice
-        // cannot submit, even if OK had focus earlier in this frame.
+        // After a project root change, validate the options again. OK can have focus before
+        // the change in the same frame.
         let ready = form.ready();
         let decision = modal.decision(ctx, clicked, ready);
         if ready && decision == actions::Decision::Accept {

@@ -1,5 +1,6 @@
-//! Read-only migration of pinned master/plusplus preferences.cpp and FLTK 1.4.5's
-//! Fl_Preferences file format. LGPL-3.0-only adaptation; see NOTICE.md.
+//! Read original Polished Map preferences. The editor does not import them at startup.
+//! See the two `preferences.cpp` revisions and `Fl_Preferences` in FLTK 1.4.5. LGPL-3.0-only
+//! adaptation. See `NOTICE.md`.
 use std::{
     collections::BTreeMap,
     ffi::OsStr,
@@ -10,21 +11,21 @@ const MAX_BYTES: usize = 4 * 1024 * 1024;
 const FILE_NAME: &str = "Polished Map.prefs";
 
 #[derive(Debug, thiserror::Error)]
-/// Failure to locate, read, or decode the original FLTK preference store.
+/// Failure to find, read or decode an original FLTK preferences file.
 pub enum LegacyPreferenceError {
     #[error("could not read legacy preferences: {0}")]
     /// A bounded source read failed.
     Read(#[from] crate::ProjectError),
     #[error("could not inspect legacy preference path: {0}")]
-    /// Inspecting candidate preference paths failed.
+    /// A check of the possible preferences paths failed.
     Io(#[from] std::io::Error),
     #[error("invalid legacy preferences: {0}")]
     /// The file or requested value violates the supported FLTK format.
     Invalid(&'static str),
 }
 
-/// Source platform paths, supplied explicitly so discovery is testable without
-/// changing process environment or reading the real user's settings.
+/// Platform paths for the original preferences. The caller supplies the paths so that tests
+/// can use different files.
 pub enum LegacyUserLocation {
     /// Windows roaming application-data location.
     Windows {
@@ -40,14 +41,18 @@ pub enum LegacyUserLocation {
     Unix {
         /// User home directory, if known.
         home: Option<PathBuf>,
-        /// Explicit XDG config directory; otherwise the home fallback applies.
+        /// Explicit XDG configuration directory. The default uses the home directory.
         xdg_config_home: Option<PathBuf>,
     },
 }
 
-/// First existing executable-adjacent filename wins. On Unix FLTK chooses the
-/// vendor *directory* before the file: an existing XDG/Rangi hides ~/.fltk/Rangi
-/// even if its Polished Map.prefs is absent. Do not merge fallback stores.
+/// Use the first preferences file beside the executable. On Unix, FLTK selects the vendor
+/// directory before the file.
+/// If `XDG/Rangi` exists, the search skips the home directory's `.fltk/Rangi` even if the
+/// first directory has no preferences file.
+///
+/// # Errors
+/// Returns an error if a path check fails.
 pub fn find_legacy_preferences(
     executable_dir: &Path,
     user: &LegacyUserLocation,
@@ -55,8 +60,12 @@ pub fn find_legacy_preferences(
     find_for(executable_dir, user, "polishedmap.prefs", FILE_NAME)
 }
 
-/// Pinned plusplus preferences.cpp uses its own executable/display names and
-/// never falls back to the master store. The FLTK location rules are shared.
+/// Find Polished Map++ preferences with the original application names and FLTK directory
+/// rules.
+/// The search excludes the classic preferences file.
+///
+/// # Errors
+/// Returns an error if a path check fails.
 pub fn find_legacy_plusplus_preferences(
     executable_dir: &Path,
     user: &LegacyUserLocation,
@@ -116,8 +125,8 @@ fn find_for(
     Ok(path.try_exists()?.then_some(path))
 }
 
-// Replace only the tokens handled by pinned FLTK, preserving native path units.
-// No shell expansion or lossy Unicode conversion is involved.
+// Expand only the tokens that FLTK recognizes. Keep the native path units without a shell or
+// Unicode conversion.
 fn expand_home(path: &Path, home: Option<&Path>) -> PathBuf {
     let Some(home) = home else {
         return path.to_owned();
@@ -160,25 +169,25 @@ fn expand_home(path: &Path, home: Option<&Path>) -> PathBuf {
     }
 }
 
-/// Root-group values only. Unknown keys/groups are retained or skipped without
-/// affecting supported fields. No API writes or modifies the original file.
+/// Read-only access to values in the root group. Other groups and unknown keys have no effect
+/// on the supported fields.
 #[derive(Debug, Default)]
 pub struct LegacyPreferences(BTreeMap<String, Vec<u8>>);
 
 impl LegacyPreferences {
-    /// Read and parse a preference file without modifying it.
+    /// Read and parse a preferences file without a file change.
     ///
     /// # Errors
-    /// I/O, a file above four MiB, or unsupported FLTK syntax returns an error.
+    /// Returns an error for a read failure, a file above 4 MiB or unsupported FLTK syntax.
     pub fn read(path: &Path) -> Result<Self, LegacyPreferenceError> {
         Self::parse(&crate::read_bounded(path, MAX_BYTES)?)
     }
 
-    /// Decode root-group preferences with FLTK continuation rules.
+    /// Decode the root group with the FLTK continuation rules.
     ///
     /// # Errors
-    /// Rejects oversized/NUL-containing input, invalid headers, long physical
-    /// lines, malformed groups/keys and orphan continuations.
+    /// Rejects excessive length, NUL bytes, invalid headers, groups or keys, and continuations
+    /// without a previous entry.
     pub fn parse(bytes: &[u8]) -> Result<Self, LegacyPreferenceError> {
         use LegacyPreferenceError::Invalid;
         if bytes.len() > MAX_BYTES || bytes.contains(&0) {
@@ -243,10 +252,11 @@ impl LegacyPreferences {
         Ok(result)
     }
 
-    /// Read an `atoi`-style decimal prefix, using `default` for absent keys.
+    /// Read a decimal prefix as in `atoi`. Use `default` for a missing key. A nonnumeric value
+    /// gives zero.
     ///
-    /// Nonnumeric values yield zero. A prefix outside the `i32` range returns
-    /// an error instead of overflowing.
+    /// # Errors
+    /// Returns an error if the prefix exceeds the `i32` range.
     pub fn integer(&self, key: &str, default: i32) -> Result<i32, LegacyPreferenceError> {
         let Some(raw) = self.0.get(key) else {
             return Ok(default);
@@ -267,11 +277,11 @@ impl LegacyPreferences {
             .ok_or(LegacyPreferenceError::Invalid("integer overflow"))
     }
 
-    /// Decode an escaped recent-file path; missing/empty values return `None`.
+    /// Decode an escaped recent file path. Returns `None` for an empty or missing value.
     ///
     /// # Errors
-    /// Rejects malformed escapes, NULs, and non-UTF-8 Windows paths. Unix
-    /// paths preserve native bytes.
+    /// Rejects invalid escapes, NUL bytes and non-UTF-8 Windows paths. Unix paths keep the
+    /// original bytes.
     pub fn path(&self, key: &str) -> Result<Option<PathBuf>, LegacyPreferenceError> {
         let Some(raw) = self.0.get(key) else {
             return Ok(None);

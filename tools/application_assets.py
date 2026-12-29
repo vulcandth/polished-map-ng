@@ -1,8 +1,7 @@
-"""Package the maintainer-supplied single-tree artwork for desktop applications.
+"""Package the supplied tree icon for the desktop applications.
 
-Regeneration requires Pillow 11.2.1. Normal verification is standard-library-only.
-Original attachments remain byte-for-byte intact; scaling uses nearest-neighbor
-pixels, never repetition/tiling of the complete image.
+Use Pillow 11.2.1 to make new files. Verification uses only the Python standard library.
+Keep the original images unchanged. Use nearest-neighbor scaling for each size.
 """
 import argparse
 import hashlib
@@ -18,8 +17,8 @@ SOURCES = {
     48: ('cherry-tree-48.png', '27b41271b2f8eb3b6ec8800b0cf0b21c8f6840902910f379c97fa86f82b3b10f'),
 }
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
-# Use the Retina representations for 16 and 32 pt. Separate small 1× PNGs
-# decode incorrectly in iconutil even when Pillow reads them back unchanged.
+# Use the Retina images for 16 and 32 points. iconutil can decode separate 1× images
+# incorrectly even when Pillow reads them back correctly.
 MAC_FRAMES = {
     b'ic11': 32, b'ic12': 64,
     b'ic07': 128, b'ic13': 256, b'ic08': 256, b'ic14': 512,
@@ -37,20 +36,20 @@ def frames():
     originals = {size: Image.open(DEST / name).convert('RGBA') for size, (name, _) in SOURCES.items()}
     result = {}
     for size in sorted(set(ICON_SIZES) | {512, 1024}):
-        # Preserve all supplied sizes exactly, including Sylvie's 16px reduction.
+        # Keep every supplied size unchanged, including the 16-pixel image from Sylvie.
         source = originals.get(size, originals[32 if size == 64 else 48])
         result[size] = source.resize((size, size), Image.Resampling.NEAREST)
     return result
 
 
 def mac_frame(image):
-    """Fit the grass to the Mac tile while leaving the switcher inset outside it."""
+    """Fit the grass inside the Mac icon. Leave the outer margin for the application switcher."""
     from PIL import Image, ImageDraw
     size = image.width
     margin = round(size * 100 / 1024)
     side = size - 2 * margin
-    # A square inside the inset gets shrunk onto a second, light tile on
-    # macOS 26. Antialias just the corner mask, keeping the pixel art sharp.
+    # macOS 26 can reduce a square icon and add a second light background.
+    # Smooth only the corner mask to keep the pixel art sharp.
     edge = side * 4
     mask = Image.new('L', (edge, edge))
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, edge - 1, edge - 1),
@@ -63,7 +62,7 @@ def mac_frame(image):
 
 
 def verify_mac(data):
-    """Check the shipped ICNS slots and PNG dimensions even without Pillow."""
+    """Examine the ICNS entries and PNG dimensions without Pillow."""
     assert data[:4] == b'icns' and len(data) == int.from_bytes(data[4:8], 'big')
     offset = 8
     frames = {}
@@ -99,9 +98,9 @@ def write():
     images = frames()
     images[256].save(DEST / 'app.ico', sizes=[(s, s) for s in ICON_SIZES],
                      append_images=[images[s] for s in ICON_SIZES])
-    # Pillow leaves PNG-frame color planes unspecified (zero). Windows rc.exe
-    # records one plane in RT_GROUP_ICON; write that explicitly so the ICO and
-    # executable resource metadata match as well as their image payloads.
+    # Pillow sets the PNG frame plane count to zero. Windows rc.exe records one plane in
+    # RT_GROUP_ICON.
+    # Set the count to one so that the ICO and executable resources have the same metadata.
     ico = bytearray((DEST / 'app.ico').read_bytes())
     for index in range(len(ICON_SIZES)):
         struct.pack_into('<H', ico, 6 + index * 16 + 4, 1)
@@ -111,8 +110,8 @@ def write():
     images[256].save(DEST / 'app.png')
     (DEST / 'window.rgba').write_bytes(images[64].tobytes())
     (DEST / 'about.rgba').write_bytes(images[48].tobytes())
-    # Check the container writer actually used every supplied frame rather than
-    # silently regenerating small representations from its largest image.
+    # Make sure that the icon contains each supplied frame. Some writers generate smaller sizes
+    # from the largest image.
     with Image.open(DEST / 'app.ico') as icon:
         assert icon.ico.sizes() == {(s, s) for s in ICON_SIZES}
         for size in ICON_SIZES:

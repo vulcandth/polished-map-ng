@@ -1,5 +1,6 @@
-//! master Modal_Dialog::{initialize,refresh,show} with an empty subject and one
-//! or more actions. LGPL-3.0-only. Original artwork: assets/artwork/NOTICE.md.
+//! Messages with one or more actions. See `Modal_Dialog::{initialize,refresh,show}` in the
+//! classic reference source.
+//! LGPL-3.0-only. For artwork, see `assets/artwork/NOTICE.md`.
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -12,8 +13,8 @@ struct Layout {
 
 impl Layout {
     fn measured(body: Vec2, font_size: f32, button_row_width: f32) -> Self {
-        // Main_Window gives all three message dialogs width_range(280, 700).
-        // Modal_Dialog measures at 700 - 80, then adds OS_FONT_SIZE to width.
+        // Main_Window sets a width range of 280 to 700 points.
+        // Modal_Dialog measures text at 700 - 80 and adds OS_FONT_SIZE to the width.
         let width = (body.x.ceil() + 80.0 + font_size)
             .max(button_row_width + 20.0)
             .max(280.0);
@@ -98,8 +99,8 @@ pub(super) fn show(ctx: &egui::Context, id: &'static str, kind: Kind, message: &
     show_with_font(ctx, id, kind, message, fonts::control_size(ctx)).0
 }
 
-/// Source OK/Cancel artwork, measurement and platform order. Descriptive
-/// accessibility names identify what OK does without widening the source buttons.
+/// Use the original OK and Cancel icons, dimensions and platform order.
+/// The accessible name explains the action without a change to the visible button width.
 pub(super) fn confirm(
     ctx: &egui::Context,
     id: &'static str,
@@ -191,8 +192,8 @@ fn render(
     let mut action = None;
     let mut bounds = Rect::NOTHING;
     let modal = dialog_host::client(ctx, egui::Id::unique(id), |ui| {
-        // Caption stands in for native chrome; the allocated client rectangle
-        // below follows the source formula independently of that caption.
+        // The caption represents the native title bar. Calculate the client area below it
+        // independently.
         dialog_host::heading(ui, kind.title());
         let font = egui::FontId::proportional(font_size);
         let body = ui.painter().layout(
@@ -211,8 +212,7 @@ fn render(
         let rect = |r: Rect| r.translate(bounds.min.to_vec2());
         ui.allocate_rect(rect(layout.icon), Sense::hover());
         kind.image().paint(ui, rect(layout.icon));
-        // Ui::put centers widgets inside their allocation, including short
-        // labels. Source FL_ALIGN_TOP_LEFT needs the actual text origin here.
+        // Ui::put centers a short label. Use the text origin to match FL_ALIGN_TOP_LEFT.
         ui.scope_builder(
             egui::UiBuilder::new()
                 .max_rect(rect(layout.body))

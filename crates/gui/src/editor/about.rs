@@ -1,5 +1,5 @@
-//! Main_Window About identity and Modal_Dialog::refresh at pinned master/plusplus.
-//! LGPL-3.0-only. Original artwork attribution: assets/artwork/NOTICE.md.
+//! About dialog. See `Main_Window` and `Modal_Dialog::refresh` in the reference sources.
+//! LGPL-3.0-only. For artwork credits, see `assets/artwork/NOTICE.md`.
 use super::*;
 
 const TITLE: &str = "About Polished Map NG";
@@ -34,8 +34,8 @@ struct Layout {
 }
 
 impl Layout {
-    /// Source APP_ICON case: measure at max width 700 minus 80; preserve the
-    /// extra OS_FONT_SIZE allowance, minimum width 280 and 50x50 icon slot.
+    /// The original `APP_ICON` layout allows 620 points for text (700 minus 80).
+    /// Keep the `OS_FONT_SIZE` allowance, the minimum width of 280 and the 50 × 50 icon area.
     fn measured(heading_width: f32, body: Vec2, font_size: f32) -> Self {
         let width = (heading_width.ceil().max(body.x.ceil()) + 80.0 + font_size).max(280.0);
         let button_y = (45.0 + body.y.ceil() + 10.0).max(70.0);
@@ -64,7 +64,7 @@ pub(super) struct AboutDialog {
 impl Default for AboutDialog {
     fn default() -> Self {
         Self {
-            // themes.h uses 12 on Windows and 13 elsewhere.
+            // themes.h sets the font size to 12 on Windows and 13 on other systems.
             font_size: crate::editor::fonts::ui_size(cfg!(windows)),
             #[cfg(test)]
             bounds: None,
@@ -94,7 +94,7 @@ impl AboutDialog {
                 self.bounds = Some(area);
             }
             let translated = |r: Rect| r.translate(area.min.to_vec2());
-            // FL_ALIGN_CENTER places the original 48px picture inside its 50px slot.
+            // FL_ALIGN_CENTER puts the 48-pixel image in the center of the 50-point area.
             ui.allocate_rect(translated(layout.icon), Sense::hover());
             artwork::Image::App.paint(ui, translated(layout.icon));
             ui.put(
@@ -103,8 +103,7 @@ impl AboutDialog {
                     .selectable(true)
                     .halign(egui::Align::Center),
             );
-            // Retain measured line positions, with selectable credits and real
-            // hyperlinks instead of one inert multiline label.
+            // Keep the line positions when the user selects text or opens a link.
             for row in &body.rows {
                 let line: String = row.glyphs.iter().map(|glyph| glyph.chr).collect();
                 let (prefix, url) = line
@@ -237,8 +236,7 @@ mod tests {
             (12.0, true, "about-dark"),
         ] {
             let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-            // Select platform metrics before the first layout pass; a native
-            // platform's initial size must not leak into another platform's image.
+            // Use the target platform metrics from the first layout pass.
             h.state_mut().about = Some(AboutDialog {
                 font_size,
                 ..Default::default()

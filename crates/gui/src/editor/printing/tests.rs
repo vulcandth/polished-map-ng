@@ -138,8 +138,7 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
         } else {
             "print-options-unix"
         }));
-        // Warp IDs and priority remain independently selectable with Events off
-        // and the editor's Allow Priority option off.
+        // Test Warp IDs and priority independently with Events and Allow Priority off.
         for label in ["Warp IDs", "Priority"] {
             h.get_by_role_and_label(egui::Role::CheckBox, label).click();
             h.run();

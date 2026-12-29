@@ -1,6 +1,6 @@
-//! Pinned plusplus roof-window.cpp and Config roof paths. LGPL-3.0-only.
-//! Reuse the nine-tile pixel editor, PNG export and guarded roof persistence;
-//! plusplus exposes hue/definition snapshots, never master palette attributes.
+//! Roof files from `roof-window.cpp` and `Config` in Polished Map++. LGPL-3.0-only.
+//! The two formats share pixel edits and PNG output. Attributed roof tiles contain hues and a
+//! definition flag.
 use crate::{PngPlatform, ProjectError, SaveTarget, TilesetOutput};
 use polished_map_core::{
     Tile, TileCommand, TileSnapshot, TilesetError,
@@ -11,9 +11,9 @@ use std::path::Path;
 pub use crate::list_roofs;
 
 #[derive(Clone, Debug)]
-/// Nine editable roof tiles with a separately observed source and PNG destination.
+/// Nine roof tiles with input and PNG output paths.
 ///
-/// Saving roof pixels is independent of base tiles, maps, and palette exports.
+/// The editor saves roof pixels independently of base tiles, maps and palettes.
 pub struct RoofDocument {
     inner: crate::RoofDocument,
 }
@@ -39,7 +39,7 @@ impl RoofDocument {
     pub fn name(&self) -> &str {
         self.inner.name()
     }
-    /// Observed input path and hash; after saving this becomes the PNG output.
+    /// Input path and hash. After a save, the PNG output becomes the source.
     pub fn source(&self) -> &SaveTarget {
         self.inner.source()
     }
@@ -47,11 +47,11 @@ impl RoofDocument {
     pub fn output(&self) -> &SaveTarget {
         self.inner.output()
     }
-    /// Fingerprint observed input/output and PNG policy, excluding unsaved pixels.
+    /// Hash the input and output records and PNG options. Exclude unsaved pixels.
     pub fn content_hash(&self) -> String {
         self.inner.content_hash()
     }
-    /// Whether roof pixels have unsaved edits.
+    /// True if roof pixels have unsaved edits.
     pub fn is_modified(&self) -> bool {
         self.inner.roof().tileset().is_modified()
     }
@@ -59,7 +59,10 @@ impl RoofDocument {
     pub fn tiles(&self) -> [Tile; 9] {
         std::array::from_fn(|i| self.inner.roof().tileset().tiles()[i].clone())
     }
-    /// Copy a defined roof tile at index 0..=8; other indices return an error.
+    /// Copy one roof tile.
+    ///
+    /// # Errors
+    /// Rejects an index outside 0 to 8.
     pub fn snapshot(&self, tile: u16) -> Result<RawTileSnapshot, ProjectError> {
         let i = index(tile)?;
         Ok(RawTileSnapshot {
@@ -67,7 +70,10 @@ impl RoofDocument {
             defined: true,
         })
     }
-    /// Render an 8×8 grayscale tile at index 0..=8; other indices return an error.
+    /// Render one roof tile as an 8 × 8 grayscale image.
+    ///
+    /// # Errors
+    /// Rejects an index outside 0 to 8.
     pub fn render_tile(&self, tile: u16) -> Result<polished_map_core::RgbImage, ProjectError> {
         Ok(self
             .inner
@@ -79,11 +85,11 @@ impl RoofDocument {
     pub fn export(&self) -> polished_map_core::RgbImage {
         self.inner.roof().export()
     }
-    /// Apply raw pixel commands atomically to the nine roof tiles.
+    /// Apply pixel commands to the roof as one edit. Clip an image paste to the selected tile.
     ///
     /// # Errors
-    /// Rejects deletion, undefined snapshots, indices outside 0..=8, and invalid
-    /// pixel/image data. Image pastes clip to the selected tile.
+    /// Rejects deletion, undefined tiles, indices outside 0 to 8 and incorrect pixel or image
+    /// data.
     pub fn apply_batch(&mut self, commands: &[RawTileCommand]) -> Result<(), ProjectError> {
         let commands = commands
             .iter()
@@ -92,18 +98,18 @@ impl RoofDocument {
         self.inner.roof_mut().apply_batch(&commands)?;
         Ok(())
     }
-    /// Describe a pending PNG write without changing files or dirty state.
+    /// Describe the PNG output without a file or state change. Returns `None` if the roof has
+    /// no edits.
     ///
-    /// Returns `None` when clean. Changed source/destination hashes, read
-    /// failures, or PNG encoding errors reject the preview.
+    /// # Errors
+    /// Returns an error for file changes, read errors or PNG encoding failures.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
         self.inner.preview_save()
     }
-    /// Guard and publish changed roof pixels to PNG, then clear dirty state.
+    /// Save roof edits to PNG. The file checks also apply to a save without edits.
     ///
     /// # Errors
-    /// Source/destination conflicts, encoding errors, and I/O failures retain
-    /// the in-memory edits. Clean saves still check observations.
+    /// File changes, encoding errors and file access errors leave the edits in memory.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         self.inner.save()
     }

@@ -1,5 +1,5 @@
-//! Modal_Dialog action geometry shared by measured and fixed clients.
-//! Keep logical order (primary first) separate from native display order.
+//! Button positions from `Modal_Dialog` for fixed and measured windows.
+//! Keep the primary action first in the data even when the native button order differs.
 use super::egui::{self, Rect, Ui, Vec2};
 
 pub(in crate::editor) const SIZE: Vec2 = Vec2::new(80.0, 22.0);
@@ -7,7 +7,7 @@ pub(in crate::editor) const GAP: f32 = 14.0;
 pub(in crate::editor) const MARGIN: f32 = 10.0;
 pub(in crate::editor) const FOOTER: f32 = SIZE.y + MARGIN;
 
-/// Allow eight clear points on each side, plus the inside stroke and pixel snapping.
+/// Allow eight clear points on each side plus space for the border and pixel alignment.
 pub(in crate::editor) fn width(label_width: f32) -> f32 {
     (label_width.ceil() + 2.0 * (8.0 + 2.0)).max(SIZE.x)
 }
@@ -16,8 +16,8 @@ pub(in crate::editor) fn button<'a>(
     label: impl egui::IntoAtoms<'a> + 'a,
 ) -> impl egui::Widget + 'a {
     move |ui: &mut Ui| {
-        // egui normally uses Active for both pressed and keyboard-focused
-        // controls. Limit the focus treatment to standard dialog actions.
+        // egui uses Active for a press and for keyboard focus. Apply the focus style only to
+        // standard dialog actions.
         let mut button = egui::Button::new(label);
         let id = ui.next_auto_id();
         if ui.is_enabled() && ui.memory(|m| m.has_focus(id)) && !ui.input(|i| i.pointer.any_down())
@@ -66,8 +66,8 @@ pub(in crate::editor) fn column(area: Rect, windows: bool) -> [Rect; 2] {
     slots(area, windows, Vec2::new(0.0, SIZE.y + 17.0))
 }
 
-/// Create fixed actions in reading order so Tab follows their positions.
-/// Return the responses in logical order, regardless of the platform.
+/// Create the buttons in display order so that Tab follows their positions. Return responses
+/// in logical order on every platform.
 pub(in crate::editor) fn fixed<const N: usize>(
     ui: &mut Ui,
     buttons: [(Rect, &str, bool); N],
@@ -75,8 +75,8 @@ pub(in crate::editor) fn fixed<const N: usize>(
     let forward =
         buttons.is_sorted_by(|(a, _, _), (b, _, _)| (a.top(), a.left()) <= (b.top(), b.left()));
     let responses = ordered(forward, buttons).map(|(rect, label, enabled)| {
-        // A position-based ID would transfer keyboard focus (and Enter)
-        // to another action if the layout or button order changes.
+        // A position ID can move focus and the Enter action to a different button after a
+        // layout change.
         ui.scope_builder(
             egui::UiBuilder::new()
                 .scope_id(ui.make_persistent_id(("dialog-action", label)))

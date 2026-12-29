@@ -1,24 +1,24 @@
-//! master palette-window.cpp channel/hex/copy/swap and colors.cpp export.
+//! Palette controls from `palette-window.cpp` and export from `colors.cpp` in Polished Map.
 use super::{PaletteBank, PaletteSet};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-/// Address of one hue in a palette set; validated when read or edited.
+/// Address of one hue in a palette set. Each read or edit checks this address.
 pub struct ColorSlot {
     /// Time-of-day or environment palette set.
     pub set: PaletteSet,
-    /// 0..7 game palettes, 8 monochrome.
+    /// Indices 0 to 7 select game palettes. Index 8 selects monochrome.
     pub palette: u8,
-    /// Internal order: white=0, dark=1, light=2, black=3.
+    /// The hue indices are white (0), dark (1), light (2) and black (3).
     pub hue: u8,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
-/// Color edits applied atomically through [`PaletteBank::edit`].
+/// Color commands for a single [`PaletteBank::edit`] operation.
 pub enum PaletteCommand {
-    /// Set an exact RGB8 color without quantization.
+    /// Set an RGB8 color without quantization.
     SetRgb {
         /// Destination color address.
         slot: ColorSlot,
@@ -29,12 +29,12 @@ pub enum PaletteCommand {
     Channel {
         /// Destination color address.
         slot: ColorSlot,
-        /// Channel index: red 0, green 1, blue 2.
+        /// Channel index for red (0), green (1) or blue (2).
         channel: u8,
         /// Five-bit channel value in 0..=31.
         value: u8,
     },
-    /// Interpret zero to six ASCII hex digits as RGB8; empty means black.
+    /// Interpret up to six ASCII hexadecimal digits as RGB8. An empty value gives black.
     Hex {
         /// Destination color address.
         slot: ColorSlot,
@@ -48,7 +48,7 @@ pub enum PaletteCommand {
         /// Destination color address.
         to: ColorSlot,
     },
-    /// Exchange exact live RGB8 values.
+    /// Exchange the current RGB8 values without conversion.
     Swap {
         /// First color address.
         a: ColorSlot,
@@ -84,12 +84,18 @@ impl PaletteBank {
             .ok_or(PaletteError::Slot)
     }
 
-    /// Original private clipboard stores RGB5, unlike live-source swap.
+    /// A copy uses RGB5 precision. An exchange keeps the RGB8 values.
+    ///
+    /// # Errors
+    /// Returns [`PaletteError::Slot`] if the address is invalid.
     pub fn copy_color(&self, slot: ColorSlot) -> Result<[u8; 3], PaletteError> {
         Ok(self.color(slot)?.map(|c| (u16::from(c / 8) * 33 / 4) as u8))
     }
 
-    /// Validate and execute a whole batch on a draft before committing it.
+    /// Apply the complete batch to a copy before a change to the palette bank.
+    ///
+    /// # Errors
+    /// An invalid address, channel or color leaves the bank unchanged.
     pub fn edit(&mut self, commands: &[PaletteCommand]) -> Result<(), PaletteError> {
         let mut draft = self.clone();
         for command in commands {
@@ -137,8 +143,8 @@ impl PaletteBank {
         Ok(())
     }
 
-    /// Export six sets in source order and RGB5, with corrected set labels.
-    /// The original table omits DARKNESS and passes a null CUSTOM label to %s.
+    /// Export six sets in RGB5 format. The labels include `darkness` and `custom`. The
+    /// original table omitted one name and had a null final entry.
     pub fn export_rgb(&self, monochrome: bool) -> String {
         let mut text = String::new();
         let names = [

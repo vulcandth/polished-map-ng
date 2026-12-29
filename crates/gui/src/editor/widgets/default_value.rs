@@ -1,5 +1,5 @@
-//! Middle-release defaults from master widgets.cpp Default_{Hex_,}Spinner
-//! and Default_Slider. LGPL-3.0-only; see upstream.lock.toml.
+//! Middle button defaults from the spinner and slider controls in `widgets.cpp`.
+//! LGPL-3.0-only. See `upstream.lock.toml`.
 use super::numeric_input;
 use eframe::egui;
 
@@ -28,8 +28,8 @@ impl<T: Copy> DefaultValue<T> {
         }
     }
 
-    /// A press captures this control; release restores even after dragging away.
-    /// Store this state with the form so closing it also abandons the capture.
+    /// A press selects the control. Release restores the default even outside the control.
+    /// Store the state in the form so that a close cancels the operation.
     pub fn restore(&mut self, ui: &egui::Ui, response: &egui::Response, value: &mut T) -> bool {
         if !response.enabled() || !ui.input(|i| i.focused) || ui.ctx().any_popup_open() {
             self.armed = false;

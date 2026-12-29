@@ -1,5 +1,6 @@
-//! master DnD_Receiver and Main_Window::drag_and_drop_cb (LGPL-3.0-only).
-//! Native transfer coordinates are supplied by the pinned egui-winit bridge.
+//! File drops from the desktop. See `DnD_Receiver` and `Main_Window::drag_and_drop_cb` in the
+//! classic reference source (LGPL-3.0-only).
+//! The egui-winit adapter supplies the coordinates.
 use super::*;
 
 impl Editor {
@@ -19,8 +20,8 @@ impl Editor {
                 && let Some(path) = drop.paths.into_iter().next()
             {
                 self.request_document(ctx, DocumentAction::OpenPath(path));
-                // The first accepted transfer starts a modal workflow. Further
-                // transfers in the same frame must not replace its pending path.
+                // The first accepted transfer opens a dialog. Ignore later transfers in the
+                // same frame to keep the original path.
                 break;
             }
         }

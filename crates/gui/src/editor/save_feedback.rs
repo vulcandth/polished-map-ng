@@ -1,5 +1,7 @@
-//! master Main_Window::{save_cb,save_map,save_metatileset,save_tileset,
-//! save_roof,save_event_script,export_palettes}. LGPL-3.0-only.
+//! Save messages for maps, blocksets, tilesets, roofs, scripts and palettes.
+//! See
+//! `Main_Window::{save_cb,save_map,save_metatileset,save_tileset,save_roof,save_event_script,export_palettes}`
+//! in the classic source. LGPL-3.0-only.
 use super::*;
 use std::collections::VecDeque;
 
@@ -86,7 +88,7 @@ impl Editor {
         }
     }
 
-    /// Run exactly one domain, then wait for its feedback before advancing.
+    /// Save one set of files at a time. Wait for its result before the next step.
     pub(super) fn advance_save(&mut self) {
         if self.error.is_some() {
             self.save_ui.stop();
@@ -125,8 +127,8 @@ impl Editor {
             if message.acknowledge_meta128 {
                 self.meta128 = true;
             }
-            // Advance on the next frame so the dismissal cannot accept another
-            // modal or trigger a parent action with the same key/pointer event.
+            // Wait until the next frame. The same event must not close another dialog or
+            // activate the parent.
             ctx.request_repaint();
         }
     }

@@ -1,8 +1,9 @@
 //! Shared presentation of the palette values used in tiles, blocks and colors.
 use super::{dropdown, egui};
 
-/// The first eight palettes are editable. Classic tiles can also display
-/// monochrome or undefined values, which are never choices in the dropdown.
+/// The first eight palettes permit edits. Classic tiles can also show monochrome or undefined
+/// values.
+/// The list excludes these two values.
 pub(in crate::editor) const NAMES: [&str; 10] = [
     "GRAY",
     "RED",

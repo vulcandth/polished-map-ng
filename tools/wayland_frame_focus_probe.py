@@ -1,8 +1,9 @@
-"""Route real winit keyboard events through each fallback-frame subsurface.
+"""Send keyboard events through each part of the winit fallback frame.
 
-An independent peer focuses root -> all five frame parts -> root -> outside.
-Each transition requires an F11 acknowledgment from the owning winit window.
-No compositor, display server, graphics driver or desktop input is used.
+The peer moves focus from the main surface to all five frame parts, back to the main surface
+and then outside.
+The window must acknowledge F11 at each step. The test uses no compositor, display server,
+graphics driver or desktop input.
 """
 import array
 import socket

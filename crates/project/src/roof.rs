@@ -1,4 +1,5 @@
-//! master Config::roof_png_path and Main_Window::save_roof; separate dirty state.
+//! Roof file paths and saves from `Config::roof_png_path` and `Main_Window::save_roof`.
+//! A roof has its own edit state.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
     file_io::persist_bytes,
@@ -8,8 +9,11 @@ use polished_map_core::Roof;
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
-/// master Map_Options_Dialog roof discovery. Case-insensitive suffix matching;
-/// duplicate stems collapse while original filename spelling is retained.
+/// List roof names as in `Map_Options_Dialog`. Ignore case in the extension. Keep each
+/// distinct filename stem once.
+///
+/// # Errors
+/// Returns an error for an invalid project root or a directory or file access failure.
 pub fn list_roofs(root: &Path) -> Result<Vec<String>, ProjectError> {
     let project = crate::asset_paths::ProjectRoot::new(root)?;
     let dir = project.path().join("gfx/tilesets/roofs");
@@ -25,9 +29,9 @@ pub fn list_roofs(root: &Path) -> Result<Vec<String>, ProjectError> {
 }
 
 #[derive(Clone, Debug)]
-/// Nine editable roof tiles with a separately observed source and PNG destination.
+/// Nine roof tiles with input and PNG output paths.
 ///
-/// Saving roof pixels is independent of base tiles, maps, and palette exports.
+/// The editor saves roof pixels independently of base tiles, maps and palettes.
 pub struct RoofDocument {
     png_platform: crate::PngPlatform,
     name: String,
@@ -36,11 +40,11 @@ pub struct RoofDocument {
     output: SaveTarget,
 }
 impl RoofDocument {
-    /// Discover and load exactly nine roof tiles.
+    /// Find and load exactly nine roof tiles.
     ///
     /// # Errors
-    /// Rejects invalid names, read/decode failures, incorrect tile counts, and
-    /// files that change during observation.
+    /// Rejects invalid names, read or decode failures, incorrect tile counts and changes
+    /// during the read.
     pub fn open_in_project(
         root: &Path,
         name: &str,
@@ -53,10 +57,11 @@ impl RoofDocument {
             crate::PngPlatform::default(),
         )
     }
-    /// Load a roof using explicit PNG-alpha semantics and nine palette attributes.
+    /// Load a roof with explicit PNG alpha rules and nine palette attributes.
     ///
     /// # Errors
-    /// Returns name, read, decode, attribute, tile-count, or observation errors.
+    /// Rejects invalid names or attributes, read or decode failures, incorrect tile counts and
+    /// changes during the read.
     pub fn open_in_project_with_png_platform(
         root: &Path,
         name: &str,
@@ -95,19 +100,19 @@ impl RoofDocument {
     pub fn name(&self) -> &str {
         &self.name
     }
-    /// PNG alpha/desaturation policy selected when opening.
+    /// PNG alpha and grayscale rules for this document.
     pub fn png_platform(&self) -> crate::PngPlatform {
         self.png_platform
     }
-    /// Read the nine-tile model and dirty state.
+    /// Read the nine roof tiles and their edit state.
     pub fn roof(&self) -> &Roof {
         &self.model
     }
-    /// Edit through the roof model’s validated batch API.
+    /// Edit the roof with commands that the model checks as a batch.
     pub fn roof_mut(&mut self) -> &mut Roof {
         &mut self.model
     }
-    /// Observed input path and hash; after saving this becomes the PNG output.
+    /// Input path and hash. After a save, the PNG output becomes the source.
     pub fn source(&self) -> &SaveTarget {
         &self.source
     }
@@ -115,7 +120,7 @@ impl RoofDocument {
     pub fn output(&self) -> &SaveTarget {
         &self.output
     }
-    /// Observed local source/destination state, independent of the unsaved draft.
+    /// Recorded input and output state. Excludes unsaved edits.
     pub fn content_hash(&self) -> String {
         let mut hash = Sha256::new();
         hash.update([self.png_platform as u8]);
@@ -139,20 +144,20 @@ impl RoofDocument {
         }
         encode_grayscale_png(&self.output.path, &self.model.export()).map(Some)
     }
-    /// Describe a pending PNG write without changing files or dirty state.
+    /// Describe the PNG output without a file or state change. Returns `None` if the roof has
+    /// no edits.
     ///
-    /// Returns `None` when clean. Changed source/destination hashes, read
-    /// failures, or PNG encoding errors reject the preview.
+    /// # Errors
+    /// Returns an error for file changes, read errors or PNG encoding failures.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
         Ok(self
             .prepared_bytes()?
             .map(|bytes| TilesetOutput::preview(&self.output.path, self.output.hash, &bytes)))
     }
-    /// Guard and publish changed roof pixels to PNG, then clear dirty state.
+    /// Save roof edits to PNG. The file checks also apply to a save without edits.
     ///
     /// # Errors
-    /// Source/destination conflicts, encoding errors, and I/O failures retain
-    /// the in-memory edits. Clean saves still check observations.
+    /// File changes, encoding errors and file access errors leave the edits in memory.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         let Some(bytes) = self.prepared_bytes()? else {
             return Ok(());

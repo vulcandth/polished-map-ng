@@ -2,16 +2,16 @@
 //!
 //! # Start here
 //!
-//! - [`Map`] and [`Command`] edit block IDs with bounded undo/redo history.
-//! - [`Blockset`], [`Tileset`] and [`Graphics`] implement classic per-tile palettes.
-//! - [`attributed`] stores palette/bank/flip/priority on each block occurrence.
-//! - [`Events`] and [`PaletteBank`] provide shared event and color edits.
-//! - [`PrintOptions`] and [`PrintTextMask`] compose CPU exports; callers supply fonts.
+//! - [`Map`] and [`Command`] edit block IDs with a limit on undo and redo.
+//! - [`Blockset`], [`Tileset`] and [`Graphics`] support classic tile palettes.
+//! - [`attributed`] stores a palette, bank, flips and priority for each tile position in a block.
+//! - [`Events`] and [`PaletteBank`] supply event and color operations.
+//! - [`PrintOptions`] and [`PrintTextMask`] control CPU exports with fonts from the caller.
 //!
-//! No operation here reads files, opens windows or needs a graphics device.
-//! Persistence wrappers live in `polished_map_project`. Public APIs are experimental.
+//! This crate uses no file access, windows or graphics device. The `polished_map_project`
+//! crate reads and writes the files. The public interfaces are experimental.
 //!
-//! # Example: one undoable map edit
+//! # A map edit with undo
 //!
 //! ```
 //! use polished_map_core::{Command, Map, Point};
@@ -24,9 +24,10 @@
 //! # Ok::<(), polished_map_core::MapError>(())
 //! ```
 //!
-//! Derived from Rangi42/polished-map master map.cpp, main-window.cpp, tile.h,
-//! colors.h/colors.cpp, and metatile.h at the revision in upstream.lock.toml.
-//! Copyright 2026 Polished Map NG contributors; LGPL-3.0-only.
+//! This crate adapts Rangi42/polished-map sources at the revision in `upstream.lock.toml`. The
+//! original files are `map.cpp`, `main-window.cpp`, `tile.h`,
+//! `colors.h`, `colors.cpp` and `metatile.h`.
+//! Copyright 2026 Polished Map NG contributors. LGPL-3.0-only.
 
 #![deny(missing_docs)]
 
@@ -39,7 +40,7 @@ mod palettes;
 mod pixel_edit;
 mod tilemap;
 
-/// Compatibility import for callers using the former branch-named module.
+/// Compatibility name for the attributed module.
 #[doc(hidden)]
 pub use attributed as plusplus;
 mod printing;

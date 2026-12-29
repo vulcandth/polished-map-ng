@@ -1,4 +1,4 @@
-"""Verify the unchanged, separately licensed menu-symbol font and its notice."""
+"""Compare the menu-symbol font and its license notice with the source files."""
 import hashlib
 from pathlib import Path
 

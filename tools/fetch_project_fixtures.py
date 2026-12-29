@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch immutable external test projects; never include these assets in packages."""
+"""Get the specified test project revisions. Keep these assets out of packages."""
 import argparse
 import re
 import subprocess

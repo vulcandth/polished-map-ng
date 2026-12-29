@@ -1,4 +1,4 @@
-//! Preserve unrelated palette-map assembly when applying tile attribute changes.
+//! Keep unrelated palette map assembly unchanged during tile attribute changes.
 use crate::{ProjectError, codecs};
 use std::path::Path;
 
@@ -10,7 +10,7 @@ fn row(line: &str) -> Option<(&str, &str, &str)> {
     let rest = trimmed
         .strip_prefix("tilepal")?
         .strip_prefix(char::is_whitespace)?;
-    // Match the decoder: commas after ';' are comments, never table fields.
+    // As in the decoder, ignore commas after the assembly comment marker.
     let comma = rest.split(';').next()?.find(',')?;
     let values = &rest[comma + 1..];
     let start = line.len() - values.len();
@@ -93,8 +93,8 @@ pub(crate) fn encode(
         }
         return Ok(out.into_bytes());
     }
-    // Resizing changes the bank/gap structure. Only rewrite a simple palette
-    // table; refuse interspersed labels/macros whose ownership is ambiguous.
+    // A resize changes banks and gaps. Rewrite only a simple table. Reject labels or macros
+    // between rows if their purpose is unclear.
     let mut comments = Vec::new();
     let mut i = first;
     while i < end {

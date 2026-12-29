@@ -1,5 +1,5 @@
-//! Project discovery from the pinned config.cpp and option-dialogs.cpp sources.
-//! This reads recognized metadata macros; it does not evaluate arbitrary RGBDS assembly.
+//! Project search from `config.cpp` and `option-dialogs.cpp`.
+//! Read known metadata macros without execution of arbitrary RGBDS code.
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -9,10 +9,10 @@ use crate::{ProjectError, asset_paths::ProjectRoot};
 pub(crate) use crate::ProjectFormat as Rules;
 
 #[derive(Clone, Debug, Default, Serialize)]
-/// Discovered source metadata and the currently selected tileset.
+/// Project metadata and the selected tileset.
 ///
-/// Missing source fields remain empty/`None`; discovery does not evaluate
-/// arbitrary assembly or establish that a game project builds successfully.
+/// Missing fields stay empty or contain `None`. The search does not execute assembly code or
+/// test the game build.
 pub struct MapMetadata {
     /// Explicit or discovered project directory.
     pub root: Option<PathBuf>,
@@ -24,7 +24,7 @@ pub struct MapMetadata {
     pub dimensions: Option<(u16, u16)>,
     /// File that supplied the selected dimensions.
     pub dimensions_source: Option<PathBuf>,
-    /// Discovered map-group number; zero is the fallback.
+    /// Map group number, or zero if the search finds no group.
     pub group: usize,
     /// Unresolved tileset hint from filename or metadata.
     pub tileset_hint: Option<String>,
@@ -32,7 +32,7 @@ pub struct MapMetadata {
     pub tileset: Option<String>,
     /// Names available under the selected discovery rules.
     pub available_tilesets: Vec<String>,
-    /// Map-header file supplying environment and palette context.
+    /// Map header file with the environment and palette options.
     pub header_source: Option<PathBuf>,
     /// Assembly environment token, or an empty string when absent.
     pub environment: String,
@@ -43,7 +43,7 @@ pub struct MapMetadata {
 }
 
 impl MapMetadata {
-    /// Whether NG can automatically load an outdoor roof pair for this map.
+    /// True if the editor can load an outdoor roof pair automatically.
     pub fn has_outdoor_roof_group(&self) -> bool {
         self.group != 0 && matches!(self.environment.as_str(), "TOWN" | "ROUTE" | "1" | "2")
     }
@@ -51,7 +51,7 @@ impl MapMetadata {
     /// Return a filename hint if it identifies only the selected tileset.
     ///
     /// The editor checks the base name against the current project files.
-    /// If the name is ambiguous or unavailable, Open needs an explicit choice.
+    /// If the name is ambiguous or unavailable, select the tileset in Open.
     ///
     /// # Errors
     /// A search error occurs if the editor cannot read the tileset directory.
@@ -71,18 +71,19 @@ impl MapMetadata {
     }
 }
 
-/// Best-effort lookup of the nearest supported project root.
-/// Use [`crate::try_find_project_root`] to distinguish absence from an I/O error.
+/// Find the nearest supported project root. Use [`crate::try_find_project_root`] to
+/// distinguish a missing root from an I/O error.
 pub fn find_project_root(map: &Path) -> Option<PathBuf> {
     crate::try_find_project_root(map).ok().flatten()
 }
 
-/// Inspect metadata without loading graphics or writing any project files.
-/// An explicit root overrides automatic discovery. Conflicting tileset hints
-/// leave the choice unset. [`crate::detect_map_format`] reports the conflict.
+/// Read metadata without graphics or file changes. An explicit project root takes priority
+/// over the automatic search.
+/// If tileset hints conflict, the choice stays empty. [`crate::detect_map_format`] reports the
+/// conflict.
 ///
 /// # Errors
-/// Propagates unreadable or oversized metadata and directory errors.
+/// Rejects unreadable or oversized metadata and directory errors.
 pub fn discover_map(map: &Path, root: Option<&Path>) -> Result<MapMetadata, ProjectError> {
     Ok(discover_context(map, root)?.metadata)
 }
@@ -170,7 +171,8 @@ fn filename_hints(filename: &str) -> (Option<(u16, u16)>, Option<String>) {
     if name.is_empty() || !binary_map_extension(extension) {
         return (None, None);
     }
-    // Hints can be dimensions, a tileset name, or both (Name.WxH.tileset).
+    // The filename can contain dimensions, a tileset name or the two together
+    // (Name.WxH.tileset.blk).
     let dimensions = dimensions_suffix(last).or_else(|| {
         if name.len() > 1 && valid_suffix(last) {
             dimensions_suffix(name.last()?)
@@ -196,15 +198,15 @@ fn dimensions_suffix(value: &str) -> Option<(u16, u16)> {
     Some((width.parse().ok()?, height.parse().ok()?))
 }
 
-/// Suggest a binary-map path carrying the current dimensions and tileset.
+/// Suggest a binary map path with the current dimensions and an optional tileset.
 ///
-/// Uses the pinned filename-hint grammar and its map identity (before the first
-/// dot). This only proposes a name; it neither writes files nor changes headers.
-/// Unrepresentable tileset names are omitted instead of inventing a lossy alias;
-/// reopening those maps still requires explicit context. Non-UTF-8 paths and
-/// nonbinary extensions have no hint representation and return `None`.
-/// Use [`MapMetadata::filename_tileset_hint`] to validate a name's base
-/// against the current project inventory before passing it to this encoder.
+/// Use the map name before the first dot. The function makes no file or header changes.
+/// If the name cannot identify one tileset, the result has no tileset hint. A manual selection
+/// can be necessary on the next open.
+///
+/// Returns `None` for a zero dimension, a missing name, a non-UTF-8 filename or a nonbinary
+/// extension.
+/// First check the tileset against the project with [`MapMetadata::filename_tileset_hint`].
 pub fn map_path_with_context(
     path: &Path,
     dimensions: (u8, u8),
@@ -258,7 +260,7 @@ fn valid_suffix(value: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-/// Match upstream's acronym/digit boundaries, including its uppercased first character.
+/// Follow the original rules for acronyms and digits. Use uppercase for the first letter.
 pub fn map_constant(name: &str) -> String {
     let name = name.split('.').next().unwrap_or("");
     let chars: Vec<_> = name.chars().collect();
@@ -320,7 +322,7 @@ fn read_dimensions(
             continue;
         };
         if name == "newgroup" {
-            // Map_Attributes::group is uint8_t in the source; increment wraps.
+            // Map_Attributes::group uses uint8_t. The next value after 255 is zero.
             group = (group + 1) % 256;
             continue;
         }
@@ -357,7 +359,8 @@ fn read_headers(
         if individual {
             let hint = match name {
                 "map_header" => args.get(2).copied(),
-                // Source uses stream >> token here, not comma-delimited parsing.
+                // The original stream reads a token up to whitespace. A comma alone does not
+                // end the token.
                 "db" => line
                     .split(';')
                     .next()
@@ -393,8 +396,8 @@ fn read_headers(
                 }
             });
             metadata.environment = args.get(2).unwrap_or(&"").to_string();
-            // Polished Crystal inserts a SIGN_* column before the landmark.
-            // Its phone flag would otherwise be mistaken for the palette.
+            // Polished Crystal adds a SIGN_* field before the landmark. Skip it to avoid use
+            // of the phone flag as a palette.
             let shift =
                 usize::from(name == "map" && args.len() >= 8 && args[3].starts_with("SIGN_"));
             metadata.landmark = args.get(3 + shift).unwrap_or(&"").to_ascii_lowercase();
@@ -406,12 +409,15 @@ fn read_headers(
     Ok(())
 }
 
-/// Graphics names in source file-list order, excluding generated colored previews.
+/// List tileset names in file search order. Exclude generated color previews.
+///
+/// # Errors
+/// Returns directory or constants file errors from [`tileset_choices`].
 pub fn list_tilesets(root: &Path) -> Result<Vec<String>, ProjectError> {
     Ok(tileset_choices(root)?.into_iter().map(|c| c.name).collect())
 }
 
-/// A selector label may decorate a numbered file; always load/save using `name`.
+/// A menu label can include an annotation for a numbered file. Use `name` for file access.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TilesetChoice {
     /// Exact asset name used for loading.
@@ -420,13 +426,17 @@ pub struct TilesetChoice {
     pub label: String,
 }
 
-/// Inventory both supported graphics directories with display labels.
+/// List the assets and their labels from the two graphics directories.
+///
+/// # Errors
+/// Returns directory or constants file errors from [`tileset_options`].
 pub fn tileset_choices(root: &Path) -> Result<Vec<TilesetChoice>, ProjectError> {
     Ok(tileset_options(root, None)?.choices)
 }
 
-/// Source selector state; no hint match defaults to the first GUI choice.
-/// Metadata discovery separately retains `None` for an unmatched hint.
+/// Menu choices and the result of the tileset hint search.
+/// The selector can use the first item as a default. The metadata keeps an absent match as
+/// `None`.
 #[derive(Clone, Debug, Default)]
 pub struct TilesetOptions {
     choices: Vec<TilesetChoice>,
@@ -444,19 +454,20 @@ impl TilesetOptions {
     pub fn choices(&self) -> &[TilesetChoice] {
         &self.choices
     }
-    /// Zero-based selected choice index, or `None` when no hint resolved.
+    /// Zero-based index of the match or the first available item. Returns `None` only for an
+    /// empty list.
     pub fn selected(&self) -> Option<usize> {
         self.matched
             .or_else(|| (!self.choices.is_empty()).then_some(0))
     }
 }
 
-/// Resolve selector labels and a filename hint across both graphics layouts.
-/// A repeated name appears only once. Distinct matches in separate directories
-/// are ambiguous and are reported by [`crate::detect_map_format`].
+/// Resolve menu labels and a filename hint in the two graphics directories. Each name occurs
+/// once.
+/// [`crate::detect_map_format`] reports distinct matches in different directories.
 ///
 /// # Errors
-/// Propagates directory and constants-file errors.
+/// Returns an error if the directory or constants file search fails.
 pub fn tileset_options(root: &Path, hint: Option<&str>) -> Result<TilesetOptions, ProjectError> {
     project_tileset_options(&ProjectRoot::new(root)?, hint)
 }
@@ -528,7 +539,7 @@ fn tileset_options_from_stems(
             if !options.matching_names.contains(&name) {
                 options.matching_names.push(name);
             }
-            // Source assigns size()-2, even when add_tileset found a duplicate.
+            // The original selector uses the last index even if add_tileset found a duplicate.
             options.matched = options.choices.len().checked_sub(1);
         }
     }

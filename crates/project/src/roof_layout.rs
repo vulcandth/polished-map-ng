@@ -1,15 +1,17 @@
-//! Roof table selection for Open and New. The pinned colors.cpp readers use
-//! two colors per palette set and include unused group zero. LGPL-3.0-only.
+//! Roof table selection for Open and New. The `colors.cpp` readers use two colors per set and
+//! include unused group zero. LGPL-3.0-only.
 use std::path::Path;
 
 use crate::{
     ProjectError, RoofPaletteLayout, asset_paths::ProjectRoot, parse_rgb_colors, roof_palette_path,
 };
 
-/// Infer a roof layout only when the table and map-group count agree.
-/// Three sets are ambiguous without a recognized palette-order comment.
-/// Missing or unsupported metadata returns `None`; malformed RGB reports an
-/// error. This inspection never changes files or selects a fallback layout.
+/// Determine the roof layout from the table size and map group count.
+/// For a table with three sets, a comment must give the palette sequence.
+/// Missing, unsupported or ambiguous metadata gives `None`. This check makes no file changes.
+///
+/// # Errors
+/// Rejects an invalid project root, file access errors, invalid UTF-8 and incorrect RGB data.
 pub fn infer_roof_palette_layout(root: &Path) -> Result<Option<RoofPaletteLayout>, ProjectError> {
     let project = ProjectRoot::new(root)?;
     let path = roof_palette_path(root);
@@ -66,8 +68,9 @@ pub fn infer_roof_palette_layout(root: &Path) -> Result<Option<RoofPaletteLayout
 }
 
 fn three_sets(table: &str) -> Option<RoofPaletteLayout> {
-    // Recognize ordering, not the project name. Both three-set layouts have
-    // exactly the same color count. Conflicting comments stay ambiguous.
+    // The two layouts with three sets have the same color count. Use the order in the
+    // comments.
+    // Conflicting comments leave the layout unknown.
     let mut found = None;
     for comment in table.lines().filter_map(|l| l.trim().strip_prefix(';')) {
         let words: Vec<_> = comment.trim().split(',').map(str::trim).collect();

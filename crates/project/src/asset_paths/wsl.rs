@@ -1,6 +1,6 @@
-//! Windows can spell a single WSL distribution with two UNC server names.
-//! Only derive a project-relative name here. Never authorize a path or
-//! change the location of the explicitly selected map.
+//! Relative map names for the `wsl$` and `wsl.localhost` UNC aliases of the same WSL
+//! distribution.
+//! This calculation cannot grant file access or change the selected map path.
 use std::{
     ffi::OsStr,
     path::{Component, Path, Prefix},
@@ -20,7 +20,8 @@ fn distribution_path(path: &Path) -> Option<(&OsStr, &Path)> {
     Some((distro, components.as_path()))
 }
 
-/// Both inputs are canonical paths. Keep Linux components case sensitive.
+/// The two inputs are canonical paths. The distribution and each Linux path component must
+/// match.
 pub(super) fn relative_map<'a>(root: &Path, map: &'a Path) -> Option<&'a Path> {
     let (distribution, project) = distribution_path(root)?;
     let (other, path) = distribution_path(map)?;

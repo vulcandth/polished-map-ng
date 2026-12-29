@@ -1,11 +1,12 @@
-//! master Main_Window::{store_recent_map,update_recent_maps,open_recent}.
-//! LGPL-3.0-only. Keep original path spelling; never canonicalize or probe on startup.
+//! Recent maps from `Main_Window::{store_recent_map,update_recent_maps,open_recent}` in the
+//! classic reference source.
+//! LGPL-3.0-only. Keep each original path. Do not check the files at startup.
 use super::*;
 use serde::{Deserialize, Serialize};
 
 const LIMIT: usize = shortcuts::DIGITS.len();
 const KEYS: [egui::Key; LIMIT] = {
-    // The tenth recently opened map is assigned Alt+0.
+    // Alt+0 opens the tenth recent map.
     let mut keys = shortcuts::DIGITS;
     keys.rotate_left(1);
     keys
@@ -15,8 +16,8 @@ const KEYS: [egui::Key; LIMIT] = {
 #[serde(try_from = "Vec<StoredPath>", into = "Vec<StoredPath>")]
 pub(super) struct RecentMaps(Vec<PathBuf>);
 
-// UTF-8 paths remain readable and portable. Native fallbacks are lossless and
-// reject incompatible hosts rather than silently changing a file name.
+// UTF-8 paths work across platforms. The native format keeps the exact name. Reject that
+// format on an incompatible system.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum StoredPath {

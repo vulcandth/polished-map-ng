@@ -1,4 +1,4 @@
-//! Visible subset of Main_Window::initialize. Missing commands are not rendered.
+//! Menu entries and shortcuts from `Main_Window::initialize` for the current editor.
 use super::{Mark::*, Spec};
 use crate::editor::{MapZoom, commands, egui};
 

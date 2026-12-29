@@ -205,8 +205,8 @@ enum HeaderCase {
 
 fn compare(root: &Path, filename: &str, case: HeaderCase) {
     let map = write(root, filename, [0; 6]);
-    // Ask the unchanged source about the bare map. Filename overrides in NG
-    // replace individual fields while retaining the independently discovered context.
+    // Test the original map name without hints first. Then check that a filename hint replaces
+    // only the applicable field.
     let bare = map.with_file_name(format!(
         "{}.{}",
         filename.split('.').next().unwrap(),
@@ -230,8 +230,8 @@ fn compare(root: &Path, filename: &str, case: HeaderCase) {
     if expected["dimensions"].is_null() {
         expected["group"] = 0.into();
     }
-    // Check the original interpretation before accounting for NG's two
-    // additional syntaxes. Keep comparing every other field to the C++ reader.
+    // Compare the fields with the original C++ reader. Account independently for the two
+    // additional forms of metadata.
     match case {
         HeaderCase::Shared => {}
         HeaderCase::LegacyMapconst => {

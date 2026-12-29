@@ -1,4 +1,4 @@
-//! Desktop entry point. Only NG's own preferences and geometry are restored.
+//! Desktop startup. Restore preferences and window positions from the application directory.
 use super::*;
 
 #[cfg(all(test, feature = "visual-tests"))]
@@ -8,7 +8,8 @@ pub(crate) mod native_probe;
 
 // The desktop packages and the settings directory use the same application ID.
 const APP_ID: &str = include_str!("../../../app-id.txt").trim_ascii();
-// Allow for the font-dependent palette selector and both Roof actions.
+// Reserve space for the palette selector and the two Roof actions. The font affects the
+// selector width.
 const INITIAL_SIZE: egui::Vec2 = egui::vec2(896.0, 600.0);
 
 /// Native window and persistence configuration for Polished Map NG.
@@ -16,12 +17,12 @@ const INITIAL_SIZE: egui::Vec2 = egui::vec2(896.0, 600.0);
 pub struct NativeStartup;
 
 impl NativeStartup {
-    /// Prepare NG without importing either legacy editor's preferences.
+    /// Prepare the editor without an import from earlier application directories.
     pub fn discover_ng() -> Self {
         Self
     }
 
-    /// Initial geometry for the first run. eframe restores saved geometry on restart.
+    /// Set the initial window dimensions. eframe restores the saved dimensions on restart.
     pub fn viewport(&self) -> egui::ViewportBuilder {
         egui::ViewportBuilder::default()
             .with_app_id(APP_ID)
@@ -30,7 +31,7 @@ impl NativeStartup {
             .with_min_inner_size([335.0, 262.0])
     }
 
-    /// Install native fonts and detect the OS theme only on first launch.
+    /// Install native fonts. If the editor has no saved preferences, detect the system theme.
     pub fn create_editor(self, cc: &eframe::CreationContext<'_>) -> Editor {
         let fresh_theme = cc.storage.and_then(|s| s.get_string(KEY)).is_none();
         let mut editor = Editor::new_native(cc);
@@ -49,17 +50,20 @@ impl NativeStartup {
         eframe::NativeOptions {
             viewport: self.viewport(),
             persist_window: true,
-            // Preserve flat RGB8 regions in this pixel editor. The display
-            // shader is independent of the CPU renderer used for PNG output.
+            // Keep solid RGB8 colors on the screen. The display shader has no effect on CPU
+            // rendering for PNG files.
             dithering: false,
             wgpu_options: crate::editor::graphics_setup::configuration(),
             ..Default::default()
         }
     }
 
-    /// Run Polished Map NG with native platform/window setup.
+    /// Start the native editor.
+    ///
+    /// # Errors
+    /// Returns an eframe error if the window system or renderer fails.
     pub fn run(self) -> eframe::Result {
-        // Opening a document replaces the active map. There is no tab model.
+        // A new document replaces the active map. Keep automatic window tabs off.
         #[cfg(target_os = "macos")]
         polished_map_platform::disable_automatic_window_tabs();
         eframe::run_native(

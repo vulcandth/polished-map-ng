@@ -1,4 +1,4 @@
-//! Command execution over validated core/project operations. LGPL-3.0-only.
+//! CLI commands that use the core and project libraries. LGPL-3.0-only.
 use crate::{args::*, output::*};
 use polished_map_core::{BlockCommand, Command, EventCommand, PaletteCommand, TileCommand};
 use polished_map_project::{
@@ -26,8 +26,7 @@ impl MapArgs {
 
 impl RoofArgs {
     fn open(&self) -> Result<RoofDocument, Failure> {
-        // Standalone pixel edits need no map/tileset; palette attributes are
-        // contextual in the GUI and never serialized into roof PNGs.
+        // A roof PNG stores pixels only. The map supplies palette attributes for the GUI.
         Ok(RoofDocument::open_in_project_with_png_platform(
             &self.root,
             &self.roof,
@@ -228,8 +227,8 @@ pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
                 serde_json::from_slice(&read_bounded(&commands, 4 * 1024 * 1024)?)
                     .map_err(|e| Failure::new("invalid_commands", e))?;
             doc.apply_batch(&commands)?;
-            // This command-oriented adapter retains its automatic priority mode.
-            // The GUI exposes an explicit option that can remain off with old bits.
+            // The CLI detects priority automatically. The editor option can stay off even if
+            // the file has priority bits.
             if doc.tileset().attributes().iter().any(|&a| a & 0x80 != 0) {
                 doc.set_allow_priority(true);
             }
@@ -369,7 +368,7 @@ pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
             let bytes = read_bounded(&commands, 4 * 1024 * 1024)?;
             let commands: Vec<Command> =
                 serde_json::from_slice(&bytes).map_err(|e| Failure::new("invalid_commands", e))?;
-            // No writes until every command succeeds. An invalid suffix discards all in-memory edits.
+            // An invalid command at the end of a batch must prevent all writes.
             let before = doc.map().blocks().to_vec();
             let dimensions_before = (doc.map().width(), doc.map().height());
             for command in commands {

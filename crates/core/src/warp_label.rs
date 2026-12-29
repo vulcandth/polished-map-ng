@@ -1,9 +1,9 @@
-//! Warp IDs adapted from master event.cpp::draw_warp_id{,_zoomed}.
-//! Glyph rows decode its embedded warp_digits_png_buffer; see docs/assets.md.
+//! Warp IDs from `draw_warp_id` and `draw_warp_id_zoomed` in `event.cpp` in Polished Map. The
+//! glyph rows come from `warp_digits_png_buffer`. See `docs/assets.md`.
+//!
 //! Copyright Rangi42/Polished Map contributors and 2026 Polished Map NG contributors.
-//! LGPL-3.0-only. Changing the storage representation does not change attribution.
+//! LGPL-3.0-only.
 
-// Five bits per row, leftmost pixel in bit 4. Set bits are black, others white.
 const GLYPHS: [[u8; 7]; 16] = [
     [0, 0b01110, 0b01010, 0b01010, 0b01010, 0b01110, 0],
     [0, 0b01100, 0b00100, 0b00100, 0b00100, 0b01110, 0],
@@ -42,7 +42,7 @@ impl WarpDigit {
     pub fn y(self) -> u8 {
         8
     }
-    /// Black pixels are set bits (leftmost = bit 4); all other pixels are white.
+    /// Each set bit gives a black pixel. Bit 4 is at the left. All other pixels are white.
     pub fn rows(self) -> &'static [u8; 7] {
         &GLYPHS[usize::from(self.value)]
     }
@@ -55,16 +55,15 @@ pub struct WarpIdLabel {
     hex: bool,
 }
 impl WarpIdLabel {
-    /// ID zero has no label, just like the upstream draw/print guards.
+    /// Make a label for a warp ID. Returns `None` for ID zero.
     pub fn new(id: usize, hex: bool) -> Option<Self> {
         Some(Self {
             id: std::num::NonZeroUsize::new(id)?,
             hex,
         })
     }
-    /// Draw in returned order: ones first, then tens/hundreds. Opaque white
-    /// columns overlap by one pixel. Original overflow behavior keeps only the
-    /// last two hex or three decimal digits at normal zoom.
+    /// Draw the digits from right to left. Opaque white columns overlap by one pixel. At
+    /// normal scale, the label keeps the last two hexadecimal digits or three decimal digits.
     pub fn digits(self) -> impl Iterator<Item = WarpDigit> {
         let base = if self.hex { 16 } else { 10 };
         let id = self.id.get();
@@ -80,8 +79,8 @@ impl WarpIdLabel {
         .into_iter()
         .flatten()
     }
-    /// The original zoomed snprintf buffer holds three characters plus NUL.
-    /// Preserve its leading-digit truncation, unlike normal-size modulo digits.
+    /// Return the first three characters at most. The original zoomed `snprintf` buffer had
+    /// space for three characters and a final NUL.
     pub fn zoomed_text(self) -> String {
         let mut text = if self.hex {
             format!("{:X}", self.id)

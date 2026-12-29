@@ -1,5 +1,5 @@
-//! Native renderer policy; November 8 tester report on Intel macOS/Metal.
-//! LGPL-3.0-only. Keep every compiled backend and the normal device limits.
+//! Renderer settings for native graphics, including Metal on Intel Macs. LGPL-3.0-only.
+//! Keep all available backends and the normal device limits.
 use eframe::{WgpuConfiguration, egui_wgpu::WgpuSetup, wgpu};
 
 pub(crate) fn configuration() -> WgpuConfiguration {
@@ -19,11 +19,11 @@ pub(crate) fn configuration() -> WgpuConfiguration {
 
 fn platform_flags(mut flags: wgpu::InstanceFlags, macos: bool) -> wgpu::InstanceFlags {
     if macos {
-        // Older Intel Metal drivers fail to compile wgpu's indirect-validation
-        // compute pipeline during device creation. egui-wgpu uses direct
-        // draw_indexed calls; this application supplies no GPU callbacks or
-        // indirect commands. Retain all other checks and allow an explicit
-        // WGPU_VALIDATION_INDIRECT_CALL=1 override for diagnosis.
+        // Older Intel Metal drivers can fail to compile the wgpu indirect validation pipeline.
+        // egui-wgpu uses draw_indexed directly. The editor supplies no GPU callbacks or
+        // indirect commands.
+        // Keep all other checks. For diagnosis, WGPU_VALIDATION_INDIRECT_CALL=1 enables the
+        // check again.
         flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
     }
     flags

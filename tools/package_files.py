@@ -13,7 +13,7 @@ DISPLAY_NAME = "Polished Map NG"
 
 
 def write_checksum(artifact: Path) -> None:
-    """Write a sha256sum-compatible sidecar after an artifact passes its checks."""
+    """Write a checksum file for sha256sum after the package passes its checks."""
     with artifact.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     artifact.with_name(artifact.name + ".sha256").write_text(
@@ -22,7 +22,7 @@ def write_checksum(artifact: Path) -> None:
 
 
 def stage_linux(package: Path, prefix: Path) -> None:
-    """Lay out the checked Linux package under a Debian or Flatpak prefix."""
+    """Install the verified Linux files under the Debian or Flatpak prefix."""
     info = json.loads((package / "BUILD-INFO.json").read_text(encoding="utf-8"))
     if info["profile"] != "ng" or info["target"] != "x86_64-unknown-linux-gnu":
         raise ValueError("Expected the x86-64 Linux NG archive")

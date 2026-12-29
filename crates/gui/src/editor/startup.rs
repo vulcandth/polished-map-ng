@@ -111,19 +111,19 @@ impl Default for Editor {
 }
 
 impl Editor {
-    /// Native application startup: choose the reference's installed font roles.
+    /// Start the editor with the platform fonts.
     pub fn new_native(cc: &eframe::CreationContext<'_>) -> Self {
         let mut editor = Self::new(cc);
         editor.native_fonts = Some(fonts::install_native(&cc.egui_ctx));
         editor
     }
 
-    /// Compatibility alias for the default NG editor.
+    /// Compatibility alias for [`Self::new`].
     pub fn new_ng(cc: &eframe::CreationContext<'_>) -> Self {
         Self::new(cc)
     }
 
-    /// Start a test session with attributed palettes before loading a map.
+    /// Start a test session with attributed palettes and no map.
     #[cfg(test)]
     pub(super) fn with_attributed_palettes(cc: &eframe::CreationContext<'_>) -> Self {
         let mut editor = Self::new(cc);
@@ -132,28 +132,29 @@ impl Editor {
         editor
     }
 
-    /// Construct the editor with deterministic fonts. Open and New detect storage per map.
+    /// Start the editor with the supplied fonts. Open and New detect the format of each map.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         fonts::install_bundled(&cc.egui_ctx);
         let mut editor = Self::default();
         editor.restore_preferences(cc.storage);
         cc.egui_ctx.options_mut(|options| {
-            // Map scale and block assignment own the zoom keys. OS DPI
-            // scaling remains automatic.
+            // Reserve the zoom keys for map scale and block shortcuts. Keep automatic display
+            // scale changes.
             options.zoom_with_keyboard = false;
-            // egui's end-of-pass Quit closes whichever viewport has focus,
-            // even when the application menu has disabled Quit for a modal.
-            // Only the guarded document workflow may decide to exit.
+            // egui can close the focused window at the end of the pass even when the menu
+            // disables Quit.
+            // Send all exit requests through the document checks.
             options.quit_shortcuts.clear();
         });
-        // Recover a scale persisted by the old one-way shortcut.
+        // Reset the stored egui zoom so that only the map scale changes.
         cc.egui_ctx.set_zoom_factor(1.0);
         cc.egui_ctx.set_theme(if editor.dark {
             egui::Theme::Dark
         } else {
             egui::Theme::Light
         });
-        // Embedded fixtures use a host-independent type scale. Native startup installs the OS roles.
+        // Embedded tests use the same font sizes on all hosts. Native startup installs
+        // platform fonts.
         fonts::configure_text(&cc.egui_ctx, false);
         widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.add_plugin(pointer::ControlClick::default());
@@ -167,7 +168,7 @@ impl Editor {
     }
 }
 
-// Window chrome only. Project colors, print pixels and control states are independent.
+// Change window colors only. Keep project colors, print output and control states independent.
 fn set_surfaces(v: &mut egui::Visuals) {
     let (panel, field) = if v.dark_mode {
         (Color32::from_gray(35), Color32::from_rgb(22, 22, 29))

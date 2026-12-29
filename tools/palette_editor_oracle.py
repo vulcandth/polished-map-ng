@@ -1,9 +1,9 @@
-"""Compile original palette clipboard, roof-color import and export functions.
+"""Compile the original palette clipboard, roof color import and export functions.
 
-The export function is unmodified. Its incomplete set-name table is replaced by
-six correct labels to avoid upstream's null %s; provenance records that change.
-This does not verify FLTK input dispatch or native color chooser behavior.
-Generated source is LGPL-3.0-only. No game assets are used.
+The export function uses six corrected labels to prevent a null %s argument. The source record
+identifies this change.
+Test FLTK input and native color dialogs independently. Generated source is LGPL-3.0-only. The
+test uses no game assets.
 """
 import argparse
 import hashlib

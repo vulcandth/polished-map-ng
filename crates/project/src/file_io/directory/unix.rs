@@ -1,5 +1,6 @@
-//! Resolve one component at a time without following links. All later
-//! operations use the directory descriptor, including temporary-file cleanup.
+//! Open one path component at a time. Reject links.
+//! Use the directory descriptor for all subsequent operations, including removal of temporary
+//! files.
 use super::Directory;
 use rustix::fs::{AtFlags, Mode, OFlags, linkat, mkdirat, openat, renameat, unlinkat};
 use std::{
@@ -92,7 +93,8 @@ impl Directory {
     }
 
     fn publish_new(&self, temp: &OsStr, name: &OsStr) -> rustix::io::Result<()> {
-        // Prefer a no-replace rename, including on volumes without hard links.
+        // Prefer a rename that cannot replace an existing file, even on volumes without hard
+        // links.
         #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
         {
             use rustix::{

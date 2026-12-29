@@ -1,14 +1,12 @@
-//! Shared event semantics adapted from pinned master/plusplus event.cpp, map-events.cpp and
-//! Main_Window::resize_map/change_event_cb; pinned in upstream.lock.toml.
-//! Copyright Rangi42/Polished Map contributors and 2026 Polished Map NG contributors.
-//! LGPL-3.0-only.
+//! Event rules from `event.cpp`, `map-events.cpp` and the `Main_Window` resize and event
+//! callbacks. See the two revisions in `upstream.lock.toml`. Copyright Rangi42/Polished Map
+//! contributors and 2026 Polished Map NG contributors. LGPL-3.0-only.
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// Recognized assembly events in source order when parsed. Macro syntax is
-/// independent of where the project stores its tile attributes.
+/// Supported assembly events. The macro syntax is independent of tile attribute storage.
 pub enum EventKind {
     /// The `warp` assembly macro.
     Warp,
@@ -77,7 +75,8 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    /// Interior and one-pixel-border RGB in both branches' event textures (alpha 128).
+    /// RGB values for the interior and one-pixel border of the original event markers. The two
+    /// colors use alpha 128.
     pub fn marker_rgb(self) -> ([u8; 3], [u8; 3]) {
         use EventKind::*;
         match self {
@@ -93,7 +92,7 @@ impl EventKind {
         }
     }
 
-    /// All supported event macros, including the historical coordinate orders.
+    /// All supported event macros in catalog order.
     pub const ALL: [Self; 30] = [
         Self::Warp,
         Self::Sign,
@@ -126,7 +125,7 @@ impl EventKind {
         Self::TreebaseRightEvent1,
         Self::TreebaseRightEvent2,
     ];
-    /// Exact assembly macro spelling for this event kind.
+    /// Assembly macro spelling for this event kind.
     pub fn macro_name(self) -> &'static str {
         match self {
             Self::Warp => "warp",
@@ -161,33 +160,33 @@ impl EventKind {
             Self::TreebaseRightEvent2 => "treebase_right_event_2",
         }
     }
-    /// Look up an exact, case-sensitive assembly macro spelling.
+    /// Look up an assembly macro by name. The name is case-sensitive.
     pub fn from_macro(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|kind| kind.macro_name() == name)
     }
-    /// Whether the macro has an argument preceding its coordinates.
+    /// True if the macro has an argument before its coordinates.
     pub fn has_prefix(self) -> bool {
         matches!(self, Self::Object | Self::XyTrigger | Self::PersonEvent)
     }
-    /// Whether assembly syntax stores the vertical coordinate before horizontal.
+    /// True if the macro gives the vertical coordinate first.
     pub fn y_first(self) -> bool {
         matches!(
             self,
             Self::WarpDef | Self::XyTrigger | Self::Signpost | Self::PersonEvent | Self::DummyWarp
         )
     }
-    /// Whether this kind receives a one-based warp ID and has a destination.
+    /// True if this kind receives a one-based warp ID and has a destination.
     pub fn is_warp(self) -> bool {
         matches!(
             self,
             Self::Warp | Self::WarpEvent | Self::WarpDef | Self::DummyWarp
         )
     }
-    /// Whether a warp stores destination ID before destination map name.
+    /// True if the destination ID comes before the destination map name.
     pub fn id_before_map(self) -> bool {
         matches!(self, Self::Warp | Self::WarpDef)
     }
-    /// Single-character marker used by the canvas and print renderer.
+    /// One character for the event on the canvas and in Print.
     pub fn symbol(self) -> char {
         match self {
             Self::Warp | Self::WarpEvent | Self::WarpDef => 'W',
@@ -225,16 +224,16 @@ pub struct EventDefinition {
     pub y: i16,
     /// Serialize coordinates as hexadecimal instead of decimal.
     pub hex_coordinates: bool,
-    /// Includes the trailing comma, when the macro has a leading argument.
+    /// The first argument includes its final comma.
     pub prefix: Option<String>,
-    /// Includes its initial comma or semicolon.
+    /// The part after the coordinates includes its initial comma or semicolon.
     pub suffix: Option<String>,
     /// One-based source line number.
     pub line: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-/// A validated event, its assigned warp ID, and source-rewrite state.
+/// An event with its warp ID and a flag for changes to the original line.
 pub struct Event {
     definition: EventDefinition,
     warp_id: Option<usize>,
@@ -245,15 +244,15 @@ impl Event {
     pub fn definition(&self) -> &EventDefinition {
         &self.definition
     }
-    /// One-based ordinal among warp events, or `None` for other event kinds.
+    /// Warp number from 1, or `None` for other event types.
     pub fn warp_id(&self) -> Option<usize> {
         self.warp_id
     }
-    /// Whether serialization must replace this event's original source line.
+    /// True if a save must replace the original event line.
     pub fn is_rewritten(&self) -> bool {
         self.rewritten
     }
-    /// Serialize the macro and arguments using the stored coordinate base and order.
+    /// Write the macro and arguments with the original number base and coordinate order.
     pub fn text(&self) -> String {
         let d = &self.definition;
         let (a, b) = if d.kind.y_first() {
@@ -280,10 +279,10 @@ impl Event {
             d.suffix.as_deref().unwrap_or_default()
         )
     }
-    /// Extract the normalized destination map name and signed warp ID.
+    /// Get the destination map name and signed warp ID.
     ///
-    /// Returns `None` for non-warps or absent arguments. Symbolic/non-numeric
-    /// IDs resolve to zero, following the original numeric-prefix parser.
+    /// Returns `None` for other event types or missing arguments. The parser reads the numeric
+    /// prefix of the ID. A symbolic ID gives zero.
     pub fn warp_destination(&self) -> Option<(String, i32)> {
         if !self.definition.kind.is_warp() {
             return None;
@@ -337,9 +336,9 @@ impl Event {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-/// Position and field edits for existing events; no add/remove operations.
+/// Position and field changes for existing events.
 pub enum EventCommand {
-    /// Move one event without changing its source arguments.
+    /// Move one event. Keep the other source arguments.
     Move {
         /// Zero-based index in [`Events::entries`].
         index: usize,
@@ -348,7 +347,8 @@ pub enum EventCommand {
         /// Vertical coordinate in 16-pixel cells, -6..=249.
         y: i16,
     },
-    /// Move an event and optionally replace its existing prefix/suffix fields.
+    /// Move an event and optionally replace the existing arguments before or after its
+    /// coordinates.
     Edit {
         /// Zero-based index in [`Events::entries`].
         index: usize,
@@ -356,12 +356,13 @@ pub enum EventCommand {
         x: i16,
         /// Vertical coordinate in 16-pixel cells, -6..=249.
         y: i16,
-        /// Replacement leading argument; `None` preserves it.
+        /// Replacement first argument. `None` keeps the original.
         prefix: Option<String>,
-        /// Replacement trailing arguments; `None` preserves them.
+        /// Replacement final arguments. `None` keeps the originals.
         suffix: Option<String>,
     },
-    /// Map-resize anchor displacement, in 32px blocks (events use 16px cells).
+    /// Displacement of the resize anchor in 32-pixel blocks. Event cells have 16 pixels per
+    /// side.
     Translate {
         /// Horizontal displacement in 32-pixel map blocks.
         block_dx: i16,
@@ -380,7 +381,7 @@ pub enum EventError {
     /// The zero-based event index is absent.
     Index(usize),
     #[error("invalid event syntax: {0}")]
-    /// A source argument or line number violates an event syntax constraint.
+    /// A source argument or line number does not agree with the event syntax.
     Syntax(&'static str),
 }
 
@@ -428,7 +429,7 @@ fn validate_definition(d: &EventDefinition) -> Result<(), EventError> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-/// Validated event sequence with one-based warp IDs and sticky dirty state.
+/// A sequence of events with warp IDs from 1 and its own change indicator.
 pub struct Events {
     entries: Vec<Event>,
     modified: bool,
@@ -461,21 +462,21 @@ impl Events {
             modified: false,
         })
     }
-    /// Events in source order; command indices refer to this slice.
+    /// Events in source order. Command indices refer to this slice.
     pub fn entries(&self) -> &[Event] {
         &self.entries
     }
-    /// Whether an edit has succeeded since construction or the last save.
+    /// True if an edit succeeded since the initial load or the last save.
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Clear dirty state; retain rewrite flags for future source serialization.
+    /// Clear the change indicator. Keep the individual line flags for the next serialization.
     pub fn mark_saved(&mut self) {
         self.modified = false;
     }
-    /// Find a warp’s destination index within the named map.
+    /// Find the index of a warp destination in the specified map.
     ///
-    /// Returns `None` for missing events, other maps, symbolic IDs, or absent targets.
+    /// Returns `None` for missing events, other maps, symbolic IDs or absent targets.
     pub fn local_warp_target(&self, index: usize, map_name: &str) -> Option<usize> {
         let (name, id) = self.entries.get(index)?.warp_destination()?;
         if !name.eq_ignore_ascii_case(map_name) || id <= 0 {
@@ -485,14 +486,14 @@ impl Events {
             .iter()
             .position(|e| e.warp_id == Some(id as usize))
     }
-    /// Match the original drag bounds; event options use the full coordinate range.
+    /// Apply the original drag limits. Event Options uses the full coordinate range.
     pub fn drag_max(block_dimension: u8) -> i16 {
         (i16::from(block_dimension) * 2 + 5).min(249)
     }
-    /// Apply a complete batch on a draft and commit only if every command succeeds.
+    /// Apply a batch to a draft. Keep the result only if all commands succeed.
     ///
     /// # Errors
-    /// Any invalid index, coordinate, or field syntax leaves all events unchanged.
+    /// An invalid index, coordinate or field leaves all events unchanged.
     pub fn apply_batch(&mut self, commands: &[EventCommand]) -> Result<(), EventError> {
         let mut draft = self.clone();
         for command in commands {
@@ -501,14 +502,14 @@ impl Events {
         *self = draft;
         Ok(())
     }
-    /// Validate and apply one edit; translations clamp coordinates to -6..=249.
+    /// Apply one edit. A translation limits coordinates to −6 through 249.
     ///
-    /// Field edits flatten line feeds and normalize separators. `None` retains
-    /// the existing field; it does not remove it. Successful edits mark source
-    /// lines for rewriting. A zero translation leaves state unchanged.
+    /// Field edits replace line feeds with spaces and adjust separators. `None` keeps the
+    /// original field. Successful edits mark the source lines for replacement. A zero
+    /// displacement has no effect.
     ///
     /// # Errors
-    /// Invalid indices, coordinates, or field syntax leave the sequence unchanged.
+    /// An invalid index, coordinate or field leaves the sequence unchanged.
     pub fn apply(&mut self, command: &EventCommand) -> Result<(), EventError> {
         match command {
             EventCommand::Move { index, x, y } | EventCommand::Edit { index, x, y, .. } => {

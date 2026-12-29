@@ -1,4 +1,4 @@
-//! Test the exact adapter tracker without the vendored crate's example/dev graph.
+//! Test the window position tracker without the dependencies of the vendored examples.
 extern crate self as winit;
 pub use egui_winit::winit::{dpi, event};
 

@@ -1,5 +1,5 @@
-//! Master project palette-file precedence and metadata selection from config.cpp,
-//! colors.cpp and Main_Window::open_map.
+//! File order and palette selection from `config.cpp`, `colors.cpp` and
+//! `Main_Window::open_map`.
 use std::path::{Path, PathBuf};
 
 use polished_map_core::{Palette, PaletteBank, PaletteSet};
@@ -8,23 +8,23 @@ use crate::{MapDocument, ProjectError, file_io::read_resolved};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// Time/environment set ordering for each map group’s roof-color pairs.
+/// Order of the roof color pairs for each map group.
 pub enum RoofPaletteLayout {
     /// One custom pair.
     Custom,
     #[default]
-    /// Day and night pairs; morning reuses day.
+    /// Day and night pairs. Morning uses the day pair.
     DayNite,
     /// Separate morning, day and night pairs.
     MornDayNite,
-    /// Day, night and custom pairs; morning reuses day.
+    /// Day, night and custom pairs. Morning uses the day pair.
     DayNiteCustom,
     /// Separate morning, day, night and custom pairs.
     MornDayNiteCustom,
 }
 
-/// Config::roofs_pal_path: prefer the modern table, otherwise return the legacy
-/// path (including when absent, so an explicit load reports the missing file).
+/// Use `gfx/tilesets/roofs.pal` if it exists. Otherwise return `tilesets/roof.pal`, even if
+/// absent, as in `Config::roofs_pal_path`.
 pub fn roof_palette_path(root: &Path) -> PathBuf {
     let modern = root.join("gfx/tilesets/roofs.pal");
     if modern.is_file() {
@@ -37,25 +37,25 @@ pub fn roof_palette_path(root: &Path) -> PathBuf {
 #[derive(Clone, Debug)]
 /// Classic per-tile palette loading and rendering options.
 pub struct ClassicGraphicsOptions {
-    /// PNG alpha handling; defaults to the host's original-platform behavior.
+    /// PNG alpha rules. The default depends on the host platform.
     pub png_platform: crate::PngPlatform,
-    /// Use all tile slots instead of reserved classic bank gaps.
+    /// Use all 256 tile slots, including the reserved slots.
     pub allow_256: bool,
-    /// Session Tile Priority option; reading priority palette colors enables it too.
+    /// Tile Priority option. A palette map with priority data also enables this option.
     pub allow_priority: bool,
     /// Explicit display set, or automatic selection from metadata.
     pub palette: Option<PaletteSet>,
-    /// Retained for source compatibility. The editor theme never selects a game palette.
+    /// Compatibility field. The editor theme has no effect on the game palette.
     pub dark_theme: bool,
-    /// Render through the monochrome palette instead of game palette attributes.
+    /// Display tiles with the monochrome palette.
     pub monochrome: bool,
-    /// Import discovered map/landmark/tileset-specific palette files.
+    /// Import special palettes for the map, landmark or tileset.
     pub special_palettes: bool,
-    /// Load map-group roof colors after base palette imports.
+    /// Apply roof colors for the map group after the base palette imports.
     pub roof_colors: bool,
-    /// Set ordering in the roof-color table.
+    /// Order of the sets in the roof color table.
     pub roof_layout: RoofPaletteLayout,
-    /// Optional graphic replacement from gfx/tilesets/roofs (nine tiles).
+    /// Optional replacement of nine tiles from `gfx/tilesets/roofs`.
     pub roof: Option<String>,
 }
 
@@ -76,8 +76,10 @@ impl Default for ClassicGraphicsOptions {
     }
 }
 
-/// RGB macros store WHITE,LIGHT,DARK,BLACK. Return expanded colors in that order.
-/// Reject partial triples and out-of-range five-bit channels without guessing.
+/// Expand RGB macros in file order (WHITE, LIGHT, DARK, BLACK for a game palette).
+///
+/// # Errors
+/// Rejects incomplete triples and channels outside the five-bit range.
 pub fn parse_rgb_colors(text: &str) -> Result<Vec<[u8; 3]>, String> {
     Ok(rgb_table(text)?.0)
 }
@@ -128,11 +130,11 @@ fn rgb_table(text: &str) -> Result<(Vec<[u8; 3]>, bool), String> {
     Ok((colors.to_vec(), evening_fourth))
 }
 
-/// Parse RGB5 assembly macros into RGB8 palettes in white/dark/light/black order.
+/// Parse RGB5 macros into RGB8 palettes in white, dark, light and black order. Skip other
+/// source lines.
 ///
 /// # Errors
-/// Returns a diagnostic for invalid channels, partial triples, or incomplete
-/// four-color palettes. Unrecognized source lines are ignored.
+/// Rejects invalid channels, incomplete triples and palettes with fewer than four colors.
 pub fn parse_rgb_palettes(text: &str) -> Result<Vec<Palette>, String> {
     Ok(parse_palette_table(text)?.0)
 }
@@ -164,8 +166,7 @@ pub(crate) fn map_palette_bank(
     let mut palettes = crate::PaletteDocument::default();
     let mut plan = crate::MapPalettePlan::for_map(doc, tileset, options)?;
     while !plan.is_finished() {
-        // Preserve deterministic headless behavior: absent optional roof colors
-        // are ignored; existing malformed files are still errors.
+        // Skip absent optional roof colors. Report incorrect data if the file exists.
         plan.advance(&mut palettes, !plan.missing_roof_colors())?;
     }
     Ok((palettes.bank().clone(), palettes.selected()))

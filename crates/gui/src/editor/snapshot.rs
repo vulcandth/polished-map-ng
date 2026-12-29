@@ -1,6 +1,7 @@
-//! Reviewed Linux rasterization differences in shared Windows reference images.
-//! Keep the default everywhere else. Count small differences and independently
-//! cap their magnitude so a missing pixel or a widespread tint still fails.
+//! Limits for differences between Linux and Windows reference images.
+//! Limit the pixel count and the size of each difference. This detects missing pixels and
+//! changes to large areas.
+//! Use the default comparison for all other images.
 use super::Editor;
 use egui_kittest::{
     Harness, SnapshotError, SnapshotOptions, SnapshotResult, try_image_snapshot_options,
@@ -8,8 +9,7 @@ use egui_kittest::{
 
 fn limits(name: &str) -> Option<(usize, f32)> {
     Some(match name {
-        // UI glyph, rounded-control and shadow edges. See the comparison notes
-        // in docs/compatibility.md. Never extend these to an entire menu family.
+        // These limits apply only to text, curved edges and shadows in the listed images.
         "main-menu-file" | "main-menu-data" | "main-menu-view" | "main-menu-mode"
         | "main-menu-tools" | "main-menu-options" => (6, 3.0),
         "open-recent-ten" => (3, 3.0),

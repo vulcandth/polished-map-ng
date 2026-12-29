@@ -1,7 +1,7 @@
-"""Verify the pinned native-adapter source trees and recorded patches.
+"""Validate the native adapter source trees and the recorded patches.
 
-Use --archives DIR to also compare pristine file hashes against the original
-Cargo .crate archives. Ordinary verification is offline and needs only this repo.
+Use --archives DIR to compare the hashes with the original Cargo .crate archives.
+The default check uses only this repository and works offline.
 """
 import argparse
 import difflib

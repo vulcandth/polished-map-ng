@@ -1,7 +1,7 @@
-"""Verify every selected ICO frame is embedded unchanged in a Windows launcher.
+"""Examine each ICO image in the Windows executable.
 
-Reads PE resource directories, not shell icon caches. Uses only the standard
-library, so packaging can verify its executable offline on any build host.
+Read PE resources directly. The Windows icon cache has no effect on the result.
+The check uses the Python standard library and works offline on any build host.
 """
 import argparse
 from pathlib import Path

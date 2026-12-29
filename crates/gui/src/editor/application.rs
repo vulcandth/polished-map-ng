@@ -1,4 +1,4 @@
-//! Application identity is independent of the active document's storage.
+//! The application identity stays the same for all map formats.
 use crate::editor::{
     Editor,
     documents::{PaletteDocument, Storage},
@@ -22,7 +22,8 @@ impl Editor {
         self.show_priority && self.can_show_priority()
     }
 
-    /// Derive capabilities from the document, never from a pending open request.
+    /// Use the open document to determine which operations are available. Ignore unconfirmed
+    /// requests.
     pub(super) fn storage(&self) -> Storage {
         self.loaded.as_ref().map_or_else(
             || self.unloaded_palettes.storage(),

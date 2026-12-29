@@ -1,5 +1,5 @@
-//! Master config.cpp collision precedence and metatileset.cpp row semantics.
-//! Preserve untouched ASM lines and suffix data instead of rewriting unrelated source.
+//! Collision file order and rows from `config.cpp` and `metatileset.cpp`.
+//! Keep unrelated assembly lines and suffix data unchanged.
 mod catalog;
 pub use catalog::CollisionCatalog;
 
@@ -29,12 +29,12 @@ pub(crate) struct CollisionDocument {
     binary: bool,
 }
 
-/// Observe a collision destination while retaining binary or assembly encoding.
+/// Examine a collision destination for the specified binary or assembly format.
 ///
-/// Missing suffixes default to `.bin` or `.asm` according to `binary`.
+/// If the path has no extension, `binary` selects `.bin` or `.asm`.
 ///
 /// # Errors
-/// Rejects incompatible extensions and failed path/content observation.
+/// Rejects incompatible extensions, invalid paths and file access errors.
 pub fn prepare_collision_save_as(path: &Path, binary: bool) -> Result<SaveTarget, ProjectError> {
     let path = if path.extension().is_none() {
         path.with_extension(if binary { "bin" } else { "asm" })

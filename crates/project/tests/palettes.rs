@@ -24,7 +24,7 @@ fn setup(root: &Path, environment: &str, palette: &str, group: usize) -> MapDocu
         "data/maps/maps.asm",
         format!("map Test, TILESET_DEMO, {environment}, LANDMARK_TEST, MUSIC, FALSE, {palette}\n"),
     );
-    // First plane=1 gives the LIGHT hue (index2).
+    // A set bit in the first plane gives LIGHT (index 2).
     write(root, "gfx/tilesets/demo.2bpp", [255, 0].repeat(8));
     write(
         root,
@@ -353,7 +353,7 @@ fn roof_import_path_precedence_and_errors_preserve_the_complete_palette_session(
     write(root, "tilesets/roof.pal", "\tRGB 1,2,3\n".repeat(8));
     assert_eq!(roof_palette_path(root), legacy);
     write(root, "gfx/tilesets/roofs.pal", "\tRGB 32,0,0\n");
-    assert_eq!(roof_palette_path(root), modern); // malformed modern does not fall back
+    assert_eq!(roof_palette_path(root), modern); // An invalid preferred file must stop the search.
     let mut palettes = PaletteDocument::default();
     palettes.select(PaletteSet::Custom);
     palettes.mark_modified();

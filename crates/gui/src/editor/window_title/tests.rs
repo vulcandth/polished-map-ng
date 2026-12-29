@@ -37,8 +37,8 @@ fn finish_load(h: &mut Harness<'_, Editor>) -> Vec<String> {
 #[test]
 fn title_tracks_committed_new_open_save_as_and_close_without_dirty_suffix() {
     let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-    // The warning includes a user filename outside the bundled font's coverage.
-    // Match the runtime's tofu policy; this test checks names/commands, not glyphs.
+    // The font lacks a character in the filename. Allow the missing glyph symbol. Test names
+    // and commands independently.
     h.ctx
         .set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     let original = format!("Map.2x1.blk - {WINDOW_TITLE}");
@@ -183,7 +183,7 @@ fn chosen_name_and_original_png_suffix_rules_survive_path_canonicalization() {
         h.state().loaded.as_ref().unwrap().print_filename(),
         "New Map.png"
     );
-    // A lossy UI caption must never rewrite a native path spelling.
+    // Keep the native path unchanged even if the caption cannot show all characters.
     #[cfg(unix)]
     let native = {
         use std::os::unix::ffi::OsStringExt;

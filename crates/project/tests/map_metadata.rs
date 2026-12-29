@@ -1,5 +1,5 @@
-//! Map discovery combines pinned option-dialogs.cpp metadata syntax without
-//! widening either parity adapter. No game assets are included.
+//! Test metadata from the two `option-dialogs.cpp` revisions. These fixtures contain no game
+//! assets.
 use polished_map_project::{
     FormatDetectionError, ProjectFormat, attributed, detect_map_format, discover_map,
 };

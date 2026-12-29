@@ -1,9 +1,9 @@
-//! Shared editor command names and accelerators from Main_Window::initialize.
-//! Menus, hints and dispatch use the same primary binding. Compatibility
-//! aliases work only on hosts where they do not reserve a system shortcut.
+//! Command names and shortcuts from `Main_Window::initialize`.
+//! Menus, hints and keyboard input use the same primary shortcut. Other shortcuts must leave
+//! system keys available.
 use super::{egui, shortcuts};
 
-/// A command's displayed binding also drives dispatch on the selected host.
+/// Use the platform shortcut for the label and for keyboard input.
 #[derive(Clone, Copy)]
 pub(super) struct Accelerator<'a> {
     standard: &'a str,
@@ -106,13 +106,14 @@ impl Command {
         }
     }
 
-    /// Match the normal egui shortcut, including its permitted extra modifiers.
-    /// Test shifted commands first when the same key is shared.
+    /// Accept the same optional modifiers as egui. If commands share a key, test the command
+    /// with Shift first.
     pub fn pressed(self, ctx: &egui::Context) -> bool {
         self.consume(ctx, egui::InputState::consume_key)
     }
 
-    /// Commands that would intercept another shifted command must match exactly.
+    /// Match all modifiers. Use this method to prevent a conflict with another command that
+    /// adds Shift.
     pub fn pressed_exact(self, ctx: &egui::Context) -> bool {
         self.consume(ctx, shortcuts::consume_exact)
     }
@@ -126,7 +127,7 @@ impl Command {
         ctx.input_mut(|input| bindings.any(|(mods, key)| consume(input, mods, key)))
     }
 
-    /// Match a particular event without reordering a batch of document commands.
+    /// Match one event. Keep the sequence of document commands in the batch.
     pub fn matches(self, mac: bool, modifiers: egui::Modifiers, key: egui::Key) -> bool {
         self.bindings(mac)
             .any(|(mods, bound)| key == bound && shortcuts::matches_exact(modifiers, mods))
@@ -135,8 +136,8 @@ impl Command {
     fn bindings(self, mac: bool) -> impl Iterator<Item = (egui::Modifiers, egui::Key)> {
         std::iter::once(self.shortcut.for_host(mac))
             .chain(self.non_mac_alias.filter(|_| !mac))
-            // The top row may report the printed symbol or its physical key.
-            // egui maps an unrecognized underscore back to the Minus key.
+            // The top row can give a symbol or a physical key. egui can map an unknown
+            // underscore to the Minus key.
             .flat_map(|binding| {
                 let aliases: &[&str] = match binding {
                     "C++" => &["C+=", "CS+=", "CS++"],
@@ -182,7 +183,7 @@ pub(super) const ZOOM_OUT: Command = Command::new("Zoom Out", "C+-").with_non_ma
 pub(super) const FULL_SCREEN: Command =
     Command::new("Full Screen", "F11").with_mac_shortcut("^C+F");
 
-/// Keep toolbar and menu availability in lockstep with keyboard dispatch.
+/// The toolbar, menus and shortcuts use the same zoom steps and limits.
 impl super::MapZoom {
     pub(super) fn steps(self) -> [(Command, super::icons::Icon, Option<Self>); 2] {
         use super::icons::Icon;

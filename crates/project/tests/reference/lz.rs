@@ -1,4 +1,4 @@
-//! Valid-stream differential against unchanged master LZ and 2bpp loader functions.
+//! Compare valid streams with the original LZ and 2bpp loaders for classic tiles.
 use polished_map_project::codecs::{CodecError, decode_lz_tiles, decompress_lz};
 use std::{
     fs::File,
@@ -110,7 +110,7 @@ fn corpus() -> Vec<Case> {
             }
         }
     }
-    // Every encodable relative distance; flip/repeat include overlap expansion.
+    // Test all relative distances. Include overlap for flip and repeat commands.
     for command in 4..=6 {
         for distance in 1..=128 {
             for length in [1, 32, 33, 1024] {
@@ -129,8 +129,8 @@ fn corpus() -> Vec<Case> {
             )));
         }
     }
-    // Deterministic mixed sequences: generator tracks only lengths/valid ranges,
-    // never implements a second decoder or supplies expected decoded bytes.
+    // Generate mixed commands from lengths and valid ranges only. The reference decoder
+    // supplies the expected bytes.
     for seed in 0..256_u32 {
         let mut random = seed + 1;
         let mut next = || {
@@ -173,9 +173,9 @@ fn corpus() -> Vec<Case> {
     let mut case = Stream::seed(16).finish("terminator ignores trailing data".into());
     case.bytes.extend([0xfc, 0x00, 0x80, 0xff]);
     cases.push(case);
-    // These two malformed cases are safe in the original: both return before
-    // any unchecked operand access or output write. All other malformed input
-    // belongs exclusively in the Rust safety tests.
+    // The original decoder rejects these two cases before it reads unchecked operands or
+    // writes output.
+    // Test all other invalid inputs only in Rust.
     cases.push(Case {
         bytes: vec![0xfc, 0, 0xff],
         length: 0,

@@ -1,9 +1,9 @@
-"""Verify imported icon source records and decode the pinned XPM subset to RGBA8.
+"""Validate the icon sources. Decode the supplied XPM images to RGBA8.
 
-No upstream checkout, network or third-party Python packages are needed. The
-inventory explicitly lists the selected artwork and its attribution basis. --write rebuilds
-only those RGBA files from their bundled, hash-checked XPM source. Image licenses
-and adaptation notices live in crates/gui/assets/icons/NOTICE.md.
+The inventory identifies each image and its source. The check uses no external checkout,
+network or third-party Python packages.
+Use --write to generate only the RGBA files from the verified XPM data.
+See crates/gui/assets/icons/NOTICE.md for licenses and changes.
 """
 import argparse
 import hashlib
@@ -29,8 +29,8 @@ def decode(data, size=(16, 16)):
     rows = lines[colors + 1:]
     if len(rows) != height or any(len(row) < width for row in rows):
         raise ValueError("Incorrect XPM row dimensions")
-    # Two original XPMs have an extra character in the last row. FLTK reads
-    # the declared width; retain the original source and ignore that tail.
+    # The last row of two source XPM files exceeds the specified width by one character. Read
+    # only the specified width as FLTK does.
     return b"".join(palette[pixel] for row in rows for pixel in row[:width])
 
 

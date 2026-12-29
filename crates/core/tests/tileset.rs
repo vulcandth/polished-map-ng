@@ -147,7 +147,7 @@ fn rgb_paste_skips_reserved_rows_clips_and_defines_only_touched_tiles() {
         allow_256: true,
     })
     .unwrap();
-    assert_eq!(s.tiles()[255].hues(), &[2; 64]); // weighted gray 155 -> LIGHT
+    assert_eq!(s.tiles()[255].hues(), &[2; 64]); // The weighted gray value of 155 gives LIGHT.
 }
 
 #[test]

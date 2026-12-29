@@ -1,5 +1,6 @@
-//! master Main_Window::{initialize,full_screen_cb,exit_cb} and main.cpp startup.
-//! LGPL-3.0-only. eframe owns normal geometry and native fullscreen persistence.
+//! Full screen mode. See `Main_Window::{initialize,full_screen_cb,exit_cb}` and `main.cpp` in
+//! the classic reference source.
+//! LGPL-3.0-only. eframe saves the normal window dimensions and full screen state.
 use eframe::egui;
 
 fn active(ctx: &egui::Context) -> bool {
@@ -11,8 +12,8 @@ pub(super) fn toggle(ctx: &egui::Context) {
 }
 
 pub(super) fn menu(ui: &mut crate::editor::menu_popup::Menu<'_>) {
-    // Use the reported native state, including OS-initiated transitions and
-    // restoration. A second app preference could disagree with eframe's store.
+    // Use the state that the system reports. This includes changes outside the editor and the
+    // state that eframe restores.
     let mut fullscreen = active(ui.ctx());
     if ui.checkbox(true, &mut fullscreen, super::commands::FULL_SCREEN.name) {
         toggle(ui.ctx());
@@ -66,8 +67,8 @@ mod tests {
         let (_dir, mut h) = crate::editor::roof_editor_tests::fixture();
         h.ctx.set_os(egui::os::OperatingSystem::Mac);
         let chord = MAC_COMMAND | Modifiers::CTRL;
-        // Inspect the frame that consumes the chord, including a same-frame
-        // release. The harness's queued key helper ends on a later idle frame.
+        // Test the frame that processes the shortcut. Include a key release in the same frame.
+        // The test key helper stops on a later idle frame.
         let press = |h: &mut Harness<'_, Editor>, modifiers, key| {
             h.input_mut()
                 .events

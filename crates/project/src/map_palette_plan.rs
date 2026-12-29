@@ -1,6 +1,7 @@
-//! Pinned master/plusplus Main_Window::open_map/load_palettes/load_roof_colors.
-//! LGPL-3.0-only; path/import rules follow the explicit document entry point.
-//! Explicit session transitions let GUI and headless callers make the same import decisions.
+//! Palette import steps from `Main_Window::{open_map,load_palettes,load_roof_colors}`.
+//! LGPL-3.0-only.
+//! The document format determines the search and import rules. GUI and headless clients can
+//! make the same decisions.
 use crate::{
     ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError, RoofPaletteLayout,
     asset_paths::ProjectRoot,
@@ -11,8 +12,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Keep the user's spelling for prompts (especially Windows UNC paths).
-/// All lookup and loading uses the directory selected when the map opened.
+/// Use the path that the user selected for prompts, including Windows UNC paths.
+/// Use the directory from the map open operation for file access.
 #[derive(Clone, Debug)]
 struct ImportPath {
     source: PathBuf,
@@ -26,8 +27,8 @@ impl ImportPath {
     }
 }
 
-/// Project table and map group selected for a roof-color overlay. A prompt
-/// may delay loading, so the path is checked when the colors are applied.
+/// Project table and map group for roof colors. Validate the path when the import runs because
+/// a prompt can delay it.
 #[derive(Clone, Debug)]
 pub struct RoofColorImport {
     project: ProjectRoot,
@@ -65,7 +66,7 @@ impl RoofColorImport {
         }
     }
 
-    /// Table name for the import prompt. Loading checks the destination again.
+    /// Table name for the prompt. The importer checks the source path again.
     pub fn path(&self) -> &Path {
         &self.path.display
     }
@@ -88,10 +89,13 @@ enum Step {
     Roof(RoofColorImport),
 }
 
-/// Ordered default/special imports, contextual selection, then roof colors.
-/// Inspect `next_import_path` before each step to request consent for edited colors.
-/// Skipping an import preserves its edited flag; accepting a palette file clears
-/// it even if the default file is absent. Roof overlays never clear that flag.
+/// Import default and special palettes, select the set and apply roof colors in that order.
+/// Examine [`Self::next_import_path`] before each step to decide when to ask about edited
+/// colors.
+///
+/// If you skip an import, the modified state stays unchanged. An accepted palette step clears
+/// it even if the optional default file is absent.
+/// Roof colors leave that state unchanged.
 #[derive(Clone, Debug)]
 pub struct MapPalettePlan {
     project: ProjectRoot,
@@ -101,10 +105,10 @@ pub struct MapPalettePlan {
 }
 
 impl MapPalettePlan {
-    /// Prepare contextual imports using the map’s discovery rules.
+    /// Prepare the palette imports for the map.
     ///
     /// # Errors
-    /// Rejects invalid tileset names, missing project roots, or path-resolution errors.
+    /// Rejects invalid tileset names, missing project roots and path errors.
     pub fn for_map(
         doc: &MapDocument,
         tileset: &str,
@@ -149,7 +153,7 @@ impl MapPalettePlan {
             }
         }
         let indoor = matches!(metadata.environment.as_str(), "INDOOR" | "GATE" | "3" | "6");
-        // A specific time wins even in an indoor environment.
+        // An explicit time takes priority even on an indoor map.
         let automatic = match metadata.palette.as_str() {
             "PALETTE_NITE" | "PALETTE_DARK" | "2" | "4" => Some(PaletteSet::Nite),
             "PALETTE_MORN" | "3" => Some(PaletteSet::Morn),
@@ -177,12 +181,12 @@ impl MapPalettePlan {
             prefer_custom: false,
         })
     }
-    /// Whether all import and automatic-selection steps have been processed.
+    /// True if the plan has completed all import and selection steps.
     pub fn is_finished(&self) -> bool {
         self.steps.is_empty()
     }
-    /// GUI opens warn and continue when optional roof colors cannot be read.
-    /// Other callers can keep the error or explicitly skip this step.
+    /// The editor warns and continues if it cannot read optional roof colors. Other callers
+    /// can return the error or skip the step.
     pub fn next_is_roof_colors(&self) -> bool {
         matches!(self.steps.front(), Some(Step::Roof(_)))
     }
@@ -190,7 +194,8 @@ impl MapPalettePlan {
         matches!(self.steps.front(), Some(Step::Roof(source)) if !source.path.source.is_file())
     }
 
-    /// Selected path for a prompt, or `None` for contextual selection or a finished plan.
+    /// Path for the next import. `None` can indicate automatic selection or the end of the
+    /// plan.
     pub fn next_import_path(&self) -> Option<&Path> {
         match self.steps.front() {
             Some(Step::File { path, .. }) => Some(&path.display),
@@ -198,8 +203,11 @@ impl MapPalettePlan {
             _ => None,
         }
     }
-    /// Advance one step. `load=false` skips only file/roof imports; automatic
-    /// selection always runs. Failure changes neither the document nor the plan.
+    /// Run one step. If `load` is false, skip the file or roof import. Automatic selection
+    /// still runs.
+    ///
+    /// # Errors
+    /// A read or format error leaves the document and plan unchanged.
     pub fn advance(
         &mut self,
         palettes: &mut PaletteDocument,

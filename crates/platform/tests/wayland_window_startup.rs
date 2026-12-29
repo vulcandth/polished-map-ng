@@ -1,5 +1,5 @@
-//! Exercise production egui-winit startup against a private protocol peer.
-//! The peer verifies fullscreen priority; no GPU or desktop is accessed.
+//! Test egui-winit startup with a private Wayland peer. The peer checks full screen priority
+//! without a GPU or a desktop.
 #![cfg(target_os = "linux")]
 #![allow(unsafe_code)]
 
@@ -49,8 +49,8 @@ impl ApplicationHandler for Probe {
                 else {
                     panic!("probe must use its private Wayland connection");
                 };
-                // SAFETY: the event loop owns this live display on the sole
-                // dispatch thread. A roundtrip drains teardown before exit.
+                // SAFETY: The event loop owns the display on the only dispatch thread. A round
+                // trip completes resource removal before exit.
                 assert!(
                     unsafe {
                         (wayland_client_handle().wl_display_roundtrip)(

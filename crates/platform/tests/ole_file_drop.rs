@@ -1,5 +1,6 @@
-//! Hidden-window ABI test of the actual vendored callback, with a CF_HDROP provider.
-//! Only the event sink/types are stand-ins; Win32 coordinates and COM media are real.
+//! Test the vendored callback with a hidden window and a `CF_HDROP` provider.
+//! The test supplies event types and a receiver. It uses native Win32 coordinates and COM
+//! data.
 #![cfg(windows)]
 #![allow(unsafe_code, dead_code)]
 
@@ -82,7 +83,8 @@ pub mod event {
     }
 }
 
-// The data object exposes the prefix through GetData that the receiver calls.
+// The data object implements the interface through GetData, the last method that the receiver
+// calls.
 #[repr(C)]
 struct DataVtable {
     parent: definitions::IUnknownVtbl,
@@ -183,7 +185,7 @@ static DATA_VTABLE: DataVtable = DataVtable {
 #[test]
 fn ole_drop_uses_by_value_screen_point_native_path_order_and_medium_release() {
     use std::os::windows::ffi::OsStringExt;
-    // This window is never shown, focused or moved after creation.
+    // Keep the window hidden and stationary without focus.
     let hwnd = unsafe {
         CreateWindowExW(
             0,

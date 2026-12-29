@@ -1,7 +1,7 @@
-"""Build unchanged master/FLTK PNG import functions with pinned bundled libpng/zlib.
+"""Build the original classic and FLTK PNG loaders with the specified libpng and zlib sources.
 
-All generated source, copied library sources and binaries stay in ignored scratch
-storage. No display server or native window is needed. See NOTICE.md for terms.
+Keep generated code, library copies and binaries in the temporary directory. No desktop is
+necessary. See NOTICE.md for terms.
 """
 import argparse
 import hashlib

@@ -48,7 +48,7 @@ pub(super) fn fixture(
         .with_size(Vec2::new(800.0, 600.0))
         .with_theme(egui::Theme::Light)
         .build_eframe(|cc| Editor::new(cc));
-    // Fix menu and alert metrics across hosts. Dedicated tests cover both sizes.
+    // Use the same menu and alert measurements on all hosts. Test each size independently.
     crate::editor::fonts::test_control_size(&h.ctx, 12.0);
     let (tx, rx) = mpsc::channel();
     tx.send(Ok(Loaded {
@@ -118,7 +118,7 @@ fn tileset_draft_cancel_accept_preview_save_and_conflict_preserve_map_history() 
                 .attributes()[0],
             3
         );
-        assert!(!h.state().is_modified()); // draft is isolated until OK
+        assert!(!h.state().is_modified()); // Keep the draft isolated until OK.
         h.get_by_label(if accept { "OK" } else { "Cancel" }).click();
         h.run();
         let loaded = h.state().loaded.as_ref().unwrap();
@@ -237,8 +237,8 @@ fn pixel_gestures_palette_priority_and_delete_match_shared_commands() {
             },
         ),
     ] {
-        // Restore through public commands; event behavior is compared to the
-        // separately C++-verified model, not a second implementation of pixels.
+        // Restore through public commands. Compare the result with the model from the C++
+        // reference tests.
         h.state_mut()
             .tileset_form
             .as_mut()
@@ -500,7 +500,7 @@ fn image_clipboard_events_use_grayscale_output_and_shared_clipped_import() {
         egui::Modifiers::SHIFT,
     );
     h.run();
-    // Origin row 5 skips reserved rows 6/7; grayscale rounds (31R+61G+8B)/100.
+    // From row 5, skip reserved rows 6 and 7. For gray, round (31R+61G+8B)/100.
     assert_eq!(tile(&h, 0x5f), &[1; 64]);
     assert_eq!(tile(&h, 0x8f), &[1; 64]);
     assert_eq!(tile(&h, 0x6f), &[0; 64]);
@@ -591,8 +591,8 @@ pub(super) fn verify_batched_pixel_capture(h: &mut Harness<'_, Editor>) {
             .pixels(selected),
         expected
     );
-    // The press selects Replace even when motion and a no-modifier release
-    // arrive in this same frame. Disconnected pixels of the hue must all change.
+    // The press selects Replace even if the user releases the modifier in the same frame.
+    // Replace all pixels of that hue, including separate areas.
     h.ctx.set_os(egui::os::OperatingSystem::Mac);
     let other = h.get_by_label("Pixel 7, 7").rect().center();
     h.get_by_label("Swatch 3").click();

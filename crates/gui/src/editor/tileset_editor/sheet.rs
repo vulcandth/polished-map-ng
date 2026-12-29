@@ -1,5 +1,6 @@
-//! Shared Deep_Tile_Button selection/drag behavior, with the plusplus vertical
-//! sheet from Tileset_Window::initialize/refresh. LGPL-3.0-only.
+//! Tile selection and drag operations from `Deep_Tile_Button`.
+//! See `Tileset_Window::initialize` and `Tileset_Window::refresh` for the vertical attributed
+//! sheet. LGPL-3.0-only.
 use super::*;
 
 impl TilesetForm {

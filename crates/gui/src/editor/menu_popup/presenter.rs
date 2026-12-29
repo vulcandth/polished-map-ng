@@ -1,5 +1,5 @@
-//! Visit one set of commands for egui popups or the native application menu.
-//! Native selection is revalidated against the active editor on the next frame.
+//! Use one command list for egui popups and the system menu.
+//! Test a native selection against the active editor again in the next frame.
 use super::*;
 use polished_map_platform::MenuItem;
 
@@ -57,8 +57,8 @@ impl Menu<'_> {
         else {
             return;
         };
-        // AppKit reserves a column for images in addition to the state
-        // column. Keep all native titles aligned, including submenu rows.
+        // AppKit has separate columns for images and state. Align all native titles, including
+        // submenu titles.
         let row = specs.iter().find(|s| s.name == name);
         let mut branch = MenuItem {
             title: name.into(),
@@ -89,7 +89,7 @@ impl Menu<'_> {
         else {
             return false;
         };
-        // Index distinguishes duplicate recent basenames, even "Clear Recent".
+        // The index distinguishes files with the same name, even "Clear Recent".
         let index = items.len();
         let id = if *group == "Open Recent" {
             format!("{group}/{index}/{name}")

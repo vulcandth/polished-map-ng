@@ -1,4 +1,4 @@
-//! Palette layouts adapted from master colors.cpp; see upstream.lock.toml. LGPL-3.0-only.
+//! Palette layouts from `colors.cpp` in Polished Map. See `upstream.lock.toml`. LGPL-3.0-only.
 use serde::{Deserialize, Serialize};
 
 use crate::Palette;
@@ -39,10 +39,10 @@ impl PaletteSet {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-/// Six sets of nine palettes: eight game palettes and one monochrome palette.
+/// Six sets with eight game palettes and one monochrome palette each.
 ///
-/// Colors use RGB8 and internal white/dark/light/black hue order. The default
-/// bank expands the pinned upstream RGB5 values with `channel * 33 / 4`.
+/// The RGB8 hue order is white, dark, light and black. The default bank expands each original
+/// RGB5 value with `channel * 33 / 4`.
 ///
 /// ```
 /// use polished_map_core::{ColorSlot, PaletteBank, PaletteCommand, PaletteSet};
@@ -50,7 +50,7 @@ impl PaletteSet {
 /// let slot = ColorSlot { set: PaletteSet::Day, palette: 0, hue: 2 };
 /// colors.edit(&[PaletteCommand::Hex { slot, value: "123456".into() }])?;
 /// assert_eq!(colors.color(slot)?, [0x12, 0x34, 0x56]);
-/// // RGB8 values stay exact in memory; game exports quantize them to RGB5.
+/// // RGB8 values stay exact in memory. Game exports quantize them to RGB5.
 /// assert!(!colors.export_rgb(false).is_empty());
 /// # Ok::<(), polished_map_core::PaletteError>(())
 /// ```
@@ -74,17 +74,17 @@ impl PaletteBank {
         &self.colors[set as usize]
     }
 
-    /// Apply one of the upstream palette-file layouts, returning its selected set.
-    /// Colors are already expanded to 8-bit RGB in internal hue order.
-    /// Unrecognized palette counts leave the bank and selection unchanged.
+    /// Import a supported palette layout and return the selected set. The input uses eight
+    /// bits per channel in internal hue order. An unsupported count leaves the bank and
+    /// selection unchanged.
     pub fn apply(&mut self, palettes: &[Palette], selected: PaletteSet) -> PaletteSet {
         self.apply_layout(palettes, selected, false)
     }
 
-    /// Import morning, day, night and evening groups of eight palettes each,
-    /// optionally followed by Indoor. Evening occupies Custom so its map-group
-    /// roof overlay follows it. A missing Indoor group preserves the base colors.
-    /// Other table sizes follow [`Self::apply`].
+    /// Import eight palettes each for morning, day, night and evening. A final group can
+    /// supply Indoor colors. The evening colors use Custom and its roof colors. Without an
+    /// Indoor group, the base Indoor colors stay in place. Other table sizes use
+    /// [`Self::apply`].
     pub fn apply_evening_table(
         &mut self,
         palettes: &[Palette],
@@ -141,14 +141,14 @@ impl PaletteBank {
         }
     }
 
-    /// Replace only the two middle roof hues; white/black remain from the base palette.
+    /// Replace the two middle roof hues. Keep white and black from the base palette.
     pub fn set_roof(&mut self, set: PaletteSet, light: [u8; 3], dark: [u8; 3]) {
         self.colors[set as usize][6][2] = light;
         self.colors[set as usize][6][1] = dark;
     }
 }
 
-// Defaults below preserve every RGB5 triple from upstream colors.cpp.
+// The RGB5 values come from `colors.cpp` in Polished Map.
 const DEFAULT_COLORS: [[[[u8; 3]; 4]; 9]; 6] = [
     [
         [[28, 31, 16], [13, 13, 13], [21, 21, 21], [7, 7, 7]],
@@ -218,13 +218,14 @@ const DEFAULT_COLORS: [[[[u8; 3]; 4]; 9]; 6] = [
     ],
 ];
 
-/// Pack RGB8 using the editor's RGB5 truncation policy. Red occupies bits 0–4.
+/// Pack the five high bits of each RGB8 channel into a Game Boy color. Red occupies bits 0 to
+/// 4.
 pub fn pack_rgb555(rgb: [u8; 3]) -> u16 {
     let [r, g, b] = rgb.map(|c| u16::from(c >> 3));
     r | g << 5 | b << 10
 }
 
-/// Expand a Game Boy color to RGB8. Bit 15 is reserved and must be zero.
+/// Expand a Game Boy color to RGB8. The reserved bit 15 must be zero.
 pub fn unpack_rgb555(word: u16) -> Option<[u8; 3]> {
     (word < 0x8000).then(|| [0, 5, 10].map(|shift| (((word >> shift) & 31) * 33 / 4) as u8))
 }

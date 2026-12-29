@@ -70,8 +70,8 @@ fn check_event_preview(prefix: &str, count: usize) {
     assert_eq!(preview["result"]["events"][count - 1]["definition"]["x"], 9);
     let hash = preview["result"]["previous_hash"].as_str().unwrap();
     assert_eq!(event["edit_hash"], hash);
-    // An earlier client saw a different event at index zero. Even with identical
-    // source bytes, reusing a file-only precondition would now move the wrong one.
+    // The same file can have a different event at index zero after a catalog change. A file
+    // hash alone cannot identify the event.
     let legacy = event["content_hash"].as_str().unwrap();
     assert_eq!(
         run(&["--apply", "--expected-hash", legacy]).1["error"]["code"],
@@ -323,7 +323,7 @@ fn tileset_cli_previews_checks_observed_files_and_applies_shared_commands() {
         let (ok, missing) = run("edit-tileset", &["--apply"]);
         assert!(!ok);
         assert_eq!(missing["error"]["code"], "expected_hash_required");
-        // A valid external source change invalidates the preview token.
+        // An external edit makes the preview token invalid.
         fs::write(gfx.join("demo.2bpp"), [0; 32]).unwrap();
         let (ok, conflict) = run("edit-tileset", &["--apply", "--expected-hash", hash]);
         assert!(!ok);
@@ -349,7 +349,8 @@ fn tileset_cli_previews_checks_observed_files_and_applies_shared_commands() {
         );
         let new_hash = reopened["result"]["content_hash"].as_str().unwrap();
         assert_ne!(new_hash, hash);
-        // Both a new PNG source and block definitions used for trimming are observed.
+        // The check includes the new PNG source and the block definitions that determine the
+        // output length.
         fs::write(root.join("data/tilesets/demo_metatiles.bin"), [0; 16]).unwrap();
         let (ok, conflict) = run("edit-tileset", &["--apply", "--expected-hash", new_hash]);
         assert!(!ok);
@@ -493,7 +494,7 @@ fn render_roof_option_reaches_shared_compositor_without_modifying_inputs() {
         &polished_map_core::RgbImage {
             width: 32,
             height: 32,
-            // Upstream DAY monochrome uses DMG colors; darkest is RGB5(1,3,4).
+            // The darkest color of the original Day monochrome palette is RGB5(1, 3, 4).
             pixels: [8, 24, 33].repeat(32 * 32),
         },
     )

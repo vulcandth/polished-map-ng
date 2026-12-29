@@ -176,8 +176,7 @@ fn attributes_collisions_cancel_accept_and_save_use_shared_block_dialog() {
             h.key_press_modifiers(egui::Modifiers::ALT, key);
             h.run();
         }
-        // A held Alt+X must not toggle repeatedly. Keep the first key down
-        // so egui classifies subsequent key-down events as repeats.
+        // Keep Alt+X down. Repeated key events must leave the first result unchanged.
         h.input_mut().events.push(egui::Event::Key {
             key: egui::Key::X,
             physical_key: None,
@@ -217,7 +216,7 @@ fn attributes_collisions_cancel_accept_and_save_use_shared_block_dialog() {
         h.run();
         h.get_by_label("Collision top left").type_text("AB");
         h.run();
-        // Blur commits the spinner without triggering the dialog's Enter action.
+        // A change of focus applies the spinner value without the Enter action.
         h.get_by_label("Collision top right").focus();
         h.run();
         assert!(
@@ -323,8 +322,8 @@ fn pick_high_bank_tile_reveals_selection_and_mirrors_brush_in_both_orders() {
         let selected = h.get_by_label(&label).rect();
         let origin = form.client_bounds.min;
         assert!(selected.top() >= origin.y + 37.0 && selected.bottom() <= origin.y + 422.0);
-        // Choose 0:00, retaining the picked palette/flips/priority, then paint
-        // a mirrored 2x2. Scroll first by picking an existing low tile.
+        // Select a lower tile to scroll. Select 0:00, keep the palette, flips and priority,
+        // then paint a mirrored 2 × 2 area.
         click(
             &mut h,
             "Block tile 1, 0",
@@ -393,7 +392,7 @@ fn block_clipboard_resize_drag_and_invalid_batches_keep_attributes_and_map_separ
             attributes: [2; 16]
         }]
     ));
-    // Actual sidebar drag swaps, Ctrl-drag copies all occurrence attributes.
+    // Drag to exchange tiles. Ctrl+drag copies all the tile attributes.
     for ctrl in [false, true] {
         let from = Pos2::new(16.0, 63.0);
         let to = Pos2::new(48.0, 63.0);
@@ -588,7 +587,7 @@ fn rendered_block_atlas_preserves_palette_bank_flips_and_roof_pixels() {
             &rgb
         );
     }
-    // The fixture roof has hue zero, overriding the base sheet's hue one.
+    // The roof has hue zero. It replaces hue one from the base sheet.
     assert_eq!(
         &image.get_pixel(roof.x as u32 + 12, roof.y as u32 + 12).0[..3],
         &colors[0]

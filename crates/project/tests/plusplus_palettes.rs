@@ -121,7 +121,7 @@ fn imports_exports_and_conflicts_preserve_session_boundaries() {
             .count(),
         48
     );
-    // The original no-op layout still accepts the import and clears edits.
+    // The original reader can accept a layout and clear the edit flag without a color change.
     for count in 1..=6 {
         let mono = write(dir.path(), "mono.pal", rgb_file(count));
         doc.apply_batch(&[edit()]).unwrap();
@@ -224,7 +224,7 @@ fn palette_plan_paths_consent_context_and_roof_failure_are_independent() {
     let mut plan = MapPalettePlan::for_map(&new, "demo", &PaletteOptions::default()).unwrap();
     plan.advance(&mut colors, true).unwrap();
     assert!(!colors.is_modified());
-    assert!(plan.next_import_path().is_none()); // Unsaved suggested path isn't imported.
+    assert!(plan.next_import_path().is_none()); // Skip the proposed path of an unsaved map.
     plan.advance(&mut colors, true).unwrap();
     assert!(plan.is_finished());
 }
@@ -297,8 +297,8 @@ fn ng_palette_fallback_retains_selection_independently_of_theme() {
                     while !plan.is_finished() {
                         plan.advance(&mut colors, false).unwrap();
                     }
-                    // #88: inherited Custom is a fallback just like Day.
-                    // An explicit request for Custom still beats map metadata.
+                    // An inherited Custom selection is a fallback like Day. An explicit Custom
+                    // selection takes priority over map metadata (#88).
                     let expected = explicit.or(context).unwrap_or(selected);
                     assert_eq!(colors.selected(), expected);
                 }

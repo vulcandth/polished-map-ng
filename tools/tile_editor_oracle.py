@@ -1,7 +1,7 @@
-"""Compile pinned, unmodified tile pixel algorithms with minimal UI stubs.
+"""Compile the original tile pixel functions with test controls.
 
-This verifies pixel transformations and RGB paste placement, not FLTK dispatch.
-Generated source is LGPL-3.0-only; no game assets are used.
+Test pixel changes and RGB paste positions independently of FLTK input.
+Generated source is LGPL-3.0-only. The tests use no game assets.
 """
 import argparse
 import hashlib

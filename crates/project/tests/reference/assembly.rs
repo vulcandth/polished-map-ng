@@ -1,4 +1,5 @@
-//! Unchanged Parsed_Asm and CHR loader differential, with explicit safety differences.
+//! Compare assembly and CHR results with the original `Parsed_Asm` and CHR loader. Test
+//! intentional differences independently.
 use polished_map_project::codecs::{decode_2bpp, parse_asm};
 use std::{
     fs,

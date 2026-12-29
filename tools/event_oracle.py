@@ -1,8 +1,10 @@
-"""Compile pinned master/plusplus event parsing/formatting/warp functions with UI stubs.
+"""Compile the original event parser, formatter and warp functions from the two reference
+versions.
 
-The functions and metadata table are extracted unchanged. This tests event
-semantics, not FLTK dispatch or file persistence. No game assets are used.
-Generated C++ is LGPL-3.0-only; provenance hashes accompany the executable.
+Use the original functions and metadata with test controls. Test event rules independently of
+FLTK input and file operations.
+The test uses no game assets. Store the source hashes with the executable. Generated C++ is
+LGPL-3.0-only.
 """
 import argparse
 import hashlib
@@ -84,8 +86,7 @@ int main(int argc, char **argv) {
 }
 '''
     if args.profile == "plusplus":
-        # The table's Latin-1 symbol bytes are reported numerically, preserving
-        # their intended codepoints without putting invalid UTF-8 into TSV.
+        # Report Latin-1 symbols as numbers to keep their values and valid UTF-8 in the output.
         driver = driver.replace("<< e._meta.symbol", "<< unsigned(static_cast<unsigned char>(e._meta.symbol))")
         driver = driver.replace("<< dest.second << '\\n'", "<< dest.second << '\\t' << int(e._meta.texture) << '\\n'")
     args.output.parent.mkdir(parents=True, exist_ok=True)

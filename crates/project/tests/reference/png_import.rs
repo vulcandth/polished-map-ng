@@ -1,4 +1,5 @@
-//! Complete PNG bytes through unchanged master/FLTK/libpng and Rust project loading.
+//! Compare complete PNG files with the original FLTK and libpng loader and the Rust project
+//! loader.
 use polished_map_project::{ClassicGraphicsOptions, ClassicTilesetDocument};
 use std::{
     fs,

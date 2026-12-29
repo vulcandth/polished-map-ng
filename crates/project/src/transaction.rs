@@ -1,5 +1,6 @@
-//! Recoverable staging for related editor writes. This is not a filesystem
-//! transaction: each replacement is atomic, and external writers must still be checked.
+//! Prepare related files for a save. Each replacement is atomic. After a partial write,
+//! recovery of the group can be necessary.
+//! Look for changes from other programs before replacement.
 use crate::{
     ProjectError,
     file_io::{Destination, Directory},
@@ -83,8 +84,9 @@ fn persist_with(
     let result = recovery
         .stage(&pending)
         .and_then(|()| publish(&pending, &recovery.directory.path, write));
-    // Keep all snapshots on failed rollback or process interruption. Otherwise
-    // unlink only entries we created, relative to the same directory handles.
+    // Keep recovery copies if restoration fails or the process stops.
+    // Otherwise remove only the entries that this operation created through the original
+    // directory handles.
     if !matches!(result, Err(ProjectError::RecoveryRequired { .. })) {
         for file in recovery.files {
             let _ = recovery.directory.remove_file(file.as_ref());
@@ -133,8 +135,8 @@ impl Recovery {
                 after_file,
             });
         }
-        // Serialize directly so unrepresentable paths return an error
-        // through the usual cleanup path instead of panicking in json!.
+        // Serialize directly so that an invalid path returns an error and permits cleanup. The
+        // json! macro can panic here.
         let manifest = serde_json::to_vec_pretty(&Manifest {
             version: 1,
             purpose: "multi-file editor save",
@@ -158,7 +160,8 @@ fn publish(
     recovery: &Path,
     mut write: impl FnMut(&Pending<'_>) -> Result<(), ProjectError>,
 ) -> Result<(), ProjectError> {
-    // Recheck every parent and content hash after staging, before the first write.
+    // Validate all parent directories and content hashes again after preparation and before
+    // the first write.
     for item in pending {
         item.destination.verify(item.change.expected)?;
     }

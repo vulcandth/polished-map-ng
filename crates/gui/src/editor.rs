@@ -1,9 +1,12 @@
-//! Editor session state and feature module registry. LGPL-3.0-only.
+//! Editor state and feature modules. LGPL-3.0-only.
 //!
-//! `startup` constructs sessions; `frame` polls work and routes input/drawing.
-//! `documents` adapts storage models; workflow modules prepare/commit candidates.
-//! Forms own drafts and `dialog_host` owns native viewport lifetimes. Keep model
-//! validation and filesystem writes in core/project, outside this UI coordinator.
+//! `startup` creates sessions. `frame` checks for results and processes input and display
+//! requests.
+//! `documents` connects the editor to each file format. Workflow modules prepare changes and
+//! apply them.
+//!
+//! Forms keep drafts. `dialog_host` controls the life of each native window.
+//! The core library validates the models. The project library writes the files.
 mod about;
 mod application;
 mod artwork;
@@ -128,16 +131,17 @@ use polished_map_project::{
     prepare_blockset_save_as, prepare_collision_save_as,
 };
 
-/// Development application identity, also used before a map is open.
+/// Title of the development build before you open a map.
 pub const WINDOW_TITLE: &str = "Polished Map NG — development";
 
-/// A completely prepared document candidate or the active published document.
-/// Attributed storage uses `attributed_assets`; classic storage uses `blockset`
-/// and `tileset`. Open/Change Tileset publish these together with graphics.
+/// Map and graphics data for the current document or a proposed replacement.
+/// Attributed maps use `attributed_assets`. Classic maps use `blockset` and `tileset`.
+/// Open and Change Tileset replace the document and graphics together.
 struct Loaded {
     collision_catalog: polished_map_project::CollisionCatalog,
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
-    // Retain chosen spelling for history/title independently of canonical I/O paths.
+    // Keep the path that the user chose for the title and history. File operations can use a
+    // different path.
     recent_path: Option<PathBuf>,
     trailing_blocks: usize,
     events: Option<documents::EventDocument>,
@@ -189,12 +193,12 @@ struct ResizeForm {
     bounds: Rect,
 }
 
-/// One editor session: document adapters, drafts, view state and pending work.
+/// An editor session holds the document, drafts, view state and work in progress.
 ///
-/// Both [`Self::new`] and [`Self::new_native`] detect storage per document.
-/// The native constructor additionally installs the platform fonts.
-/// Persistent edits go through core/project commands; this type coordinates UI.
-/// Session internals are private so callers cannot bypass draft/save guards.
+/// [`Self::new`] and [`Self::new_native`] detect the format of each map.
+/// The native constructor also installs platform fonts.
+/// The core and project libraries apply edits. Private fields keep the draft and save checks
+/// in effect.
 pub struct Editor {
     inactive_palettes: Option<documents::PaletteDocument>,
     allow_512: bool,

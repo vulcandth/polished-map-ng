@@ -1,6 +1,7 @@
-//! Shared palette controls over explicit master/plusplus palette documents.
-//! Pinned palette-window.cpp/colors.cpp; LGPL-3.0-only. No ninth palette is
-//! exposed by the plusplus adapter and commands keep backend validation.
+//! Shared controls for classic and attributed palettes. See `palette-window.cpp` and
+//! `colors.cpp`. LGPL-3.0-only.
+//! The attributed adapter has eight palettes. Commands use the same checks as the project
+//! library.
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
 use polished_map_project::{ProjectError, RoofColorImport, SaveTarget, attributed};
 use std::path::Path;

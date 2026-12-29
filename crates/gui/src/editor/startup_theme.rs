@@ -1,5 +1,5 @@
-//! November 7 review: choose a native first-launch default without replacing
-//! saved NG/legacy choices or blocking the UI on a Linux desktop portal.
+//! Select the system theme on first use. Keep saved choices and run any portal query on a
+//! worker thread.
 use super::*;
 
 impl Editor {

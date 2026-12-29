@@ -1,5 +1,5 @@
-//! Explicit asset drafts behind the shared tile/roof controls. Adapts the pinned
-//! master/plusplus Tileset_Window and Roof_Window editing domains; LGPL-3.0-only.
+//! Separate drafts for the shared tile and roof controls. See `Tileset_Window` and
+//! `Roof_Window` in the reference sources. LGPL-3.0-only.
 use polished_map_core::{
     Palette, TileCommand, TileSnapshot,
     attributed::{BankOrder, RawTileCommand, RawTileSnapshot, TileReference},
@@ -254,8 +254,8 @@ impl Draft {
             Self::AttributedRoof(d) => return d.apply_batch(&[command]).map_err(|e| e.to_string()),
             Self::Classic { .. } => {}
         }
-        // Pixel operations are shared, but classic palette-bearing snapshots
-        // use set_snapshot so copy/paste never drops their attributes.
+        // The two formats share pixel operations. Use set_snapshot for classic tiles to keep
+        // the palette attributes.
         let command = match command {
             RawTileCommand::Paint { tile, points, hue } => TileCommand::Paint {
                 tile: small(tile)?,

@@ -1,5 +1,5 @@
-//! Opt-in native shutdown/restart verification with caller-owned temporary paths.
-//! No default user directories are read. This does not test OS home discovery.
+//! Test shutdown and restart in a temporary directory from the caller.
+//! This test bypasses the user settings directory and its system path search.
 use super::*;
 use eframe::App;
 use std::path::Path;
@@ -68,7 +68,7 @@ impl App for Probe {
         App::save(&mut self.editor, storage);
         let own_key = KEY;
         if self.phase == "future" {
-            // Simulate a later NG version's record using the real storage writer.
+            // Use the application storage writer for a record from a later version.
             storage.set_string(own_key, FUTURE.into());
         } else if self.phase == "preserve" {
             assert_eq!(storage.get_string(own_key).as_deref(), Some(FUTURE));
@@ -95,9 +95,16 @@ impl App for Probe {
     }
 }
 
-/// Run one child of the `native_preferences` example. Requires the opt-in
-/// feature and environment flag; `directory` must be a disposable fixture root.
-/// The explicit persistence path intentionally avoids the user's actual store.
+/// Run a child process of the `native_preferences` test in a temporary directory.
+/// The test supplies a path to protect user settings.
+///
+/// # Panics
+/// The test uses the probe flag, a directory with a `probe-marker` file and a valid test
+/// phase.
+/// Assertions check the saved state and the result of each step.
+///
+/// # Errors
+/// Returns an eframe error if the native application fails.
 pub fn run(directory: &Path, phase: &str) -> eframe::Result {
     assert_eq!(
         std::env::var("POLISHED_MAP_NATIVE_PREFERENCES_PROBE").as_deref(),

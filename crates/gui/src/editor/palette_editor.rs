@@ -1,6 +1,7 @@
-//! master palette-window.cpp and Main_Window palette callbacks. LGPL-3.0-only.
-//! Swatch transfers and borders follow Color_Button in master map-buttons.cpp.
-//! Text-measured offsets preserve the original 20px colors and 21px grid pitch.
+//! Palette editor from `palette-window.cpp` and the `Main_Window` palette callbacks.
+//! LGPL-3.0-only.
+//! See `Color_Button` in `map-buttons.cpp` for transfers and borders.
+//! Measure the text to keep the 20-point colors on a 21-point grid.
 use super::*;
 use documents::{PaletteDocument, PaletteRef};
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
@@ -51,8 +52,8 @@ impl PaletteForm {
         self.draft
             .apply_batch(&[command])
             .map_err(|e| e.to_string())?;
-        // Channel/hex/native-chooser edits preserve the values captured when
-        // the swatch was selected. Clipboard and drag operations reselect below.
+        // Channel, hex and color dialog edits keep the values from the start of the selection.
+        // A clipboard or drag operation selects the color again.
         self.refresh_hex();
         Ok(())
     }
@@ -85,8 +86,9 @@ impl PaletteForm {
         Ok(())
     }
     fn shortcuts(&mut self, ctx: &egui::Context) -> Result<(), String> {
-        // Text fields retain their own copy/paste behavior; swatch shortcuts apply
-        // when no text editor owns keyboard input. Key-up covers an empty OS clipboard.
+        // A focused text field handles its own clipboard. Otherwise, apply shortcuts to the
+        // selected color.
+        // A key release covers an empty system clipboard.
         if ctx.egui_wants_keyboard_input() {
             return Ok(());
         }
@@ -325,9 +327,9 @@ impl Editor {
         }
     }
     pub(super) fn palette_set_toolbar(&mut self, ui: &mut egui::Ui) {
-        // Main_Window::initialize and utils.cpp::text_width(s, 3): six
-        // points of text padding, 24 extra for the dropdown, then four-space.
-        // Toolbar::draw centers the 22-point dropdown in its 24-point row.
+        // Main_Window::initialize adds six points for text margins, 24 for the selector and
+        // four for the gap.
+        // Toolbar::draw centers the 22-point selector in a 24-point row.
         let font = egui::TextStyle::Body.resolve(ui.style());
         let text_width = |text: &str| {
             ui.painter()
@@ -506,7 +508,8 @@ impl Editor {
                     continue;
                 }
                 let transfer = if copy {
-                    // Source Color_Button copies live RGB8, not clipboard RGB5.
+                    // Color_Button copies the current RGB8 value. The palette clipboard uses
+                    // RGB5.
                     PaletteCommand::SetRgb {
                         slot: to,
                         rgb: form.draft.color(from).expect("validated drag source"),

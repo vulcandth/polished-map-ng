@@ -1,5 +1,5 @@
-//! Real native adapter exercised by tools/wayland_file_drop_probe.py on a private
-//! protocol connection. No display server, user files or GPU are involved.
+//! Test the native adapter with `tools/wayland_file_drop_probe.py` on a private connection.
+//! The test uses no display server, user files or GPU.
 #![cfg(target_os = "linux")]
 #![allow(unsafe_code)]
 
@@ -24,8 +24,9 @@ fn commit(window: &Window) {
     let RawDisplayHandle::Wayland(display) = window.display_handle().unwrap().as_raw() else {
         unreachable!()
     };
-    // SAFETY: live borrowed native objects on the sole dispatch thread. Commit
-    // is wl_surface's zero-argument opcode 6; no renderer runs in this probe.
+    // SAFETY: The only dispatch thread borrows live native objects. Opcode 6 is the wl_surface
+    // commit request with no arguments.
+    // The test uses no renderer.
     unsafe {
         (wayland_client_handle().wl_proxy_marshal)(surface.surface.as_ptr().cast(), 6);
         assert!((wayland_client_handle().wl_display_flush)(display.display.as_ptr().cast()) >= 0);
@@ -108,9 +109,9 @@ impl ApplicationHandler for Probe {
                 else {
                     unreachable!()
                 };
-                // SAFETY: the event loop still owns this connection. A default
-                // queue roundtrip acknowledges teardown before disconnecting;
-                // this callback runs outside libwayland's event dispatch.
+                // SAFETY: The event loop owns this connection. This callback runs outside
+                // libwayland event dispatch.
+                // The default queue round trip confirms resource removal before disconnection.
                 assert!(
                     unsafe {
                         (wayland_client_handle().wl_display_roundtrip)(
@@ -147,8 +148,8 @@ fn native_wayland_file_drop() {
             b"/tmp/\xcf\x80.blk".to_vec(),
             b"/tmp/\xff-last.blk".to_vec(),
         ]],
-        // The peer finishes the second transfer first, proving independent
-        // lifetimes and that motion on a later drag cannot change the first.
+        // Finish the second transfer first. Test the lifetime of each transfer. Make sure that
+        // later movement does not change the first drop.
         "overlap" => vec![
             vec![b"/tmp/second.blk".to_vec()],
             vec![b"/tmp/first.blk".to_vec()],

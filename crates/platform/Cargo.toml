@@ -28,18 +28,18 @@ egui-winit = { version = "=0.37.0", default-features = false }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-# Drive the actual window adapter against an isolated protocol peer, without a GPU.
+# Test the window adapter with a private protocol peer. The test uses no GPU.
 winit = { version = "=0.30.13", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "rwh_06"] }
 wayland-sys = { version = "0.31", features = ["client", "dlopen"] }
 x11rb = "0.13"
 
 [target.'cfg(windows)'.dev-dependencies]
-# Test the exact vendored OLE callback against its original Windows ABI types.
+# Test the vendored OLE callback with the Windows ABI types.
 windows-sys-legacy = { package = "windows-sys", version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Memory", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 tracing = "0.1"
 
-# This small FFI boundary is intentionally separate from workspace crates that
-# forbid unsafe. Only the narrow native FFI modules opt in; other code denies it.
+# Only the modules that call native interfaces can use unsafe code. The rest of this crate
+# denies it.
 [lints.rust]
 unsafe_code = "deny"
 

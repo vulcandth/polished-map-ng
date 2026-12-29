@@ -1,4 +1,4 @@
-//! Editor modal dispatch and input ordering. LGPL-3.0-only.
+//! Modal dialogs and the order of input events. LGPL-3.0-only.
 use super::*;
 
 impl Editor {
@@ -11,8 +11,7 @@ impl Editor {
         dialog_host::active(ctx, kind);
         if let Some(kind) = kind {
             dialog_host::show(ctx, dialog_host::main_id(kind), |ctx| {
-                // A failure belongs above the retained editor. Render that
-                // editor inactive; do not discard/recreate its form or history.
+                // Show the error above the inactive editor. Keep the form and its history.
                 let error = if kind != "error" {
                     self.error.take()
                 } else {

@@ -1,4 +1,4 @@
-//! Common master/plusplus tileset-window.cpp hue operations. LGPL-3.0-only.
+//! Hue operations from `tileset-window.cpp` in Polished Map and Polished Map++. LGPL-3.0-only.
 use crate::{Point, Tile, TilesetError};
 
 pub(crate) fn hue(value: u8) -> Result<(), TilesetError> {

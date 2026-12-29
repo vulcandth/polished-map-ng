@@ -1,9 +1,9 @@
-"""Compile pinned plusplus palette layouts/defaults/roof overlays/export.
+"""Compile the original Polished Map++ palette layout, default, roof and export functions.
 
-Generated source is LGPL-3.0-only. Original functions are unchanged; the
-incomplete export label table is corrected to avoid its null %s. A parser stub
-supplies valid synthetic RGB5 colors; file parsing is tested separately in Rust.
-No project/game assets or GUI are used.
+The original functions use a corrected label table to prevent a null %s argument. A test
+parser supplies synthetic RGB5 colors.
+Rust tests cover file parsing independently. The test uses no project files, game assets or
+GUI. Generated source is LGPL-3.0-only.
 """
 import argparse
 import hashlib

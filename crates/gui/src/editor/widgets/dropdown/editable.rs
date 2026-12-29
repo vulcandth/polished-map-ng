@@ -1,5 +1,5 @@
-//! Free text with optional choices. Tab moves between fields, never through
-//! every suggestion. The input keeps keyboard focus while the list is open.
+//! Text fields with optional choices. Tab moves between fields. The field keeps keyboard focus
+//! while the list is open.
 use crate::editor::{shortcuts, widgets};
 use eframe::egui::{self, Key, Modifiers, Popup, Rect, RectAlign, Ui};
 
@@ -11,7 +11,7 @@ pub(crate) struct Suggestions {
 }
 
 impl Suggestions {
-    /// The prefix is accepted when searching but never added to the chosen value.
+    /// Accept a prefix in the search. Remove it from the selected value.
     pub(crate) fn with_prefix(prefix: &'static str) -> Self {
         Self {
             prefix,
@@ -19,8 +19,8 @@ impl Suggestions {
         }
     }
 
-    /// Show all choices on click and narrow them after typing. Only an explicit
-    /// pointer or keyboard choice replaces text. The caller owns validation.
+    /// Show all choices on a click. Filter them after text input. Replace text only on an
+    /// explicit selection. The caller checks the result.
     pub(crate) fn field(
         &mut self,
         ui: &mut Ui,
@@ -120,8 +120,8 @@ impl Suggestions {
                             .is_some_and(|pos| display.response.rect.contains(pos))
                 })
             {
-                // Clicking an arrow or dragging the thumb keeps typing and
-                // keyboard selection attached to this field.
+                // Keep keyboard input and selection in the field when the user clicks an arrow
+                // or moves the thumb.
                 response.request_focus();
             }
             display.and_then(|shown| shown.inner)

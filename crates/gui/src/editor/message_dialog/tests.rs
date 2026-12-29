@@ -63,8 +63,8 @@ fn confirmation_source_geometry_keyboard_and_platform_order() {
                 assert_eq!(ok.top(), cancel.top());
                 assert_eq!((ok.left() - cancel.left()).abs(), 94.0);
                 assert_eq!(ok.left() < cancel.left(), windows);
-                // Both labels are visually the source OK/Cancel; descriptive
-                // accessibility names must not force larger client controls.
+                // Keep the OK and Cancel labels at the original size even when the accessible
+                // names are longer.
                 for text in ["OK", "Cancel"] {
                     assert!(h.output().shapes.iter().any(
                         |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == text)

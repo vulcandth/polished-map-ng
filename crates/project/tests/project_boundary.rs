@@ -22,7 +22,7 @@ impl Fixture {
     fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("project");
-        // A string prefix comparison would accept this sibling.
+        // A simple prefix test accepts this adjacent directory.
         let sibling = temp.path().join("project-shared");
         let assets = root.join("data/tilesets");
         fs::create_dir_all(root.join("data")).unwrap();
@@ -231,7 +231,7 @@ fn internal_file_links_remain_links_when_their_contents_change() {
         return;
     }
     let alias = f.assets.join(BLOCKS);
-    // Save As cannot silently approve the referent or replace the link.
+    // Save As must reject the link without replacement or automatic approval of its target.
     assert!(matches!(
         prepare_blockset_save_as(&alias),
         Err(ProjectError::Format { .. })

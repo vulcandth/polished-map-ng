@@ -72,7 +72,7 @@ fn tile_priority_option_preserves_attributes_controls_editing_and_carries_betwee
     h.run();
     load(&mut h, dir.path(), false);
     assert!(!h.state().allow_priority);
-    // Restore priority input: reading it turns the option back on.
+    // Restore the priority data. The import enables the option.
     fs::write(dir.path().join("gfx/tilesets/demo_palette_map.asm"), raw).unwrap();
     load(&mut h, dir.path(), false);
     assert!(h.state().allow_priority);
@@ -173,12 +173,12 @@ fn palette_auto_load_options_defer_changes_and_independently_gate_the_next_open(
             assert_eq!(colors[6][2], [if roofs { 24 } else { base }; 3]);
             assert!(!h.state().palette_document().is_modified());
             if !special && !roofs {
-                // Disabled optional imports must not even parse malformed files.
+                // Skip all disabled imports, even if the file contains errors.
                 fs::write(root.join("Next.pal"), "\tRGB broken\n").unwrap();
                 fs::write(root.join("gfx/tilesets/roofs.pal"), "\tRGB broken\n").unwrap();
                 load(&mut h, root, false);
                 assert!(h.state().error.is_none() && h.state().open_palette_warning.is_none());
-                // Manual loading still works while automatic loading is disabled.
+                // Manual import works with automatic import off.
                 fs::write(root.join("gfx/tilesets/roofs.pal"), &roof_table).unwrap();
                 let ctx = h.ctx.clone();
                 h.state_mut().request_roof_colors(&ctx);
@@ -290,7 +290,7 @@ fn accepting_missing_default_clears_edited_flag_without_resetting_colors() {
     assert!(h.state().pending_open.is_none());
     assert_eq!(h.state().palette_document().content_hash(), hash);
     assert!(!h.state().palette_document().is_modified());
-    // With no edited flag, a subsequent open needs no import prompt and retains Custom.
+    // If the colors have no edits, keep Custom and open the next map without a prompt.
     load(&mut h, dir.path(), false);
     assert!(h.state().pending_open.is_none());
     assert_eq!(h.state().palette_document().content_hash(), hash);

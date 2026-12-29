@@ -1,11 +1,11 @@
-//! Shared controls and spacing for every visible editor scrollbar.
-//! egui owns wheel scrolling, clipping and continuous thumb drags. The ends of each
-//! track move by a line, and the space on either side of the thumb by a page.
+//! Shared controls and dimensions for editor scrollbars. egui handles wheel input, clipping
+//! and continuous thumb movement.
+//! Each arrow moves one line. A click on the track beside the thumb moves one page.
 use eframe::egui::{self, Event, PointerButton, Pos2, Rect, ScrollArea, Ui, Vec2};
 
 pub(in crate::editor) const WIDTH: f32 = 16.0;
 
-/// Set the gutter before callers measure the content available beside it.
+/// Reserve the scrollbar width before the caller measures the available space.
 pub(super) fn configure(style: &mut egui::Style) {
     let scroll = &mut style.spacing.scroll;
     scroll.bar_width = WIDTH;
@@ -44,8 +44,8 @@ pub(in crate::editor) fn show<R>(
     })
 }
 
-/// Render only visible rows while keeping the same paging and arrow behavior
-/// as the full editor. A line includes the gap between adjacent rows.
+/// Draw only visible rows. Use the same page and arrow steps as the full editor.
+/// A line includes the gap between rows.
 pub(in crate::editor) fn show_rows<R>(
     ui: &mut Ui,
     area: ScrollArea,
@@ -90,8 +90,8 @@ fn with_controls<R>(
     step: f32,
     draw: impl FnOnce(ScrollArea, &mut Ui, ScrollBody) -> egui::scroll_area::ScrollAreaOutput<R>,
 ) -> egui::scroll_area::ScrollAreaOutput<R> {
-    // Menus remove button fills and outlines. Draw the entire scrollbar with
-    // the editor's normal controls, then restore the host style for its rows.
+    // Menus remove button colors and outlines. Draw the scrollbar with the normal editor
+    // style. Restore the menu style for its rows.
     let content_style = ui.style().clone();
     configure(ui.style_mut());
     let theme = if ui.visuals().dark_mode {
@@ -114,8 +114,8 @@ fn with_controls<R>(
     let mut delta = ui
         .data_mut(|d| d.remove_temp::<Vec2>(page_key))
         .unwrap_or_default();
-    // ScrollArea resolves coupled bar visibility and auto-shrink during layout.
-    // Reuse its measured geometry relative to the current origin on the next pass.
+    // ScrollArea determines the two scrollbar states and the final size during layout.
+    // Use the measured dimensions from the previous pass at the current origin.
     if let Some(layout) = previous.filter(|p| p.available == available.size()) {
         let mut track = layout.viewport.translate(available.min.to_vec2());
         let width = ui.spacing().scroll.bar_width;
@@ -174,8 +174,8 @@ fn with_controls<R>(
         offset: output.state.clamped_offset(),
         limit: (output.content_size - output.inner_rect.size()).max(Vec2::ZERO),
     };
-    // Register the troughs after egui's scrollbar so they receive presses
-    // outside the thumb.
+    // Register the track sections after the egui scrollbar so they receive presses outside the
+    // thumb.
     let mut tracks = Vec::new();
     let mut paging = Vec2::ZERO;
     let input = ui.input(TrackInput::read);
@@ -236,8 +236,8 @@ fn button(ui: &mut Ui, id: egui::Id, rect: Rect, axis: usize, end: bool, enabled
     if !enabled {
         child.disable();
     }
-    // Click-only capture expires at egui's long-press threshold. Keep
-    // the original arrow as the drag owner until physical release.
+    // A click expires at the long press limit. Keep the original arrow as the drag owner until
+    // release.
     let response = child.interact(rect, id, egui::Sense::click_and_drag());
     let label = [
         ["Scroll left", "Scroll right"],
@@ -267,8 +267,8 @@ fn button(ui: &mut Ui, id: egui::Id, rect: Rect, axis: usize, end: bool, enabled
     repeat_press(&child, &response)
 }
 
-/// Step on press, then repeat while the primary pointer remains over the target.
-/// A keyboard activation or batched press/release produces exactly one step.
+/// Move on press. Repeat while the user holds the primary button over the target.
+/// A keyboard action or a press and release in one frame moves one step.
 fn repeat_press(ui: &Ui, response: &egui::Response) -> bool {
     let key = response.id.with("repeat");
     let previous = ui.data(|d| d.get_temp::<f64>(key));
@@ -310,9 +310,9 @@ fn repeat_press(ui: &Ui, response: &egui::Response) -> bool {
     step
 }
 
-/// Match egui 0.37 ScrollArea's painted handle. While rubber-banding, only
-/// the part of the viewport over the content contributes to its length.
-/// Keep arrow and page destinations based on the clamped document position.
+/// Match the thumb that `ScrollArea` draws. During overscroll, use only the visible content to
+/// calculate thumb length.
+/// For arrow and page steps, keep the document position within its limits.
 fn thumb_rect(
     track: Rect,
     axis: usize,
@@ -353,7 +353,7 @@ impl TrackInput {
                     pressed: true,
                     modifiers,
                 } => {
-                    // Shift may already be up by the end of the frame.
+                    // The user can release Shift before the end of the frame.
                     input = Self {
                         press: Some(pos),
                         shift: modifiers.shift,
@@ -376,9 +376,9 @@ impl TrackInput {
         input
     }
 
-    /// egui hit-tests the last pointer position and starts a drag only while
-    /// the button is down. Preserve the original grab point if the first motion
-    /// arrives with the press or release. Leave ordinary drags to ScrollArea.
+    /// egui uses the last pointer position and starts a drag only while the button is down.
+    /// Keep the initial position if motion arrives with the press or release. Leave other
+    /// drags to `ScrollArea`.
     fn thumb_start(&self, ui: &Ui, bar: &egui::Response, axis: usize, thumb: Rect) -> Option<f32> {
         let key = bar.id.with("thumb-grab");
         let frame = ui.ctx().cumulative_frame_nr();
@@ -411,8 +411,8 @@ impl TrackInput {
                 .filter(|p| i.pointer.primary_down() && p.is_finite())
         })?;
         if self.press.is_some_and(|origin| origin != pos) {
-            // The pointer may already be over the trough or an arrow. Claim
-            // just this drag so that target cannot start repeating.
+            // The pointer can already be over the track or an arrow. Capture this drag to
+            // prevent automatic repeats.
             ui.ctx().set_dragged_id(key);
         }
         let captured = ui.ctx().is_being_dragged(key);

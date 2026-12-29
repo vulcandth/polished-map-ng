@@ -1,4 +1,4 @@
-"""Drag-to-Applications DMG with the same signed app as the portable ZIP."""
+"""Make a Mac disk image from the signed application in the portable package."""
 
 import filecmp
 from pathlib import Path
@@ -14,7 +14,7 @@ EXTRAS = "CLI and documentation"
 
 
 def stage(package: Path, contents: Path) -> None:
-    """Keep the signed bundle intact and the supporting files together."""
+    """Keep the signed bundle unchanged and the related files together."""
     shutil.copytree(package / APP, contents / APP)
     shutil.copytree(package, contents / EXTRAS, ignore=shutil.ignore_patterns(APP))
     (contents / "Applications").symlink_to("/Applications", target_is_directory=True)

@@ -1,5 +1,5 @@
-//! NG action ordering over the models' validated, committed edits. Paint uses
-//! the core pixel history directly. Other steps own one reversible checkpoint.
+//! Undo and redo for accepted edits. Paint uses the core map history. Other edits store one
+//! reversible state each.
 use super::*;
 use polished_map_project::attributed;
 use std::{collections::VecDeque, mem::swap};
@@ -28,15 +28,15 @@ pub(super) enum Step {
 impl History {
     pub fn record(&mut self, step: Step) {
         self.future.clear();
-        // Must not exceed the core paint stack.
+        // Keep the limit at or below the core paint history limit.
         if self.past.len() == 100 {
             self.past.pop_front();
         }
         self.past.push_back(step);
     }
 
-    // A checkpoint for a saved/replaced file must never restore an obsolete
-    // source hash. Do not skip a resize to reach a paint from another size.
+    // After a save or replacement, discard states with an obsolete source hash.
+    // Keep the resize step for a paint command from a different map size.
     fn forget(&mut self, remove: impl Fn(&Step) -> bool) {
         for stack in [&mut self.past, &mut self.future] {
             if let Some(index) = stack
@@ -168,7 +168,7 @@ impl Editor {
             return;
         };
         let result = step.restore(self, ctx, redo);
-        // On failure put the checkpoint back on its original stack.
+        // If the operation fails, return the state to its original stack.
         let to_past = if result.is_ok() { redo } else { !redo };
         if to_past {
             self.history.past.push_back(step);

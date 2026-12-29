@@ -1,4 +1,4 @@
-"""Guard the restored upstream manual against another wholesale rewrite."""
+"""Compare the section sequence, controls and examples with the reference manual."""
 import unittest
 
 from help_assets import ASSETS, Document, expand
@@ -9,15 +9,15 @@ class HelpAdaptationTests(unittest.TestCase):
         original = Document()
         original.feed(expand((ASSETS / 'master-help.html.inc').read_text(encoding='utf-8'), False))
         current = Document()
-        # Compare rendered PC shortcuts against the upstream PC manual.
+        # Compare the Windows shortcuts with the original Windows manual.
         template = (ASSETS / 'ng-help.html').read_text(encoding='utf-8')
         current.feed(template.replace('{{cmd}}', 'Ctrl').replace('{{alt}}', 'Alt')
                      .replace('{{app}}', 'polished-map-ng.exe'))
         current.blocks = [dict(kind=block['kind'], spans=block['spans'])
                           for block in current.blocks
                           if 'windows' in block.get('platforms', ['windows'])]
-        # Check the position of every original list item between horizontal rules.
-        # An option keeps its name even when the description changes.
+        # Compare the position of each reference list item between horizontal rules. Keep the
+        # option names when descriptions change.
         def outline(blocks):
             for block in blocks:
                 if block['kind'] == 'rule':
@@ -41,8 +41,8 @@ class HelpAdaptationTests(unittest.TestCase):
         expected = list(outline(original.blocks))
         self.assertEqual(len(expected), len(retained))
 
-        # Keep the original gesture text except for the corrected map and
-        # event instructions and the two descriptions of reverse row order.
+        # Compare the gesture text. Five corrections cover map placement, events and the
+        # reverse row sequence.
         corrections = {
             'Left-click or drag to place the selected block': 'onto the map.',
             'Double-click an event': 'system application for .asm files.',
@@ -72,8 +72,8 @@ class HelpAdaptationTests(unittest.TestCase):
                        'maps/IcePath1F.pal', 'gfx/tilesets/ice_path.pal',
                        'bg_tiles.pal', 'ice_path.pal']:
             self.assertIn(phrase, joined)
-        # The old manual assigned Shift+T to Events. NG uses that chord for
-        # Change Tileset, so check each binding with the action it describes.
+        # The original manual gave the wrong shortcut for Events. Test the action with each
+        # shortcut.
         self.assertIn('Events mode (Ctrl+Shift+E', joined)
         for key, noun in [('T', 'tilesets'), ('F', 'roofs')]:
             shortcut = f'Ctrl+Shift+{key}'

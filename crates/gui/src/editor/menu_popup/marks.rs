@@ -1,8 +1,9 @@
-//! Master themes.cpp and FLTK 1.4.5 Fl_Menu.cxx/fl_draw.cxx/fl_contrast.cxx,
-//! plus the background gray ramp from Fl_get_system_colors.cxx/Enumerations.H.
-//! Based in part on the work of the FLTK project, Copyright 1998-2024 Bill
-//! Spitzak and others. See NOTICE.md and LICENSES/FLTK.txt. LGPL-3.0 adaptation.
-//! Only the foreground contrast algorithm remains from FLTK.
+//! Menu colors and marks. The foreground contrast calculation uses FLTK 1.4.5
+//! `fl_contrast.cxx`.
+//! See also `themes.cpp`, `Fl_Menu.cxx`, `fl_draw.cxx`, `Fl_get_system_colors.cxx` and
+//! `Enumerations.H`.
+//! Based in part on the work of the FLTK project, Copyright 1998-2024 Bill Spitzak and others.
+//! See `NOTICE.md` and `LICENSES/FLTK.txt`. Rust adaptation under LGPL-3.0-only.
 use super::*;
 
 pub(super) fn foreground(dark: bool, enabled: bool, hovered: bool) -> Color32 {
@@ -38,7 +39,7 @@ fn average(a: Color32, b: Color32, weight: f32) -> Color32 {
 }
 
 fn contrast(fg: Color32, bg: Color32) -> Color32 {
-    // main.cpp sets CIELAB contrast level 50 (not FLTK's default 39).
+    // main.cpp uses CIELAB contrast level 50. The FLTK default is 39.
     let lightness = |c: Color32| {
         let y = 0.2126729 * (f64::from(c.r()) / 255.0).powf(2.4)
             + 0.7151522 * (f64::from(c.g()) / 255.0).powf(2.4)
@@ -59,8 +60,8 @@ fn contrast(fg: Color32, bg: Color32) -> Color32 {
     }
 }
 
-/// Use the geometry of egui 0.37 Checkbox and RadioButton without adding
-/// a second interactive widget, focus stop or accessibility node to the row.
+/// Draw the egui checkbox or radio button in the menu row.
+/// Keep one input target, focus stop and accessibility node for the complete row.
 pub(super) fn paint(ui: &egui::Ui, row: Rect, radio: bool, selected: bool) {
     let visuals = &ui.visuals().widgets.inactive;
     let (inner, outer) = ui

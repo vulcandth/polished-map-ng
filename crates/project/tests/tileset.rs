@@ -138,7 +138,7 @@ fn preview_then_save_creates_png_preserves_import_and_assembly_and_reopens() {
         "; header\r\nTable:\r\n\ttilepal 0, WATER, RED, GREEN, TEXT ; retain\r\nFooter:\r\n\tdb 42\r\n"
     );
     let encoded = fs::read(root.join("gfx/tilesets/demo.png")).unwrap();
-    // IHDR bit depth and color type match master's Image::write_image.
+    // The IHDR bit depth and color type match Image::write_image in the classic source.
     assert_eq!(&encoded[24..26], &[2, 0]);
     let png = image::open(root.join("gfx/tilesets/demo.png"))
         .unwrap()

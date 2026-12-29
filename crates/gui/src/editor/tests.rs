@@ -573,8 +573,8 @@ fn new_map_dialog_creates_in_memory_and_cancel_preserves_it() {
     harness.get_by_label("test").click();
     harness.run();
     harness.get_by_label("Create map").click();
-    // A worker can request another repaint while the harness is settling.
-    // Process input/loading frame-by-frame; only demand a settled UI afterwards.
+    // A worker can request more frames. Process input and file operations one frame at a time.
+    // Wait for an idle frame only after the worker stops.
     harness.run_steps(3);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while harness.state().loading.is_some() && std::time::Instant::now() < deadline {

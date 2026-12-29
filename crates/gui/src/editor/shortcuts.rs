@@ -1,5 +1,6 @@
-//! Exact-modifier actions from pinned master Main_Window::handle/initialize.
-//! Native input may deliver press and release in the same frame. LGPL-3.0-only.
+//! Shortcuts with exact modifiers from `Main_Window::handle` and `Main_Window::initialize` in
+//! the classic reference source.
+//! A frame can contain a press and a release. LGPL-3.0-only.
 use crate::editor::egui;
 
 pub(super) const DIGITS: [egui::Key; 10] = [
@@ -15,14 +16,14 @@ pub(super) const DIGITS: [egui::Key; 10] = [
     egui::Key::Num9,
 ];
 
-/// Palette choices use Alt+1 through Alt+8. The first four unmodified
-/// keys also select paint colors in the tile editors.
+/// Alt+1 through Alt+8 select palettes. In the tile editors, 1 through 4 also select colors
+/// without Alt.
 pub(super) fn palette_index(key: egui::Key) -> Option<usize> {
     DIGITS[1..=8].iter().position(|&digit| digit == key)
 }
 
-/// Accept native clipboard events as well as raw keys from test/other backends.
-/// Call only after the active editor/dialog has claimed keyboard input.
+/// Accept native clipboard events and raw keys. Call only after the active editor or dialog
+/// has keyboard input.
 pub(super) fn consume_copy(input: &mut egui::InputState) -> bool {
     let mut consumed = input.consume_key(egui::Modifiers::COMMAND, egui::Key::C);
     input.events.retain(|event| {
@@ -33,8 +34,8 @@ pub(super) fn consume_copy(input: &mut egui::InputState) -> bool {
     consumed
 }
 
-/// A logical Command binding by itself permits Control on other platforms.
-/// With an actual Mac Command press, physical Control distinguishes ⌃⌘F from ⌘F.
+/// Outside macOS, the logical Command key accepts Control. On macOS, physical Control
+/// distinguishes ⌃⌘F from ⌘F.
 pub(super) fn matches_exact(actual: egui::Modifiers, mut required: egui::Modifiers) -> bool {
     if actual.mac_cmd && required.command {
         required.mac_cmd = true;

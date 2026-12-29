@@ -1,4 +1,4 @@
-//! Full-width dropdown rows; labels retain padding inside the interactive area.
+//! Dropdown rows include the text margins in the input area.
 use super::scrollbar;
 use eframe::egui::{
     self, AtomExt, ComboBox, Popup, Ui,
@@ -9,8 +9,8 @@ use eframe::egui::{
 mod editable;
 pub(crate) use editable::Suggestions;
 
-/// Follow the actual placement, including an ordinary combo that flips to
-/// fit the window. Cast away from the field and in toward the other controls.
+/// Set the shadow direction from the actual popup position. Point it away from the field and
+/// toward the other controls.
 fn choices_popup<'a>(popup: Popup<'a>, field: &egui::Response) -> Popup<'a> {
     let align = popup.get_best_align();
     let above = align.parent.y() == egui::Align::Min && align.child.y() == egui::Align::Max;
@@ -30,8 +30,8 @@ fn choices_popup<'a>(popup: Popup<'a>, field: &egui::Response) -> Popup<'a> {
     })
 }
 
-/// Use egui's combo button styling with our own popup body. ComboBox::show_ui
-/// always inserts its own scroll area, which would create two scroll owners.
+/// Use the egui combo button with a separate popup body.
+/// [`ComboBox::show_ui`] adds a scroll area that conflicts with the list scrollbar.
 pub(in crate::editor) fn combo(
     ui: &mut Ui,
     name: &str,
@@ -64,8 +64,8 @@ pub(in crate::editor) fn combo(
     response
 }
 
-/// ScrollArea snaps the rows to pixels but positions the track relative to
-/// the original viewport. Give both the same origin even at fractional DPI.
+/// `ScrollArea` aligns the rows to pixels. Give the track the same origin at fractional
+/// display scales.
 fn list<R>(
     ui: &mut Ui,
     height: f32,
@@ -398,8 +398,8 @@ mod tests {
                 assert_eq!(track.bottom(), down.top());
                 assert_eq!(track.top(), h.get_by_label("Scroll up").rect().bottom());
                 let first = h.get_by_label("Item 0").rect();
-                // Rows snap to pixels. The unrounded track edge can fall
-                // halfway between two device pixels at fractional scale.
+                // Rows align to pixels. At fractional scale, the track can start halfway
+                // between two physical pixels.
                 assert!(
                     (first.right() * scale).round() <= (track.left() * scale).round(),
                     "{scale}x row {first:?} track {track:?}"

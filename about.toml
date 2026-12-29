@@ -1,4 +1,4 @@
-# License collection policy; see docs/dependencies.md.
+# See docs/dependencies.md for the license policy.
 accepted = ["LGPL-3.0-only", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "OFL-1.1", "CC0-1.0", "CC-BY-3.0", "LGPL-2.0-or-later WITH FLTK-exception"]
 targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
 ignore-build-dependencies = false
@@ -14,7 +14,7 @@ accepted = ["BSL-1.0"]
 [error-code]
 accepted = ["BSL-1.0"]
 
-# Visual-test image comparison (dify -> colored), not a shipped runtime crate.
+# Only visual tests use colored through dify.
 [colored]
 accepted = ["MPL-2.0"]
 
@@ -50,8 +50,8 @@ path = "../../LICENSE.md"
 license = "LGPL-3.0-only"
 checksum = "1e950a32358912876fcd3ea0bdd975c9ea8a7822eddc3cda662817c3abe99b1c"
 
-# Bundled non-Cargo components. Original UI artwork provenance remains in
-# docs/assets.md and NOTICE.md; no independent third-party rights are claimed.
+# See docs/assets.md and NOTICE.md for the artwork. These records do not establish rights to
+# third-party artwork.
 [polished-map-gui.clarify]
 license = "LGPL-3.0-only AND CC-BY-3.0 AND OFL-1.1 AND (LGPL-2.0-or-later WITH FLTK-exception)"
 
@@ -88,7 +88,7 @@ path = "../licenses/SCTK-MIT.txt"
 license = "MIT"
 checksum = "13c0147abe1c7607fde840e2dffcde75bf925aea504b2845b7be4869a5af2afc"
 
-# Select the published Apache alternative; avoid scanning its legacy GPL identifier.
+# Use the Apache license option from the publisher.
 [self_cell.clarify]
 license = "Apache-2.0"
 

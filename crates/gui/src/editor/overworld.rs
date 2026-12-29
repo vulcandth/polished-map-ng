@@ -1,4 +1,5 @@
-//! master Overworld_Map_Size_Dialog and Main_Window::save_map. LGPL-3.0-only.
+//! Map size warnings. See `Overworld_Map_Size_Dialog` and `Main_Window::save_map` in the
+//! classic reference source. LGPL-3.0-only.
 use super::*;
 
 const DESCRIPTION: &str = "The overworld map block buffer in WRAM stores the entire\n\
@@ -23,8 +24,8 @@ fn description_job(color: Color32, font: &egui::FontId) -> egui::text::LayoutJob
             symbol,
             0.0,
             egui::TextFormat {
-                // Consolas has a shorter line box than the Windows UI face.
-                // Centering splits the spare height above and below the code.
+                // The Consolas line height is less than the Windows UI line height. Center the
+                // text in the available space.
                 valign: egui::Align::Center,
                 ..egui::TextFormat::simple(egui::FontId::monospace(font.size), color)
             },
@@ -55,8 +56,8 @@ impl Editor {
         });
     }
 
-    /// Called after a successful dirty-map write, or any successful Save As.
-    /// A capacity warning never rejects or rolls back that completed save.
+    /// After a successful write of a modified map or Save As, examine the capacity.
+    /// The warning leaves the completed save unchanged.
     pub(super) fn check_overworld_buffer(&mut self) {
         let Some(loaded) = &self.loaded else {
             return;
@@ -96,8 +97,8 @@ has at least {bytes} bytes.",
             let font = egui::TextStyle::Body.resolve(ui.style());
             let color = ui.visuals().text_color();
             let measured = ui.painter().layout_job(description_job(color, &font));
-            // Option_Dialog::refresh + refresh_content: text metrics, 22px
-            // controls, 10px margins and 16px gap before the bottom buttons.
+            // Option_Dialog::refresh and refresh_content use 22-point controls, 10-point
+            // margins and a 16-point gap before the buttons.
             let description_height = measured.size().y + 22.0 - font.size;
             let buttons_y = 10.0 + description_height + 44.0 + 16.0;
             let (area, _) =

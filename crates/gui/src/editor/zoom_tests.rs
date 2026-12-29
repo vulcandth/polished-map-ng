@@ -83,8 +83,8 @@ fn zoom_controls_scale_map_scroll_and_reset_sidebar_without_edits() {
     h.get_by_label("Zoom In").click();
     h.run();
     assert!(h.state().zoom.enlarged() && h.state().canvas_zoom.enlarged());
-    // Both targets exceed the old viewport's scroll limits. Applying the old
-    // layout before the new offset would incorrectly clamp this transition.
+    // The two targets exceed the previous scroll limits. A calculation with the previous
+    // layout limits the new offset too early.
     assert_eq!(h.state().canvas_scroll, Vec2::new(1402.0, 1206.0));
     assert_eq!(h.state().ruler_scroll, h.state().canvas_scroll);
     assert_eq!(h.state().sidebar_scroll, 0.0);
@@ -165,8 +165,8 @@ fn zoom_out_retains_far_edge_space_until_scrolling_back() {
     h.run();
     #[cfg(feature = "visual-tests")]
     h.snapshot("zoom-far-edge-space");
-    // The extended range is only large enough to retain the current position.
-    // Returning toward the map removes it, as in FLTK's scrollvalue calculation.
+    // Extend the range only to the current position. Reduce it on the return to the map, as in
+    // FLTK scrollvalue.
     wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::splat(600.0));
     assert_eq!(h.state().canvas_scroll, Vec2::splat(550.0));
     wheel(&mut h, Pos2::new(400.0, 300.0), Vec2::splat(-600.0));
@@ -374,7 +374,8 @@ fn higher_scales_keep_the_map_center_and_picker_scroll_on_either_side() {
             Vec2::new(0.0, -137.0),
         );
         assert_eq!(h.state().sidebar_scroll, 137.0);
-        // 800×600 minus 272 picker, 21/26/26 chrome, 16 rulers, 16 bars.
+        // From 800 × 600, subtract 272 for the picker, 21/26/26 for the bars, 16 for rulers
+        // and 16 for scrollbars.
         let center = Vec2::new(496.0, 495.0) * 0.5;
         let anchor = (h.state().canvas_scroll + center) / 64.0;
         for (zoom, size) in [
@@ -391,7 +392,7 @@ fn higher_scales_keep_the_map_center_and_picker_scroll_on_either_side() {
             assert!((h.state().canvas_scroll + center - anchor * size).length() < 1.0);
             assert!((h.state().canvas_scroll - h.state().ruler_scroll).length() < 1.0);
         }
-        // A 4× map reduced to 3× must not inherit unreachable scroll space.
+        // A change from 4× to 3× must remove unreachable scroll space.
         h.state_mut().zoom = MapZoom::Quadruple;
         h.run();
         for _ in 0..10 {

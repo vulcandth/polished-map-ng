@@ -1,5 +1,6 @@
-//! Pinned master/plusplus Main_Window::change_tileset_cb/force_add_sub_metatiles and
-//! Tileset_Options_Dialog. LGPL-3.0-only. Failed replacements preserve the session.
+//! Tileset changes from `Main_Window::change_tileset_cb`, `force_add_sub_metatiles` and
+//! `Tileset_Options_Dialog`.
+//! LGPL-3.0-only. Keep the session unchanged if the replacement fails.
 use super::*;
 use choice_preview::{Choices, Form};
 
@@ -37,7 +38,7 @@ impl Editor {
         let Some(blocks) = &loaded.blockset else {
             return false;
         };
-        // Map edits and palette colors survive this operation without prompting.
+        // Keep map edits and palette colors without a prompt.
         blocks.blockset().is_modified()
             || tileset.tileset().is_modified()
             || tileset
@@ -45,10 +46,10 @@ impl Editor {
                 .is_some_and(|r| r.roof().tileset().is_modified())
     }
 
-    /// Source monochrome_cb / allow_256_tiles_cb call change_tileset_cb(NULL):
-    /// retain the changed preference even on Cancel, but skip the chooser.
+    /// The original `monochrome_cb` and `allow_256_tiles_cb` call `change_tileset_cb(NULL)`.
+    /// Skip the file dialog. Keep the preference change even if the user cancels.
     pub(super) fn request_tile_mode_reload(&mut self, ctx: &egui::Context) {
-        // Plusplus changes the global visibility option before the dirty guard.
+        // The attributed editor changes the display option before it checks for unsaved work.
         if let Some(a) = self
             .loaded
             .as_mut()
@@ -125,8 +126,8 @@ impl Editor {
         Ok(())
     }
 
-    // Prepare the complete replacement before touching the document. Keep
-    // in-range clipboard data and bindings within a single storage model.
+    // Prepare the full replacement first. Within one format, keep clipboard data and shortcuts
+    // for IDs that remain valid.
     fn replace_tileset(&mut self, ctx: &egui::Context, name: &str) -> Result<(), String> {
         let loaded = self.loaded.as_mut().ok_or("No map is loaded")?;
         let (graphics, tileset, blockset, attributed) =

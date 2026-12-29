@@ -1,8 +1,8 @@
 //! Command images for standard and high-density displays.
 //!
-//! Shadowless Fugue 1× and 2× artwork by Yusuke Kamiyamane and Chris Billington,
-//! CC BY 3.0. See assets/icons/NOTICE.md for the pinned inputs and adaptations.
-//! Both egui and AppKit consume these same straight-alpha RGBA pixels.
+//! Shadowless Fugue 1× and 2× artwork by Yusuke Kamiyamane and Chris Billington, CC BY 3.0.
+//! See `assets/icons/NOTICE.md` for sources and changes. egui and AppKit use the same
+//! straight-alpha RGBA pixels.
 
 use super::{Icon, disabled};
 use eframe::egui;
@@ -17,8 +17,8 @@ impl Icon {
         ICONS
             .get_or_init(|| {
                 let mut icons = artwork();
-                // Keep bitmap lettering, collision quadrants and straight-edged
-                // symbols on the exact pixel path. Only smooth illustrated icons.
+                // Keep the exact pixels for letters, collision quadrants and straight edges.
+                // Smooth only the illustrated icons.
                 for icon in [
                     Self::GameBoy,
                     Self::Blocks,
@@ -40,8 +40,8 @@ impl Icon {
     }
 }
 
-/// Double sprite art using the Scale2x neighbor rule. Follow diagonals when
-/// adjacent neighbors agree, without blending the original palette or alpha.
+/// Double the sprite size with Scale2x. Follow diagonals where adjacent pixels agree. Keep the
+/// original colors and alpha.
 fn double_sprite(source: &[u8; 1024]) -> Box<Pixels> {
     let input = source.as_chunks::<4>().0;
     let mut output = Box::new([0; 4096]);
@@ -126,8 +126,8 @@ fn artwork<const N: usize>() -> Artwork<N> {
     ] {
         icons.insert((icon, false), pixels);
     }
-    // The stock lines are translucent black, even on dark backgrounds.
-    // Keep the original opaque line and intersection colors in each theme.
+    // The supplied lines use transparent black. Keep the original opaque lines and
+    // intersection colors in each theme.
     if scale == 2 {
         let grid = decode::<N>(include_bytes!("../../../assets/icons/fugue-2x/grid.png"));
         for dark in [false, true] {
@@ -142,7 +142,7 @@ fn artwork<const N: usize>() -> Artwork<N> {
             icons.insert((Icon::Grid, dark), lines);
         }
     }
-    // Scale the source offsets audited by tools/icon_components.py.
+    // Scale the source offsets from tools/icon_components.py.
     let mut open = fugue!("folder-open-document");
     let mut palettes = open.clone();
     let mut events = fugue!("blue-folder-open-document");
@@ -155,7 +155,7 @@ fn artwork<const N: usize>() -> Artwork<N> {
         scale,
         false,
     );
-    // Load Events uses two arrowheads instead of Open's single arrow.
+    // Load Events has two arrowheads. Open has one.
     for x in [0, 3] {
         overlay(&mut events[..], &arrow[..], [x, 3], scale, true);
     }
@@ -179,7 +179,7 @@ fn overlay(base: &mut [u8], layer: &[u8], offset: [usize; 2], scale: usize, arro
                 continue;
             }
             let j = ((y + dy) * side + x + dx) * 4;
-            // Source over, keeping the antialiased edges in straight RGBA.
+            // Use source-over composition. Keep the antialiased edges in straight RGBA.
             let front = alpha * 255;
             let back = u32::from(base[j + 3]) * (255 - alpha);
             let weight = front + back;
@@ -193,7 +193,7 @@ fn overlay(base: &mut [u8], layer: &[u8], offset: [usize; 2], scale: usize, arro
     }
 }
 
-/// Store one texture per context and appearance, reused across scale changes.
+/// Reuse one texture for each context and appearance across all scales.
 pub(super) fn texture(
     ctx: &egui::Context,
     icon: Icon,

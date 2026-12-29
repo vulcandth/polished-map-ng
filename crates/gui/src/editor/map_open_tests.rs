@@ -20,8 +20,8 @@ fn open(h: &mut Harness<'_, Editor>, path: &Path) {
     form.height = 1;
     h.run();
     h.get_by_label("Open map").click();
-    // Dispatch once: the active worker legitimately requests more frames than
-    // Harness::run's settling budget. Wait for its completion below instead.
+    // Send the request once. The worker can exceed the frame limit of Harness::run. Wait for
+    // it independently below.
     h.step();
     let deadline = Instant::now() + Duration::from_secs(5);
     while h.state().loading.is_some() && Instant::now() < deadline {
@@ -272,8 +272,8 @@ fn oversized_map_warns_after_palette_choice_and_acknowledgment_publishes_only_th
         assert!(h.state().palette_document().is_modified());
         assert_eq!(fs::read(&path).unwrap(), bytes);
         if extension == "blk" {
-            // Main_Window::save_map(false) leaves a clean map alone, then
-            // writes the dimension-sized prefix after an actual edit.
+            // Main_Window::save_map(false) skips a clean map. After an edit it writes only the
+            // bytes within the map dimensions.
             h.state_mut().save_map();
             h.run();
             assert_eq!(fs::read(&path).unwrap(), bytes);

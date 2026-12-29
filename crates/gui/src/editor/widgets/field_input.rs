@@ -1,11 +1,11 @@
-//! Keyboard traversal and selection for replaceable form values.
+//! Keyboard navigation and text selection in form fields.
 use super::egui;
 use egui::{Event, Key};
 
-/// egui delivers a whole pass of text to a focused field before moving focus.
-/// When typing straddles Tab, give the old edit, navigation, and new edit
-/// separate passes. Let egui choose the destination, including on Shift+Tab.
-/// Ordinary key presses and Tab alone need no buffering.
+/// egui sends all text in a pass to one field before it changes focus.
+/// If Tab separates two edits, use a separate pass for each edit and the focus change.
+/// Let egui select the next field, including for Shift+Tab. Ordinary keys and Tab alone use no
+/// buffer.
 #[derive(Default)]
 pub(super) struct TabEdits {
     editing: egui::ViewportIdSet,
@@ -20,8 +20,8 @@ impl egui::Plugin for TabEdits {
     fn input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
         let id = input.viewport_id;
         let pending = self.pending.remove(&id);
-        // Workspace Tab switches modes. Only separate edits when a text
-        // control in this particular window is receiving keyboard input.
+        // Tab changes modes in the workspace. Split edits only if a text field in this window
+        // has keyboard focus.
         if !self.editing.remove(&id) && pending.is_none() {
             return;
         }
@@ -58,8 +58,8 @@ impl egui::Plugin for TabEdits {
 
     fn on_end_pass(&mut self, ui: &mut egui::Ui) {
         let id = ui.ctx().viewport_id();
-        // egui advertises a caret for any active editable field, including
-        // plain keyboard input with no IME composition in progress.
+        // egui reports a caret for each active text field, even with no input method
+        // composition.
         if ui.ctx().output(|o| o.ime.is_some()) {
             self.editing.insert(id);
         }
@@ -69,8 +69,8 @@ impl egui::Plugin for TabEdits {
     }
 }
 
-/// Select before TextEdit consumes input so typing immediately after Tab
-/// replaces the old value. Shift+Tab grants focus on the following pass.
+/// Select the text before `TextEdit` processes input. Text after Tab then replaces the old
+/// value. Shift+Tab gives focus on the next pass.
 pub(in crate::editor) fn select_on_tab(ui: &egui::Ui, id: egui::Id, text: &str) {
     if !ui.is_enabled() {
         return;
@@ -103,7 +103,7 @@ fn queued_text_is_local_to_the_focused_window_and_expires_on_blur() {
         events: vec![down, up, Event::Text("24".into())],
         ..Default::default()
     };
-    // Tab on the canvas has its own meaning. Preserve the entire batch.
+    // Tab on the canvas changes modes. Keep the complete input batch.
     let original = input.events.clone();
     edits.input_hook(&ctx, &mut input);
     assert_eq!(input.events, original);

@@ -1,6 +1,7 @@
-"""Compile unchanged master map-size selection methods with inert dropdown storage.
+"""Compile the original map size selection code with a test list.
 
-Generated C++ is LGPL-3.0-only. This observes selection math, not native UI.
+The test checks the size calculation independently of native controls. Generated C++ is
+LGPL-3.0-only.
 """
 import argparse
 import hashlib

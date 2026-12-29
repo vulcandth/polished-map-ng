@@ -1,4 +1,4 @@
-//! CLI grammar and value parsers. Keep flag names and defaults stable. LGPL-3.0-only.
+//! CLI arguments and value parsers. LGPL-3.0-only.
 use crate::printing;
 use clap::{Args, Parser, Subcommand};
 use polished_map_core::PaletteSet;
@@ -16,7 +16,8 @@ pub(crate) struct Cli {
 #[derive(Args)]
 pub(crate) struct MapArgs {
     pub(crate) map: PathBuf,
-    /// Project directory; otherwise discover the nearest ancestor Makefile.
+    /// Project directory. Without this option, the editor searches for the nearest project
+    /// root.
     #[arg(long)]
     pub(crate) root: Option<PathBuf>,
     #[arg(long)]
@@ -29,7 +30,7 @@ pub(crate) struct MapArgs {
 pub(crate) enum Action {
     /// Inspect event coordinates, source lines and warp destinations in assembly.
     InspectEvents { input: PathBuf },
-    /// Preview event edits, preserving unrelated assembly. Apply requires a hash.
+    /// Preview event edits. Use the preview hash to apply them.
     EditEvents {
         input: PathBuf,
         #[arg(long)]
@@ -37,12 +38,12 @@ pub(crate) enum Action {
         #[arg(long)]
         apply: bool,
         #[arg(long)]
-        /// The preview's previous_hash, covering both source bytes and event indices.
+        /// The previous_hash from the preview. It covers the source bytes and event indices.
         expected_hash: Option<String>,
     },
-    /// Inspect all six palette sets after importing an upstream RGB palette file.
+    /// Inspect all six palette sets after an RGB palette import.
     InspectPalettes { input: PathBuf },
-    /// Preview color edits and RGB5 export. Output is always an explicit destination.
+    /// Preview color edits and RGB5 export. Specify an output path for the export.
     EditPalettes {
         input: PathBuf,
         #[arg(long)]
@@ -58,12 +59,12 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_output_hash: Option<String>,
     },
-    /// Inspect nine roof tiles in file order (indices 0..8, master slots $0A..$12).
+    /// Inspect nine roof tiles in file order (indices 0 to 8, slots $0A to $12).
     InspectRoof {
         #[command(flatten)]
         input: RoofArgs,
     },
-    /// Preview roof pixel edits; applying requires the observed file-state hash.
+    /// Preview roof pixel edits. Use the file state hash to apply them.
     EditRoof {
         #[command(flatten)]
         input: RoofArgs,
@@ -74,12 +75,12 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_hash: Option<String>,
     },
-    /// Inspect master tile pixels, attributes, input hashes and PNG destinations.
+    /// Inspect classic tile pixels, attributes, input hashes and PNG destinations.
     InspectTileset {
         #[command(flatten)]
         input: TilesetArgs,
     },
-    /// Preview a project tileset edit; applying requires the preview's state hash.
+    /// Preview tileset edits. Use the preview state hash to apply them.
     EditTileset {
         #[command(flatten)]
         input: TilesetArgs,
@@ -90,13 +91,13 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_hash: Option<String>,
     },
-    /// Inspect a binary or imported ASM blockset without graphics or a GUI.
+    /// Inspect a binary or assembly blockset without graphics.
     InspectBlockset {
         path: PathBuf,
         #[arg(long)]
         collisions: Option<PathBuf>,
     },
-    /// Preview block edits; --apply writes only after all commands validate.
+    /// Preview block edits. With --apply, the editor writes only if all commands are valid.
     EditBlockset {
         path: PathBuf,
         #[arg(long)]
@@ -109,7 +110,7 @@ pub(crate) enum Action {
         apply: bool,
         #[arg(long)]
         expected_hash: Option<String>,
-        /// Save a binary copy; required for imported CEL assembly.
+        /// Save a binary copy. To save a CEL assembly import, use this option.
         #[arg(long)]
         output: Option<PathBuf>,
         #[arg(long)]
@@ -119,7 +120,8 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_output_collision_hash: Option<String>,
     },
-    /// Preview or create a new zero-filled map. Project constants are not written.
+    /// Preview or create a map with all blocks set to zero. The editor keeps the project
+    /// constants.
     Create {
         #[arg(long)]
         root: PathBuf,
@@ -134,16 +136,16 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_output_hash: Option<String>,
     },
-    /// Inspect dimensions, block IDs and the original content hash.
+    /// Inspect dimensions, block IDs and the source content hash.
     Inspect {
         #[command(flatten)]
         input: MapArgs,
     },
-    /// Validate and preview edits. Files are written only with --apply.
+    /// Preview edits. Use --apply to write the changes.
     Edit {
         #[command(flatten)]
         input: MapArgs,
-        /// File containing an array of paint/fill/replace/swap/resize commands.
+        /// JSON file with an array of paint, fill, replace, swap or resize commands.
         #[arg(long)]
         commands: PathBuf,
         #[arg(long)]
@@ -151,7 +153,7 @@ pub(crate) enum Action {
         #[arg(long)]
         expected_hash: Option<String>,
     },
-    /// Preview or save a binary map copy, including conversion from an ASM .map.
+    /// Preview or save a binary map copy from binary or assembly input.
     SaveAs {
         #[command(flatten)]
         input: MapArgs,
@@ -159,15 +161,15 @@ pub(crate) enum Action {
         output: PathBuf,
         #[arg(long)]
         apply: bool,
-        /// Required when applying over an existing destination; returned by preview.
+        /// Hash from the preview. Use this value to replace an existing file.
         #[arg(long)]
         expected_output_hash: Option<String>,
     },
-    /// Render a master map as a PNG, without a display or GPU.
+    /// Render a classic map to PNG without a display or GPU.
     Render {
         #[command(flatten)]
         input: MapArgs,
-        /// Override the tileset inferred from filename or project metadata.
+        /// Use this tileset in place of the one from the filename or project metadata.
         #[arg(long)]
         tileset: Option<String>,
         #[arg(long)]
@@ -177,7 +179,7 @@ pub(crate) enum Action {
         /// Override automatic map palette selection.
         #[arg(long, value_parser = parse_palette_set)]
         palette: Option<PaletteSet>,
-        /// Optional nine-tile graphic replacement from gfx/tilesets/roofs.
+        /// Name of a roof with nine tiles.
         #[arg(long)]
         roof: Option<String>,
         #[command(flatten)]
@@ -189,7 +191,8 @@ pub(crate) enum Action {
 
 #[derive(Args)]
 pub(crate) struct PngArgs {
-    /// Original PNG transparency behavior: unix (Linux/macOS) or windows; defaults to this host.
+    /// PNG transparency rules for unix (Linux and macOS) or windows. The default is the
+    /// current system.
     #[arg(long, value_parser = parse_png_platform)]
     pub(crate) png_platform: Option<PngPlatform>,
 }

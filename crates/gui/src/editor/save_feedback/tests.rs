@@ -145,7 +145,7 @@ fn save_all_conflict_after_acknowledgment_stops_remaining_writes() {
     dirty_all(&mut h, dir.path());
     h.state_mut().save();
     h.run();
-    // The external edit happens while the source-style success dialog is open.
+    // Change the file externally while the confirmation is open.
     let roof = dir.path().join("gfx/tilesets/roofs/demo.2bpp");
     fs::write(&roof, [0x5a; 144]).unwrap();
     for _ in 0..2 {
@@ -353,8 +353,8 @@ fn save_as_cancellation_and_invalid_destinations_stop_without_false_success() {
         points: vec![Point { x: 0, y: 0 }],
         block: 1,
     });
-    // These are the same result handlers used after native dialogs. Either
-    // blockset chooser cancel is None; no destination has been prepared yet.
+    // Use the result handlers for native dialogs. Cancellation in either blockset dialog
+    // returns None before file preparation.
     for map in [false, true] {
         h.state_mut().save_ui.steps.push_back(SaveStep::Map);
         if map {
@@ -369,8 +369,7 @@ fn save_as_cancellation_and_invalid_destinations_stop_without_false_success() {
         assert_eq!(fs::read_to_string(&source).unwrap(), original);
     }
     let block_copy = dir.path().join("Copy.bin");
-    // A paired destination is mandatory; then reject an invalid collision
-    // extension before either output is committed.
+    // Validate the two paths and the collision extension before the first write.
     for collision_copy in [None, Some(dir.path().join("Bad.blk"))] {
         h.state_mut().save_ui.steps.push_back(SaveStep::Map);
         h.state_mut()

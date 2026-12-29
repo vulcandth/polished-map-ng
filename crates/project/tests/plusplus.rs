@@ -20,7 +20,7 @@ fn expanded_codecs_keep_master_limits_and_bound_allocation() {
     assert_eq!(padded.len(), 512);
     assert_eq!(&padded[0].hues()[..8], &[2; 8]);
     assert_eq!(*padded[511].hues(), [0; 64]);
-    // Eight long blank runs exactly fill 8192 bytes; a ninth exceeds the cap.
+    // Eight long runs of zeros fill 8192 bytes. A ninth exceeds the limit.
     let mut lz = [0xef, 0xff].repeat(8);
     lz.push(255);
     assert_eq!(codecs::decode_attributed_lz_tiles(&lz).unwrap().len(), 512);

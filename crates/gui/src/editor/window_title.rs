@@ -1,5 +1,6 @@
-//! master Main_Window::{open_map,save_as_cb,close_cb}, option-dialogs.h::NEW_MAP_NAME.
-//! LGPL-3.0-only. Keep project filenames out of the fixed application identity.
+//! Window titles from `Main_Window::{open_map,save_as_cb,close_cb}` and `NEW_MAP_NAME` in
+//! `option-dialogs.h`.
+//! LGPL-3.0-only. The project filename has no effect on the application identity.
 use super::*;
 use std::ffi::{OsStr, OsString};
 

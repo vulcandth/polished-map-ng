@@ -1,18 +1,20 @@
-//! Implemented preferences from master/plusplus Main_Window constructor/exit_cb.
-//! LGPL-3.0-only. eframe owns platform storage and native window placement.
+//! Editor preferences from the `Main_Window` constructor and `exit_cb` in the reference
+//! sources.
+//! LGPL-3.0-only. eframe controls storage and window placement.
 use super::*;
 use polished_map_core::PaletteSet;
 use polished_map_project::RoofPaletteLayout;
 use serde::{Deserialize, Serialize};
 
-// One settings key covers both map formats. The application ID selects the folder.
+// The two map formats use one settings key. The application ID selects the folder.
 const KEY: &str = "editor.preferences";
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 pub(super) mod native_startup;
 #[cfg(test)]
 mod restart_tests;
 
-/// Versioned app settings, deliberately excluding documents, colors and UI drafts.
+/// Versioned settings. Documents, palette colors and temporary form data stay outside this
+/// record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Preferences {
@@ -52,8 +54,8 @@ struct Preferences {
     recent_maps: recent_maps::RecentMaps,
 }
 
-// Keep the two established values byte-compatible. As with other unknown
-// settings, an unsupported zoom must preserve the record for a newer build.
+// Keep the two existing values compatible. If the zoom is unknown, keep the original record
+// for a newer version.
 mod stored_zoom {
     use super::*;
 
@@ -187,7 +189,7 @@ impl Editor {
         if let Some(settings) = decoded {
             settings.apply(self);
         } else {
-            // A downgrade or malformed record must not overwrite the user's record.
+            // Keep an invalid record or a record from a newer version unchanged.
             self.preferences_writable = false;
             self.status = "Preferences could not be restored; using defaults and preserving the saved record.".into();
         }
@@ -264,8 +266,8 @@ mod tests {
             } else {
                 egui::Theme::Light
             };
-            // Harness applies its theme after CreationContext. Check the real
-            // startup choice inside the factory, then use the same test theme.
+            // The harness sets its theme after CreationContext. Test the initial theme in the
+            // factory. Use that theme for the test.
             let mut h = Harness::builder()
                 .with_size(Vec2::new(800.0, 600.0))
                 .with_theme(theme)
@@ -537,7 +539,7 @@ mod tests {
             assert!(!restored.state().preferences_writable);
             assert!(restored.state().status.contains("preserving"));
             restored.state_mut().hex = true;
-            // Release the harness's storage borrow before saving the restored app.
+            // Release the storage reference before the restored editor saves its settings.
             let mut editor = std::mem::take(restored.state_mut());
             drop(restored);
             eframe::App::save(&mut editor, &mut storage);
@@ -588,8 +590,8 @@ mod tests {
     #[test]
     fn long_recent_paths_restore_without_opening_files_and_clear_survives_restart() {
         let mut editor = Editor::default();
-        // Ten long paths exceed the old 16 KiB settings cap. No filesystem
-        // access is needed to remember or restore paths to disconnected drives.
+        // Ten long paths exceed 16 KiB. Restore the paths without file access so that
+        // disconnected drives work.
         for i in 0..10 {
             editor
                 .recent_maps

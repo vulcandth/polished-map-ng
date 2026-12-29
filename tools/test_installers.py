@@ -1,4 +1,4 @@
-"""Exercise packaging contracts on any host. Native installers run on their CI hosts."""
+"""Test package contents on any host. Run each native installer on its CI platform."""
 
 import hashlib
 import json
@@ -77,7 +77,7 @@ class InstallerTests(unittest.TestCase):
                          {COMMAND, CLI})
 
     def test_disk_image_contains_the_zip_app_and_its_sibling_files(self):
-        # Simulate the system mount without requiring Windows symlink privileges.
+        # Simulate the system mount without the Windows symbolic link privilege.
         self.info["target"] = "aarch64-apple-darwin"
         bundle = self.package / macos.APP / "Contents"
         bundle.mkdir(parents=True)

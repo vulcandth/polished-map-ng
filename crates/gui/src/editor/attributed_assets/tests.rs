@@ -486,8 +486,8 @@ fn real_plusplus_open_palette_edit_and_save_copy_use_shared_gui() {
         .unwrap();
     assets.tiles.verify_unchanged().unwrap();
     assets.blocks.verify_unchanged().unwrap();
-    // Exercise the real project's block draft, then persist its accepted model
-    // to separate temporary paths. Never save edits back into the pinned fixture.
+    // Edit a block draft from the project. Save the result to temporary files to protect the
+    // reference project.
     crate::editor::block_workflow_tests::open_block(&mut h, 0);
     h.get_by_label("Tile $0:01").click();
     h.run();
@@ -608,8 +608,8 @@ fn real_plusplus_tile_and_roof_gui_edits_save_and_reopen_copied_assets() {
     h.step();
     wait(&mut h);
     assert!(h.state().allow_512);
-    // Switch compound tilesets and roof overlays, then return before the edit/save
-    // checks below. All candidates live in the copied project, never the fixture.
+    // Change the tileset and roof in the project copy. Restore the selection before the save
+    // tests.
     for (item, from, to) in [
         ("Change Tileset…", name, alternate_name),
         ("Change Roof…", "new_bark", "violet"),

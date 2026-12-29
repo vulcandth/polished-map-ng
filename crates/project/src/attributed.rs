@@ -1,13 +1,14 @@
-//! Project documents for separate block-occurrence attributes and raw graphics.
-//! Adapted from pinned plusplus config.cpp, option-dialogs.cpp, colors.cpp and
-//! metatileset.cpp; LGPL-3.0-only. Shares editing/codecs/guarded persistence,
-//! with the classic model, without converting either on disk.
+//! Project files for attributed blocks and raw graphics.
+//! See `config.cpp`, `option-dialogs.cpp`, `colors.cpp` and `metatileset.cpp` in Polished
+//! Map++. LGPL-3.0-only.
+//! The two formats share edit operations, codecs and file checks. No file conversion is
+//! necessary.
 //!
-//! Use [`crate::detect_map_format`] before choosing a storage adapter.
-//! Graphics and roofs share discovery, decoding and staged output.
-//! [`BlocksetDocument`] guards paired offsets/attributes/collisions,
-//! [`TilesetDocument`] owns raw graphics, and [`PaletteDocument`] owns eight
-//! game palettes. All mutations use the validated core models.
+//! Call [`crate::detect_map_format`] to select the adapter. Graphics and roofs share file
+//! search, decoding and output preparation.
+//! [`BlocksetDocument`] keeps offsets, attributes and collisions together. [`TilesetDocument`]
+//! owns the raw graphics.
+//! [`PaletteDocument`] has eight palettes per set. The core models check edits.
 
 use crate::ProjectError;
 use std::path::Path;
@@ -30,10 +31,11 @@ pub use palettes::{MapPalettePlan, PaletteDocument, PaletteOptions};
 pub use roof::{RoofDocument, list_roofs};
 pub use tileset::TilesetDocument;
 
-/// Read PNG, 2bpp, CHR or LZ graphics up to the attributed tile capacity.
+/// Read PNG, 2bpp, CHR or LZ graphics for attributed blocks.
 ///
 /// # Errors
-/// Reports invalid paths, malformed tile data and oversized inputs.
+/// Returns an error for an invalid path, a read failure, incorrect tile data or a file above
+/// the size limit.
 pub fn read_tiles(
     path: &Path,
     platform: crate::PngPlatform,

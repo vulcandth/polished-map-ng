@@ -1,6 +1,7 @@
-//! ID labels adapted from pinned master map-buttons.cpp and utils.cpp.
-//! LGPL-3.0-only. Status fields are implemented in status_bar.rs.
-//! The global display base deliberately does not change event-script formats.
+//! ID labels from `map-buttons.cpp` and `utils.cpp` in the classic reference source.
+//! LGPL-3.0-only.
+//! See `status_bar.rs` for status fields. The display base has no effect on the script file
+//! format.
 use super::*;
 
 fn id_text(id: u8, hex: bool) -> String {
@@ -45,7 +46,7 @@ pub(super) fn outlined_number(
     outline: Color32,
     color: Color32,
 ) {
-    // The source uses Courier Bold at 14 in both zoom modes.
+    // The source uses Courier Bold at 14 in the two zoom modes.
     let font = fonts::mono_bold(painter.ctx(), 14.0);
     for delta in [
         Vec2::new(-1.0, -1.0),

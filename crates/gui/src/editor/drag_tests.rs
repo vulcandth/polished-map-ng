@@ -329,9 +329,8 @@ fn asset_drag_feedback_matches_selection_border_geometry() {
                 ["GRAY color 1", "GRAY color 2"]
             }
         };
-        // These drag snapshots use Windows order on every host. The dedicated
-        // form geometry tests cover both orders. CI 40816806957 differed only
-        // in native-default OK/Cancel labels; do not relax pixel thresholds.
+        // Use Windows button order on every host for these drag tests. Form layout tests cover
+        // the two button sequences.
         if let Some(form) = h.state_mut().tileset_form.as_mut() {
             form.windows_buttons = true;
         }
@@ -566,7 +565,7 @@ fn batched_transfers_cancel_outside_on_focus_loss_and_when_disabled() {
         h.run();
         assert_eq!(pixels(&h, false, 0), [1; 64], "{reason}");
         assert_eq!(pixels(&h, false, 1), [2; 64], "{reason}");
-        // Returning without a new press must never revive a cancelled transfer.
+        // A canceled drag must stay inactive until the next press.
         h.input_mut().events.push(egui::Event::PointerMoved(to));
         h.run();
         assert_eq!(pixels(&h, false, 0), [1; 64]);

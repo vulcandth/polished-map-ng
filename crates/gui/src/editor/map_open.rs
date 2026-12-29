@@ -1,4 +1,5 @@
-//! Open/New selection and asynchronous map loading; upstream Main_Window. LGPL-3.0-only.
+//! Map selection and background work for Open and New. See `Main_Window` in the reference
+//! sources. LGPL-3.0-only.
 use super::*;
 
 impl Editor {
@@ -13,7 +14,7 @@ impl Editor {
         }
     }
 
-    // Open and its accepted-discard continuation must use the same extension filter.
+    // Use the same extension filter before and after the user discards changes.
     pub(super) fn open_map_picker(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
             .add_filter("Map blocks", &["ablk", "blk", "map"])
@@ -34,13 +35,13 @@ impl Editor {
         }
     }
 
-    /// Prepare New Map options for a project directory without creating files.
-    /// The normal dialog validation and adoption guards still apply.
+    /// Prepare New Map options for a project directory. This step creates no files. The usual
+    /// dialog and document checks also apply.
     pub fn prepare_new_in(&mut self, root: PathBuf) {
         self.prepare_map_options(root, None);
     }
 
-    /// Prepare Open options for a selected path without replacing the active map.
+    /// Prepare Open options for the selected path. Keep the active map until confirmation.
     pub fn prepare_open(&mut self, path: PathBuf) {
         let root = match polished_map_project::try_find_project_root(&path) {
             Ok(Some(root)) => root,
@@ -88,8 +89,8 @@ impl Editor {
         let (sender, receiver) = mpsc::channel();
         let ctx = ctx.clone();
         let mut palettes = self.palettes_for_open(form.storage);
-        // Start each destination from the user's choice. A previous map's
-        // automatic Indoor or Custom slot is not a new user preference.
+        // Start with the last manual choice. An automatic Indoor or Custom selection applies
+        // only to its map.
         if let Some(preferred) = self.preferred_palette {
             palettes.select(preferred);
         }

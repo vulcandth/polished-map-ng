@@ -1,4 +1,4 @@
-//! Observed PNG destinations for master's Print export workflow.
+//! PNG destinations for the Print commands.
 use crate::{ProjectError, SaveTarget};
 use sha2::{Digest, Sha256};
 use std::{
@@ -7,8 +7,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Destination observed before an overwrite decision. Unlike map/asset imports,
-/// screenshots may exceed eight MiB; hashes stream with a 256-MiB upper bound.
+/// PNG destination before the overwrite decision. Screenshots can exceed the usual 8 MiB asset
+/// limit.
+/// The hash calculation reads up to 256 MiB of file content.
 #[derive(Clone, Debug)]
 pub struct PngExportTarget {
     pub(crate) observed: SaveTarget,
@@ -20,7 +21,7 @@ impl PngExportTarget {
     pub fn path(&self) -> &Path {
         self.observed.path()
     }
-    /// Whether the destination existed at observation time.
+    /// True if the destination existed at observation time.
     pub fn exists(&self) -> bool {
         self.observed.exists()
     }
@@ -28,16 +29,19 @@ impl PngExportTarget {
     pub fn content_hash(&self) -> Option<String> {
         self.observed.content_hash()
     }
-    /// A chooser may have confirmed the spelling without `.png`, rather than
-    /// the actual destination; callers must confirm that existing file too.
+    /// True if the function added an extension. If the new path exists, confirm that
+    /// destination independently.
     pub fn extension_added(&self) -> bool {
         self.extension_added
     }
 }
 
-/// Add `.png` only if the basename contains no extension, as in add_dot_ext.
-/// An existing suffix (including a leading dot) is preserved; the data is PNG.
-/// This observes the destination and does not grant overwrite consent.
+/// Examine the destination without permission to replace it. If the filename contains no dot,
+/// add `.png`.
+/// Keep any existing suffix or initial dot. The output format is always PNG.
+///
+/// # Errors
+/// Rejects an invalid path, a file above 256 MiB and file access errors.
 pub fn prepare_png_export(path: &Path) -> Result<PngExportTarget, ProjectError> {
     let name = path.file_name().ok_or_else(|| ProjectError::Format {
         path: path.into(),

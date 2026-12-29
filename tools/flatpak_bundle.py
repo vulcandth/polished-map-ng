@@ -1,4 +1,4 @@
-"""Build a local NG Flatpak from the verified Linux development package."""
+"""Build a local Flatpak from the verified Linux development package."""
 
 import hashlib
 from pathlib import Path
@@ -14,7 +14,7 @@ BRANCH = "development"
 
 
 def stage(package: Path, build: Path) -> None:
-    """Prepare a precompiled Flatpak without installing a second compiler SDK."""
+    """Prepare a Flatpak from the existing binary without a second compiler SDK."""
     stage_linux(package, build / "files")
     (build / "metadata").write_text(
         f"[Application]\nname={APP_ID}\n"
@@ -36,8 +36,8 @@ def bundle(output: Path) -> None:
         build = root / "build"
         repo = root / "repo"
         stage(root / COMMAND, build)
-        # Projects reference sibling directories and ASM includes. A single
-        # document portal grant cannot supply those files.
+        # Projects can refer to adjacent directories and assembly files. Access to a single
+        # document cannot cover all these files.
         subprocess.run(["flatpak", "build-finish", f"--command={COMMAND}",
                         "--share=ipc", "--socket=wayland", "--socket=fallback-x11",
                         "--device=dri", "--share=network", "--filesystem=home", build], check=True)

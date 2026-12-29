@@ -1,5 +1,6 @@
-//! Integer controls following master hex-spinner.cpp and FLTK 1.4.5
-//! Fl_Spinner/Fl_Input/Fl_Repeat_Button. See NOTICE.md and LICENSES/FLTK.txt.
+//! Integer controls from `hex-spinner.cpp` and FLTK 1.4.5 `Fl_Spinner`, `Fl_Input` and
+//! `Fl_Repeat_Button`.
+//! See `NOTICE.md` and `LICENSES/FLTK.txt`.
 use eframe::egui;
 use egui::{Key, Modifiers, Response, Sense, TextBuffer, Ui, Vec2, Widget};
 use std::ops::RangeInclusive;
@@ -15,7 +16,7 @@ struct EditState {
     repeat: Option<(bool, f64)>,
 }
 
-/// Discard uncommitted text too when a middle-click restores a default.
+/// Discard the text draft when a middle click restores the default.
 pub(in crate::editor) fn reset_text(ctx: &egui::Context, id: egui::Id) {
     ctx.data_mut(|d| d.remove::<EditState>(id));
 }
@@ -98,8 +99,8 @@ fn raw_number(text: &str, hex: bool) -> i64 {
         })
         .count();
     let digits = &digits[..end];
-    // Incomplete edits (empty/sign-only) have strtol/atof's zero value. Bound
-    // oversized input without inheriting C's platform-dependent overflow.
+    // Empty text or a sign alone gives zero, as in strtol and atof.
+    // Limit large values to prevent platform differences on overflow.
     let magnitude = if digits.is_empty() {
         0
     } else {
@@ -169,8 +170,7 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
             .override_font_id
             .clone()
             .unwrap_or_else(|| egui::TextStyle::Body.resolve(ui.style()));
-        // ui.put supplies the measured source width; flowing forms retain their
-        // existing minimum sizing until their client geometry is ported.
+        // Limit the normal control width to the space that the form supplies.
         let minimum = ui.spacing().interact_size.x + 2.0 * ui.spacing().button_padding.x;
         let size = Vec2::new(minimum.min(ui.available_width()), 22.0);
         let (id, area) = ui.allocate_space(size);
@@ -184,8 +184,8 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
                 ..Default::default()
             });
         let active = ui.is_enabled() && ui.input(|i| i.focused) && !ui.ctx().any_popup_open();
-        // Pointer activation may focus an arrow for Space repeat. Leave the
-        // whole spinner as one unit when resuming keyboard traversal.
+        // A pointer press can focus an arrow for Space repeats. Tab must treat the spinner as
+        // one control.
         if active && ui.input(|i| i.key_pressed(Key::Tab)) {
             ui.memory_mut(|m| {
                 if m.has_focus(id.with(true)) || m.has_focus(id.with(false)) {
@@ -201,8 +201,8 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
         let mut pasted = false;
         let mut key_steps = Vec::new();
         if group_focused {
-            // FLTK validates a key before replacing the selection. Rejecting it
-            // in TextBuffer alone is too late: TextEdit has already deleted it.
+            // Test a key before TextEdit replaces the selection. By the time TextBuffer sees
+            // the key, the selection is gone.
             let selection = egui::TextEdit::load_state(ui.ctx(), id)
                 .and_then(|s| s.cursor.char_range())
                 .map(|r| r.sorted_cursors())
@@ -280,7 +280,8 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
         }
         let mut stepped = false;
         if !key_steps.is_empty() && !self.hex {
-            // Fl_Spinner_Input commits/clips before passing arrows to its parent.
+            // Fl_Spinner_Input applies the value limits before it sends arrow keys to the
+            // parent.
             value = parse(&state.text, false, &self.range);
         }
         for up in key_steps {
@@ -415,7 +416,7 @@ impl<T: egui::emath::Numeric> Widget for IntegerInput<'_, T> {
         let mut response = output.response.response;
         response.rect = area;
         response.interact_rect = area.intersect(ui.clip_rect());
-        // Text edits are drafts: report changes only when the numeric value commits.
+        // Keep text as a draft. Report a change only when the control accepts the number.
         response.flags.remove(egui::response::Flags::CHANGED);
         if value != old {
             response.mark_changed();

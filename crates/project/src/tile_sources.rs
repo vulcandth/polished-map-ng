@@ -1,6 +1,6 @@
-//! Compound graphics layout from the pinned Tileset::read_graphics and
-//! Config::tileset_{before,after}_path. Both models load the same source parts.
-//! Only the storage adapter knows how to assign tile slots and trim a region.
+//! Compound graphics from `Tileset::read_graphics` and `Config::tileset_{before,after}_path`.
+//! The two formats read the same parts. Each adapter assigns tile slots and trims the output
+//! for its format.
 use crate::{
     PngPlatform, ProjectError, ProjectFormat, SaveTarget,
     asset_paths::ProjectRoot,
@@ -18,8 +18,8 @@ pub(crate) struct Part {
     pub count: Option<usize>,
 }
 
-/// Raw parts are deliberately separate from padding. A missing tile and a
-/// defined, blank tile can produce different trim and export decisions.
+/// Keep the source separate from padding. A missing tile and a defined blank tile can give
+/// different results on export.
 pub(crate) struct TileSources {
     pub before: Vec<Tile>,
     pub main: Vec<Tile>,
@@ -27,7 +27,7 @@ pub(crate) struct TileSources {
     pub main_offset: usize,
     pub after_offset: usize,
     pub parts: Vec<Part>,
-    // Classic callers expose input observations in discovery order (main first).
+    // Classic callers list source files in search order with the main file first.
     pub sources: Vec<SaveTarget>,
 }
 
@@ -89,8 +89,8 @@ impl TileSources {
             (suffix, after_source, after_offset, None),
         ] {
             if !stem.is_empty() {
-                // Classic export rejects empty fixed regions. Raw sheets trim
-                // an empty optional region from the current definition flags.
+                // For a classic export, use data in fixed regions. Raw sheets use the tile
+                // definition flags to trim empty optional regions.
                 let count = count.filter(|&n| n != 0 || format == ProjectFormat::Master);
                 parts.push(Part {
                     output: project
@@ -113,8 +113,8 @@ impl TileSources {
     }
 }
 
-/// Encode every output before starting a transaction. Repeated file names
-/// would otherwise let one part overwrite a different part of the same sheet.
+/// Encode all outputs before the first write. Reject duplicate paths so that each part has its
+/// own file.
 pub(crate) fn encode_parts(
     parts: &[Part],
     palette_path: Option<&Path>,

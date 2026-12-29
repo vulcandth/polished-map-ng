@@ -1,6 +1,8 @@
-//! Original dialog artwork and maintainer-selected application artwork.
-//! Source placement: Modal_Dialog::refresh, FL_ALIGN_CENTER and Main_Window icon.
-//! See assets/{artwork,application}/NOTICE.md and docs/artwork-inventory.json.
+//! Dialog artwork and application icons.
+//! For the original layout, see `Modal_Dialog::refresh`, `FL_ALIGN_CENTER` and the
+//! `Main_Window` icon.
+//! For credits, see `assets/{artwork,application}/NOTICE.md` and
+//! `docs/artwork-inventory.json`.
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -25,8 +27,8 @@ impl Image {
         if !ui.is_rect_visible(slot) {
             return;
         }
-        // Source pictures are 48px centered inside 50px slots: one-point inset.
-        // Draw integer pixel cells to retain hard edges at either DPI scale.
+        // The 48-pixel images have a one-point margin in the 50-point area.
+        // Draw full pixel cells to keep edges sharp at the two scales.
         let origin = slot.center() - Vec2::splat(24.0);
         let scale = ui.ctx().pixels_per_point();
         let origin = Pos2::new(
@@ -51,9 +53,9 @@ impl Image {
     }
 }
 
-/// Selected single-tree artwork for the desktop window adapter.
-/// The 64px fallback scales the supplied 32px image; Windows uses the same
-/// artwork in a multi-resolution resource. See assets/application/NOTICE.md.
+/// The desktop window icon shows one tree.
+/// The 64-pixel image is a copy of the 32-pixel image at twice the size.
+/// Windows uses an icon resource with more than one size. See `assets/application/NOTICE.md`.
 pub fn application_icon() -> egui::IconData {
     egui::IconData {
         rgba: include_bytes!("../../assets/application/window.rgba").to_vec(),
@@ -62,9 +64,10 @@ pub fn application_icon() -> egui::IconData {
     }
 }
 
-/// eframe installs a supplied viewport icon over the native Dock icon. Its
-/// explicit empty icon leaves AppKit's multiresolution bundle artwork intact.
-/// A missing icon instead requests eframe's own default logo.
+/// Select the window icon.
+/// A supplied image replaces the macOS Dock icon. An empty image keeps the icon from the
+/// application bundle.
+/// Without the image, eframe uses its own logo.
 pub(super) fn viewport_icon() -> egui::IconData {
     #[cfg(target_os = "macos")]
     {
@@ -87,9 +90,10 @@ fn has_bundle_icon(exe: &std::path::Path) -> bool {
         .is_some_and(|contents| contents.join("Resources/app.icns").is_file())
 }
 
-/// egui's single RGBA icon cannot preserve an ICO's size-specific artwork.
-/// Use the selected resource for Windows' small and task-switcher icons, at the
-/// window's native DPI. Winit owns the handles; its safe API also releases them.
+/// Select the Windows title bar and task switcher icons at the window DPI.
+/// The ICO contains a separate image for each size. A single RGBA image loses these
+/// differences.
+/// Winit owns and releases the icon handles.
 pub(super) fn install_window_icons(ctx: &egui::Context) {
     #[cfg(windows)]
     {

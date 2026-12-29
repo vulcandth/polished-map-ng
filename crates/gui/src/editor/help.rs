@@ -1,6 +1,6 @@
-//! Pinned master/plusplus Help_Window and HTML_View, LGPL-3.0-only.
-//! Current NG guide is generated from assets/help/ng-help.html by help_assets.py.
-//! Pinned upstream manuals remain attributed reference evidence.
+//! Help window. See `Help_Window` and `HTML_View` in the reference sources. LGPL-3.0-only.
+//! `help_assets.py` generates the document from `assets/help/ng-help.html`. The original
+//! manuals remain available for comparison.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -37,9 +37,8 @@ fn document() -> &'static [Block] {
     DOCUMENT.get_or_init(|| document_for(std::env::consts::OS))
 }
 
-/// Select the text once before laying it out or indexing it for Find.
-/// Only explicit command tokens change. Ctrl-drag and Ctrl+digit always
-/// refer to the physical Control key, including on a Mac.
+/// Select the platform text before layout and search. Change only explicit command tokens.
+/// Ctrl+drag and Ctrl+digit use the physical Control key on all platforms.
 fn document_for(platform: &str) -> Vec<Block> {
     let (app, command, alt) = match platform {
         "windows" => ("polished-map-ng.exe", "Ctrl", "Alt"),
@@ -144,7 +143,7 @@ impl HelpWindow {
 
     fn content(&mut self, ui: &mut egui::Ui, blocks: &[Block]) {
         let area = ui.max_rect();
-        // Native Help has no enclosing panel to paint the margins or footer.
+        // Native Help has no outer panel to paint the margins and footer.
         ui.painter().rect_filled(area, 0.0, ui.visuals().panel_fill);
         #[cfg(test)]
         {
@@ -163,9 +162,9 @@ impl HelpWindow {
                 .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
                 .inner_margin(4.0)
                 .show(ui, |ui| {
-                    // Reserve the scrollbar gutter on the first frame as well
-                    // as during resize. Text wrapping cannot depend on the
-                    // previous frame's content height or scrollbar animation.
+                    // Reserve the scrollbar width from the first frame and during resize.
+                    // The previous document height and scrollbar animation must not change the
+                    // line breaks.
                     let mut scroll = egui::ScrollArea::vertical()
                         .scroll_bar_visibility(
                             egui::scroll_area::ScrollBarVisibility::AlwaysVisible,

@@ -1,5 +1,6 @@
-//! External script editing adapted from master main-window.cpp::view_event_script.
-//! LGPL-3.0-only. Launch only in response to an explicit user action.
+//! Open saved scripts in the system application. See `main-window.cpp::view_event_script` in
+//! the classic reference source.
+//! LGPL-3.0-only. Open a script only on an explicit user request.
 use std::{
     fmt, io,
     num::NonZeroUsize,
@@ -7,15 +8,15 @@ use std::{
 };
 
 #[derive(Debug)]
-/// Failure to validate or dispatch an external script-editor request.
+/// A request to open a script failed a check or a system call.
 pub enum ScriptOpenError {
-    /// A requested line was zero; editor line numbers are one-based.
+    /// The request specified line zero. Line numbers start at one.
     InvalidLine,
     /// The resolved path is not a regular file.
     NotFile,
-    /// File resolution or launching the system opener failed.
+    /// The system could not resolve the path or start the application.
     Io(io::Error),
-    /// The system opener reported a failure or the platform is unsupported.
+    /// The system application failed or the platform has no adapter.
     Platform(String),
 }
 impl fmt::Display for ScriptOpenError {
@@ -42,14 +43,14 @@ impl From<io::Error> for ScriptOpenError {
     }
 }
 
-/// A request opens the saved file; it never writes unsaved GUI edits.
+/// A request to open the saved file. It leaves editor drafts and the file unchanged.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScriptOpenRequest {
     path: PathBuf,
     line: Option<NonZeroUsize>,
 }
 impl ScriptOpenRequest {
-    /// Prepare a request without opening or reading the file.
+    /// Prepare a request without file access.
     ///
     /// # Errors
     /// Returns [`ScriptOpenError::InvalidLine`] if `line` is `Some(0)`.
@@ -59,18 +60,24 @@ impl ScriptOpenRequest {
             .transpose()?;
         Ok(Self { path, line })
     }
-    /// Path supplied by the caller; canonicalization happens when opening.
+    /// Path from the caller. The system resolves it when [`Self::open`] runs.
     pub fn path(&self) -> &Path {
         &self.path
     }
-    /// Requested one-based line, or `None` to leave placement to the editor.
+    /// Optional line number from the caller. Line numbers start at one. The native launchers
+    /// pass only the path.
     pub fn line(&self) -> Option<usize> {
         self.line.map(NonZeroUsize::get)
     }
 
-    /// Blocking desktop operation: call on a worker thread, never the GUI thread.
-    /// Success means the OS opener accepted/completed the request, not that a
-    /// particular editor is visible or has navigated to the requested line.
+    /// Open the saved file through the system application. This call blocks. Use a worker
+    /// thread.
+    /// Success confirms the system request only. The editor can open later.
+    ///
+    /// # Errors
+    /// Returns an error if the path does not resolve to a regular file or the system cannot
+    /// open it.
+    /// An unsupported platform also returns an error.
     pub fn open(&self) -> Result<(), ScriptOpenError> {
         let path = self.file_path()?;
         #[cfg(windows)]
@@ -108,8 +115,8 @@ impl ScriptOpenRequest {
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 fn desktop_command(path: &Path) -> std::process::Command {
-    // Canonical absolute paths cannot be interpreted as options or URLs.
-    // No shell: spaces, quotes, dollars and non-UTF8 path bytes remain data.
+    // Use a canonical absolute path so it cannot act as an option or URL.
+    // Pass it directly to keep spaces, quotes, dollar signs and non-UTF-8 bytes unchanged.
     let mut command = std::process::Command::new(if cfg!(target_os = "macos") {
         "/usr/bin/open"
     } else {

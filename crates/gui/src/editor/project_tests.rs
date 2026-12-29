@@ -1,4 +1,4 @@
-//! Exercise automatic context through actual Open/New dialogs and load workers.
+//! Test project and format detection through Open, New and the load workers.
 use super::*;
 use documents::Storage;
 use egui_kittest::{
@@ -62,7 +62,7 @@ fn editor_at_scale(scale: f32) -> Harness<'static, Editor> {
         .build_eframe(|cc| Editor::new(cc))
 }
 
-/// Create an asset directory alias without requiring Windows Developer Mode.
+/// Create a directory alias without Windows Developer Mode.
 #[cfg(any(unix, windows))]
 pub(super) fn link_directory(target: &Path, link: &Path) {
     #[cfg(unix)]
@@ -150,7 +150,7 @@ fn open(h: &mut Harness<'_, Editor>, path: &Path, storage: Storage) {
     assert!(form.ready(), "{:?}", form.detection_error);
     assert!(form.storage == storage);
     submit(h);
-    // Edited cached palettes still require the existing import decision.
+    // For edited palettes in the cache, keep the usual import prompt.
     for _ in 0..4 {
         if h.state().pending_open.is_none() {
             break;
@@ -250,8 +250,8 @@ fn native_print_copy_works_after_automatic_storage_changes() {
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::P);
         h.run();
         assert!(h.state().print_form.is_some());
-        // egui-winit translates native Ctrl/Cmd+C key-down into Copy, while
-        // key-up and modifier release can arrive in the same frame.
+        // egui-winit converts Ctrl+C or Cmd+C to Copy. The key and modifier releases can
+        // arrive in the same frame.
         h.input_mut().events.extend([
             egui::Event::Copy,
             egui::Event::Key {
@@ -594,7 +594,7 @@ fn chr_assets_roof_previews_and_reload_use_the_same_source_policy() {
     assert!(loaded.document.map().can_undo());
     assert!(!root.join("MAPDATA/modern.png").exists());
     assert!(!root.join("gfx/tilesets/roofs/legacy.png").exists());
-    // MAPDATA now exists, but the selected classic asset lives under gfx.
+    // MAPDATA exists, but the selected classic asset is under gfx.
     open(
         &mut h,
         &root.join("Classic.2x1.classic.blk"),
@@ -719,7 +719,7 @@ fn failed_or_cancelled_open_preserves_active_document_and_history() {
     h.get_by_label("Cancel").click();
     h.run();
     assert!(h.state().open_form.is_none());
-    // Detection still identifies attributed, but its selected attributes are malformed.
+    // The format is attributed. The selected attribute file contains errors.
     fs::write(dir.path().join("data/tilesets/modern_attributes.bin"), [0]).unwrap();
     h.state_mut().prepare_open(modern);
     submit(&mut h);
@@ -831,7 +831,7 @@ fn monochrome_and_priority_follow_each_tileset() {
     assert!(!h.state().palette_monochrome());
     assert!(h.state().can_show_priority());
     let modern = root.join("Modern.2x1.modern.ablk");
-    // Attributed priority is inherent, even when classic priority was off.
+    // Attributed tiles have priority data even if the classic option was off.
     h.get_by_label("Options").click();
     h.run();
     h.get_by_label("Tile Priority").click();
@@ -843,7 +843,7 @@ fn monochrome_and_priority_follow_each_tileset() {
         (&classic, Storage::TilePaletteMap, true, true),
     ] {
         open(&mut h, file, storage);
-        // Classic priority may be opt-in until the project supplies priority tiles.
+        // Classic priority is optional until the project supplies priority tiles.
         let allowed = capable && (!editable || h.state().allow_priority);
         let checked = |value| {
             Some(if value {
@@ -927,8 +927,8 @@ fn new_map_uses_selected_assets_and_shared_map_requires_actual_context() {
     h.state_mut().start_load(form, &ctx);
     assert!(h.state().loading.is_none());
     assert!(!h.state().open_form.as_ref().unwrap().ready());
-    // The direct invalid-submit guard produced an error; dismiss it before
-    // exercising a corrected selection through the actual Open dialog.
+    // Dismiss the error from the invalid selection. Use the Open dialog for the corrected
+    // selection.
     assert!(h.state_mut().error.take().is_some());
     let form = h.state_mut().open_form.as_mut().unwrap();
     form.tileset = "modern".into();
@@ -947,7 +947,7 @@ fn asm_map_uses_occurrence_assets_and_saves_only_to_explicit_binary_target() {
     let path = dir.path().join("Source.2x1.modern.map");
     let source = b"\tdb 0, 1 ; source remains untouched\n";
     fs::write(&path, source).unwrap();
-    // ASM imports have no binary-map header owner; select their actual tileset.
+    // An assembly import has no binary map header. Select its tileset explicitly.
     h.state_mut().prepare_open(path.clone());
     let form = h.state_mut().open_form.as_mut().unwrap();
     form.tileset = "modern".into();
@@ -1151,7 +1151,7 @@ fn project_options_align_labels_controls_and_keep_roof_override_on_cancel() {
                 "missing right padding: {right}, {rect:?}"
             );
         }
-        // Avoid machine-specific fixture paths in visual baselines.
+        // Keep local paths out of reference images.
         h.state_mut().open_form.as_mut().unwrap().root = "example-project".into();
         h.state_mut().open_form.as_mut().unwrap().choices_root = "example-project".into();
         h.remove_cursor();
@@ -1287,8 +1287,8 @@ fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
          map Classic, TILESET_CLASSIC, GATE, LANDMARK_NEXT, MUSIC, FALSE, PALETTE_AUTO\n",
     )
     .unwrap();
-    // Each set has a unique red value. The landmark overrides four groups,
-    // while the fifth (Indoor) must continue to come from the base table.
+    // Each set has a different red value. The landmark replaces four groups. Indoor must come
+    // from the base table.
     for (file, sets) in [("bg_tiles", 5), ("park", 4)] {
         let mut table = String::new();
         for (index, name) in ["morn", "day", "nite", "eve", "indoor"]
@@ -1367,8 +1367,8 @@ fn review_real_palette_warp_destinations() {
     let copy = tempfile::tempdir().unwrap();
     let root = copy.path();
     real_assets::copy_inputs(&source, root);
-    // Five destinations share one block file at the pinned revision. Give
-    // the copy its map name to isolate palette import from alias lookup (#153).
+    // Five destinations share a block file at this revision. Use the map name for the copy to
+    // test palette import independently of aliases (#153).
     fs::copy(
         root.join("maps/SafariZoneRestHouse.ablk"),
         root.join("maps/SafariZoneWestRestHouse2.ablk"),
@@ -1391,8 +1391,8 @@ fn review_real_palette_warp_destinations() {
         );
         assert_eq!(h.state().palette_document().selected(), expected, "{map}");
     }
-    // The pinned project has the same Facility / Safari Zone / Day layout
-    // as the newer SafariZoneWestSecretHouse example.
+    // The test project uses the same Facility, Safari Zone and Day options as
+    // SafariZoneWestSecretHouse.
     let palettes = h.state().palette_document();
     assert_eq!(palettes.colors(PaletteSet::Indoor)[0][0], [247, 231, 214]);
     assert_eq!(palettes.colors(PaletteSet::Custom)[0][0], [255, 173, 115]);

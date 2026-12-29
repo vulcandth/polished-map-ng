@@ -1,5 +1,6 @@
-//! master Main_Window::open_map imports into a shared palette session.
-//! LGPL-3.0-only. Keep the previous map until all import decisions and previews succeed.
+//! Palette imports from `Main_Window::open_map` in the classic reference source.
+//! LGPL-3.0-only.
+//! Keep the previous map until all import decisions and previews succeed.
 use super::*;
 
 impl Loaded {
@@ -22,8 +23,8 @@ impl Loaded {
         }.map_err(|error| error.to_string())
     }
 
-    /// Stop before replacing edited colors. The caller can prompt for a
-    /// decision or keep the previous document if it cannot ask for consent.
+    /// Stop before you replace edited colors. The caller can ask the user. If no prompt is
+    /// available, keep the previous document.
     pub(super) fn resolve_imports(&mut self, warnings: &mut Vec<String>) -> Result<bool, String> {
         while let Some(step) = self.pending_import().filter(|p| !p.is_finished()) {
             if step.next_import_path().is_some()
@@ -73,8 +74,9 @@ impl Editor {
         }
     }
 
-    /// Validate and render first. Only then switch palette caches, update
-    /// document capabilities and drop any gestures tied to the old blocks.
+    /// Validate the data. Render the result before the change. Then change the palette cache
+    /// and available commands.
+    /// Clear gestures that refer to the previous blocks.
     pub(super) fn finish_assets(
         &mut self,
         loaded: &mut Loaded,
@@ -127,8 +129,8 @@ impl Editor {
                     .unwrap_or_else(|| loaded.document.path().to_owned()),
             );
         }
-        // Map_Options_Dialog inventories roofs when opening a project. Cache
-        // availability once; never scan the filesystem while painting controls.
+        // Map_Options_Dialog checks roofs when the project opens. Keep the result to avoid
+        // file access during display.
         self.roof_choices_available = loaded.tileset_location().is_some_and(|(root, _)| {
             polished_map_project::list_roofs(root).is_ok_and(|names| !names.is_empty())
         });

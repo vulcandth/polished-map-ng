@@ -1,5 +1,6 @@
-//! Block sidebar rendering, selection and dragging; upstream main-window.cpp/map-buttons.cpp.
-//! LGPL-3.0-only. Source revisions are pinned in upstream.lock.toml.
+//! Block sidebar display, selection and drag operations from `main-window.cpp` and
+//! `map-buttons.cpp`.
+//! LGPL-3.0-only. See `upstream.lock.toml` for the revisions.
 use super::*;
 use block_hotkeys::BlockInput;
 
@@ -85,9 +86,9 @@ impl Editor {
                     && (id as usize) < self.textures.len())
                 .then_some(id as u8)
             };
-            // Metatile_Button sends its release callback to the pressed button;
-            // select_metatile_cb acts only if the pointer is still over it.
-            // Keep that cell identity even though egui uses one sidebar region.
+            // Metatile_Button sends the release to the original button. select_metatile_cb
+            // checks that the pointer stays over it.
+            // Keep the initial cell even with one egui region for the sidebar.
             let picking = pointer::enabled(ui) && !pan.handled;
             if picking {
                 let pick = |pos| hit(pos).filter(|_| pointer::on_layer(ui, pos));

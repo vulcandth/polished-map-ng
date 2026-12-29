@@ -1,7 +1,7 @@
-"""Check headless dependencies and native GUI adapters without dev edges.
+"""Test the CLI and native editor dependencies without test features.
 
-This verifies compile-time wiring, not OS clipboard or browser operation. Run
-on each CI host, or supply --target to inspect another supported target graph.
+Run on each CI host or use --target for another platform.
+This check covers build features. Test the clipboard and browser on the actual desktop.
 """
 import argparse
 from pathlib import Path
@@ -15,7 +15,7 @@ def run(*args):
 
 
 def production_graph(crate, target):
-    """Inspect a single entry point so GUI features cannot leak into headless checks."""
+    """Test each executable independently to isolate the CLI from GUI features."""
     graph = run(
         "cargo", "tree", "--locked", "-p", crate,
         "--target", target, "--edges", "normal,build", "--prefix", "none",
@@ -42,7 +42,7 @@ DESKTOP = {
 
 
 def headless_errors(crate, packages):
-    """Core stays independent of file I/O. The CLI shares the project and core crates."""
+    """Keep file access out of core. The CLI and GUI use the project and core libraries."""
     expected = HEADLESS[crate]
     errors = []
     if missing := expected.difference(packages):

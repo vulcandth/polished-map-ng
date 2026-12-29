@@ -55,7 +55,7 @@ fn filename_hint_is_resolved_without_picking_the_first_graphics_file() {
     assert_eq!(detected.format(), ProjectFormat::PlusPlus);
     assert_eq!(detected.metadata().tileset.as_deref(), Some("target"));
     assert_eq!(detected.metadata().dimensions, Some((1, 1)));
-    // Missing offsets are the selected loader's error, never a master fallback.
+    // The selected loader must report missing offsets. Do not switch to classic data.
     assert!(crate::attributed::BlocksetDocument::open_in_project(root, "target").is_err());
 }
 
@@ -117,7 +117,8 @@ fn compound_resolution_is_shared_with_actual_loaders() {
         preferred
     );
     crate::attributed::BlocksetDocument::open_in_project(root, "demo.extra").unwrap();
-    // A malformed preferred attribute file must fail, not try the valid base.
+    // An error in the preferred attribute file must stop the search even if the base file is
+    // valid.
     fs::write(&preferred, [0]).unwrap();
     assert_eq!(
         detect_map_format(&map, Some(root), Some("demo.extra"))
@@ -193,8 +194,7 @@ fn nearest_union_root_and_explicit_root_are_independent_of_format() {
 #[test]
 fn asset_io_failure_is_not_absence_or_an_alternate_format() {
     let temp = tempfile::tempdir().unwrap();
-    // A file in place of a path component produces a real IO error, unlike a
-    // nonexistent candidate, on both Unix and Windows.
+    // On Unix and Windows, a file in place of a parent directory must give an I/O error.
     file(temp.path(), "data", b"not a directory");
     assert!(matches!(
         detect_map_format(

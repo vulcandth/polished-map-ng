@@ -1,6 +1,6 @@
-//! Internal transfers from pinned master/plusplus map-buttons.cpp's
-//! Metatile_Button, Deep_Tile_Button and Color_Button handlers. LGPL-3.0-only.
-//! Preserve delivered event order; a complete drag can arrive in one frame.
+//! Drag operations within the editor. See `Metatile_Button`, `Deep_Tile_Button` and
+//! `Color_Button` in `map-buttons.cpp`.
+//! LGPL-3.0-only. Process events in order. A frame can contain a complete drag.
 use crate::editor::egui::{Event, PointerButton, Pos2, Ui};
 
 pub(super) struct Transfer<T> {
@@ -34,7 +34,8 @@ pub(super) fn transfers<T: Copy>(
     output
 }
 
-/// A sidebar drop selects its target at release, interleaved with digit shortcuts.
+/// Process drops and digit shortcuts in order. Select the target when the user releases the
+/// button.
 pub(super) fn transfer<T: Copy>(
     ui: &Ui,
     event: &Event,

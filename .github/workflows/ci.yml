@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 env:
-  # Fresh runners do not reuse incremental state. Keep line-table backtraces
-  # without exhausting the Ubuntu runner disk on the native/GUI test variants.
+  # Keep line numbers for backtraces. Disable incremental builds to limit disk use on CI
+  # runners.
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '1'
   CARGO_PROFILE_TEST_DEBUG: '1'
@@ -160,8 +160,8 @@ jobs:
           name: dependency-license-report
           path: .scratch/license-artifact-check
           digest-mismatch: error
-      # GitHub can briefly return "not found" just after finalizing the upload.
-      # A failed retry or any byte mismatch still fails the job.
+      # GitHub can report a missing artifact immediately after upload. A second failure or a
+      # byte difference stops the job.
       - name: Allow the newly uploaded report to become visible
         if: steps.report_download.outcome == 'failure'
         run: sleep 5

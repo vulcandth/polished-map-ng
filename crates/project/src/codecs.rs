@@ -1,18 +1,18 @@
-//! Bounded tile/LZ decoding and recognized assembly-data parsers.
-//! Adapted from pinned tiled-image.cpp, parse-asm.cpp and palette-map.cpp.
-//! Decoding preserves file conventions; these functions never access the filesystem.
+//! Tile and LZ decoders with size limits, and parsers for assembly data.
+//! See `tiled-image.cpp`, `parse-asm.cpp` and `palette-map.cpp` in the reference sources.
+//! These functions operate on memory without file access.
 use crate::AttributeStorage;
 use polished_map_core::Tile;
 use thiserror::Error;
 
 #[derive(Debug, Error, PartialEq, Eq)]
-/// Malformed encoded tiles, compressed data, or assembly literals.
+/// Incorrect tile, compression or assembly data.
 pub enum CodecError {
     #[error("2bpp data must contain 0..=256 complete 16-byte tiles")]
-    /// Input is not 0..=256 complete 16-byte tiles.
+    /// The input exceeds 256 tiles or ends with an incomplete 16-byte tile.
     TileLength,
     #[error("2bpp data must contain 0..=512 complete 16-byte tiles")]
-    /// Input is not 0..=512 complete 16-byte tiles.
+    /// The input exceeds 512 tiles or ends with an incomplete 16-byte tile.
     ExpandedTileLength,
     #[error("truncated compressed data at byte {0}")]
     /// Compressed input ended at the given zero-based byte offset.
@@ -21,10 +21,10 @@ pub enum CodecError {
     /// An unsupported compressed command begins at this byte offset.
     LzCommand(usize),
     #[error("compressed data exceeds the {0}-byte output limit")]
-    /// Decompression would exceed the given output byte limit.
+    /// The next command exceeds the specified output byte limit.
     Limit(usize),
     #[error("invalid compressed back-reference at byte {0}")]
-    /// A command refers outside initialized output at this input byte offset.
+    /// The command at this byte offset refers to data outside the initialized output.
     BackReference(usize),
     #[error("invalid assembly number on line {line}: {value}")]
     /// An assembly operand is not a supported numeric literal.
@@ -35,7 +35,7 @@ pub enum CodecError {
         value: String,
     },
     #[error("invalid palette name on line {line}: {value}")]
-    /// An assembly palette name is unrecognized.
+    /// The assembly source specifies an unknown palette or too many palettes.
     Palette {
         /// One-based assembly source line.
         line: usize,
@@ -44,16 +44,19 @@ pub enum CodecError {
     },
 }
 
-/// Preserve Polished Map's internal bit-plane weighting (first byte * 2).
-/// The source accepts an empty image; the project compositor supplies blank slots.
+/// Decode complete tiles. The first bitplane has a weight of two. Empty input gives an empty
+/// list.
+///
+/// # Errors
+/// Rejects partial tiles and data above 256 complete tiles.
 pub fn decode_2bpp(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
     decode_tiles(bytes, AttributeStorage::TilePaletteMap)
 }
 
-/// Decode up to two banks using the same plane weighting as [`decode_2bpp`].
+/// Decode up to two banks with the bitplane order of [`decode_2bpp`].
 ///
 /// # Errors
-/// Rejects partial tiles and data exceeding 512 complete tiles.
+/// Rejects partial tiles and data above 512 complete tiles.
 pub fn decode_attributed_2bpp(bytes: &[u8]) -> Result<Vec<Tile>, CodecError> {
     decode_tiles(bytes, AttributeStorage::BlockOccurrences)
 }
@@ -85,7 +88,7 @@ pub(crate) fn decode_tiles(
         .collect()
 }
 
-/// Encode each tile into 16 bytes, with the first bitplane weighted by two.
+/// Encode each tile in 16 bytes. The first bitplane has a weight of two.
 ///
 /// The output contains exactly `tiles.len() * 16` bytes without bank padding.
 pub fn encode_2bpp(tiles: &[Tile]) -> Vec<u8> {
@@ -103,7 +106,12 @@ pub fn encode_2bpp(tiles: &[Tile]) -> Vec<u8> {
     out
 }
 
-/// Crystal LZ decompression. Returns the initialized bytes, without loader padding.
+/// Decompress Crystal LZ data. Return only the bytes from the stream, without padding after
+/// the stream.
+///
+/// # Errors
+/// Rejects incomplete or unsupported commands, invalid source offsets and output above `limit`
+/// bytes.
 pub fn decompress_lz(input: &[u8], limit: usize) -> Result<Vec<u8>, CodecError> {
     let mut pos = 0;
     let mut out = Vec::new();
@@ -171,15 +179,18 @@ pub fn decompress_lz(input: &[u8], limit: usize) -> Result<Vec<u8>, CodecError> 
     }
 }
 
-/// Decode the upstream zero-initialized buffer, including blank tiles up to 256.
+/// Decode Crystal LZ data into 256 tiles. Fill unused bytes with zeros.
+///
+/// # Errors
+/// Rejects invalid LZ data and output above 4096 bytes.
 pub fn decode_lz_tiles(input: &[u8]) -> Result<Vec<Tile>, CodecError> {
     decode_padded_lz(input, AttributeStorage::TilePaletteMap)
 }
 
-/// Decode a zero-initialized, two-bank buffer, including blank tiles up to 512.
+/// Decode Crystal LZ data into two banks of 256 tiles. Fill unused bytes with zeros.
 ///
 /// # Errors
-/// Rejects malformed LZ streams and output beyond 8192 bytes.
+/// Rejects invalid LZ data and output above 8192 bytes.
 pub fn decode_attributed_lz_tiles(input: &[u8]) -> Result<Vec<Tile>, CodecError> {
     decode_padded_lz(input, AttributeStorage::BlockOccurrences)
 }
@@ -194,7 +205,11 @@ fn decode_padded_lz(input: &[u8], storage: AttributeStorage) -> Result<Vec<Tile>
     decode_tiles(&bytes, storage)
 }
 
-/// The original data parser recognizes only indented db/dw statements.
+/// Read indented `db` and `dw` statements. Store the low byte of each word first.
+///
+/// # Errors
+/// Rejects unsupported literals, empty operands between commas and values outside the byte or
+/// word range.
 pub fn parse_asm(text: &str) -> Result<Vec<u8>, CodecError> {
     let mut bytes = Vec::new();
     for (line, raw) in text.lines().enumerate() {
@@ -205,8 +220,8 @@ pub fn parse_asm(text: &str) -> Result<Vec<u8>, CodecError> {
         if !words && !op.eq_ignore_ascii_case("db") {
             continue;
         }
-        // getline accepts a final comma, but interior empty operands are not
-        // numbers. Reject them instead of silently shifting subsequent bytes.
+        // Permit a final comma as in getline. Reject empty operands between commas to keep
+        // later bytes in position.
         for value in arguments.split_terminator(',') {
             let value = value.trim();
             let (digits, base) = if let Some(s) = value.strip_prefix('$') {
@@ -243,7 +258,11 @@ fn indented_macro(line: &str) -> Option<(&str, &str)> {
     Some((&statement[..offset], statement[offset..].trim()))
 }
 
-/// Palette IDs retain the upstream priority bit. Bank arguments are ignored upstream.
+/// Read indented `tilepal` statements. Skip the bank argument and keep the priority bit on
+/// each palette ID.
+///
+/// # Errors
+/// Rejects unknown palette names and lists above 256 entries.
 pub fn parse_palette_map(text: &str) -> Result<Vec<u8>, CodecError> {
     let names = [
         "GRAY", "RED", "GREEN", "WATER", "YELLOW", "BROWN", "ROOF", "TEXT",

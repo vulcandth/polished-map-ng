@@ -1,9 +1,10 @@
-//! Reviewed Polished Map icon pixels and source-sized controls.
+//! Command icons and control dimensions.
 //!
-//! Artwork: Rangi/Polished Map adaptations (LGPL-3.0-only), including Fugue
-//! Icons by Yusuke Kamiyamane (CC BY 3.0). See assets/icons/NOTICE.md. Layout
-//! follows main-window.cpp and widgets.cpp; disabled arithmetic follows
-//! Image::make_deimage and FLTK 1.4.5 Fl_Pixmap::{desaturate,color_average}.
+//! Artwork by Rangi and Polished Map contributors (LGPL-3.0-only), including Fugue Icons by
+//! Yusuke Kamiyamane (CC BY 3.0).
+//! See `assets/icons/NOTICE.md`.
+//! For layout, see `main-window.cpp` and `widgets.cpp`. For disabled colors, see
+//! `Image::make_deimage` and FLTK 1.4.5 `Fl_Pixmap::{desaturate,color_average}`.
 use super::*;
 
 mod high_dpi;
@@ -131,15 +132,14 @@ fn disabled(rgb: [u8; 3], background: u8) -> Color32 {
     Color32::from_gray(((gray + u32::from(background)) / 2) as u8)
 }
 
-/// Paint 16 logical points at either density. Retain the original mesh
-/// at 1× and for artwork without a matching higher-resolution source.
+/// Draw the icon at 16 logical points. Use the original mesh at 1× or when no larger image
+/// exists.
 pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
     if !ui.is_rect_visible(bounds) {
         return;
     }
     let dark = ui.visuals().dark_mode;
-    // themes.cpp Greybird/Dark FL_BACKGROUND_COLOR (FL_GRAY). Complete native
-    // theme rendering is separate from these source-derived icon colors.
+    // Use the Greybird and Dark background colors from themes.cpp for the icon calculation.
     let background = if dark { 0x53 } else { 0xCE };
     let origin = bounds.center() - Vec2::splat(8.0);
     let scale = ui.ctx().pixels_per_point();
@@ -147,7 +147,7 @@ pub(super) fn paint(ui: &egui::Ui, bounds: Rect, icon: Icon, enabled: bool) {
         geometry::snap_to_pixel(origin.x, scale),
         geometry::snap_to_pixel(origin.y, scale),
     );
-    // Disabled colors are already transformed. Bypass automatic UI dimming.
+    // The icon already has disabled colors. Prevent a second change by the UI.
     let painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), ui.clip_rect());
     if scale > 1.0
         && let Some(texture) = high_dpi::texture(ui.ctx(), icon, dark, enabled)
@@ -190,7 +190,7 @@ pub(super) struct Button<'a> {
 }
 
 pub(super) fn separator(ui: &mut egui::Ui) {
-    // Main_Window::initialize: two-point space + two-point Spacer + space.
+    // Main_Window::initialize places two points on each side of a two-point spacer.
     let (rect, _) = ui.allocate_exact_size(Vec2::new(6.0, 24.0), Sense::hover());
     ui.painter().vline(
         rect.left() + 2.5,
@@ -321,8 +321,8 @@ mod tests {
         h.get_by_label("Cancel").click();
         h.run();
         assert!(!h.state().is_modified());
-        // A dirty document exercises New's keyboard dispatch without opening
-        // the native folder chooser required by a synthetic rootless map.
+        // A modified document tests New from the keyboard. The prompt stops the test before
+        // the native folder dialog.
         h.state_mut().apply(Command::Paint {
             points: vec![polished_map_core::Point { x: 0, y: 0 }],
             block: 1,
@@ -443,7 +443,8 @@ mod tests {
                                 if pixel[3] != 0 {
                                     expected.copy_from_slice(pixel);
                                     if !enabled {
-                                        // Independent source-derived expectation, not the renderer's helper.
+                                        // Derive the expected value from the source
+                                        // independently of the renderer.
                                         let luminance = (31 * u32::from(pixel[0])
                                             + 61 * u32::from(pixel[1])
                                             + 8 * u32::from(pixel[2]))
@@ -455,7 +456,8 @@ mod tests {
                                         expected = [v, v, v, 255];
                                     }
                                     if pixel[3] < 255 {
-                                        // Alpha filtering rounds foreground and background separately.
+                                        // Alpha filtering rounds foreground and background
+                                        // independently.
                                         tolerance = 1;
                                         let a = u32::from(pixel[3]);
                                         for (c, bg) in expected.iter_mut().zip([128, 64, 160]) {

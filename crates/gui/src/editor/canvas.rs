@@ -1,5 +1,5 @@
-//! Map canvas rendering and paint input; upstream main-window.cpp/map-buttons.cpp.
-//! LGPL-3.0-only. Source revisions are pinned in upstream.lock.toml.
+//! Map display and paint input. See `main-window.cpp` and `map-buttons.cpp` at the revisions
+//! in `upstream.lock.toml`. LGPL-3.0-only.
 use super::*;
 use block_hotkeys::BlockInput;
 use pointer::{Input, PaintAction};
@@ -56,8 +56,9 @@ impl Editor {
         let mut event_action = None;
         let mut scroll = egui::ScrollArea::both()
             .auto_shrink([false, false])
-            // At the source minimum window size, zoom/rulers leave less than
-            // egui's default 64-point viewport. Keep the bars inside that area.
+            // At minimum window size, zoom and rulers can leave less than the default 64
+            // points.
+            // Keep the scrollbars inside the available area.
             .min_scrolled_width(0.0)
             .min_scrolled_height(0.0)
             .scroll_source(egui::scroll_area::ScrollSource {
@@ -75,8 +76,8 @@ impl Editor {
                 });
         }
         if transitioning {
-            // egui starts physics against the previous frame's bounds. A source
-            // zoom/reset is immediate, even when it exceeds those old bounds.
+            // egui uses the previous frame bounds for scroll physics. Apply a zoom or reset
+            // immediately, even beyond those bounds.
             ui.spacing_mut().scroll.kinetic.rubber_band = false;
             ui.spacing_mut().scroll.kinetic.decay_time = 0.0;
         }
@@ -115,15 +116,15 @@ impl Editor {
         }
         let viewport_origin = ui.max_rect().min;
         let output = widgets::scrollbar::show(ui, scroll, "map", size, |ui, viewport| {
-            // FLTK 1.4.5 Fl_Slider::scrollvalue extends the range to include
-            // pos + page size. Zooming out can therefore leave blank space at
-            // the far edge. Retain only the last committed offset, not rubber
-            // band overscroll, and let the range contract as the user returns.
+            // FLTK 1.4.5 Fl_Slider::scrollvalue includes the position plus the page size.
+            // A lower zoom can leave space at the far edge. Keep the last fixed offset and
+            // discard temporary overscroll.
+            // Reduce the range as the user scrolls back.
             let extent = content.max(retained_scroll + viewport.size());
             let (rect, _) = ui.allocate_exact_size(extent, Sense::click_and_drag());
             self.ruler_scroll = viewport_origin - rect.min;
             let clip = ui.clip_rect();
-            // Iterate only rows/columns intersecting the viewport, including the map margin.
+            // Visit only rows and columns in the viewport, including the map margin.
             let origin = rect.min + Vec2::splat(geometry::MAP_MARGIN * size);
             let min_x = ((clip.left() - origin.x) / size).floor().max(0.0) as usize;
             let min_y = ((clip.top() - origin.y) / size).floor().max(0.0) as usize;

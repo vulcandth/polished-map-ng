@@ -1,12 +1,17 @@
-//! Composition follows master Config::tileset_{before,after}_path and
-//! Tileset::{read_graphics,read_roof_graphics}; immutable source in upstream.lock.toml.
+//! Classic graphics from `Config::tileset_{before,after}_path` and
+//! `Tileset::{read_graphics,read_roof_graphics}`.
+//! See `upstream.lock.toml` for source revisions.
 use std::path::{Path, PathBuf};
 
 use polished_map_core::{Graphics, RgbImage, Tile};
 
 use crate::{ClassicGraphicsOptions, MapDocument, ProjectError, codecs, read_bounded};
 
-/// Load graphics with per-project palettes, map metadata and roof colors.
+/// Load classic graphics with project palettes, map metadata and roof colors.
+///
+/// # Errors
+/// Returns an error if the map has no project root or the loader cannot read or interpret the
+/// assets.
 pub fn load_classic_map_graphics(
     doc: &MapDocument,
     tileset: &str,
@@ -18,7 +23,10 @@ pub fn load_classic_map_graphics(
     source.graphics(blocks.blockset())
 }
 
-/// Load classic tilesets with upstream DAY defaults, without map metadata.
+/// Load classic graphics with the Day palette and no map metadata.
+///
+/// # Errors
+/// Returns an error if the project or asset data is invalid or inaccessible.
 pub fn load_classic_graphics(
     root: &Path,
     tileset: &str,
@@ -69,8 +77,8 @@ pub(crate) fn graphics_path(directory: &Path, name: &str) -> Result<PathBuf, Pro
     Ok(candidates[3].clone())
 }
 
-/// Resolve the selected asset, not merely the presence of a MAPDATA directory.
-/// Preserve each model's preferred location, then permit the other source layout.
+/// Search for the selected asset in the preferred directory for the format first. Then try the
+/// other graphics directory.
 pub(crate) fn graphics_directory(
     root: &Path,
     name: &str,
@@ -117,8 +125,8 @@ pub(crate) fn read_project_tiles(
     Ok((tiles, source))
 }
 
-/// Read PNG, 2bpp, CHR or LZ tiles within the detected storage capacity.
-/// Count only decoded tiles so imported data does not define unused slots.
+/// Read PNG, 2bpp, CHR or LZ tiles within the capacity of the format.
+/// Count only decoded tiles to keep unused slots undefined.
 ///
 /// # Errors
 /// Rejects unreadable files, invalid or oversized data and unknown extensions.
@@ -163,14 +171,15 @@ fn decode_tiles(
     }
 }
 
-/// Write RGB8 pixels directly to a PNG, replacing any existing destination.
+/// Write RGB8 pixels to PNG. This operation can replace an existing file.
 ///
-/// Prefer [`write_new_png`] or [`write_png_export`] for guarded publication.
-/// This compatibility helper validates the raster before opening the destination,
-/// but an encoding/I/O failure can still leave partial output.
+/// Use [`write_new_png`] for a new file or [`write_png_export`] for a checked replacement.
+/// This function checks the image before it opens the file. A later failure can leave a
+/// partial file.
 ///
 /// # Errors
-/// Rejects zero dimensions, a mismatched RGB byte count, and encoding/I/O errors.
+/// Rejects zero dimensions, an incorrect RGB byte count, encoding errors and file access
+/// errors.
 pub fn write_png(path: &Path, raster: &RgbImage) -> Result<(), ProjectError> {
     validate_rgb(path, raster)?;
     image::save_buffer_with_format(
@@ -187,16 +196,22 @@ pub fn write_png(path: &Path, raster: &RgbImage) -> Result<(), ProjectError> {
     })
 }
 
-/// Stage a complete PNG and install it only if the destination is still absent.
-/// This does not authorize replacing an existing file. A failed encode never
-/// leaves a partial output; a concurrent creator is reported as a conflict.
+/// Encode a complete PNG before you create the destination. Keep any existing file unchanged.
+///
+/// # Errors
+/// Returns a conflict if the destination exists. Invalid dimensions, incorrect RGB data,
+/// encoding errors and file access errors also prevent the write.
 pub fn write_new_png(path: &Path, raster: &RgbImage) -> Result<(), ProjectError> {
     write_observed_png(path, None, raster)
 }
 
-/// Replace an observed screenshot only after the caller has obtained consent.
-/// Recheck its content before and after encoding. Existing-file replacement
-/// still has the same narrow check/rename race as other document saves.
+/// Save a PNG after the caller confirms the destination. Examine the file before and after
+/// encoding.
+/// An external program can change the file between the final check and the rename.
+///
+/// # Errors
+/// Rejects a file conflict, invalid image data or dimensions, encoding errors and file access
+/// errors.
 pub fn write_png_export(
     target: &crate::PngExportTarget,
     raster: &RgbImage,
@@ -289,14 +304,14 @@ fn fs_permissions(path: &Path) -> Result<std::fs::Permissions, ProjectError> {
         .map_err(|e| ProjectError::io(path, e))
 }
 
-/// Same two-bit grayscale format as master Image::write_image.
+/// Encode two-bit grayscale as in `Image::write_image`.
 pub(crate) fn encode_grayscale_png(
     path: &Path,
     raster: &RgbImage,
 ) -> Result<Vec<u8>, ProjectError> {
-    // Image::write_image packs four grayscale samples, most significant
-    // first. Keep the original two-bit grayscale PNG format; compressed
-    // bytes may differ between libpng/zlib and the Rust encoder.
+    // Image::write_image packs four samples per byte with the first in the high bits.
+    // Keep that pixel order. The Rust encoder and libpng can produce different compressed
+    // bytes.
     let packed: Vec<u8> = raster
         .pixels
         .as_chunks::<12>()

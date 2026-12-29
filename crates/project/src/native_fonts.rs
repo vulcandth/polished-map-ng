@@ -1,24 +1,24 @@
-//! Installed-font policy from pinned master's themes.cpp::use_native_fonts.
-//! LGPL-3.0-only. Fonts are read locally, never copied into project outputs.
-//! FLTK 1.4.5 backend defaults are used after the application's ordered lists.
-//! macOS uses system UI and native monospace fallbacks per the November 8 review.
+//! System font search from `themes.cpp::use_native_fonts`. LGPL-3.0-only.
+//! The application reads installed fonts locally. Its output files exclude the font data.
+//! The ordered lists include FLTK 1.4.5 fallback families. On macOS, use system and monospace
+//! fonts.
 use fontique::{Collection, FontStyle, FontWeight, FontWidth, GenericFamily};
 use skrifa::{FontRef, MetadataProvider};
 use std::sync::Arc;
 
-/// Platform-specific native font discovery policy.
+/// Font search rules for one platform.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FontPlatform {
-    /// Windows UI/message-box and monospace preference order.
+    /// Order of the Windows message box and monospace fonts.
     Windows,
     /// macOS system UI and native monospace fallbacks.
     Mac,
-    /// Unix installed-font and FLTK fallback order.
+    /// Order of installed fonts and FLTK fallbacks on Unix.
     Unix,
 }
 
 impl FontPlatform {
-    /// Select the discovery policy for the compilation target.
+    /// Select the search rules for the build target.
     pub const fn current() -> Self {
         if cfg!(windows) {
             Self::Windows
@@ -30,8 +30,8 @@ impl FontPlatform {
     }
 }
 
-/// Validated installed face, including its collection index and variable-font
-/// coordinates. Retain these together when passing it to a renderer.
+/// Installed font face with its collection index and variable font coordinates. Pass all three
+/// to the renderer.
 pub struct NativeFontFace {
     data: Arc<dyn AsRef<[u8]> + Send + Sync>,
     index: u32,
@@ -41,7 +41,7 @@ pub struct NativeFontFace {
 }
 
 impl NativeFontFace {
-    /// Share the complete font bytes without copying them.
+    /// Share the complete font data without a copy.
     pub fn data(&self) -> Arc<dyn AsRef<[u8]> + Send + Sync> {
         Arc::clone(&self.data)
     }
@@ -61,15 +61,17 @@ impl NativeFontFace {
         &self.variations
     }
 
-    /// Reference family whose synthetic bold cannot yet be rendered. `None`
-    /// means no explicit substitution; it does not certify rasterizer parity.
+    /// Font family for synthetic bold. `None` means that the search made no explicit
+    /// substitution.
+    /// Pixel output can differ between renderers.
     pub fn substituted_for(&self) -> Option<&str> {
         self.substituted_for
     }
 }
 
-/// Missing roles are explicit: callers may keep bundled fallback faces, but
-/// should report that native matching was unavailable. No display is required.
+/// System fonts by role. If a role is empty, the caller can report the substitution and use a
+/// supplied font.
+/// The search works without a display.
 pub struct NativeFonts {
     platform: FontPlatform,
     /// Regular user-interface face, if available.
@@ -83,9 +85,9 @@ pub struct NativeFonts {
 }
 
 impl NativeFonts {
-    /// Discover once at startup, outside painting. If available, prefer the
-    /// Windows message-box family or macOS system control family supplied in
-    /// `message_font`. Unix uses its own ordered preferences.
+    /// Search once at startup, outside the display loop. Prefer `message_font` on Windows and
+    /// macOS when available.
+    /// Unix uses an ordered list of font families.
     pub fn discover(platform: FontPlatform, message_font: Option<&str>) -> Self {
         let mut db = Collection::new(Default::default());
         Self::from_collection(&mut db, platform, message_font)
@@ -111,7 +113,7 @@ impl NativeFonts {
                 .or_else(|| default_face(db, platform, false, false)),
             mono: select(db, mono, false).or_else(|| default_face(db, platform, true, false)),
             mono_bold: select(db, mono, true).or_else(|| default_face(db, platform, true, true)),
-            // Unlike Courier Bold, FL_HELVETICA_BOLD is never remapped by themes.cpp.
+            // themes.cpp changes Courier Bold but keeps FL_HELVETICA_BOLD unchanged.
             sans_bold: (platform == FontPlatform::Mac)
                 .then(|| {
                     generic_face(db, GenericFamily::SystemUi, true).or_else(|| select(db, ui, true))
@@ -122,8 +124,8 @@ impl NativeFonts {
                     if platform != FontPlatform::Windows {
                         return None;
                     }
-                    // GDI synthesizes this source face. Until the shared renderer
-                    // can do that, retain a real, explicitly reported bold fallback.
+                    // GDI simulates bold for this font. Use an installed bold face and report
+                    // the substitution.
                     let mut face = select(db, &["Arial"], true)?;
                     face.substituted_for = Some("Microsoft Sans Serif Bold");
                     Some(face)
@@ -131,7 +133,7 @@ impl NativeFonts {
         }
     }
 
-    /// Whether Windows discovery selected Consolas for the regular monospace role.
+    /// True if Windows discovery selected Consolas for the regular monospace role.
     pub fn is_consolas(&self) -> bool {
         self.platform == FontPlatform::Windows
             && self
@@ -208,7 +210,7 @@ fn generic_face(db: &mut Collection, generic: GenericFamily, bold: bool) -> Opti
 fn select(db: &mut Collection, names: &[&str], bold: bool) -> Option<NativeFontFace> {
     names.iter().find_map(|name| {
         let family = db.family_by_name(name)?;
-        // The original's use_font compares names exactly, not approximately.
+        // The `use_font` function in Polished Map compares the full name.
         (family.name() == *name).then_some(())?;
         load_face(&family, bold)
     })
@@ -222,13 +224,13 @@ fn load_face(family: &fontique::FamilyInfo, bold: bool) -> Option<NativeFontFace
     };
     let face = family.match_font(FontWidth::NORMAL, FontStyle::Normal, weight, false)?;
     let synthesis = face.synthesis(FontWidth::NORMAL, FontStyle::Normal, weight);
-    // egui cannot apply GDI-style synthetic bold/oblique. Do not silently label
-    // a regular face as bold. This limitation is reported as a missing role.
+    // egui cannot simulate bold or oblique text as GDI does. Report a missing face if only the
+    // regular font exists.
     if synthesis.embolden() || synthesis.skew().is_some() || face.style() != FontStyle::Normal {
         return None;
     }
-    // CSS-style nearest matching must not silently substitute a semibold,
-    // light or condensed static face for the named normal/bold source face.
+    // For a static font, match the specified width and weight. Reject a near match such as
+    // semibold, light or condensed.
     if (!face.has_weight_axis() && face.weight() != weight)
         || (!face.has_width_axis() && face.width() != FontWidth::NORMAL)
     {
@@ -289,8 +291,8 @@ mod tests {
     }
 
     fn add(db: &mut Collection, name: &str, bold: bool) -> fontique::FamilyId {
-        // Metadata aliases let us test source ordering without installing or
-        // distributing proprietary faces. These do not test real bold outlines.
+        // Metadata aliases test font order without proprietary font files. This test does not
+        // compare glyph outlines.
         db.register_fonts(
             fontique::Blob::new(Arc::new(epaint_default_fonts::HACK_REGULAR)),
             Some(fontique::FontInfoOverride {
@@ -432,7 +434,7 @@ mod tests {
             assert_eq!(selected.ui.unwrap().family(), sans);
             assert_eq!(selected.mono.unwrap().family(), mono);
             assert_eq!(selected.mono_bold.unwrap().family(), mono);
-            // A family with only a regular face cannot masquerade as bold.
+            // A regular face alone cannot supply a bold font.
             assert!(selected.sans_bold.is_none());
         }
     }
@@ -472,7 +474,7 @@ mod tests {
                 selected.substituted_for()
             );
         }
-        // If the exact reference face becomes available it always wins.
+        // Prefer the exact original face when it exists.
         add(&mut db, "Microsoft Sans Serif", true);
         let fonts = NativeFonts::from_collection(&mut db, FontPlatform::Windows, None);
         let sans = fonts.sans_bold.as_ref().unwrap();

@@ -1,8 +1,10 @@
-//! FLTK 1.4.5 Fl_cocoa.mm::getUserPreferencesDirectory, pinned in upstream.lock.
-//! HOME, NSHomeDirectory, then the real user's passwd entry. Read-only discovery.
+//! Read-only home directory search for original Mac preferences.
+//! See `Fl_cocoa.mm::getUserPreferencesDirectory` in FLTK 1.4.5 and `upstream.lock.toml`.
 use std::path::PathBuf;
 
-/// Discover the legacy macOS home. Other platforms return None.
+/// Look for the macOS home directory in `HOME`, `NSHomeDirectory` and the real user's account
+/// record, in that order.
+/// Returns `None` on other systems or if the search fails.
 pub fn legacy_macos_home() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
@@ -42,14 +44,16 @@ mod native {
     };
 
     pub(super) fn passwd_home() -> Option<PathBuf> {
-        // getpwuid_r keeps the native record in caller-owned storage, avoiding
-        // getpwuid's process-global buffer. Bound retries on unusually large entries.
+        // getpwuid_r writes into storage that the caller owns. This avoids the shared buffer
+        // of getpwuid.
+        // Limit retries for large entries.
         let mut buffer = vec![0_u8; 1024];
         loop {
             let mut entry = std::mem::MaybeUninit::<libc::passwd>::uninit();
             let mut result = std::ptr::null_mut();
-            // SAFETY: entry, result and the length-checked writable buffer live
-            // through this call. No pointer is read until success/non-null result.
+            // SAFETY: The entry, result and writable buffer of the specified length stay valid
+            // throughout the call.
+            // Before access, make sure that the call succeeds and the result is non-null.
             let error = unsafe {
                 libc::getpwuid_r(
                     libc::getuid(),
@@ -66,8 +70,9 @@ mod native {
             if error != 0 || result.is_null() {
                 return None;
             }
-            // SAFETY: successful getpwuid_r initialized entry and its pw_dir
-            // points to a NUL-terminated string in buffer, copied before it drops.
+            // SAFETY: A successful getpwuid_r initializes entry. Its pw_dir points to a
+            // NUL-terminated string in the buffer.
+            // Copy that string before the buffer expires.
             let directory = unsafe { entry.assume_init().pw_dir };
             if directory.is_null() {
                 return None;

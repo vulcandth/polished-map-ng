@@ -1,6 +1,6 @@
-//! Pinned master/plusplus Config::{metatileset,attributes,palette_map,collisions}_path.
-//! Keep compound-name fallback and directory precedence in one place for loading
-//! and automatic detection. LGPL-3.0-only; see upstream.lock.toml.
+//! Asset paths from the `Config` methods for blocks, attributes, palette maps and collisions.
+//! Use the same compound name and directory order for detection and file access.
+//! LGPL-3.0-only. See `upstream.lock.toml`.
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -11,8 +11,8 @@ use crate::{ProjectError, SaveTarget, file_io};
 #[cfg(windows)]
 mod wsl;
 
-/// The user's directory choice, resolved once before looking up any assets.
-/// Only the checked, physical path may become a document's save destination.
+/// Resolve the project root before any asset search. Use only the checked physical path for a
+/// save.
 #[derive(Clone, Debug)]
 pub(crate) struct ProjectRoot(PathBuf);
 
@@ -28,8 +28,7 @@ impl ProjectRoot {
         Ok(Self(root))
     }
 
-    /// A standalone map has no project markers. Keep adjacent discovery in
-    /// the physical directory already chosen when opening that map.
+    /// For a map without project markers, search the physical directory of the selected map.
     pub(crate) fn for_map(map: &crate::MapDocument) -> Result<Self, ProjectError> {
         match &map.metadata().root {
             Some(_) => map.project().cloned(),
@@ -42,8 +41,8 @@ impl ProjectRoot {
         }
     }
 
-    /// Locate a palette or event file beside a map. The result is only a
-    /// candidate and must pass normal project resolution before use.
+    /// Find a possible palette or event file beside a map. Validate the result against the
+    /// project root before use.
     pub(crate) fn adjacent_asset(&self, map: &Path, extension: &str) -> PathBuf {
         #[cfg(windows)]
         if let Some(relative) = wsl::relative_map(self.path(), map) {
@@ -66,7 +65,7 @@ impl ProjectRoot {
         &self.0
     }
 
-    /// Report a selected project spelling without using it to look up the file.
+    /// Report the selected project path. Use the physical path for file access.
     pub(crate) fn display_path(&self, source: &Path, selected: Option<&Path>) -> PathBuf {
         selected
             .and_then(|root| {
@@ -93,8 +92,8 @@ impl ProjectRoot {
         Ok(resolved)
     }
 
-    /// A new output has no final entry yet. A dangling link is an entry, so
-    /// it must pass full resolution and cannot be treated as a new output.
+    /// A new output has no directory entry. A broken link has an entry and must pass the full
+    /// path check.
     pub(crate) fn output(
         &self,
         path: &Path,
@@ -110,8 +109,8 @@ impl ProjectRoot {
             }
             Err(e) => return Err(ProjectError::io(path, e)),
         };
-        // PNG sources are often their own output. Keep the content hash
-        // used to decode them, even if an external editor has since saved.
+        // A PNG can also be its own output. Keep the hash of the bytes that the decoder read
+        // to detect later changes.
         if let Some(source) = source.filter(|source| source.path() == resolved) {
             return Ok(source.clone());
         }
@@ -119,7 +118,7 @@ impl ProjectRoot {
     }
 }
 
-/// Explicit file opens authorize the selected source independently of any project.
+/// An explicit open request permits access to the selected file independently of the project.
 pub(crate) fn read_source(
     project: Option<&ProjectRoot>,
     path: &Path,
@@ -197,8 +196,8 @@ impl AssetKind {
 
     pub(crate) fn path(self, root: &Path, tileset: &str) -> Result<PathBuf, ProjectError> {
         Ok(self.existing(root, tileset)?.unwrap_or_else(|| {
-            // Every kind has a nonempty, fixed set of candidates. Match Config's
-            // last-resort output path even when none exists yet.
+            // Each asset type has at least one candidate. If none exists, use the final Config
+            // path as the output.
             self.candidates(root, tileset)
                 .pop()
                 .expect("asset candidates")
@@ -210,8 +209,8 @@ pub(crate) fn is_file(path: &Path) -> Result<bool, ProjectError> {
     match fs::metadata(path) {
         Ok(metadata) => Ok(metadata.is_file()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // Windows reports PATH_NOT_FOUND when a *file* occupies a parent
-            // directory. Do not silently fall back to a lower-priority asset.
+            // Windows can report PATH_NOT_FOUND when a file occupies a parent directory.
+            // Report the error to prevent an unintended change of asset.
             for parent in path
                 .ancestors()
                 .skip(1)

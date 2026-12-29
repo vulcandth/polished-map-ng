@@ -1,6 +1,7 @@
-//! Pinned plusplus Block_Window::{initialize,refresh,select,change_chip_cb}.
-//! Occurrence controls share the editor, collision fields,
-//! modal hosting and backend brush algorithm. LGPL-3.0-only.
+//! Attribute controls for each tile in a block. See
+//! `Block_Window::{initialize,refresh,select,change_chip_cb}`.
+//! The two formats use the same editor, collision fields, dialog host and brush algorithm.
+//! LGPL-3.0-only.
 use super::*;
 use polished_map_core::attributed::{
     AttributeBlockset, AttributeCommand, BankOrder, TileReference,
@@ -163,8 +164,8 @@ impl BlockForm {
                 handled |= known;
                 !known
             });
-            // macOS Option may generate text alongside the key event. The
-            // attribute shortcut must not also insert text in a collision field.
+            // On macOS, Option can produce text and a key event together.
+            // An attribute shortcut must keep this text out of the collision field.
             if handled {
                 i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
             }
@@ -290,8 +291,8 @@ impl BlockForm {
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| ui.checkbox(&mut occurrence.y_flip, "Y flip"),
         );
-        // Ui::put centers a short checkbox in its slot. Preserve upstream's
-        // shared left edge with X flip instead of centering the priority label.
+        // Ui::put centers a short checkbox. Align the priority label with the left edge of X
+        // flip.
         ui.scope_builder(
             egui::UiBuilder::new()
                 .max_rect(rect(293.0, 228.0, 174.0, 22.0))

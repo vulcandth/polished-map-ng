@@ -1,7 +1,7 @@
-//! Storage-specific GUI adapters over common map, palette, event and render APIs.
-//! LGPL-3.0-only; adapted from the pinned Main_Window/map-events implementations.
-//! The owning document fixes its parsing and persistence rules. Application
-//! identity belongs to `application`; an uncommitted picker cannot change storage.
+//! Map, palette, event and display adapters for each format. LGPL-3.0-only.
+//! See `Main_Window` and `map-events` in the reference sources.
+//! The open document determines how to read and write files. An unconfirmed selection cannot
+//! change the active format.
 use polished_map_core::Map;
 pub(super) use polished_map_project::{AttributeStorage as Storage, EventDocument};
 use polished_map_project::{MapMetadata, ProjectError, attributed};
@@ -69,8 +69,8 @@ impl AsRef<polished_map_project::MapDocument> for MapDocument {
 }
 
 impl MapDocument {
-    // Cross-format changes
-    // need current hints: changing only .blk to .ablk would retain stale assets.
+    // A change of extension alone can keep old assets. Update the file hints when the format
+    // changes.
     pub fn save_path_suggestion(&self) -> PathBuf {
         let source = self.path();
         let suggested = if matches!(self, Self::Attributed(_))
@@ -88,8 +88,8 @@ impl MapDocument {
             polished_map_project::map_path_with_context(
                 &suggested,
                 (self.map().width(), self.map().height()),
-                // A failed inventory read cannot justify a tileset hint.
-                // Omitting the hint keeps Save As usable and Open explicit.
+                // An unreadable inventory gives no reliable tileset name. Save As can continue
+                // without the hint.
                 self.metadata().filename_tileset_hint().ok().flatten(),
             )
             .unwrap_or(suggested)
@@ -107,8 +107,8 @@ impl MapDocument {
             Self::Attributed(d) => d.select_tileset(name),
         }
     }
-    /// Preserve the map and its history when a tileset changes storage.
-    /// Ordinary tileset changes update the selected name in place.
+    /// Keep the map and its history across format changes. If the format stays the same,
+    /// change the tileset name in place.
     pub fn with_other_storage(&self, name: &str) -> Result<Self, ProjectError> {
         match self {
             Self::Classic(d) => d.with_attributed_tileset(name).map(Self::Attributed),

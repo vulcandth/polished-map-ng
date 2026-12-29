@@ -1,5 +1,5 @@
-//! Main_Window::initialize ampersand keys at pinned master. Input only: the
-//! deferred font/underline appearance is deliberately independent of this route.
+//! Menu access keys from `Main_Window::initialize` in the classic reference source.
+//! Key input is independent of the font and underline.
 use crate::editor::egui::{Context, Event, Id, Key, Modifiers, Popup, Response, Ui, UiKind};
 
 #[derive(Clone, Copy)]
@@ -101,8 +101,8 @@ pub(crate) fn begin(ctx: &Context) {
         d.insert_temp(id("bindings"), Vec::<Binding>::new());
         bindings
     });
-    // FLTK searches the deepest visible menu first, then its ancestors, then
-    // the bar. Keep source order for duplicate keys. Closed popups cannot act.
+    // Start at the deepest visible menu. Search its parents and then the menu bar.
+    // Use the original order for duplicate keys and skip closed popups.
     bindings.sort_by_key(|b| std::cmp::Reverse(b.depth));
     for binding in bindings {
         if Popup::is_id_open(ctx, binding.popup) && consume(ctx, binding.key, false) {
@@ -133,10 +133,10 @@ pub(crate) fn begin(ctx: &Context) {
 fn consume(ctx: &Context, key: Mnemonic, require_alt: bool) -> bool {
     ctx.input_mut(|i| {
         let consumed = match key {
-            // A complete native chord can arrive between frames. Match the
-            // modifiers on its pressed event, not the final state after release.
-            // consume_key also rejects Ctrl/Command shortcuts and allows Shift
-            // for upper-case letters, as the original menu handler does.
+            // A complete shortcut can arrive between frames. Test the modifiers at the time of
+            // the press.
+            // consume_key excludes Ctrl and Command shortcuts. It permits Shift for uppercase
+            // letters.
             Mnemonic::Key(key) => i.consume_key(
                 if require_alt {
                     Modifiers::ALT
@@ -156,11 +156,9 @@ fn consume(ctx: &Context, key: Mnemonic, require_alt: bool) -> bool {
             }
         };
         if consumed {
-            // Native backends can report both a key and text for one stroke.
-            // Do not insert the mnemonic into a dialog opened by its action.
-            // Option on macOS can produce a different character (Alt+F -> ƒ),
-            // so matching only the ASCII key name would leak text to the old
-            // focused field. A menu activation consumes its text input too.
+            // A single press can send a key and text. Option+F on macOS can send ƒ.
+            // Consume the text with the menu action to keep it out of the old field or a new
+            // dialog.
             i.events.retain(|e| !matches!(e, Event::Text(_)));
         }
         consumed

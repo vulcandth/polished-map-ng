@@ -1,8 +1,8 @@
-"""Extract pinned warp digit PNG and compile unchanged label-placement functions.
+"""Extract the original warp digits and compile the label position functions.
 
-Generated material is LGPL-3.0-only, attributed to Rangi/Polished Map contributors.
-Outputs stay in ignored scratch storage. The harness records FLTK drawing calls;
-it does not emulate native font rendering.
+Generated material is LGPL-3.0-only. Credit goes to Rangi and Polished Map contributors.
+Keep the output in the temporary directory. The test records FLTK drawing calls. Test native
+fonts independently.
 """
 import argparse
 import hashlib

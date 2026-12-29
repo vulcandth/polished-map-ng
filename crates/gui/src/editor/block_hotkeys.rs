@@ -1,13 +1,14 @@
-//! Pinned master Main_Window::{handle_hotkey,select_metatile} and
-//! Metatile_Button::draw. LGPL-3.0-only. Bindings belong to the open map session,
-//! not the document, undo history, or saved preferences.
+//! Block shortcuts and labels. See `Main_Window::{handle_hotkey,select_metatile}` and
+//! `Metatile_Button::draw`.
+//! LGPL-3.0-only. Shortcuts last for one map session. The document, undo history and
+//! preferences exclude them.
 use super::*;
 
 use shortcuts::DIGITS as KEYS;
 
-/// FLTK shortcuts use the unshifted digit. Winit may instead report `!` or
-/// another layout's punctuation as the logical key. Only normalize editor
-/// shortcuts, after the text-focus/modal guard; never rewrite text entry.
+/// The editor uses the digit without Shift. Winit can report a symbol such as `!` for that
+/// key.
+/// Convert only editor shortcuts after the focus and dialog checks. Keep text input unchanged.
 fn normalize_shifted_digits(ctx: &egui::Context) {
     ctx.input_mut(|input| {
         for event in &mut input.events {
@@ -32,7 +33,7 @@ pub(super) struct BlockHotkeys([Option<u8>; 10]);
 
 impl BlockHotkeys {
     fn assign(&mut self, digit: usize, block: u8) {
-        // One digit per block and one block per digit, as in the two upstream maps.
+        // Each digit selects one block. A block can have only one digit.
         for value in &mut self.0 {
             if *value == Some(block) {
                 *value = None;
@@ -54,8 +55,8 @@ impl BlockHotkeys {
     }
 }
 
-/// Pointer hit testing needs the scrolled rectangles, which are known only
-/// when each panel is laid out. Keep later digit presses in the same sequence.
+/// The pointer test uses the panel bounds after layout and scroll.
+/// Process later digit keys in the same order as the pointer events.
 pub(super) enum BlockInput {
     Pointer(egui::Event),
     Digit(usize, egui::Modifiers),
@@ -65,7 +66,7 @@ pub(super) enum BlockInput {
 }
 
 impl Editor {
-    /// Return whether the digit selected a block and consumed the shortcut.
+    /// Return `true` if the digit selected a block and consumed the shortcut.
     fn apply_digit(&mut self, digit: usize, modifiers: egui::Modifiers) -> bool {
         if modifiers.ctrl {
             if modifiers.shift {
@@ -73,7 +74,7 @@ impl Editor {
             } else if usize::from(self.selected) < self.textures.len() {
                 self.block_hotkeys.assign(digit, self.selected);
             }
-            // Source returns 0 here: e.g. Ctrl+Shift+3/4 also toggles View.
+            // Leave Ctrl+Shift+3 and Ctrl+Shift+4 available for the View menu.
             false
         } else if let Some(id) = self.block_hotkeys.0[digit]
             && usize::from(id) < self.textures.len()
@@ -133,12 +134,12 @@ impl Editor {
                 let Some(digit) = KEYS.iter().position(|candidate| *candidate == key) else {
                     return true;
                 };
-                // Resolve keyboard-only selection before calculating sidebar scroll.
+                // Process keyboard selection before you calculate the sidebar offset.
                 if !after_button {
                     return !self.apply_digit(digit, modifiers);
                 }
-                // Even an unbound Alt+digit must wait for earlier edits and
-                // dialogs before deciding whether Open Recent can proceed.
+                // An Alt+digit with no assignment can open a recent map. Process earlier edits
+                // and dialogs first.
                 batch.push(BlockInput::Digit(digit, modifiers));
                 modifiers.ctrl
             });
@@ -147,7 +148,8 @@ impl Editor {
     }
 }
 
-/// Source half-block thresholds are inclusive. ScrollArea clamps to its content.
+/// The half-block limits include the two end points. `ScrollArea` limits the offset to the
+/// content.
 pub(super) fn reveal_offset(id: u8, size: f32, height: f32, offset: f32) -> f32 {
     let top = f32::from(id / 4) * size;
     if top >= offset + height - size / 2.0 {
@@ -161,7 +163,7 @@ pub(super) fn reveal_offset(id: u8, size: f32, height: f32, offset: f32) -> f32 
 
 fn label_position(area: Rect, id: u8, zoom: bool, ids: bool, hex: bool) -> Pos2 {
     let z = if zoom { 2.0 } else { 1.0 };
-    // update_layout gives the source button width ms+1; draw offsets x by -z-2.
+    // The original button width is ms+1. The x offset for the label is -z-2.
     let lower = if !zoom && ids && !hex && id >= 100 {
         14.0
     } else {

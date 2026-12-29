@@ -1,5 +1,6 @@
-//! Operations on a previously resolved directory. Callers pass only a final
-//! file name. Never look up a mutable alias again to publish or roll back.
+//! File operations in a directory that the caller already resolved. Use only the final
+//! filename.
+//! Do not resolve a directory alias again during replacement or recovery.
 use std::{ffi::OsStr, fs::File, io, path::PathBuf};
 
 #[cfg(unix)]
@@ -7,7 +8,7 @@ mod unix;
 #[cfg(windows)]
 mod windows;
 
-/// Held for the entire save, including any necessary rollback.
+/// Keep the directory open until the save or restoration finishes.
 pub(crate) struct Directory {
     pub(crate) path: PathBuf,
     #[cfg(unix)]
@@ -65,7 +66,7 @@ mod tests {
                 file.write_all(&[2]).unwrap();
                 file.sync_all().unwrap();
                 directory.check_binding().unwrap();
-                // Simulate the change after verification, immediately before rename.
+                // Simulate a change between the final check and the rename.
                 #[cfg(unix)]
                 {
                     fs::rename(&parent, &moved).unwrap();

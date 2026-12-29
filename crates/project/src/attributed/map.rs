@@ -1,16 +1,20 @@
-//! Pinned plusplus config.cpp, option-dialogs.cpp and Map::{read,write}_blocks.
-//! Project discovery, byte-map edits and guarded persistence share the same
-//! implementation. Attributed storage has its own save extensions. LGPL-3.0-only.
+//! Attributed maps from `config.cpp`, `option-dialogs.cpp` and `Map::{read,write}_blocks` in
+//! Polished Map++.
+//! The two formats share project search, map edits and file checks. Each format has its own
+//! output extensions. LGPL-3.0-only.
 use crate::{MapMetadata, MapSizeOptions, OpenOptions, ProjectError, SaveTarget, discovery::Rules};
 use polished_map_core::Map;
 use std::path::Path;
 
-/// Shared project discovery, retained here for callers of the attributed API.
+/// Shared project search for callers of the attributed API.
 pub use crate::discovery::{
     discover_map, find_project_root, list_tilesets, tileset_choices, tileset_options,
 };
 
-/// No extension defaults to .ablk. No ASM or other format conversion is inferred.
+/// Examine a binary map destination. If the path has no extension, add `.ablk`.
+///
+/// # Errors
+/// Rejects extensions other than `.ablk` and `.blk`, invalid paths and file access errors.
 pub fn prepare_save_as(path: &Path) -> Result<SaveTarget, ProjectError> {
     Rules::PlusPlus.prepare_map_target(path)
 }
@@ -28,20 +32,20 @@ pub fn inspect_map_sizes(
 }
 
 #[derive(Clone, Debug)]
-/// A map document bound to per-occurrence attribute storage.
+/// Map document for blocks with separate tile attributes.
 ///
-/// This facade delegates byte-map editing and saves to [`crate::MapDocument`]
-/// while retaining attributed path validation. It
-/// does not duplicate the editing engine or convert companion assets.
+/// [`crate::MapDocument`] handles edits and saves. This type checks the attributed paths.
+/// It does not convert associated files.
 pub struct MapDocument {
     pub(super) inner: crate::MapDocument,
 }
 
 #[must_use]
 #[derive(Debug)]
-/// Loaded map prefix and the trailing byte count that the caller must surface.
+/// Map data and the number of trailing bytes that the caller must report.
 pub struct MapOpenReport {
-    /// Loaded dimension-sized prefix; do not adopt until the report is surfaced.
+    /// Map with the specified dimensions. Report any trailing bytes before you use the
+    /// document.
     pub document: MapDocument,
     /// Decoded block IDs beyond the selected width × height.
     pub trailing_blocks: usize,
@@ -57,47 +61,54 @@ impl MapDocument {
     pub(crate) fn from_inner(inner: crate::MapDocument) -> Self {
         Self { inner }
     }
-    /// Keep byte-map edits/history and require an explicit destination after a
-    /// storage-model change. This does not convert tiles, palettes or attributes.
+    /// Make a copy for a classic tileset. Keep the map bytes and history.
+    /// Specify the destination of the copy. This operation does not convert assets.
+    ///
+    /// # Errors
+    /// Rejects an invalid tileset name.
     pub fn with_classic_tileset(&self, name: &str) -> Result<crate::MapDocument, ProjectError> {
         self.inner.with_storage(Rules::Master, name)
     }
-    /// Validate and update selected in-memory context without rewriting headers.
+    /// Change the selected tileset in memory. Keep the project headers unchanged.
     ///
     /// # Errors
     /// Rejects an invalid asset name.
     pub fn select_tileset(&mut self, name: &str) -> Result<(), ProjectError> {
         self.inner.select_tileset(name)
     }
-    /// Whether a storage-context change requires an explicit destination.
+    /// True if you must specify the destination for a new map, assembly import or format
+    /// change.
     pub fn needs_save_as(&self) -> bool {
         self.inner.needs_save_as()
     }
 
-    /// Create an unsaved map with attributed discovery rules.
+    /// Create an unsaved map with the attributed project rules.
     ///
     /// # Errors
-    /// Rejects an invalid root or dimensions outside 1..=255 blocks.
+    /// Rejects an invalid project root or a dimension outside 1 to 255 blocks.
     pub fn new_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {
         Ok(Self {
             inner: crate::MapDocument::new_with_rules(root, width, height, Rules::PlusPlus)?,
         })
     }
-    /// Open an exact-length map with automatically discovered project context.
+    /// Open a map with automatic project detection. The block count must equal the width times
+    /// the height.
     ///
     /// # Errors
-    /// I/O, decoding, unknown/invalid dimensions, and a decoded block count
-    /// that differs from width × height cause failure.
+    /// Rejects file access errors, incorrect data, unknown or invalid dimensions and a
+    /// different block count.
     pub fn open(path: &Path, options: &OpenOptions) -> Result<Self, ProjectError> {
         Self::open_in_project(path, options, None)
     }
-    /// Open an exact-length map with an optional explicit project root.
+    /// Open a map with an optional project root. The block count must equal the width times
+    /// the height.
     ///
-    /// Explicit dimensions override metadata. Use [`Self::import_asm_with_report`]
-    /// when importing source instead of opening a binary map.
+    /// Explicit dimensions take priority over metadata. Use [`Self::import_asm_with_report`]
+    /// for assembly source.
     ///
     /// # Errors
-    /// Invalid paths, reads, decoded bytes, dimensions, or length are rejected.
+    /// Rejects invalid paths, read errors, incorrect data, invalid dimensions and a different
+    /// block count.
     pub fn open_in_project(
         path: &Path,
         options: &OpenOptions,
@@ -115,8 +126,11 @@ impl MapDocument {
             .document,
         })
     }
-    /// Open a binary map or import a `.map` source. Surface extra bytes to the
-    /// caller before adopting the dimension-sized prefix. Assembly is read-only.
+    /// Open a binary map or import a read-only `.map` file. Report trailing bytes before you
+    /// use the map.
+    ///
+    /// # Errors
+    /// Rejects invalid paths, unreadable data, invalid dimensions and too few blocks.
     pub fn open_in_project_with_report(
         path: &Path,
         options: &OpenOptions,
@@ -131,8 +145,11 @@ impl MapDocument {
             trailing_blocks: report.trailing_blocks,
         })
     }
-    /// Require a bounded ASM source import. Callers must choose an explicit
-    /// binary Save As destination. The original source is never overwritten.
+    /// Import a `.map` assembly file within the input size limit. Use Save As to select a
+    /// binary destination.
+    ///
+    /// # Errors
+    /// Rejects other extensions, read errors, invalid data and invalid dimensions.
     pub fn import_asm_with_report(
         path: &Path,
         options: &OpenOptions,
@@ -149,47 +166,49 @@ impl MapDocument {
         }
         Self::open_in_project_with_report(path, options, root)
     }
-    /// Current backing path, or the placeholder path for an unsaved map.
+    /// Source path or the proposed path for a new map without a file.
     pub fn path(&self) -> &Path {
         self.inner.path()
     }
-    /// Whether the document has an observed backing file.
+    /// True if the document has a source hash.
     pub fn has_backing_file(&self) -> bool {
         self.inner.has_backing_file()
     }
-    /// Read the validated block grid and edit/history state.
+    /// Read the block grid and its edit history.
     pub fn map(&self) -> &Map {
         self.inner.map()
     }
-    /// Edit the in-memory map through its validated command and resize APIs.
+    /// Edit the map in memory with commands and resize operations.
     pub fn map_mut(&mut self) -> &mut Map {
         self.inner.map_mut()
     }
-    /// Discovered and selected context; it is not a live filesystem query.
+    /// Project and map options from the last search and user selection. This call does not
+    /// read files.
     pub fn metadata(&self) -> &MapMetadata {
         self.inner.metadata()
     }
-    /// Borrow document metadata and collect the serializable map status.
+    /// Get the map status and a reference to its metadata for serialization.
     pub fn summary(&self) -> crate::MapSummary<'_> {
         self.inner.summary()
     }
-    /// SHA-256 of the last observed backing file, or `None` for an unsaved map.
+    /// SHA-256 of the source file at the last check, or `None` for a map without a file.
     pub fn content_hash(&self) -> Option<String> {
         self.inner.content_hash()
     }
-    /// Persist edits through the shared guarded map writer.
+    /// Save changes through the common map writer.
     ///
     /// # Errors
-    /// An absent/new destination, ASM input, changed source hash, or failed
-    /// filesystem operation prevents saving; dirty state is retained on failure.
+    /// Returns an error if Save As is necessary, the source changed or file access fails.
+    /// Keeps unsaved changes on failure.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         self.inner.save()
     }
-    /// Write binary blocks to an observed destination and then adopt its context.
+    /// Write binary blocks to the destination from [`prepare_save_as`]. Adopt its project
+    /// context after a successful write.
     ///
     /// # Errors
-    /// Rejects unsupported extensions, changed destination content, failed
-    /// discovery, or I/O. Use [`prepare_save_as`] to obtain the target.
+    /// Rejects unsupported extensions, changes to the destination, project search errors and
+    /// file access errors.
     pub fn save_as(&mut self, target: &SaveTarget) -> Result<(), ProjectError> {
         self.inner.save_as(target)
     }

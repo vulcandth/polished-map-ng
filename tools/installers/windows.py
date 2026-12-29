@@ -1,4 +1,4 @@
-"""Compile per-user Windows Setup. The compiler is a build tool only."""
+"""Compile Windows Setup for the current user. Exclude the compiler from the package."""
 
 import os
 from pathlib import Path

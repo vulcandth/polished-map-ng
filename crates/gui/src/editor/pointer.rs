@@ -1,25 +1,25 @@
-//! Pointer conventions shared by the canvas, pixel editors and asset drags.
-//! See the pinned map-buttons.cpp handlers for gesture priority.
+//! Pointer input for maps, pixel editors and asset transfers.
+//! For the order of gestures, see `map-buttons.cpp` in the reference sources.
 use super::egui;
 use egui::{Event, Modifiers, PointerButton};
 use std::collections::HashSet;
 
-/// egui-winit sets command to Command on Mac and Control elsewhere. Also
-/// accept raw Control from input sources which send only the physical key.
+/// Use Command on macOS and Control on other systems. Outside macOS, also accept a physical
+/// Control key without the command flag.
 pub(super) fn command(ctx: &egui::Context, modifiers: Modifiers) -> bool {
     modifiers.command || (modifiers.ctrl && !ctx.os().is_mac())
 }
 
-/// Test the event location, including clipping and overlay windows. The
-/// pointer may have moved elsewhere by the end of this frame.
+/// Compare the event position with the visible area and window layers. The pointer can move
+/// before the frame ends.
 pub(super) fn on_layer(ui: &egui::Ui, pos: egui::Pos2) -> bool {
     pos.is_finite()
         && ui.clip_rect().contains(pos)
         && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
 }
 
-/// A secondary button picks on press. A primary press may start a stroke.
-/// Distinguish lifting outside the target (finish) from losing focus (cancel).
+/// The secondary button selects a value. The primary button can start a stroke.
+/// Release outside the target to finish. Loss of focus cancels the stroke.
 pub(super) enum Input<T> {
     Press(T, Modifiers),
     Pick(T, Modifiers),
@@ -63,8 +63,9 @@ pub(super) fn gesture<T>(
     }
 }
 
-/// Block chips and pixels both apply only delivered cells, unlike the
-/// interpolated map stroke. A modifier change cannot rearm a one-shot action.
+/// Apply edits only to the block cells and pixels that receive events. Map strokes also fill
+/// intermediate cells.
+/// A modifier change cannot repeat a single action.
 #[derive(Default)]
 pub(super) struct GridStroke {
     modifiers: Option<Modifiers>,
@@ -145,9 +146,9 @@ impl PaintAction {
     }
 }
 
-/// AppKit can deliver Control-click as a physical left button. Normalize it
-/// before egui derives click/drag state so every picker and context menu sees
-/// the same secondary button. Pair the release even if Control is lifted first.
+/// AppKit can send Control+click as a left button event. Convert it before egui processes
+/// clicks and drags.
+/// Send the same secondary button on release even if the user releases Control first.
 #[derive(Default)]
 pub(super) struct ControlClick {
     secondary: HashSet<egui::ViewportId>,

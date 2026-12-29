@@ -1,5 +1,5 @@
-//! Dispatch saved event scripts through the Windows file association.
-//! LGPL-3.0-only. All pointers and COM lifetime are confined to this module.
+//! Open saved event scripts with the Windows file association. LGPL-3.0-only.
+//! This module controls all pointers and the COM lifetime.
 #![allow(unsafe_code)]
 use crate::ScriptOpenError;
 use std::{
@@ -18,8 +18,8 @@ use windows_sys::Win32::{
 struct Apartment;
 impl Apartment {
     fn new() -> Result<Self, ScriptOpenError> {
-        // SAFETY: null reserved argument; this worker initializes its own STA.
-        // Every successful call (including S_FALSE) is balanced by Drop below.
+        // SAFETY: The reserved argument is null. The worker initializes its own STA.
+        // Drop balances each successful call, including S_FALSE.
         let result = unsafe {
             CoInitializeEx(
                 ptr::null(),
@@ -36,8 +36,8 @@ impl Apartment {
 }
 impl Drop for Apartment {
     fn drop(&mut self) {
-        // SAFETY: this value never leaves the synchronous open call's thread,
-        // and exists only after a successful CoInitializeEx on that thread.
+        // SAFETY: A successful CoInitializeEx creates this guard. It stays on the same thread
+        // for the synchronous open call.
         unsafe { CoUninitialize() };
     }
 }
@@ -91,8 +91,8 @@ fn wide(value: &OsStr) -> Result<Vec<u16>, ScriptOpenError> {
 
 pub(super) fn open(path: &Path) -> Result<(), ScriptOpenError> {
     let filename = wide(&shell_path(path)?)?;
-    // Use the default association for ASM. For other extensions selected via
-    // All Files, ask explicitly for an editor to avoid executing a program.
+    // Use the default association for ASM. Request the edit verb for other extensions to
+    // prevent execution of a selected program.
     let assembly = path
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("asm"));
@@ -103,9 +103,11 @@ pub(super) fn open(path: &Path) -> Result<(), ScriptOpenError> {
         edit_verb.as_ptr()
     };
     let _apartment = Apartment::new()?;
-    // SAFETY: all strings are bounded, NUL-terminated and live across the call.
-    // Null owner is permitted; no borrowed GUI handle crosses to this worker.
-    // COM is initialized until the call completes. 1 is SW_SHOWNORMAL.
+    // SAFETY: Each string has a length limit and a final NUL. It stays valid for the complete
+    // call.
+    // A null owner is valid. The worker uses no GUI handle. COM stays active until the call
+    // returns.
+    // The value 1 means SW_SHOWNORMAL.
     let result = unsafe {
         ShellExecuteW(
             ptr::null_mut(),

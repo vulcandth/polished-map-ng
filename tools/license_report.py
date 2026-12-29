@@ -1,7 +1,7 @@
-"""Validate cargo-about coverage and render notices, including pinned supplements.
+"""Test cargo-about coverage. Prepare notices with the recorded supplements.
 
-Run cargo-about with --workspace --all-features --locked --offline --fail first.
-This complements, rather than replaces, the full release source/notice inventory.
+First run cargo about generate with --workspace --all-features --locked --offline --fail.
+Also check the complete source package and release inventory.
 """
 import argparse
 import hashlib

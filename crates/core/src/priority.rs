@@ -1,8 +1,10 @@
-//! Priority zigzags from Rangi/Polished Map's tile.cpp. LGPL-3.0-only.
-//! Original artwork: plusplus d090450b; master adaptation 0a627967.
-//! Periodic color-index masks preserve the original 8/16/24-pixel PNG samples.
+//! Priority patterns from Rangi's `tile.cpp` in Polished Map. LGPL-3.0-only.
+//!
+//! The original artwork comes from Polished Map++ commit `d090450b`. Polished Map commit
+//! `0a627967` contains the adaptation. Color index masks keep the original PNG values at 8, 16
+//! and 24 pixels.
 
-/// The three source sizes are different patterns, not scaled copies.
+/// Each size has its own pattern.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PriorityPattern {
     /// 8×8 overlay for native-size tiles.
@@ -14,7 +16,7 @@ pub enum PriorityPattern {
 }
 
 impl PriorityPattern {
-    /// Patterns in increasing pixel size.
+    /// Patterns from the smallest to the largest pixel size.
     pub const ALL: [Self; 3] = [Self::Small, Self::Large, Self::Chip];
 
     /// Width and height of this square pattern, in pixels.
@@ -26,7 +28,7 @@ impl PriorityPattern {
         }
     }
 
-    /// Row-major, straight-alpha RGBA8; independent of GUI/GPU compositing.
+    /// RGBA8 in row order with straight alpha. The values are independent of the GUI and GPU.
     pub fn rgba(self) -> Vec<u8> {
         let mask: &[u8] = match self {
             Self::Small => b"3213200101201332",

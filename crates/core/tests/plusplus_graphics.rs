@@ -124,7 +124,8 @@ fn trimming_clears_interior_blanks_and_export_uses_linear_offsets() {
     })
     .unwrap();
     r.mark_saved();
-    let b = AttributeBlockset::from_bytes(&[0x81; 16], &[0; 16]).unwrap(); // default ordinal $181.
+    // Position `$181` with the default bank order.
+    let b = AttributeBlockset::from_bytes(&[0x81; 16], &[0; 16]).unwrap();
     r.trim_unused(&b, BankOrder::Bank1First);
     assert!(!r.defined()[0]);
     assert!(!r.defined()[384]);

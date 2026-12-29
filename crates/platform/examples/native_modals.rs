@@ -1,5 +1,5 @@
-//! Hidden native ownership/lifetime probe. No GUI automation or visible window.
-//! Run explicitly; Linux requires a private Xvfb/Wayland peer.
+//! Test ownership and lifetime with hidden native windows.
+//! On Linux, use a private Xvfb server or Wayland peer.
 #![allow(unsafe_code)]
 use egui_winit::{
     egui::{Context, ViewportId},
@@ -178,7 +178,7 @@ fn exercise(event_loop: &ActiveEventLoop) {
     owner(&nested, None);
     enabled(&child, true);
     enabled(&root, false);
-    // Recreate a renderer window before its old State is dropped.
+    // Create a replacement window before the renderer releases the old State.
     let replacement = make();
     let replacement_state = register(&ctx, child_id, &replacement, event_loop);
     owner(&child, None);
@@ -188,7 +188,7 @@ fn exercise(event_loop: &ActiveEventLoop) {
     owner(&replacement, Some(&root));
     enabled(&root, false);
     assert!(modal_windows::with_window(&ctx, child_id, |w| w.id() == replacement.id()).unwrap());
-    // Parent teardown must release the whole chain before native destruction.
+    // Release the full chain of child windows before the parent window is gone.
     drop(root_state);
     owner(&replacement, None);
     enabled(&root, true);
@@ -226,8 +226,9 @@ impl ApplicationHandler for Probe {
                     if let RawDisplayHandle::Wayland(display) =
                         event_loop.display_handle().unwrap().as_raw()
                     {
-                        // SAFETY: live borrowed display, sole event-loop thread,
-                        // outside protocol dispatch. Drain teardown before exit.
+                        // SAFETY: The only event loop thread borrows the live display outside
+                        // protocol dispatch.
+                        // Wait for the server to process the release requests before exit.
                         assert!(
                             unsafe {
                                 (wayland_sys::client::wayland_client_handle().wl_display_roundtrip)(

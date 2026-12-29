@@ -1,4 +1,4 @@
-//! Native font installation and source font-role mapping. LGPL-3.0-only.
+//! Native fonts and their uses in the editor. LGPL-3.0-only.
 use super::*;
 use polished_map_project::{FontPlatform, NativeFontFace, NativeFonts};
 use std::sync::Arc;
@@ -13,7 +13,7 @@ struct Installed {
     sans_bold: bool,
 }
 
-/// Body, field and command labels share a size, even with bundled fallback faces.
+/// Body text, fields and command labels use the same size with system and fallback fonts.
 pub(super) const fn ui_size(windows: bool) -> f32 {
     if windows { 12.0 } else { 13.0 }
 }
@@ -37,12 +37,12 @@ pub(super) fn ui_font(windows: bool) -> egui::FontId {
     egui::FontId::proportional(ui_size(windows))
 }
 
-/// Round outward to avoid clipping fractional text advances.
+/// Round the width up to include fractions of a point.
 pub(super) fn width(ui: &egui::Ui, font: &egui::FontId, text: &str) -> f32 {
     measured_width(ui.painter(), font, text)
 }
 
-/// Use a cloned painter when a form also needs to mutate its parent during layout.
+/// Clone the painter if the form must change its parent during layout.
 pub(super) fn measured_width(painter: &egui::Painter, font: &egui::FontId, text: &str) -> f32 {
     painter
         .layout_no_wrap(text.into(), font.clone(), egui::Color32::WHITE)
@@ -76,15 +76,15 @@ pub(super) fn symbol_font(size: f32) -> egui::FontId {
 
 fn font_definitions() -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
-    // Ubuntu lacks the source's right-arrow glyph. The already-bundled Hack
-    // face supplies it; keep the existing proportional faces first.
+    // Ubuntu lacks the right arrow. Keep the proportional fonts first and use Hack for the
+    // arrow.
     fonts
         .families
         .get_mut(&egui::FontFamily::Proportional)
         .unwrap()
         .push("Hack".into());
-    // Mac menu modifier symbols are absent from the other bundled faces.
-    // Use the dedicated family for shortcut modifiers in both menus and tooltips.
+    // Only the symbol font has all Mac modifier keys. Use it for shortcuts in menus and
+    // tooltips.
     let symbols = egui::FontData::from_static(include_bytes!(
         "../../assets/fonts/NotoSansSymbols2-Regular.ttf"
     ));
@@ -114,8 +114,8 @@ pub(super) fn install_native(ctx: &egui::Context) -> Arc<NativeFonts> {
 
 fn install(ctx: &egui::Context, faces: &NativeFonts) {
     let mut definitions = font_definitions();
-    // Keep an explicit bundled stack even when a native bold role is missing;
-    // otherwise it would inherit the newly installed regular UI/mono face.
+    // If the native bold font is absent, use the supplied bold fonts. Otherwise the regular
+    // font can replace the bold font.
     for (name, fallback) in [
         (MONO_BOLD, egui::FontFamily::Monospace),
         (SANS_BOLD, egui::FontFamily::Proportional),
@@ -181,8 +181,8 @@ fn prepend(
     data.tweak.coords = egui::epaint::text::VariationCoords::new(
         face.variations().iter().map(|(tag, value)| (tag, *value)),
     );
-    // The Mac system face defaults to display letterforms when loaded from
-    // raw bytes. Match AppKit's text size for both layout and rasterization.
+    // The Mac system font uses display forms by default. Use the AppKit text size for layout
+    // and display.
     #[cfg(target_os = "macos")]
     if role == "UI"
         && !face.variations().iter().any(|(tag, _)| tag == b"opsz")
@@ -196,8 +196,8 @@ fn prepend(
             .push(b"opsz", axis.range.clamp(ui_size(false)));
     }
     if matches!(role, "Monospace" | MONO_BOLD) && face.family().eq_ignore_ascii_case("Consolas") {
-        // At 13 points the unadjusted ink is about 2.5 points above center.
-        // Shift glyphs only, so mixed-font layout and input hitboxes stay intact.
+        // At 13 points, the glyphs sit about 2.5 points above center. Move only the glyphs to
+        // keep the layout and input areas unchanged.
         data.tweak.y_offset_factor = 0.21;
     }
     let name = format!("Native {role}");

@@ -8,11 +8,11 @@ use egui_kittest::{
 fn source_drag_geometry_retains_offcenter_capture() {
     assert_eq!([0, 15, 31].map(|v| position(v, 92, 16)), [0, 37, 76]);
     let mut offset = 0;
-    // Initial grip at 37..53: grabbing at 40 preserves its off-center origin.
+    // The handle spans 37..53. A press at 40 must keep its initial offset.
     assert_eq!(move_value(15, 92, 16, 40, &mut offset, true), 15);
     assert_eq!(offset, 3);
     assert_eq!(move_value(15, 92, 16, 50, &mut offset, false), 19);
-    // Clicking beyond its right edge moves the *edge*, not the grip center.
+    // A click beyond the right edge moves that edge to the pointer.
     assert_eq!(move_value(15, 92, 16, 70, &mut offset, true), 22);
     assert_eq!(offset, 16);
     assert_eq!(move_value(22, 92, 16, 200, &mut offset, false), 31);

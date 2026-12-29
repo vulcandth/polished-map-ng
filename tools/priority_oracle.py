@@ -1,7 +1,8 @@
-"""Extract pinned original priority PNGs for independent Rust image-decoder checks.
+"""Extract the original priority PNG files for independent Rust decoder checks.
 
-Artwork: Rangi/Polished Map contributors, LGPL-3.0-only. Outputs stay ignored.
-No image library is required here; Rust's image decoder checks the source pixels.
+Artwork by Rangi and Polished Map contributors, LGPL-3.0-only. Keep the output in the
+temporary directory.
+The Rust image decoder checks the pixels. This tool works without an image library.
 """
 import argparse
 import hashlib

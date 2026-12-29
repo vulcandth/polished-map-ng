@@ -1,6 +1,7 @@
-//! Shared master/plusplus map-events.cpp/Event::parse adaptations.
-//! Untouched assembly bytes are retained, including CRLF and the final newline.
-//! LGPL-3.0-only; see upstream.lock.toml and NOTICE.md.
+//! Event scripts from `map-events.cpp` and `Event::parse` in the reference sources.
+//! Keep all bytes outside the edited event macros, including indentation, CRLF and the final
+//! newline.
+//! LGPL-3.0-only. See `upstream.lock.toml` and `NOTICE.md`.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
     asset_paths::{ProjectRoot, is_file},
@@ -15,12 +16,12 @@ use std::{
 
 const LIMIT: usize = 4 * 1024 * 1024;
 
-/// Resolve a warp's inferred map name against the actual sibling files, retaining
-/// their spelling on case-sensitive systems. A missing destination returns its
-/// expected path so the caller can identify it in a diagnostic.
+/// Find the warp destination beside the current map. Keep the filename from disk, including
+/// its case.
+/// If the file is absent, return the expected path for the error message.
 ///
 /// # Errors
-/// Rejects invalid names, ambiguous matches, symlink destinations and directory I/O failures.
+/// Rejects invalid names, multiple matches, symbolic links and directory read errors.
 pub fn resolve_warp_path(current: &Path, destination: &str) -> Result<PathBuf, ProjectError> {
     validate_map_name(current, destination)?;
     let extension = current
@@ -81,7 +82,7 @@ pub enum EventScriptError {
     /// Source text contains a NUL byte.
     Nul,
     #[error("line {line}: {message}")]
-    /// A recognized event macro could not be parsed.
+    /// The parser found an error in a known event macro.
     Line {
         /// One-based source line.
         line: usize,
@@ -93,11 +94,11 @@ pub enum EventScriptError {
     Model(#[from] EventError),
 }
 
-/// Return the first project script in discovery order, or the final candidate
-/// path for diagnostics when no script exists.
+/// Return the first project script in search order. If no file exists, return the last
+/// candidate path for diagnostics.
 ///
 /// # Errors
-/// Rejects invalid names and I/O failures while looking for scripts.
+/// Rejects invalid names and file access errors during the search.
 pub fn event_script_path(root: &Path, map_name: &str) -> Result<PathBuf, ProjectError> {
     let project = ProjectRoot::new(root)?;
     if let Some(path) = project_script(root, map_name)? {
@@ -121,11 +122,11 @@ fn project_script(root: &Path, map_name: &str) -> Result<Option<PathBuf>, Projec
     Ok(None)
 }
 
-/// Locate an existing event script, trying project directories before an
-/// adjacent file. A map without a backing file has no automatic script.
+/// Look for a script in the project directories first and then beside the map.
+/// A map without a file has no automatic script.
 ///
 /// # Errors
-/// Invalid map names and filesystem errors stop discovery.
+/// Invalid map names and file access errors stop the search.
 pub fn event_script_for_map(
     map: &impl AsRef<crate::MapDocument>,
 ) -> Result<Option<PathBuf>, ProjectError> {
@@ -161,7 +162,8 @@ fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
 }
 
 #[derive(Clone, Debug)]
-/// Parsed events and original source spans for byte-preserving assembly edits.
+/// Events and their original text positions. An edit preserves the source bytes outside the
+/// affected macros.
 ///
 /// ```
 /// use polished_map_core::EventCommand;
@@ -181,11 +183,11 @@ pub struct EventScript {
     events: Events,
 }
 impl EventScript {
-    /// Parse all supported event macros, retaining other assembly verbatim.
-    /// Four-argument map warps are distinct from three-argument script warps.
+    /// Parse supported event macros. Keep the other assembly text unchanged.
+    /// A map warp has four arguments. A script warp has three.
     ///
     /// # Errors
-    /// Rejects oversized/NUL-containing text and malformed recognized events.
+    /// Rejects text above 4 MiB, NUL bytes and invalid data in known event macros.
     pub fn parse(source: &str) -> Result<Self, EventScriptError> {
         if source.len() > LIMIT {
             return Err(EventScriptError::Limit);
@@ -264,10 +266,10 @@ impl EventScript {
     pub fn events(&self) -> &Events {
         &self.events
     }
-    /// Validate a complete event batch and the resulting four-MiB source bound.
+    /// Validate each event command and the size of the edited script.
     ///
     /// # Errors
-    /// Invalid commands or oversized output leave all current events unchanged.
+    /// An invalid command or a script above 4 MiB leaves all events unchanged.
     pub fn apply(&mut self, commands: &[EventCommand]) -> Result<(), ProjectError> {
         let mut draft = self.events.clone();
         draft.apply_batch(commands)?;
@@ -283,7 +285,7 @@ impl EventScript {
         self.events = draft;
         Ok(())
     }
-    /// Serialize rewritten event spans while preserving every untouched source byte.
+    /// Write the edited macros to a string. Keep all other source bytes unchanged.
     pub fn render(&self) -> String {
         let mut output = String::with_capacity(self.source.len());
         let mut offset = 0;
@@ -315,7 +317,7 @@ fn coordinate(token: &str) -> Result<i16, String> {
     if !(i64::from(i32::MIN)..=i64::from(u32::MAX)).contains(&number) {
         return Err("coordinate literal exceeds 32 bits".into());
     }
-    // C++ narrows strtol to int, then uses signed remainder (not Euclidean modulo).
+    // The C++ code narrows strtol to int. Its signed remainder can be negative.
     let number = (number as i32)
         .checked_add(6)
         .ok_or("coordinate overflow")?
@@ -328,19 +330,19 @@ fn coordinate(token: &str) -> Result<i16, String> {
 }
 
 #[derive(Clone, Debug)]
-/// Event script plus an observed source hash for conflict-checked saving.
+/// Event script with a source hash to detect file changes.
 ///
-/// Parsing, editing and persistence are independent of map storage.
+/// The script parser, edits and file operations are independent of the map format.
 pub struct EventDocument {
     source: SaveTarget,
     script: EventScript,
 }
 impl EventDocument {
-    /// Discover and open a map's event script, or return `None` when absent.
+    /// Find and open the event script for the map. Returns `None` if no script exists.
     ///
     /// # Errors
-    /// Returns discovery or parse errors, including a malformed preferred
-    /// script even when a lower-priority alternative is available.
+    /// Returns search or format errors. An error in the preferred script stops the search for
+    /// other scripts.
     pub fn open_for_map(
         map: &impl AsRef<crate::MapDocument>,
     ) -> Result<Option<Self>, ProjectError> {
@@ -349,20 +351,20 @@ impl EventDocument {
             .transpose()
     }
 
-    /// Open UTF-8 source with all supported event macros.
+    /// Open a UTF-8 script with all supported event macros.
     ///
     /// # Errors
-    /// Rejects read failures, invalid UTF-8/event syntax, and files changing
-    /// during observation. Source input is bounded to four MiB.
+    /// Rejects read errors, invalid UTF-8 or event syntax, files above 4 MiB and file changes
+    /// during the read.
     pub fn open(path: &Path) -> Result<Self, ProjectError> {
         let path = std::fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
         Self::open_resolved(path)
     }
 
-    /// Reopen the original script without following a replacement link.
+    /// Reopen the original script. Do not follow a new link at the source path.
     ///
     /// # Errors
-    /// Returns an error if the source moved, became a link, or cannot be parsed.
+    /// Returns an error if the file moves, becomes a link or fails a read or format check.
     pub fn reload(&self) -> Result<Self, ProjectError> {
         Self::open_resolved(self.source.path.clone())
     }
@@ -380,10 +382,9 @@ impl EventDocument {
     pub fn source(&self) -> &SaveTarget {
         &self.source
     }
-    /// SHA-256 precondition for applying commands by index to the observed
-    /// script, or `None` without a source hash. Unlike a file checksum, this
-    /// changes when a parser update recognizes a different sequence of events.
-    /// Unsaved coordinate and field edits leave the precondition unchanged.
+    /// SHA-256 for edits by event index, or `None` if there is no source hash.
+    /// The hash includes the event sequence that the parser recognizes. Unsaved coordinate and
+    /// field changes keep this value unchanged.
     pub fn edit_hash(&self) -> Option<String> {
         let mut hash = Sha256::new();
         hash.update(b"polished-map-ng/event-index/v1\0");
@@ -401,17 +402,17 @@ impl EventDocument {
     pub fn script(&self) -> &EventScript {
         &self.script
     }
-    /// Validate a complete event batch and the resulting four-MiB source bound.
+    /// Validate each event command and the size of the edited script.
     ///
     /// # Errors
-    /// Invalid commands or oversized output leave all current events unchanged.
+    /// An invalid command or a script above 4 MiB leaves all events unchanged.
     pub fn apply(&mut self, commands: &[EventCommand]) -> Result<(), ProjectError> {
         self.script.apply(commands)
     }
-    /// Describe a pending rewrite without writing; clean scripts return `None`.
+    /// Preview a script change without a write. Returns `None` for a script without edits.
     ///
     /// # Errors
-    /// A changed source hash or failed read rejects the preview.
+    /// Rejects a changed source hash or a read error.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
         self.source.verify()?;
         if !self.script.events.is_modified() {
@@ -424,10 +425,10 @@ impl EventDocument {
             bytes.as_bytes(),
         )))
     }
-    /// Write changed event spans and clear dirty state after guarded persistence.
+    /// Save the edited event macros. Clear the modified state only after success.
     ///
     /// # Errors
-    /// Changed source content or I/O failure leaves the in-memory edits unsaved.
+    /// A source change or file access error leaves the edits in memory.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         if self.preview_save()?.is_none() {
             return Ok(());

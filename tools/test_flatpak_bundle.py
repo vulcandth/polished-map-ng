@@ -1,4 +1,4 @@
-"""Verify Flatpak staging without requiring a Linux host or network."""
+"""Test Flatpak package preparation on any host without network access."""
 
 import json
 from pathlib import Path

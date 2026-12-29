@@ -1,5 +1,5 @@
-//! Pinned master/plusplus widgets.cpp::Workspace::handle, LGPL-3.0-only.
-//! The workspace consumes middle presses before dispatching to its children.
+//! Workspace input from `Workspace::handle` in `widgets.cpp`. LGPL-3.0-only.
+//! The workspace takes middle button presses before the child controls.
 use super::*;
 
 #[derive(Default)]
@@ -13,9 +13,9 @@ pub(super) struct PanFrame {
     pub offset: Option<Vec2>,
 }
 
-/// Plusplus block/raw-tile lists use the same Workspace gesture. Callers pass
-/// the inset client rectangle: its size already subtracts the source frame,
-/// equivalent to plusplus's extra box_dw/box_dh term in the outer-bound formula.
+/// Block and tile lists share the workspace gesture.
+/// The caller supplies the inner client rectangle. Its dimensions already exclude the `box_dw`
+/// and `box_dh` frame sizes.
 #[derive(Default)]
 pub(super) struct SheetScroll {
     pan: WorkspacePan,
@@ -69,8 +69,8 @@ impl SheetScroll {
     }
 }
 
-/// Workspace bounds exclude each visible perpendicular scrollbar. Visibility
-/// is coupled: introducing one scrollbar may make the other necessary.
+/// Subtract the width or height of each visible scrollbar. One scrollbar can make the other
+/// necessary.
 fn viewport(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bool) -> Vec2 {
     let mut horizontal = !vertical_only && (content.x > outer.x || offset.x > 0.0);
     let mut vertical = vertical_only || content.y > outer.y || offset.y > 0.0;
@@ -90,9 +90,9 @@ fn maximum(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bo
     limit
 }
 
-/// Preserve the original two endpoint offsets, including a retained far edge.
-/// Above 2×, anchor the center of the visible content and stay within the new
-/// scroll range. A previously fitting axis must not center on empty space.
+/// Keep the original offsets at 1× and 2×, with more space at the far edge.
+/// At larger scales, keep the visible center within the new scroll limits.
+/// If an axis already fits, keep the center on the content.
 pub(super) fn zoom_offset(
     previous: MapZoom,
     next: MapZoom,
@@ -120,8 +120,8 @@ fn integer_position(pos: Pos2) -> Pos2 {
     Pos2::new(pos.x.trunc(), pos.y.trunc())
 }
 
-/// Map and picker arrow keys follow their own scrollbar step. A dialog
-/// sheet instead gives those keys to the focused tile grid.
+/// Arrow keys use the scrollbar step for the map and block picker. In a dialog, the active
+/// tile grid gets these keys.
 pub(super) enum Surface {
     Map(f32),
     Picker(f32),
@@ -239,12 +239,12 @@ impl WorkspacePan {
                 _ => {}
             }
         }
-        // Lost releases and focus changes cannot leave a stale capture behind.
+        // Clear the drag state on loss of focus or a missing release.
         if !ui.input(|i| i.pointer.button_down(egui::PointerButton::Middle)) {
             self.reset();
         }
         if frame.handled {
-            // No drag threshold, rubber band or inertial fling in Workspace.
+            // Move immediately with the pointer. Stop at the limits or on release.
             ui.spacing_mut().scroll.kinetic.rubber_band = false;
             ui.spacing_mut().scroll.kinetic.decay_time = 0.0;
             frame.offset.get_or_insert(current);

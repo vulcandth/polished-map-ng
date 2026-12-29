@@ -1,4 +1,4 @@
-//! Optional Print overlays for headless render; defaults preserve plain export.
+//! Optional Print overlays for the CLI. The default export has no overlays.
 use crate::output::Failure;
 use clap::Args;
 use polished_map_core::{Graphics, PrintFont, PrintOptions, PrintStyle, RgbImage};
@@ -16,22 +16,22 @@ pub(super) struct PrintArgs {
     print_priority: bool,
     #[arg(long)]
     print_events: bool,
-    /// Has no effect without --print-events, matching upstream Print Options.
+    /// This option has no effect without --print-events.
     #[arg(long)]
     print_warp_ids: bool,
-    /// Hexadecimal block IDs; warp IDs retain each event's coordinate base.
+    /// Use hexadecimal block IDs. Warp IDs keep the number base of the event coordinates.
     #[arg(long)]
     print_hex: bool,
-    /// Use the source dark-theme grid color.
+    /// Use the grid color from the dark theme.
     #[arg(long)]
     print_dark: bool,
     /// Override automatic event-script discovery.
     #[arg(long, requires = "print_events")]
     events_file: Option<PathBuf>,
-    /// Explicit bold mono font (TTF/OTF, first face); pair with --print-sans-font.
+    /// Bold monospaced font (first face in a TTF or OTF file). Use with --print-sans-font.
     #[arg(long, requires = "print_sans_font")]
     print_mono_font: Option<PathBuf>,
-    /// Explicit bold sans font (TTF/OTF, first face); pair with --print-mono-font.
+    /// Bold sans serif font (first face in a TTF or OTF file). Use with --print-mono-font.
     #[arg(long, requires = "print_mono_font")]
     print_sans_font: Option<PathBuf>,
 }

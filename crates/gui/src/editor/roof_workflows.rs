@@ -1,5 +1,6 @@
-//! Pinned master/plusplus main-window.cpp::change_roof_cb and Roof_Options_Dialog.
-//! LGPL-3.0-only. The reviewed client adds a bounded graphics preview.
+//! Roof selection from `main-window.cpp::change_roof_cb` and `Roof_Options_Dialog`.
+//! LGPL-3.0-only.
+//! The dialog includes a preview with a size limit.
 use super::*;
 use choice_preview::{Choices, Form};
 

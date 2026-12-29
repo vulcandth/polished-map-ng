@@ -1,4 +1,5 @@
-//! Native clipboard image jobs and bounded import into the tile draft. LGPL-3.0-only.
+//! Image transfers through the system clipboard and size checks for the tile draft.
+//! LGPL-3.0-only.
 use super::*;
 
 impl TilesetForm {
@@ -13,7 +14,7 @@ impl TilesetForm {
             .iter()
             .flat_map(|&h| [[255, 85, 170, 0][usize::from(h)]; 3])
             .collect();
-        // The root clipboard owner outlives this draft's native child window.
+        // The main window keeps the clipboard data after the draft window closes.
         let viewport = egui::ViewportId::ROOT;
         let id = egui_winit::image_clipboard::request(
             ctx,

@@ -26,8 +26,8 @@ allow = ["BSL-1.0"]
 crate = "error-code"
 allow = ["BSL-1.0"]
 
-# Optional visual-test dependency: dify -> colored 2.2.0. Its MPL sources and
-# notice remain in the full offline source bundle; not a runtime dependency.
+# Only visual tests use colored 2.2.0 through dify. The offline source package includes its MPL
+# source and notice.
 [[licenses.exceptions]]
 crate = "colored"
 allow = ["MPL-2.0"]

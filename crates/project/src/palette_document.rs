@@ -1,5 +1,6 @@
-//! master Main_Window::{load_palettes,export_palettes,edit_current_palettes_cb}.
-//! Export is explicit and independent of map/tileset saves.
+//! Palette session from
+//! `Main_Window::{load_palettes,export_palettes,edit_current_palettes_cb}`.
+//! The user exports colors independently of map and tileset saves.
 use crate::{
     ProjectError, SaveTarget,
     file_io::{persist_bytes, prepare_target, read_verified_text},
@@ -10,15 +11,14 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 
 #[derive(Clone, Debug)]
-/// Session colors, selected set, dirty state and optional imported source.
+/// Session colors, selection, edit state and optional source file.
 ///
-/// Exports are explicit and separate from map/tileset saves. The default
-/// uses the upstream palette bank with Day selected.
+/// The default bank starts with Day. A map or tileset save does not export palettes.
 pub struct PaletteDocument {
     bank: PaletteBank,
     selected: PaletteSet,
     modified: bool,
-    // RGB tables and the ninth (monochrome) palette export to separate files.
+    // Game colors and the ninth palette for monochrome use different output files.
     edited_tables: [bool; 2],
     source: Option<SaveTarget>,
 }
@@ -47,20 +47,20 @@ impl PaletteDocument {
     pub fn selected(&self) -> PaletteSet {
         self.selected
     }
-    /// Change the display set without marking colors dirty.
+    /// Select a set for display without a change to the edit state.
     pub fn select(&mut self, selected: PaletteSet) {
         self.selected = selected;
     }
-    /// Whether palette edits or dialog acceptance have marked the session dirty.
+    /// True if the session has edits or an accepted palette draft.
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Dialog acceptance is dirty even if the values did not change.
+    /// Mark the draft as modified even if the values stayed the same.
     pub fn mark_modified(&mut self) {
         self.modified = true;
     }
-    /// Select an export containing pending edits, preferring the given display
-    /// mode when both tables (or only the dialog's acceptance flag) are dirty.
+    /// Select an export with pending edits. If the two tables have edits or only the dialog
+    /// marked a change, prefer the specified display mode.
     pub fn export_monochrome(&self, preferred: bool) -> bool {
         match self.edited_tables {
             [true, false] => false,
@@ -69,14 +69,17 @@ impl PaletteDocument {
         }
     }
     pub(crate) fn accept_missing_import(&mut self) {
-        // Main_Window::load_palettes clears edited state even if no file was read.
+        // Main_Window::load_palettes clears the modified state even when the default file is
+        // absent.
         self.modified = false;
         self.edited_tables = [false; 2];
     }
-    /// Import a map group's LIGHT/DARK roof colors using the selected table
-    /// layout. This leaves the selected set, other colors, import source and
-    /// edited flag intact. Failure changes nothing. Callers handle consent for
-    /// edited palettes; this API has no GUI or display dependency.
+    /// Import the LIGHT and DARK roof colors for a group and table layout.
+    /// Keep the selection, other colors, import source and edit state. The caller handles any
+    /// prompt for edited palettes.
+    ///
+    /// # Errors
+    /// An invalid group, incorrect colors or a file access error leaves the session unchanged.
     pub fn load_roof_colors(
         &mut self,
         path: &Path,
@@ -87,11 +90,11 @@ impl PaletteDocument {
         self.load_resolved_roof_colors(&path, group, layout)
     }
 
-    /// Overlay a project table after validating its location, including after a prompt.
+    /// Examine the table location again after any prompt. Then apply the project roof colors.
     ///
     /// # Errors
-    /// Rejects paths outside the project, unreadable tables and invalid colors or
-    /// groups. Failure preserves the palette contents, selection and dirty state.
+    /// Rejects paths outside the project, unreadable tables and invalid colors or groups. The
+    /// palette session stays unchanged on failure.
     pub fn load_project_roof_colors(
         &mut self,
         source: &crate::RoofColorImport,
@@ -107,10 +110,10 @@ impl PaletteDocument {
     ) -> Result<(), ProjectError> {
         crate::palettes::apply_roofs(&mut self.bank, path, group, layout)
     }
-    /// Atomically validate/apply colors and mark nonempty batches dirty.
+    /// Apply all commands as one edit. A nonempty batch marks the bank as modified.
     ///
     /// # Errors
-    /// Invalid slots or color values leave the bank and dirty state unchanged.
+    /// Invalid slots or color values leave the bank and edit state unchanged.
     pub fn apply_batch(&mut self, commands: &[PaletteCommand]) -> Result<(), ProjectError> {
         self.bank.edit(commands)?;
         for command in commands {
@@ -129,14 +132,17 @@ impl PaletteDocument {
         self.modified |= !commands.is_empty();
         Ok(())
     }
-    /// Import overlays the layouts recognized by upstream; other sets survive.
-    /// Callers decide whether to discard pending color edits before invoking this.
+    /// Import a supported palette layout. Keep the other sets unchanged. Resolve unsaved edits
+    /// before the import.
+    ///
+    /// # Errors
+    /// Rejects file access errors, file changes during the read and invalid UTF-8 or RGB data.
     pub fn load(&mut self, path: &Path) -> Result<(), ProjectError> {
         self.load_with_rules(path, crate::discovery::Rules::Master)
             .map(|_| ())
     }
 
-    // True when this import supplies just the destination Custom slot.
+    // True if the import sets only the Custom palette set.
     pub(crate) fn load_with_rules(
         &mut self,
         path: &Path,
@@ -160,8 +166,8 @@ impl PaletteDocument {
                     message,
                 })
             })?;
-        // Plusplus has eight game palettes; 1..6-palette monochrome imports
-        // are a master-only format and do not change its selection or colors.
+        // Only classic maps use one to six monochrome palettes. Keep the colors and selection
+        // of an attributed map unchanged.
         if evening_fourth {
             self.selected = self.bank.apply_evening_table(&palettes, self.selected);
         } else if rules == crate::discovery::Rules::Master || palettes.len() > 6 {
@@ -172,8 +178,8 @@ impl PaletteDocument {
         self.edited_tables = [false; 2];
         Ok(palettes.len() == 8 || palettes.len() == 1 && rules == crate::discovery::Rules::Master)
     }
-    /// Fingerprint of this exact RGB8 bank, selection and optional import source.
-    /// Exports quantize to RGB5, so reopening need not yield this draft fingerprint.
+    /// Hash the RGB8 bank, selection and optional import source.
+    /// Export reduces the colors to RGB5, so a later import can give a different hash.
     pub fn content_hash(&self) -> String {
         let mut hash = Sha256::new();
         hash.update([self.selected as u8]);
@@ -194,8 +200,12 @@ impl PaletteDocument {
         }
         crate::file_io::hex_hash(hash.finalize().into())
     }
-    /// Existing destination authorization is the caller's responsibility, as for Save As.
-    /// Verify observed input and output contents immediately before publication.
+    /// Export the game colors or the monochrome table. Ask before replacement of an existing
+    /// file.
+    /// The writer checks the import source and the destination.
+    ///
+    /// # Errors
+    /// Returns an error for a file change or a file access failure.
     pub fn export(&mut self, target: &SaveTarget, monochrome: bool) -> Result<(), ProjectError> {
         self.verify_source()?;
         let text = self.bank.export_rgb(monochrome);
@@ -209,10 +219,10 @@ impl PaletteDocument {
         self.modified = self.edited_tables.contains(&true);
         Ok(())
     }
-    /// Check the last imported palette source, if any.
+    /// If the session has a palette import, validate the last source.
     ///
     /// # Errors
-    /// Returns read errors or a conflict if observed content changed.
+    /// Returns a read error or a conflict if the file changed.
     pub fn verify_source(&self) -> Result<(), ProjectError> {
         if let Some(source) = &self.source {
             source.verify()?;
@@ -221,10 +231,11 @@ impl PaletteDocument {
     }
 }
 
-/// Observe a palette export destination, adding `.pal` when no suffix exists.
+/// Examine a palette export destination without a write. If the path has no extension, add
+/// `.pal`.
 ///
 /// # Errors
-/// Returns invalid-path or bounded observation errors; no files are written.
+/// Rejects an invalid path or a file that fails the size or access checks.
 pub fn prepare_palette_export(path: &Path) -> Result<SaveTarget, ProjectError> {
     let path = if path.extension().is_none() {
         path.with_extension("pal")

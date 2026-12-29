@@ -1,5 +1,5 @@
-//! Reusable editor controls; no project discovery, persistence or session mutation.
-//! Keep interaction state in the control or owning form, not global editor settings.
+//! Shared editor controls. Keep temporary input state in the control or form.
+//! The editor and project libraries own the session and the files.
 
 use eframe::egui;
 
@@ -22,8 +22,8 @@ use egui::{
 
 pub(super) const FIELD_RADIUS: u8 = 1;
 
-/// Keep the caret, selection and glyphs together when the host allocates
-/// more than a line of text. Multiline editors retain their top alignment.
+/// Align the caret, selection and text together when the field exceeds one line in height.
+/// Align multiline text at the top.
 pub(super) fn singleline(text: &mut dyn egui::TextBuffer) -> egui::TextEdit<'_> {
     egui::TextEdit::singleline(text).align(egui::Align2::LEFT_CENTER)
 }
@@ -38,11 +38,11 @@ pub(super) fn label(ui: &mut egui::Ui, rect: egui::Rect, text: &str) -> egui::Re
     child.add(egui::Label::new(text).truncate())
 }
 
-/// Reserve a stable column as the tile under the pointer changes. Bank and
-/// hex digits can have different advances in the installed proportional font.
+/// Reserve a fixed column for the tile under the pointer. A proportional font can give bank
+/// and hex digits different widths.
 pub(super) fn tile_label_width(ui: &egui::Ui, banked: bool) -> f32 {
     let font = egui::TextStyle::Body.resolve(ui.style());
-    // Retain the classic Roof_Window three-digit reservation.
+    // Reserve three digits as in the classic Roof_Window.
     if !banked {
         return ui
             .painter()
@@ -61,8 +61,8 @@ pub(super) fn tile_label_width(ui: &egui::Ui, banked: bool) -> f32 {
     prefix + (2. * digit).ceil()
 }
 
-/// The asset name may be long. Keep the adjacent ID readable and make the
-/// complete name available on hover when the heading is clipped.
+/// Keep the ID visible for long asset names. If the name does not fit, show it under the
+/// pointer.
 pub(super) fn asset_name(ui: &mut egui::Ui, bounds: egui::Rect, name: String) {
     let drawn = ui.painter().with_clip_rect(bounds).text(
         bounds.min,
@@ -99,8 +99,8 @@ impl StyleProvider<TextEditStyle> for Controls {
     }
 }
 
-// egui's menu_style clears every button stroke. Popup marks and the thumb
-// need the form outline even when they inherit a frameless button style.
+// The egui menu style removes button borders. Keep the form outline for menu marks and the
+// scrollbar thumb.
 pub(super) fn outline(dark: bool) -> egui::Stroke {
     egui::Stroke::new(
         1.0,
@@ -108,7 +108,7 @@ pub(super) fn outline(dark: bool) -> egui::Stroke {
     )
 }
 
-/// Share the resting outline across both themes. Keep egui's focus and hover states.
+/// Use the same normal outline for Light and Dark. Keep the egui focus and pointer effects.
 pub(super) fn configure(ctx: &egui::Context) {
     ctx.add_plugin(field_input::TabEdits::default());
     ctx.add_widget_theme::<CheckboxStyle>(Controls);
@@ -131,7 +131,7 @@ pub(super) fn tab_events(modifiers: egui::Modifiers) -> [egui::Event; 2] {
     })
 }
 
-/// Check the actual line box as well as the accessible field rectangle.
+/// Measure the actual line box as well as the accessible field rectangle.
 #[cfg(test)]
 pub(super) fn assert_centered_line(output: &egui::FullOutput, field: egui::Rect, value: &str) {
     let line = output

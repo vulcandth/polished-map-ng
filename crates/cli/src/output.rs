@@ -1,4 +1,4 @@
-//! JSON result records and stable error codes. LGPL-3.0-only.
+//! JSON results and error codes for the experimental CLI. LGPL-3.0-only.
 use polished_map_core::PaletteSet;
 use polished_map_project::{
     BlocksetDocument, ClassicTilesetDocument, EventDocument, PaletteDocument, ProjectError,

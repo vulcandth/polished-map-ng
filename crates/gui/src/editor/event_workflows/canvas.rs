@@ -1,4 +1,8 @@
 //! Event markers, labels and pointer gestures. LGPL-3.0-only.
+//!
+//! Drag coordinates use logical points from the map origin after scroll and scale adjustments.
+//! Round down to the cell index. With a 16-point cell, −16 is in cell −1 and −17 is in cell
+//! −2.
 use super::*;
 
 pub(in crate::editor) fn drag_coordinate(position: f32, cell: f32, dimension: u8) -> i16 {
@@ -11,8 +15,9 @@ fn enlarged_cell(cell: f32) -> bool {
 }
 
 fn marker_colors(kind: EventKind) -> (Color32, Color32) {
-    // Original embedded PNGs contain a one-pixel border and flat interior,
-    // both at alpha 128. Reconstruct geometry; do not ship bitmap assets.
+    // The original PNG has a one-pixel border and a solid center. The border and center use
+    // alpha 128.
+    // Draw the shapes to avoid a copy of the bitmap.
     let (a, b) = kind.marker_rgb();
     (
         Color32::from_rgba_unmultiplied(a[0], a[1], a[2], 128),
@@ -20,7 +25,8 @@ fn marker_colors(kind: EventKind) -> (Color32, Color32) {
     )
 }
 
-/// master map-buttons.cpp::draw_selection_border and gameboy-screen.cpp::draw.
+/// See `map-buttons.cpp::draw_selection_border` and `gameboy-screen.cpp::draw` in the classic
+/// reference source.
 pub(in crate::editor) fn draw_event_cursor(
     painter: &egui::Painter,
     origin: Pos2,
@@ -41,8 +47,8 @@ pub(in crate::editor) fn draw_event_cursor(
         let r = cursor.game_boy_screen(cell);
         let area = Rect::from_min_size(origin + Vec2::new(r.x, r.y), Vec2::new(r.width, r.height));
         state.screen = Some(area);
-        // The original 320x288 embedded PNG is uniformly RGBA(224,255,0,64).
-        // Recreate its flat fill; no source bitmap is included.
+        // Draw the original 320 × 288 rectangle with RGBA(224, 255, 0, 64). The fill is the
+        // same throughout.
         painter.rect_filled(area, 0.0, Color32::from_rgba_unmultiplied(224, 255, 0, 64));
         painter.rect_stroke(area, 0.0, (1.0, Color32::BLACK), egui::StrokeKind::Inside);
         painter.rect_stroke(
@@ -61,8 +67,8 @@ pub(in crate::editor) fn draw_warp_label(
     zoom: bool,
 ) {
     if !zoom {
-        // Individual 1×1 filled RectShapes are omitted by egui's feathered
-        // tessellator. Explicit quads retain exact opaque bitmap pixels.
+        // The egui tessellator can skip filled rectangles of 1 × 1 pixel. Explicit quads keep
+        // each opaque pixel.
         let mut mesh = egui::Mesh::default();
         for digit in label.digits() {
             let origin = area.min + Vec2::new(f32::from(digit.x()), f32::from(digit.y()));
@@ -144,9 +150,9 @@ pub(in crate::editor) fn canvas_events(
     let destination = hovered.and_then(|i| model.local_warp_target(i, &map.metadata().name));
     state.hovered_event = hovered;
     let mut action = None;
-    // FL_PUSH captures the marker before FL_DRAG moves it (upstream event.cpp).
-    // Native input can batch a press and movement beyond the marker into one
-    // frame, so egui's final-position hit test cannot identify that press.
+    // In event.cpp, FL_PUSH selects the marker before FL_DRAG moves it.
+    // A single frame can contain a press and a drag past the marker. Use the press position to
+    // identify the marker.
     if state.mode && interact && ui.is_enabled() {
         let pressed = ui.input(|i| {
             i.events.iter().find_map(|event| match event {
@@ -169,8 +175,8 @@ pub(in crate::editor) fn canvas_events(
                 .rposition(|event| rect(event.definition()).contains(pos));
         }
     }
-    // Move only the marker while captured. One release produces one validated
-    // edit, even when many cells and several rendered frames separate the ends.
+    // Move only the marker during the drag. On release, apply one edit for the complete
+    // movement.
     let preview = state.drag.and_then(|index| {
         if !state.mode || !interact || !ui.is_enabled() {
             return None;
@@ -260,8 +266,8 @@ pub(in crate::editor) fn canvas_events(
             if response.secondary_clicked() {
                 action = Some(EventAction::Options(index));
             }
-            // Use modifiers attached to the release: Shift may already have
-            // been released by the time this frame is processed.
+            // Use the modifiers from the release event. The user can release Shift before this
+            // frame.
             let shift_click = ui.input(|i| i.events.iter().any(|event| matches!(event,
                 egui::Event::PointerButton {button:egui::PointerButton::Primary,pressed:false,modifiers,..} if modifiers.shift)));
             if response.clicked() && shift_click {

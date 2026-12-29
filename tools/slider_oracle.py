@@ -1,7 +1,8 @@
-"""Compile the pinned, unchanged FLTK slider handler for drag differentials.
+"""Compile the original FLTK slider handler to compare drag values.
 
-This records numeric interaction, not desktop events. Generated derivatives stay
-in ignored scratch storage. FLTK copyright/terms: LICENSES/FLTK.txt.
+The program records numbers. Test desktop events independently. Keep generated files in the
+temporary directory.
+See LICENSES/FLTK.txt for FLTK copyright and license terms.
 """
 import argparse
 import hashlib

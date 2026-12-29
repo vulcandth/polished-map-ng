@@ -3,15 +3,15 @@ use thiserror::Error;
 
 use crate::Map;
 
-/// Internal hue order is WHITE, DARK, LIGHT, BLACK, as in upstream colors.h.
+/// The internal order is WHITE, DARK, LIGHT, BLACK, as in the original `colors.h`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tile([u8; 64]);
 
 impl Tile {
-    /// Validate one tile's 64 row-major hue indices.
+    /// Validate the 64 hue indices of a tile one row at a time.
     ///
     /// # Errors
-    /// Returns [`RasterError::Hue`] if any hue is outside 0–3.
+    /// Returns [`RasterError::Hue`] if a hue is outside 0 to 3.
     pub fn new(hues: [u8; 64]) -> Result<Self, RasterError> {
         if let Some(&hue) = hues.iter().find(|&&h| h > 3) {
             return Err(RasterError::Hue(hue));
@@ -24,7 +24,7 @@ impl Tile {
     }
 }
 
-/// Four RGB8 colors in internal hue order: white, dark, light, black.
+/// Four RGB8 colors in the order white, dark, light and black.
 pub type Palette = [[u8; 3]; 4];
 
 /// RGB data in row-major order, independent of an image library or GPU.
@@ -34,8 +34,8 @@ pub struct RgbImage {
     pub width: u32,
     /// Image height in pixels.
     pub height: u32,
-    /// Packed RGB8 bytes with no row padding; constructors/renderers produce width × height × 3 bytes.
-    /// External consumers must validate publicly constructed records before indexing.
+    /// Packed RGB8 bytes without row padding. Renderers supply width × height × 3 bytes.
+    /// Validate the length of external data before access by index.
     pub pixels: Vec<u8>,
 }
 
@@ -46,22 +46,22 @@ pub enum RasterError {
     /// A hue index is outside 0–3.
     Hue(u8),
     #[error("expected 1..=256 tiles and one palette per tile")]
-    /// Tile count is outside 1–256 or has no matching per-tile palette.
+    /// A tile count outside 1 to 256 or a different number of palettes.
     TileCount,
     #[error("expected 1..=256 metatiles")]
     /// Block count is outside 1–256.
     MetatileCount,
     #[error("metatile references missing tile {0}")]
-    /// A block or rendering request references a tile that was not loaded.
+    /// A block or render request refers to a missing tile.
     MissingTile(u8),
     #[error("expected one priority flag per tile")]
-    /// Priority flags do not correspond one-to-one with tiles.
+    /// The number of priority flags differs from the tile count.
     PriorityCount,
 }
 
 #[derive(Clone, Debug)]
-/// Classic CPU renderer with a palette and optional priority flag per raw tile.
-/// Uses validated block references; attributed rendering lives in [`crate::attributed::Graphics`].
+/// Classic CPU renderer with a palette and optional priority flag for each tile. See
+/// [`crate::attributed::Graphics`] for attributes at each position in a block.
 pub struct Graphics {
     tiles: Vec<Tile>,
     palettes: Vec<Palette>,
@@ -103,10 +103,10 @@ impl Graphics {
         self.metatiles.len()
     }
 
-    /// Attach rendering overlay flags without changing tile colors.
+    /// Set overlay flags for the renderer. Keep the tile colors.
     ///
     /// # Errors
-    /// Requires one flag per loaded tile.
+    /// Returns an error if the number of flags differs from the number of loaded tiles.
     pub fn with_tile_priorities(mut self, priorities: Vec<bool>) -> Result<Self, RasterError> {
         if priorities.len() != self.tiles.len() {
             return Err(RasterError::PriorityCount);
@@ -115,7 +115,7 @@ impl Graphics {
         Ok(self)
     }
 
-    /// Priority for a loaded tile; absent tile IDs report `false`.
+    /// Priority for a tile. A missing ID gives `false`.
     pub fn tile_priority(&self, id: u8) -> bool {
         self.priorities
             .get(usize::from(id))
@@ -123,17 +123,17 @@ impl Graphics {
             .unwrap_or(false)
     }
 
-    /// Undefined block IDs have no overlay, matching the source's EMPTY_RGB path.
+    /// A missing block has no overlay, as in the original `EMPTY_RGB` case.
     pub fn block_priorities(&self, id: u8) -> Option<[bool; 16]> {
         self.metatiles
             .get(usize::from(id))
             .map(|tiles| tiles.map(|tile| self.tile_priority(tile)))
     }
 
-    /// Replace block definitions only after every tile reference validates.
+    /// Replace block definitions only after a check of all tile references.
     ///
     /// # Errors
-    /// A missing tile reference leaves the current renderer unchanged.
+    /// A missing tile leaves the current renderer unchanged.
     pub fn replace_blocks(&mut self, blocks: &crate::Blockset) -> Result<(), RasterError> {
         for &id in blocks.blocks().iter().flatten() {
             if usize::from(id) >= self.tiles.len() {
@@ -165,13 +165,12 @@ impl Graphics {
         })
     }
 
-    /// Render a single metatile, used by both canvas and sidebar texture caches.
-    /// Absent block IDs render the source-compatible empty block.
-    /// This adapter currently has no error-producing branch; the result type matches
-    /// the shared rendering interface.
+    /// Render a block for the map or sidebar. A missing ID gives the empty block image.
+    ///
+    /// The shared renderer interface permits errors. This implementation always returns an
+    /// image.
     pub fn render_block(&self, block: u8) -> Result<RgbImage, RasterError> {
         let Some(metatile) = self.metatiles.get(usize::from(block)) else {
-            // draw_metatile uses EMPTY_RGB for IDs beyond the loaded blockset.
             return Ok(empty_block());
         };
         let mut pixels = vec![0; 32 * 32 * 3];
@@ -192,18 +191,18 @@ impl Graphics {
         })
     }
 
-    /// Render at native resolution; allocation is bounded by the validated map dimensions.
-    /// The result uses 32×32 pixels per map block, without editor borders/overlays.
+    /// Render a map with 32 × 32 pixels per block. The map dimensions limit the image size.
+    /// The output excludes editor borders and overlays.
     ///
     /// # Errors
-    /// Propagates block-raster errors from the shared compositor.
+    /// Returns block errors from the shared renderer.
     pub fn render_map(&self, map: &Map) -> Result<RgbImage, RasterError> {
         render_map(self, map)
     }
-    /// Render every defined block in ID order, 16 columns wide, with black padding.
+    /// Render the blocks in ID order with 16 columns and black padding.
     ///
     /// # Errors
-    /// Returns the raster error if a block cannot be rendered.
+    /// Returns a raster error if the renderer cannot make a block image.
     pub fn render_metatileset(&self) -> Result<RgbImage, RasterError> {
         crate::raster::render_sheet(self, self.block_count())
     }
@@ -270,8 +269,8 @@ fn compose(blocks: &[RgbImage], ids: &[u8], columns: usize) -> RgbImage {
     }
 }
 
-/// Upstream DAY colors, including its exact five-bit expansion (channel * 33 / 4).
-/// Default Day game palettes plus the source white-only special palette.
+/// Default Day colors and the white special palette from Polished Map. The RGB5 conversion
+/// uses `channel * 33 / 4`.
 pub fn day_palettes() -> [Palette; 9] {
     *crate::PaletteBank::default().colors(crate::PaletteSet::Day)
 }

@@ -1,9 +1,9 @@
-"""Linux native file-drop protocol acceptance on a private socket, without a GUI.
+"""Test file drops on Linux through a private Wayland socket.
 
-The actual winit adapter receives real wl_data_device events and SCM_RIGHTS
-pipes. The peer supplies adversarial timing/data and checks lifetime/negotiation;
-the Rust probe checks delivered paths, coordinates, identity and responsiveness.
-This does not replace real file-manager, compositor or mixed-DPI acceptance.
+The winit adapter receives wl_data_device events and pipes through SCM_RIGHTS. The peer varies
+data and event order.
+The Rust test checks paths, coordinates, transfer identity and response to input.
+On the desktop, test file managers, compositors and different display scales independently.
 """
 import os
 import sys
@@ -180,7 +180,7 @@ class DropPeer(Peer):
                     raise AssertionError("Canceled offer was destroyed before its receive pipe was closed")
             if self.scenario == "queue-limit" and offer["label"] == "pending-17":
                 assert not offer["received"] and len(self.payloads_started) == 16
-                # Wait for a native resize acknowledgment before closing below.
+                # Wait for the native size confirmation before the close.
             elif all(o["destroyed"] for o in self.offers.values()):
                 self.close_window()
             elif not self.selection_cleared and all(o["destroyed"] for o in self.offers.values() if o["label"] != "clipboard"):
@@ -193,9 +193,10 @@ class DropPeer(Peer):
             assert all(o["destroyed"] for o in self.offers.values() if o["label"] != "clipboard"), "Window closed with outstanding drag resources"
 
     def tick(self):
-        # The first write is deliberately incomplete. Until the Rust window
-        # acknowledges a configure, keep every pipe open. Blocking reads would
-        # deadlock here, so this checks event-loop progress rather than timing.
+        # Keep the first write incomplete. Keep the pipes open until the window confirms the
+        # configuration.
+        # A synchronous read blocks that event. This test checks progress through the event
+        # loop.
         for object_id, offer in list(self.offers.items()):
             if offer["fd"] is None or offer["destroyed"]:
                 continue

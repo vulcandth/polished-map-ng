@@ -1,8 +1,9 @@
-//! master Main_Window::{initialize,update_status,update_event_cursor},
-//! widgets.cpp::{Label,Toolbar::draw} and Greybird/Dark frames in themes.cpp.
-//! Label's three-point inset follows FLTK 1.4.5 fl_labeltype.cxx; based in part
-//! on the work of the FLTK project (see NOTICE.md and LICENSES/FLTK.txt).
-//! Rust adaptation: LGPL-3.0-only. Bundled font metrics remain an approximation.
+//! Status bar from `Main_Window::{initialize,update_status,update_event_cursor}`,
+//! `widgets.cpp` and `themes.cpp`.
+//! The three-point label inset follows FLTK 1.4.5 `fl_labeltype.cxx`.
+//! Based in part on the work of the FLTK project. See `NOTICE.md` and `LICENSES/FLTK.txt`.
+//! Rust adaptation under LGPL-3.0-only. The supplied fonts give approximate original
+//! dimensions.
 use super::*;
 
 const SAMPLES: [&str; 5] = [
@@ -14,8 +15,8 @@ const SAMPLES: [&str; 5] = [
 ];
 
 fn field_rects<const N: usize>(bounds: Rect, text_widths: [f32; N]) -> [Rect; N] {
-    // Match the toolbar's one-point vertical inset and retain fixed source
-    // field widths; only the final empty spacer absorbs window resize.
+    // Keep the one-point vertical toolbar margin and the original field widths. Only the final
+    // space changes with the window width.
     let mut x = bounds.left() + 1.0;
     text_widths.map(|width| {
         let rect = Rect::from_min_size(
@@ -59,8 +60,8 @@ impl Editor {
                     + usize::from(cursor.block_x),
             )
         {
-            // Source Block IDs change during painting. Our history command is
-            // committed on release, so report the same live stroke preview.
+            // Show the block ID from the stroke preview. History records the command on
+            // release.
             let point = Point {
                 x: u16::from(cursor.block_x),
                 y: u16::from(cursor.block_y),
@@ -79,8 +80,8 @@ impl Editor {
     }
 
     pub(super) fn draw_status_bar(&self, ui: &mut egui::Ui) {
-        // Keep NG's operation feedback discoverable without replacing the
-        // original fixed fields. Errors continue to use their existing dialogs.
+        // Show operation results without a change to the fixed fields. Errors use separate
+        // dialogs.
         let diagnostic = format!(
             "{}\n{}",
             if self.is_modified() {

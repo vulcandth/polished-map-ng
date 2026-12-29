@@ -1,5 +1,5 @@
-//! Prepare a complete document off-thread before committing any editor state.
-//! Shared Open/New orchestration retains the pinned storage adapters' semantics.
+//! Prepare a complete document on a worker thread. Open and New use the same steps with the
+//! adapter for each format.
 use super::*;
 use polished_map_core::attributed::BankOrder;
 use polished_map_project::{MapMetadata, ProjectError};
@@ -128,8 +128,8 @@ impl OpenForm {
 }
 
 impl Loaded {
-    // Suggestions are optional. Missing or unreadable constants must never
-    // prevent opening a map, changing tilesets or editing literal expressions.
+    // A missing or unreadable list of constants affects only suggestions.
+    // The user can open maps, change tilesets and edit expressions.
     pub(super) fn collision_suggestions(
         root: &std::path::Path,
     ) -> polished_map_project::CollisionCatalog {
@@ -165,8 +165,8 @@ impl Loaded {
         loaded.recent_path = (!form.new_map).then_some(form.path);
         (loaded.events, loaded.event_warning) =
             event_workflows::auto_load_events(&loaded.document, auto_events);
-        // Open/New may explicitly correct missing or stale metadata. Commit the
-        // same selected context as the assets, including unsaved new documents.
+        // Use the options that the user confirmed for the document and its assets. Include new
+        // maps without a file.
         if !form.tileset.is_empty() {
             loaded
                 .document
@@ -177,8 +177,8 @@ impl Loaded {
         Ok(loaded)
     }
 
-    /// Stage a complete asset set for Open, New or a cross-storage tileset
-    /// change. No loaded document is touched until imports and rendering succeed.
+    /// Prepare the assets for Open, New or a change of format.
+    /// Replace the active document only after the imports and rendering succeed.
     pub(super) fn prepare_assets(
         document: documents::MapDocument,
         name: &str,

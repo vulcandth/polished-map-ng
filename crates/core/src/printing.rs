@@ -1,5 +1,6 @@
-//! master Main_Window::print_map, Block::print and Event::print.
-//! LGPL-3.0-only. Pixels and geometry are independent of a window, GPU or font API.
+//! Map output from `Main_Window::print_map`, `Block::print` and `Event::print` in Polished
+//! Map. LGPL-3.0-only. The pixels and geometry are independent of the window, GPU and font
+//! API.
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -7,8 +8,7 @@ use thiserror::Error;
 
 use crate::{Events, Graphics, Map, PriorityPattern, RasterError, RgbImage, WarpIdLabel};
 
-/// Independent Print Options flags, all off in the original default preferences.
-/// Warp IDs have no effect unless events are printed.
+/// Options for Print. All options are off by default. To show warp IDs, enable events.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PrintOptions {
@@ -20,12 +20,12 @@ pub struct PrintOptions {
     pub priority: bool,
     /// Draw event markers and symbols.
     pub events: bool,
-    /// Draw warp IDs when event printing is enabled.
+    /// Draw warp IDs if the image includes events.
     pub warp_ids: bool,
 }
 
-/// Print uses the map's display base and theme grid color, but not view toggles,
-/// zoom, rulers, selection rings, scroll positions or the Game Boy guide.
+/// Print uses the number base and grid color from the editor. The map scale, view options,
+/// rulers, selection, scroll positions and Game Boy guide have no effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PrintStyle {
@@ -43,7 +43,7 @@ impl Default for PrintStyle {
     }
 }
 
-/// Native font requests in the original, both at logical size 14.
+/// Native font requests from Polished Map. The two requests use logical size 14.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PrintFont {
     /// Monospaced bold block labels at logical size 14.
@@ -52,9 +52,9 @@ pub enum PrintFont {
     HelveticaBold14,
 }
 
-/// Straight 8-bit text coverage and its position relative to a laid-out line.
-/// Layout size includes ascent/descent space; ink may overhang that rectangle.
-/// The font adapter owns typeface choice, advance widths and baseline placement.
+/// Text coverage in eight bits and its position in the line. The line includes space for
+/// ascent and descent. Glyph pixels can extend outside this rectangle. The font adapter
+/// selects the typeface, advance widths and baseline.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrintTextMask {
     width: u16,
@@ -64,15 +64,22 @@ pub struct PrintTextMask {
     offset: [i16; 2],
 }
 impl PrintTextMask {
-    /// Bound font-adapter output: source labels are at most three ASCII digits
-    /// or one event symbol at size 14. The limits also bound cached mask memory.
+    /// Create a text mask with the same size as its layout and zero offset.
+    ///
+    /// # Errors
+    /// Returns [`PrintError::TextMask`] for invalid dimensions or a byte count that differs
+    /// from width × height. See [`Self::with_layout`] for the limits.
     pub fn new(width: u16, height: u16, coverage: Vec<u8>) -> Result<Self, PrintError> {
         Self::with_layout(width, height, coverage, [width, height], [0, 0])
     }
 
-    /// Separate ink bounds from layout bounds, preserving negative bearings and
-    /// overhang without changing centered text placement. Offsets are measured
-    /// from the line's top left, not its baseline.
+    /// Set the bounds of the glyph pixels and the line independently. The offset starts at the
+    /// top left of the line. Negative offsets permit pixels outside the layout.
+    ///
+    /// # Errors
+    /// Each rectangle must have a width of 1 to 128 and a height of 1 to 64 pixels. The
+    /// absolute offset limits are 128 horizontally and 64 vertically. The mask must have one
+    /// byte per pixel.
     pub fn with_layout(
         width: u16,
         height: u16,
@@ -106,15 +113,15 @@ impl PrintTextMask {
     pub fn height(&self) -> u16 {
         self.height
     }
-    /// Row-major alpha coverage; zero is transparent and 255 is opaque.
+    /// Alpha in row order. Zero is transparent and 255 is opaque.
     pub fn coverage(&self) -> &[u8] {
         &self.coverage
     }
-    /// Line layout width and height in pixels, including ascent and descent.
+    /// Line width and height in pixels with space for ascent and descent.
     pub fn layout_size(&self) -> [u16; 2] {
         self.layout
     }
-    /// Signed ink offset from the layout rectangle’s top-left corner, in pixels.
+    /// Signed pixel offset of the ink from the top left of the layout.
     pub fn offset(&self) -> [i16; 2] {
         self.offset
     }
@@ -137,17 +144,17 @@ pub enum PrintError {
 }
 
 impl Graphics {
-    /// Render the original native-resolution Print composition (32px/block,
-    /// 16px/event), clipped to the map with no surrounding editor margins.
+    /// Render the map at 32 pixels per block and 16 pixels per event cell. The map boundary
+    /// clips the image. The output excludes the editor margins.
     ///
-    /// The callback supplies font coverage without introducing a platform/font
-    /// dependency in core. It is called once per distinct (font, text) pair and
-    /// is not used when the corresponding text option is off. A failed callback returns no image
-    /// and cannot modify the input map, events or graphics.
+    /// The callback supplies coverage once for each different combination of font and text.
+    /// Disabled text options do not use a callback. The alpha calculation uses the integer
+    /// rule from the FLTK 1.4.5 Xlib software renderer. Native drivers and fonts can give
+    /// different pixels.
     ///
-    /// Alpha uses FLTK 1.4.5's Xlib software-compositing integer rule. Native
-    /// XRender/GDI/Quartz and font rasterization still require separate parity
-    /// checks; this method does not claim identical output from every driver.
+    /// # Errors
+    /// A failed font callback or invalid mask stops the operation. The input map, events and
+    /// graphics stay unchanged.
     pub fn render_print<F>(
         &self,
         map: &Map,
@@ -223,12 +230,12 @@ fn render_blockset(
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BlocksetLayout {
-    /// 16 blocks per row, matching the original image export.
+    /// 16 blocks per row, as in the original image export.
     #[default]
     Wide,
     /// Four blocks per row, in the same order as the sidebar.
     Sidebar,
-    /// Move each successive group of 64 to the right of the preceding group.
+    /// Start each new group of 64 blocks to the right of the previous group.
     Wrapped,
 }
 
@@ -313,8 +320,8 @@ where
             entry.insert(source.render_block(id)?);
         }
         let block = &blocks[&id];
-        // Complete each block before the next, matching Block::print even
-        // if a supplied font mask has ink extending into a neighboring block.
+        // A glyph can extend into the adjacent block. Finish one block at a time to keep the
+        // order of `Block::print`.
         for row in 0..32 {
             let target = ((y as usize + row) * width + x as usize) * 3;
             image.pixels[target..target + 96]
@@ -369,8 +376,8 @@ where
             let definition = event.definition();
             let x = i32::from(definition.x) * 16;
             let y = i32::from(definition.y) * 16;
-            // Clip actual ink, not the event's nominal rectangle: a text
-            // mask can overhang an off-map event, as in the original draw.
+            // A glyph for an event outside the map can extend into it. Clip the pixels at the
+            // map edge.
             let (inside, border) = definition.kind.marker_rgb();
             for dy in 0..16 {
                 for dx in 0..16 {
@@ -443,8 +450,8 @@ fn pixel(image: &mut RgbImage, x: i32, y: i32, rgb: [u8; 3], alpha: u8) {
         return;
     }
     let offset = (y as usize * image.width as usize + x as usize) * 3;
-    // FLTK 1.4.5 Fl_Xlib_Graphics_Driver_image.cxx alpha_blend, RGBA branch:
-    // map alpha to 0..=256 with an exact copy at 255 and no change at zero.
+    // The RGBA calculation in FLTK 1.4.5 `Fl_Xlib_Graphics_Driver_image.cxx` maps alpha to 0
+    // through 256. At 255, it copies the source exactly. At zero, it keeps the destination.
     let a = u32::from(alpha) + (u32::from(alpha) >> 7);
     for (dst, src) in image.pixels[offset..offset + 3].iter_mut().zip(rgb) {
         *dst = ((u32::from(src) * a + u32::from(*dst) * (256 - a)) >> 8) as u8;
@@ -589,7 +596,7 @@ mod tests {
             image.pixels,
             [100, 100, 100, 125, 125, 125, 150, 150, 150, 200, 200, 200]
         );
-        // Signed coordinates clip instead of wrapping into adjacent rows.
+        // Use signed coordinates to keep a pixel at the edge in the correct row.
         let mut clipped = RgbImage {
             width: 1,
             height: 1,
@@ -706,7 +713,7 @@ mod tests {
                 assert_eq!(rgb(x, y), [38; 3]);
             }
         }
-        // Small priority PNG's top-left RGBA is (104,216,216,96).
+        // The first pixel in the small priority PNG has RGBA values (104, 216, 216, 96).
         assert_eq!(rgb(0, 0), [51, 106, 118]);
         assert_eq!(rgb(32, 0), [171, 205, 239]);
     }
@@ -735,7 +742,7 @@ mod tests {
                 |_, _| PrintTextMask::with_layout(1, 1, vec![255], [8, 10], [-2, 3]),
             )
             .unwrap();
-        // Center the 8x10 line at (4,3), then apply the ink bearing (-2,+3).
+        // Center the 8 × 10 line at (4, 3). Apply the offset (−2, +3) to the glyph.
         let white: Vec<_> = image
             .pixels
             .as_chunks::<3>()

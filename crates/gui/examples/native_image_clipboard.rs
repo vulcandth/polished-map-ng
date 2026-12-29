@@ -1,5 +1,5 @@
-//! Interactive two-process clipboard probe; run only for explicit native testing.
-//! Captures a 320×288 acceptance map, or copies a generated 8×8 grayscale tile.
+//! Test the system clipboard between two processes.
+//! One test captures a 320 × 288 map. The other copies an 8 × 8 tile in shades of gray.
 use eframe::egui;
 use std::{io::Write, path::PathBuf};
 

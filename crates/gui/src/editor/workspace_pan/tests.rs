@@ -47,8 +47,8 @@ fn map_middle_pan_uses_press_anchor_integer_deltas_and_source_bounds_without_edi
             let (dir, mut h) = large_map();
             h.set_pixels_per_point(scale);
             h.run();
-            // A runtime DPI change scales the old logical viewport. Restore
-            // the same 800x600 logical client size before comparing bounds.
+            // A DPI change also scales the logical viewport. Restore the 800 × 600 client size
+            // before the comparison.
             h.set_size(Vec2::new(800.0, 600.0));
             h.state_mut().zoom = zoom.into();
             h.state_mut().rulers = rulers;
@@ -84,7 +84,7 @@ fn map_middle_pan_uses_press_anchor_integer_deltas_and_source_bounds_without_edi
             h.run();
             assert_eq!(h.state().canvas_scroll, maximum, "{zoom} {rulers} {scale}");
             assert_eq!(h.state().ruler_scroll, maximum);
-            // Returning from a clamped edge still uses the original press anchor.
+            // Keep the initial press position when the pointer moves back from a scroll limit.
             h.hover_at(start - Vec2::new(35.0, 45.0));
             h.run();
             assert_eq!(h.state().canvas_scroll, Vec2::new(35.0, 45.0));

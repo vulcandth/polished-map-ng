@@ -1,4 +1,4 @@
-//! Master config.cpp/metatileset.cpp blockset paths and byte I/O.
+//! Classic blocks from `config.cpp` and `metatileset.cpp` in the reference source.
 use crate::{
     ProjectError, SaveTarget,
     asset_paths::{AssetKind, ProjectRoot, read_source},
@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
-/// Block definitions and optional collision source with guarded paired saving.
+/// Block definitions and optional collision data that the editor saves together.
 pub struct BlocksetDocument {
     path: PathBuf,
     hash: [u8; 32],
@@ -20,10 +20,10 @@ pub struct BlocksetDocument {
     collisions: Option<CollisionDocument>,
 }
 
-/// Observe a binary block destination; default the extension to `.bin`.
+/// Examine a binary block destination. If the path has no extension, add `.bin`.
 ///
 /// # Errors
-/// Rejects extensions other than `.bin`/`.bst`, invalid paths, or failed reads.
+/// Rejects extensions other than `.bin` and `.bst`, invalid paths and read errors.
 pub fn prepare_blockset_save_as(path: &Path) -> Result<SaveTarget, ProjectError> {
     let path = if path.extension().is_none() {
         path.with_extension("bin")
@@ -43,10 +43,10 @@ pub fn prepare_blockset_save_as(path: &Path) -> Result<SaveTarget, ProjectError>
 }
 
 impl BlocksetDocument {
-    /// Load 1..=256 blocks of 16 tile IDs from binary or `.cel` assembly.
+    /// Load 1 to 256 blocks of 16 tile IDs from a binary file or `.cel` assembly.
     ///
     /// # Errors
-    /// Rejects unreadable/oversized files, malformed assembly, and invalid block lengths.
+    /// Rejects unreadable or oversized files, incorrect assembly and invalid block lengths.
     pub fn open(path: &Path) -> Result<Self, ProjectError> {
         Self::open_with_collisions(path, None)
     }
@@ -84,11 +84,11 @@ impl BlocksetDocument {
             collisions,
         })
     }
-    /// Discover and validate block definitions and optional collision data.
+    /// Find and check the block definitions and optional collision data.
     ///
     /// # Errors
-    /// Invalid names, links outside the project, read failures, or inconsistent block/collision
-    /// layouts return an error before a document is created.
+    /// Returns an error for invalid names, links outside the project, file access errors or
+    /// inconsistent data.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
         let project = ProjectRoot::new(root)?;
         Self::load(
@@ -99,10 +99,11 @@ impl BlocksetDocument {
                 .as_deref(),
         )
     }
-    /// Load blocks and optional collision rows of the same count.
+    /// Load blocks and optional collision rows. If the file has collision data, each block
+    /// must have one row.
     ///
     /// # Errors
-    /// Read/parse failures and mismatched block/collision layouts are rejected.
+    /// Rejects read or format errors and different block and collision counts.
     pub fn open_with_collisions(
         path: &Path,
         collisions: Option<&Path>,
@@ -113,17 +114,17 @@ impl BlocksetDocument {
     pub fn collision_path(&self) -> Option<&Path> {
         self.collisions.as_ref().map(|c| c.path.as_path())
     }
-    /// Last observed collision-file SHA-256, if collisions were loaded.
+    /// SHA-256 of the collision file at the last check, if the document has collision data.
     pub fn collision_hash(&self) -> Option<String> {
         self.collisions
             .as_ref()
             .map(|c| crate::file_io::hex_hash(c.hash))
     }
-    /// Whether attached collisions use packed bytes rather than assembly fields.
+    /// True if the document has a collision file that uses packed bytes.
     pub fn binary_collisions(&self) -> bool {
         self.collisions.as_ref().is_some_and(|c| c.is_binary())
     }
-    /// Observed path of the tile-offset/block-definition file.
+    /// Path of the block definition file.
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -131,24 +132,24 @@ impl BlocksetDocument {
     pub fn blockset(&self) -> &Blockset {
         &self.blockset
     }
-    /// Edit through the validated block commands; saves include attached collisions.
+    /// Edit through the block commands. A save includes attached collision data.
     pub fn blockset_mut(&mut self) -> &mut Blockset {
         &mut self.blockset
     }
-    /// SHA-256 of the last observed block-definition source, excluding edits.
+    /// SHA-256 of the block definition file at the last check. Excludes unsaved edits.
     pub fn content_hash(&self) -> String {
         crate::file_io::hex_hash(self.hash)
     }
-    /// Whether the imported `.cel` assembly requires an explicit binary destination.
+    /// True if you must specify a binary destination for the imported `.cel` assembly.
     pub fn needs_save_as(&self) -> bool {
         self.path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("cel"))
     }
-    /// Recheck observed block, attribute (when present), and collision files.
+    /// Validate the block and optional collision files again.
     ///
     /// # Errors
-    /// Returns an I/O error or [`ProjectError::Conflict`] for changed content.
+    /// Returns an I/O error or [`ProjectError::Conflict`] for a file change.
     pub fn verify_unchanged(&self) -> Result<(), ProjectError> {
         if optional_hash(&self.path)? != Some(self.hash) {
             return Err(ProjectError::Conflict(self.path.clone()));
@@ -160,14 +161,15 @@ impl BlocksetDocument {
         }
         Ok(())
     }
-    /// Save dirty block data and attached companions with conflict checks.
+    /// Save modified blocks and attached collisions.
     ///
-    /// Clean saves still verify observed files. Failed multi-file publication
-    /// attempts rollback; incomplete rollback returns recovery-file locations.
+    /// The file checks also apply to a save without edits. If a replacement fails, the writer
+    /// tries to restore the original files.
+    /// Only a successful save clears the modified state.
     ///
     /// # Errors
-    /// Rejects changed sources, invalid output layouts, or filesystem failures.
-    /// Dirty state clears only after successful publication.
+    /// Rejects changes to the files, invalid output layouts and file access errors. If
+    /// restoration fails, the error identifies the recovery files.
     pub fn save(&mut self) -> Result<(), ProjectError> {
         if self.needs_save_as() {
             return Err(ProjectError::Format {
@@ -190,22 +192,23 @@ impl BlocksetDocument {
             collision_target.as_ref(),
         )
     }
-    /// Save a collision-free blockset to an observed binary target.
+    /// Save blocks without collisions to a binary destination.
     ///
     /// # Errors
-    /// Rejects attached collisions (use [`Self::save_as_pair`]), unsupported
-    /// extensions, changed target content, or I/O failures.
+    /// Rejects attached collisions, unsupported extensions, changes to the destination and
+    /// file access errors.
+    /// For blocks with collisions, use [`Self::save_as_pair`].
     pub fn save_as(&mut self, target: &SaveTarget) -> Result<(), ProjectError> {
         if self.collisions.is_some() {
             return Err(ProjectError::Format{path:target.path.clone(),message:"this blockset has collisions; choose a paired collision destination with save_as_pair".into()});
         }
         self.save_to(target, None)
     }
-    /// Save blocks and attached collisions to explicitly observed destinations.
+    /// Save blocks and attached collisions to the specified destinations.
     ///
     /// # Errors
-    /// Rejects mismatched formats/layouts, duplicate or changed destinations,
-    /// and I/O failures. Incomplete rollback reports recovery-file locations.
+    /// Rejects incompatible layouts, duplicate or changed destinations and file access errors.
+    /// If restoration fails, the error identifies the recovery files.
     pub fn save_as_pair(
         &mut self,
         target: &SaveTarget,
@@ -218,7 +221,7 @@ impl BlocksetDocument {
         target: &SaveTarget,
         collision_target: Option<&SaveTarget>,
     ) -> Result<(), ProjectError> {
-        // SaveTarget can also originate from map Save As; reject a mismatched format.
+        // A map operation can also create a SaveTarget. Validate the file extension again.
         if !target
             .path
             .extension()

@@ -30,7 +30,7 @@ struct Config {
 };
 void put(int x, int y, Fl_Color rgb, int alpha=255) {
     if(x<0 || y<0 || x>=64 || y>=64) return;
-    // FLTK Xlib software fallback's 0..256 alpha normalization.
+    // The FLTK Xlib software fallback uses an alpha range of 0 to 256.
     alpha += alpha>>7;
     for(int c=0;c<3;++c) {
         auto &dst=pixels[(y*64+x)*3+c];
@@ -43,7 +43,7 @@ void fl_xyline(int x,int y,int x1,int y2) {
     for(int xx=x;xx<=x1;++xx) put(xx,y,color);
     for(int yy=y2;yy<=y;++yy) put(x1,yy,color);
 }
-// These are test glyphs, NOT an emulation of FLTK font metrics or shaping.
+// Use synthetic glyphs to isolate layout from font metrics.
 void fl_draw(const char *text,int x,int y,int w,int h,Fl_Align align) {
     int length=std::string(text).size();
     int mw=mask_variant ? (font==FL_COURIER_BOLD ? 40 : 35) : length*3;

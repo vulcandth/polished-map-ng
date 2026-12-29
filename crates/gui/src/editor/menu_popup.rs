@@ -1,7 +1,6 @@
-//! Popup layout from master widgets.h/Main_Window::initialize and FLTK 1.4.5
-//! Fl_Menu.cxx. Based in part on the work of the FLTK project, Copyright
-//! 1998-2024 Bill Spitzak and others. See NOTICE.md and LICENSES/FLTK.txt.
-//! Rust adaptation: LGPL-3.0-only. Native fonts and theme glyphs remain separate.
+//! Popup layout from `widgets.h`, `Main_Window::initialize` and FLTK 1.4.5 `Fl_Menu.cxx`.
+//! Based in part on the work of the FLTK project, Copyright 1998-2024 Bill Spitzak and others.
+//! See `NOTICE.md` and `LICENSES/FLTK.txt`. Rust adaptation under LGPL-3.0-only.
 use super::*;
 use commands::shortcut_parts;
 use std::sync::Arc;
@@ -83,8 +82,8 @@ struct Metrics {
 }
 
 impl Metrics {
-    /// Input widths already include the source label/check/image measurement.
-    /// Popup border inset is one point (OS_PANEL_THIN_UP_BOX, both themes).
+    /// The widths include the label, check mark and image. Light and Dark use a one-point
+    /// border inset (`OS_PANEL_THIN_UP_BOX`).
     fn measured(items: &[(Vec2, bool, Vec2)], title: f32) -> Self {
         let mut width: f32 = 0.0;
         let mut row: f32 = 1.0;
@@ -178,8 +177,8 @@ impl ShortcutHint for egui::Response {
     }
 }
 
-/// Menu rows and hints both join the UI font to a separate Mac symbol face.
-/// Align visible pixels with the adjacent key, independent of line metrics.
+/// Menu rows and hints use the Mac symbol font for modifiers. Align the symbols with the
+/// visible key label.
 struct Shortcut {
     label: String,
     modifiers: Arc<egui::Galley>,
@@ -198,8 +197,8 @@ impl Shortcut {
             font.clone()
         };
         let label = format!("{mods}{key}");
-        // Noto Sans Symbols 2 contains a caret but no U+2303. Only the
-        // painted fallback needs it. Keep ⌃ in AppKit and accessibility.
+        // Noto Sans Symbols 2 has a caret but lacks U+2303. Use the fallback only for display.
+        // Keep ⌃ for AppKit and accessibility.
         let painted = mods.replace('⌃', "^");
         let modifiers = ui
             .painter()
@@ -272,8 +271,8 @@ impl Prepared {
         let items = specs
             .iter()
             .map(|spec| {
-                // OS_MENU_ITEM adds one leading and nine trailing spaces. Public
-                // accessible labels retain the app's existing Unicode ellipsis.
+                // OS_MENU_ITEM adds one space before the label and nine after it. Keep the
+                // Unicode ellipsis in accessible labels.
                 let display = if spec.verbatim {
                     spec.name.into()
                 } else {
@@ -319,19 +318,19 @@ impl Prepared {
             .collect();
         let mut metrics = Metrics::measured(&measured, text(title.into()).size().x.ceil());
         metrics.separators = specs.iter().filter(|item| item.divider).count();
-        // Leave the title bar reachable on short screens. A popup taller
-        // than the space below it is otherwise moved up over adjacent titles.
+        // Leave the menu bar accessible on short screens. A tall popup can move up over the
+        // adjacent titles.
         let available = ui.ctx().content_rect().height() - geometry::MENU_HEIGHT;
         if metrics.count > 0 && metrics.height() > available {
             let reduction = ((metrics.height() - available) / metrics.count as f32).ceil();
-            // Compact only if every command can fit. Once scrolling is needed,
-            // keep normal hit targets and the measured text padding.
+            // Reduce the row height only if all commands then fit. For a scrollable menu, keep
+            // the normal row height and text margins.
             if reduction <= LEADING && metrics.row - reduction >= 17.0 {
                 metrics.row -= reduction;
             }
         }
-        // Reducing leading alone cannot fit every command in a short window.
-        // Reserve the bar outside the item column, including for submenus.
+        // If the menu must scroll, reserve space for the scrollbar next to the item column.
+        // Apply the same rule to submenus.
         let height = metrics.height().min(available.max(2.0));
         let width = metrics.width
             + if height < metrics.height() {
@@ -382,16 +381,15 @@ fn popup_scope<R>(
     contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
     scope(ui, title, specs, |ui| {
-        // egui fades the Area, but command glyphs use their own painter.
-        // Give the background the same opacity from the first visible frame.
+        // egui fades the Area. The command icons use a separate painter. Match the background
+        // opacity from the first visible frame.
         ui.set_opacity(1.0);
         let menu = prepared(ui);
         let bounds = Rect::from_min_size(
             ui.next_widget_position() - Vec2::splat(1.0),
             menu.popup_size,
         );
-        // Keep source-derived menu geometry, using the application's popup
-        // surface instead of the unrelated FLTK theme's gray background.
+        // Use the application popup color with the original menu dimensions.
         ui.painter().rect(
             bounds,
             0.0,
@@ -402,8 +400,8 @@ fn popup_scope<R>(
         if menu.metrics.height() <= menu.popup_size.y {
             return contents(ui);
         }
-        // An area keeps its offset between openings by default. Start at the
-        // first command each time, without resetting a live menu during a repaint.
+        // Start at the first command each time the menu opens. Keep the current offset during
+        // a repaint.
         let last_seen = ui.make_persistent_id("last-scrollable-menu-frame");
         let frame = ui.ctx().cumulative_frame_nr();
         let reopened = ui.data_mut(|data| {
@@ -429,7 +427,7 @@ fn popup_scope<R>(
 
 pub(super) fn config() -> egui::containers::menu::MenuConfig {
     egui::containers::menu::MenuConfig::new()
-        // Command rows close explicitly. A scrollbar press is not a command.
+        // Close the menu only for a command. A scrollbar press must keep it open.
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .submenu_gap(0.0)
         .style(|style: &mut egui::Style| {
@@ -458,8 +456,8 @@ pub(super) fn bar_padding(ui: &egui::Ui) -> f32 {
                 .x
         })
         .sum();
-    // Six points per side at normal widths, uniformly reduced only when
-    // necessary to keep every menu reachable in the minimum-width window.
+    // Reserve six points on each side. Reduce the two margins equally only if the menu titles
+    // cannot fit.
     ((ui.available_width() - text_width - 7.0 * ui.spacing().item_spacing.x) / 16.0).clamp(2.0, 6.0)
 }
 
@@ -599,8 +597,9 @@ pub(super) fn row_at(
         let hovered =
             ui.is_enabled() && (response.hovered() || response.has_focus() || submenu_open);
         let fg = marks::foreground(dark, ui.is_enabled(), hovered);
-        // FLTK dims label/shortcut/arrow colors, but not the indicator boxes.
-        // Paint through a fresh painter so egui does not apply a second tint.
+        // Apply the disabled colors to labels, shortcuts and arrows. Keep the indicator
+        // colors.
+        // Use a new painter to prevent a second tint from egui.
         let painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), ui.clip_rect());
         if hovered {
             ui.painter().rect_filled(
@@ -670,8 +669,8 @@ pub(super) fn row_at(
             }
         }
         if response.clicked() && response.has_focus() {
-            // A command can open a modal later in this same frame. Do not let
-            // its activating Enter also accept/dismiss that newly opened dialog.
+            // Enter can open a dialog in this frame. Consume the key so that it cannot close
+            // the new dialog.
             ui.input_mut(|i| {
                 i.consume_key(egui::Modifiers::NONE, egui::Key::Enter);
                 i.consume_key(egui::Modifiers::NONE, egui::Key::Space);

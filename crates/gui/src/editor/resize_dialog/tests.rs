@@ -3,7 +3,7 @@ use egui_kittest::kittest::Queryable;
 
 #[test]
 fn source_measurements_keep_fixed_client_and_platform_button_order() {
-    // Independent text-width inputs, including fractional-font rounded widths.
+    // Test independent text widths, including values from fractional font measurements.
     for (windows, label, digits) in [(true, 35.0, 21.0), (false, 39.0, 24.0)] {
         let layout = Layout::measured(windows, |s| if s == "999" { digits } else { label });
         assert_eq!(layout.size, Vec2::new(220.0, 132.0));

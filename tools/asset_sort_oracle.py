@@ -1,7 +1,7 @@
-"""Compile pinned FLTK numeric sorting and UTF-8 decoding without a GUI.
+"""Compile the original FLTK number comparison and UTF-8 decoder without a GUI.
 
-The unchanged functions retain FLTK's license and copyright; see LICENSES/FLTK.txt.
-Only the case-sensitive path used by master fl_filename_list is exercised.
+The test uses the case-sensitive path of fl_filename_list.
+See LICENSES/FLTK.txt for the original FLTK copyright and license.
 """
 import argparse
 import hashlib

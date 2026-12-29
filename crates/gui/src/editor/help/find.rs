@@ -1,4 +1,4 @@
-//! Search the displayed text, keeping offsets into the original formatted spans.
+//! Find text in the displayed document. Keep offsets into the original formatted text.
 use super::*;
 
 #[derive(Default)]
@@ -81,8 +81,8 @@ impl Find {
         }
         let mut rect = area.shrink(10.0);
         rect.set_height(24.0);
-        // Let the result count and buttons wrap when the window narrows.
-        // Reserve the height actually used before laying out the document.
+        // In a narrow window, let the result count and buttons wrap. Reserve their actual
+        // height before document layout.
         let bar = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
             ui.spacing_mut().interact_size.y = actions::SIZE.y;
             ui.horizontal_wrapped(|ui| {
@@ -192,8 +192,8 @@ fn review_keyboard_find_navigation_keeps_focus_and_closes_only_the_bar() {
         assert_eq!(h.state().find.current, index);
         assert!(h.state().open);
     }
-    // AppKit can still offer text services while the window has no field.
-    // Closing Find must stop advertising an insertion point or accepting text.
+    // AppKit can offer text services without a visible field. When Find closes, remove the
+    // insertion point and stop text input.
     for escape in [true, false] {
         assert!(h.ctx.egui_wants_keyboard_input());
         assert!(h.output().platform_output.ime.is_some());

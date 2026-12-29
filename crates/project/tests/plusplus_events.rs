@@ -242,7 +242,7 @@ fn discovery_fallbacks_and_warp_paths_stay_in_the_map_directory() {
     let preferred = write(&root, "maps/Town.asm", "\tcavebase_event 2,3,FLAGS\n");
     assert_eq!(event_script_for_map(&map).unwrap(), Some(preferred.clone()));
     fs::write(&preferred, "\tpokemon_event BAD, 2\n").unwrap();
-    assert!(EventDocument::open_for_map(&map).is_err()); // No fallback around a malformed preferred file.
+    assert!(EventDocument::open_for_map(&map).is_err()); // Stop on an error in the preferred file.
     let unsaved = MapDocument::new_map(&root, 1, 1).unwrap();
     write(&root, "NewMap.asm", "\tpokemon_event 1,2,X\n");
     assert!(EventDocument::open_for_map(&unsaved).unwrap().is_none());
@@ -388,9 +388,9 @@ fn events_match_original_plusplus_functions_and_metadata() {
         for n in -6i32..=511 {
             for base in [10, 16, 2] {
                 let number = |n: i32| match base {
-                    // Keep oracle input within signed long on Windows. The
-                    // source's own unsigned-looking negative output exceeds
-                    // Win32 strtol and invokes signed overflow in parse_coord.
+                    // Keep test numbers in the signed long range on Windows.
+                    // A negative coordinate from the original writer can exceed Win32 strtol
+                    // limits and cause signed overflow in parse_coord.
                     16 if n < 0 => format!("$-{positive:x}", positive = -n),
                     16 => format!("${n:x}"),
                     2 if n >= 0 => format!("%{n:b}"),

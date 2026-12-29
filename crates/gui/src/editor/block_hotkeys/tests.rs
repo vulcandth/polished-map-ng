@@ -67,8 +67,8 @@ fn digit_events_assign_select_and_clear_without_editing_document() {
 #[test]
 fn shifted_physical_digits_clear_bindings_even_when_logical_key_is_punctuation() {
     let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
-    // Winit exposes ! as a logical punctuation key; unsupported shifted symbols
-    // fall back to physical digits. Also exercise a layout that yields quotes.
+    // Winit can report ! directly. Use physical digits for other symbols. Test a layout that
+    // gives quotation marks.
     for logical in [egui::Key::Exclamationmark, egui::Key::Quote] {
         for (digit, physical) in KEYS.into_iter().enumerate() {
             h.state_mut().block_hotkeys.assign(digit, 1);
@@ -265,7 +265,7 @@ fn resize_and_document_lifetime_preserve_only_valid_bindings() {
 #[test]
 fn half_block_reveal_thresholds_and_label_offsets_match_source() {
     for size in [32.0, 64.0] {
-        // Row 7 starts at 7*size; viewport is four rows tall.
+        // The top of row 7 is at 7 * size. The viewport shows four rows.
         assert_eq!(reveal_offset(28, size, 4.0 * size, 3.5 * size), 4.0 * size);
         assert_eq!(
             reveal_offset(28, size, 4.0 * size, 3.5 * size + 1.0),

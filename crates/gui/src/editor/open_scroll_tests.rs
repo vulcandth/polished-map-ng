@@ -1,4 +1,5 @@
-//! master Main_Window::open_map initial scroll and publication boundaries.
+//! Initial scroll position and document changes from `Main_Window::open_map` in the classic
+//! reference source.
 use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
 use std::{
@@ -84,8 +85,8 @@ fn open_and_new_position_each_map_from_its_size_zoom_rulers_and_current_viewport
                 (20, 1, false, false, [800.0, 600.0], [96.0, 0.0]),
                 (15, 12, false, false, [800.0, 600.0], [16.0, 32.0]),
                 (15, 12, false, true, [800.0, 600.0], [24.0, 40.0]),
-                // The taller status strip pushes vertical surplus past the
-                // source's strict three-block threshold (97 > 96).
+                // The taller status bar moves the difference just past the three-block limit
+                // (97 > 96).
                 (17, 13, false, false, [800.0, 600.0], [48.0, 96.0]),
                 (18, 14, false, false, [800.0, 600.0], [96.0, 96.0]),
                 (20, 20, true, true, [800.0, 600.0], [192.0, 192.0]),
@@ -184,8 +185,8 @@ fn opening_repositions_once_and_failed_or_canceled_options_preserve_the_old_view
         h.run();
         assert_eq!(h.state().canvas_scroll, Vec2::splat(116.0));
     }
-    // A listed file can become unreadable or invalid after discovery; retain
-    // the load-failure check without bypassing the selector's membership guard.
+    // A file in the list can become unreadable after the initial search.
+    // Test the load failure with a name that passes the selection check.
     fs::write(dir.path().join("gfx/tilesets/broken.2bpp"), [0]).unwrap();
     options(&mut h, dir.path(), 15, 12, false);
     h.state_mut().open_form.as_mut().unwrap().tileset = "broken".into();

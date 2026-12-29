@@ -1,8 +1,8 @@
-"""Exercise standard Wayland clipboard transfers against an independent wire peer.
+"""Test standard Wayland clipboard transfers with a private protocol peer.
 
-No X11, data-control, compositor, GPU or user's clipboard is used. Exact bytes,
-MIME ordering, fragmentation, source replacement and bounded failures are checked.
-Integrated application exchange remains a separate native acceptance gate.
+Compare bytes, MIME sequence, partial transfers, source replacement and size limits. The test
+uses no X11, data-control protocol, compositor, GPU or user clipboard. Test transfers between
+applications independently on the desktop.
 """
 import array
 import json
@@ -117,8 +117,8 @@ class ClipboardPeer(Peer):
                 self.request_source(original, "image/bmp", b"BMP payload")
                 if len(self.sources) == 2:
                     self.request_source(self.sources[1], "image/png", b"new selection")
-                # The source can be cancelled while an already-requested transfer
-                # completes; its captured bytes must stay alive independently.
+                # A requested transfer can continue after cancellation. Keep its bytes alive
+                # independently of the source.
                 self.emit(original, "cancelled")
         if call != "wl_surface.commit":
             super().handle_request(object_id, call, v)

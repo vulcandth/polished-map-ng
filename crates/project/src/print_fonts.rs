@@ -1,6 +1,6 @@
-//! CPU font adapter for master's Courier Bold 14 / Helvetica Bold 14 requests.
-//! Native fonts remain installed on the host; no OS font data is redistributed.
-//! Skrifa/Vello coverage does not claim identical GDI/Xft/Quartz output.
+//! CPU fonts for the original Courier Bold and Helvetica Bold requests at size 14.
+//! Font files stay on the host. Skrifa and Vello can give different pixels from GDI, Xft and
+//! Quartz.
 use crate::{FontPlatform, NativeFontFace, NativeFonts};
 use polished_map_core::{PrintError, PrintFont, PrintTextMask};
 use skrifa::{
@@ -17,8 +17,7 @@ const MAX_FONT_BYTES: usize = 32 * 1024 * 1024;
 #[cfg(test)]
 pub(crate) mod variable_fixture;
 
-/// An owned CPU font face. Callers supplying data are responsible for choosing
-/// the intended bold face and respecting that font's license.
+/// Font data for CPU rendering. Supply the correct bold face and follow its license terms.
 pub struct PrintFontFace {
     bytes: Arc<dyn AsRef<[u8]> + Send + Sync>,
     index: u32,
@@ -29,15 +28,20 @@ pub struct PrintFontFace {
 }
 
 impl PrintFontFace {
-    /// Accept TTF/OTF data or a selected face of a collection. No filesystem or
-    /// display is accessed. Oversized/invalid data and unsupported metrics fail.
+    /// Read TTF or OTF bytes or a face in a font collection. This call uses no file or display
+    /// access.
+    ///
+    /// # Errors
+    /// Rejects data above 32 MiB, invalid font data, an invalid index and unsupported metrics.
     pub fn from_bytes(bytes: &[u8], collection_index: u32) -> Result<Self, PrintError> {
         Self::from_bytes_with_variations(bytes, collection_index, &[])
     }
 
-    /// Explicit variable-font instance. Reject unknown, duplicate, non-finite or
-    /// out-of-range settings instead of silently clamping/ignoring them. At most
-    /// 32 settings are accepted; omitted axes retain their default coordinates.
+    /// Load a variable font with explicit axis values. Omitted axes keep their defaults.
+    ///
+    /// # Errors
+    /// Rejects invalid fonts, indices and metrics. Rejects more than 32 settings, unknown or
+    /// duplicate axes and nonfinite or out-of-range values.
     pub fn from_bytes_with_variations(
         bytes: &[u8],
         collection_index: u32,
@@ -49,8 +53,11 @@ impl PrintFontFace {
         Self::from_data(Arc::new(bytes.to_vec()), collection_index, variations, None)
     }
 
-    /// Use exactly the selected GUI face, preserving collection index, variable
-    /// coordinates and substitution diagnostics without duplicating its bytes.
+    /// Use the GUI font without a copy of the bytes. Keep the collection index, axis values
+    /// and substitution details.
+    ///
+    /// # Errors
+    /// Rejects an invalid face, index, axis setting or metric.
     pub fn from_native(face: &NativeFontFace) -> Result<Self, PrintError> {
         Self::from_data(
             face.data(),
@@ -123,7 +130,7 @@ impl PrintFontFace {
         self.index
     }
 
-    /// Reference family replaced by this face, if discovery reported a substitution.
+    /// Original family name if the search used a substitute.
     pub fn substituted_for(&self) -> Option<&str> {
         self.substituted_for.as_deref()
     }
@@ -160,8 +167,8 @@ impl PrintFontFace {
             outline
                 .draw(DrawSettings::unhinted(Size::new(SIZE), location), &mut pen)
                 .map_err(font_error)?;
-            // Whole-pixel label placement; native hinting/advance equivalence
-            // remains a platform verification gate, not an implied guarantee.
+            // Place the label on whole pixels. Test font hinting and character spacing on each
+            // platform.
             pen.advance += f64::from(advance.round());
         }
         if pen.invalid || pen.path.is_empty() || !(1.0..=128.0).contains(&pen.advance) {
@@ -221,8 +228,8 @@ fn line_metrics(font: &FontRef<'_>, location: LocationRef<'_>) -> Result<(i32, i
     Ok((ascent as i32, height as i32))
 }
 
-// Translate outlines from a baseline with Y-up to an image with Y-down. Keep
-// negative bearings; reject excessive geometry before raster allocation.
+// Convert the outline from a positive Y axis upward to a positive Y axis downward.
+// Keep negative bearings. Validate dimensions before raster allocation.
 struct TextPen {
     path: kurbo::BezPath,
     advance: f64,
@@ -275,8 +282,9 @@ impl OutlinePen for TextPen {
     }
 }
 
-/// Reusable faces for both GUI and autonomous/headless Print. No window,
-/// graphics API or display server is required; discovery can run on a worker.
+/// Fonts for desktop and headless Print operations. No window, GPU or display server is
+/// necessary.
+/// A worker thread can search for fonts.
 pub struct PrintFonts {
     courier: PrintFontFace,
     helvetica: PrintFontFace,
@@ -288,15 +296,19 @@ impl PrintFonts {
         Self { courier, helvetica }
     }
 
-    /// Discover the same bold faces as desktop startup. Ordered preferences and
-    /// explicit substitutions are owned by NativeFonts, not duplicated here.
-    /// Failure is reported instead of silently printing missing-glyph boxes.
+    /// Find the same bold faces as the desktop editor. [`NativeFonts`] defines the order and
+    /// substitutions.
+    ///
+    /// # Errors
+    /// Returns an error if either font is absent or unusable.
     pub fn system() -> Result<Self, PrintError> {
         Self::from_native(&NativeFonts::discover(FontPlatform::current(), None))
     }
 
-    /// Supply an already selected policy result (e.g. the editor's startup
-    /// selection). Both required roles must be available before output begins.
+    /// Use the fonts from a previous search, such as editor startup.
+    ///
+    /// # Errors
+    /// Returns an error if either bold font is absent or unusable.
     pub fn from_native(fonts: &NativeFonts) -> Result<Self, PrintError> {
         let mono = fonts.mono_bold.as_ref().ok_or_else(|| {
             PrintError::Text(
@@ -312,7 +324,7 @@ impl PrintFonts {
         ))
     }
 
-    /// Name of the actual face serving a source Print font request.
+    /// Name of the face for the requested Print font.
     pub fn face_name(&self, requested: PrintFont) -> &str {
         self.face(requested).name()
     }
@@ -325,8 +337,11 @@ impl PrintFonts {
         }
     }
 
-    /// Only source Print labels are accepted: 1..=3 hexadecimal ASCII digits or
-    /// a single event symbol, including plusplus punctuation. Reject unbounded shaping work.
+    /// Render a Print label. Use one to three uppercase hexadecimal digits for an ID.
+    /// An event label accepts one uppercase ASCII letter, `?`, `!`, `¿` or `¡`.
+    ///
+    /// # Errors
+    /// Rejects other labels, missing glyphs, invalid metrics and excessive image dimensions.
     pub fn rasterize(&self, requested: PrintFont, text: &str) -> Result<PrintTextMask, PrintError> {
         let valid = match requested {
             PrintFont::CourierBold14 => {
@@ -355,7 +370,7 @@ mod tests {
     use super::*;
 
     fn fonts() -> PrintFonts {
-        // Existing dependency test faces, not substitutions shipped as bold fonts.
+        // Use existing test fonts from the dependencies only for this test.
         PrintFonts::from_faces(
             PrintFontFace::from_bytes(epaint_default_fonts::HACK_REGULAR, 0).unwrap(),
             PrintFontFace::from_bytes(epaint_default_fonts::UBUNTU_LIGHT, 0).unwrap(),
@@ -407,8 +422,8 @@ mod tests {
             PrintFontFace::from_bytes_with_variations(&data, 0, &[(*b"wght", 700.0)]).unwrap();
         let normal_a = normal.rasterize("A").unwrap();
         let bold_a = bold.rasterize("A").unwrap();
-        // Independent expectations from the fixture's +500-unit advance and
-        // +100-unit outline translation at its 2048-unit em and size 14.
+        // At size 14, expect an increase of 500 units in advance and an outline offset of 100
+        // units per 2048-unit em.
         assert_eq!(normal_a.layout_size()[0], 8);
         assert_eq!(bold_a.layout_size()[0], 12);
         assert_ne!(normal_a.coverage(), bold_a.coverage());

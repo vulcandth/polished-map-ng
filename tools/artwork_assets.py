@@ -1,6 +1,6 @@
-"""Verify original application/message artwork against its pinned inventory.
+"""Compare the Polished Map application and dialog artwork with the recorded inventory.
 
-Uses only the standard library; no reference checkout or network is required.
+The check uses the Python standard library. It uses no reference checkout or network access.
 """
 import argparse
 import hashlib

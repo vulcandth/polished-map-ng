@@ -1,5 +1,5 @@
-//! Exercise the native WGPU shader. Snapshot tests normally use a different
-//! renderer preset, which has dithering disabled even if the app enables it.
+//! Test the native wgpu shader. The usual snapshot renderer turns off dithering independently
+//! of the application setting.
 use super::*;
 use crate::editor::{documents, tileset_editor_tests, widgets::palette};
 use egui::{Color32, Mesh, Pos2, Rect, Vec2, pos2, vec2};
@@ -22,8 +22,8 @@ fn display_preserves_flat_colors_and_nearest_map_samples() {
     let shipping = NativeStartup.options().dithering;
     assert!(!shipping);
     for dithering in [true, shipping] {
-        // Let wgpu choose its normal adapter. The snapshot selector prefers
-        // software rendering, where the hardware artifact may never appear.
+        // Use the normal wgpu adapter. The software renderer for snapshots can hide a hardware
+        // defect.
         let mut setup = default_wgpu_setup();
         if let eframe::egui_wgpu::WgpuSetup::CreateNew(props) = &mut setup {
             props.native_adapter_selector = None;
@@ -77,7 +77,7 @@ fn display_preserves_flat_colors_and_nearest_map_samples() {
                 ui.painter().add(mesh);
             });
         for scale in [1., 1.5, 2.] {
-            // Apply the pending scale before fixing logical dimensions.
+            // Apply the scale before you set the logical dimensions.
             h.set_pixels_per_point(scale);
             h.step();
             h.set_size(size);

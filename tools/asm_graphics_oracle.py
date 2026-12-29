@@ -1,7 +1,7 @@
-"""Compile unchanged pinned master assembly parsing and CHR image loading.
+"""Compile the original assembly parser and CHR loader for classic graphics.
 
-Generated C++ and snippet hashes stay in ignored scratch storage. LGPL-3.0-only.
-The only filesystem adapter opens synthetic ASCII paths with std::ifstream.
+Keep the generated C++ and source hashes in the temporary directory. LGPL-3.0-only.
+The file adapter opens synthetic ASCII paths with std::ifstream.
 """
 import argparse
 import hashlib

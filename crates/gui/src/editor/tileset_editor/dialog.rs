@@ -1,4 +1,5 @@
-//! Tile/roof editor presentation and input; editing stays in the owning draft. LGPL-3.0-only.
+//! Display and input for tile and roof controls. Each editor keeps its edits in a draft.
+//! LGPL-3.0-only.
 use super::*;
 use menu_popup::ShortcutHint;
 
@@ -72,8 +73,8 @@ impl Editor {
                 sheet_size
             };
             let pixel_size = if plus { 17.0 } else { 18.0 };
-            // Plusplus retains the roof frame's original 146pt extent even
-            // though its common PIXEL_ZOOM_FACTOR is 17 (136pt of pixels).
+            // The attributed roof frame is 146 points wide. Eight pixels at 17 points each
+            // occupy 136 points.
             let pixel_frame = if plus && !form.roof { 138.0 } else { 146.0 };
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
@@ -233,7 +234,8 @@ impl Editor {
                     crate::editor::fonts::paint_digit(),
                     Color32::WHITE,
                 );
-                // Center the visible glyph, not its font's asymmetric line box.
+                // Center the visible glyph to compensate for the different space above and
+                // below it.
                 let origin = response.rect.center() - galley.mesh_bounds.center().to_vec2();
                 for offset in [
                     Vec2::new(-1.0, 0.0),

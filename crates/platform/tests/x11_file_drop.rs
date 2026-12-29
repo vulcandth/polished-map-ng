@@ -1,5 +1,5 @@
-//! Real XDND/selection transfers against the patched winit adapter on a private
-//! Xvfb server. No desktop automation, GPU, user files or raw FFI is used.
+//! Test XDND and selection transfers through the winit adapter on a private Xvfb server.
+//! The test uses no desktop automation, GPU or user files.
 #![cfg(target_os = "linux")]
 #![forbid(unsafe_code)]
 
@@ -477,9 +477,9 @@ impl Peer {
     }
 
     fn barrier(&self, target: Target) {
-        // This protocol roundtrip and cancellation pass through the same native
-        // event stream as prior notifications. Unexpected late completions must
-        // appear before the cancellation, not race a separate user-event queue.
+        // The round trip and cancellation use the same event stream as earlier notifications.
+        // Before cancellation, look for late completions to prevent a race with another event
+        // queue.
         self.enter(target, self.atoms.uri, false);
         self.position(target, self.source, 17, 29);
         self.status(target, true);
@@ -517,8 +517,8 @@ impl Peer {
         payload: &[u8],
         accepted: bool,
     ) {
-        // A low size hint tests the receiver's cumulative bound, independently
-        // of advertised size. Real chunk boundaries split escapes and newlines.
+        // A low size hint tests the total size limit independently of the advertised size.
+        // Chunk boundaries split escapes and newlines.
         self.conn
             .change_property32(
                 x::PropMode::REPLACE,

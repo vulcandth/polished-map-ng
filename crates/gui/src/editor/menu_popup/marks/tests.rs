@@ -63,7 +63,7 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
             widgets::configure(&h.ctx);
             h.remove_cursor();
             h.run();
-            // A fresh painter must not brighten/dim the computed FLTK colors.
+            // A new painter must keep the calculated colors unchanged.
             for shape in &h.output().shapes {
                 if let egui::Shape::Text(text) = &shape.shape
                     && text.galley.text().contains("disabled")
@@ -100,7 +100,8 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 "menu-marks-{}-{dpi}x",
                 if dark { "dark" } else { "light" }
             )));
-            // Hover changes label contrast, not the selected indicator's color.
+            // A pointer over a row changes the label contrast only. The indicator keeps its
+            // color.
             h.get_by_label("Check on").focus();
             h.run();
             for shape in &h.output().shapes {

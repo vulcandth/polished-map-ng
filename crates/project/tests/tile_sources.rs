@@ -1,5 +1,6 @@
-//! Source syntax is independent of attribute storage. Fixtures are synthetic;
-//! source behavior is pinned master config.cpp / tiled-image.cpp and plusplus tileset.cpp.
+//! Syntax of graphics files for the two attribute formats.
+//! Use synthetic fixtures. Compare with `config.cpp` and `tiled-image.cpp` in Polished Map and
+//! `tileset.cpp` in Polished Map++.
 use polished_map_core::{
     Point,
     attributed::{AttributeBlockset, BankOrder, RawTileCommand},
@@ -21,7 +22,7 @@ fn file(root: &Path, name: &str, bytes: impl AsRef<[u8]>) -> PathBuf {
 }
 
 fn chr(tiles: usize) -> String {
-    // Independent bitplane vector: the first plane maps to NG internal hue 2.
+    // A set bit in the first plane gives hue 2.
     "\tdb 255,0,255,0,255,0,255,0,255,0,255,0,255,0,255,0\n".repeat(tiles)
 }
 
@@ -110,7 +111,7 @@ fn selected_asset_controls_directory_and_compound_layout() {
     assert!(names.iter().any(|c| c.name == "unrelated"));
     assert!(names.iter().any(|c| c.name == name));
     file(root, "gfx/tilesets/demo.before,after.2bpp", [1]);
-    // A preferred malformed file is an error, not permission to try the CHR.
+    // A format error in the preferred file must stop the search before the CHR file.
     assert!(attributed::TilesetDocument::open_in_project(root, name, Default::default()).is_err());
 }
 

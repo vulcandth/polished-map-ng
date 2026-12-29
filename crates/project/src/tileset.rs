@@ -1,6 +1,7 @@
-//! master Tileset::{read_graphics,write_graphics}, Main_Window::{save_tileset,change_tileset_cb}.
-//! Base tiles and roof overlays remain separate; edits never bake a roof into
-//! the base sheet. Multi-file output is staged before any destination is changed.
+//! Classic tilesets from `Tileset::{read_graphics,write_graphics}` and
+//! `Main_Window::{save_tileset,change_tileset_cb}`.
+//! Keep roof tiles separate from the base sheet. Prepare all outputs before the first file
+//! replacement.
 use crate::{
     BlocksetDocument, ClassicGraphicsOptions, MapDocument, PaletteDocument, ProjectError,
     RoofDocument, SaveTarget, TilesetOutput,
@@ -25,10 +26,10 @@ struct Prepared {
 }
 
 #[derive(Clone, Debug)]
-/// Classic tile/palette document with separate roof overlay and guarded output.
+/// Classic tiles and palette attributes with a separate roof overlay.
 ///
-/// Base pixels are never saved with a roof baked in. Palette colors
-/// are exported separately from the per-tile palette map.
+/// The base PNG excludes the roof. The palette map holds tile attributes. The user exports the
+/// actual colors independently.
 pub struct ClassicTilesetDocument {
     png_platform: crate::PngPlatform,
     root: PathBuf,
@@ -46,19 +47,23 @@ pub struct ClassicTilesetDocument {
     allow_priority: bool,
 }
 
-/// Interpretation used when reloading classic graphics and palette map.
+/// Options for a reload of classic graphics and their palette map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ClassicTileMode {
-    /// Use the monochrome palette when reloading graphics.
+    /// Use the monochrome palette on reload.
     pub monochrome: bool,
-    /// Use all tile slots rather than reserved bank gaps.
+    /// Use all 256 tile slots, including the reserved slots.
     pub allow_256: bool,
 }
 
 impl ClassicTilesetDocument {
-    /// Begin a GUI-style open from an explicit palette session. Resolve the
-    /// returned plan against `palettes_mut` before publishing the final preview.
-    /// Neither the supplied session nor any project files are modified.
+    /// Prepare a tileset and palette import plan from a copy of the session.
+    /// Complete the plan with [`Self::palettes_mut`] before the final preview. The supplied
+    /// session and project files stay unchanged.
+    ///
+    /// # Errors
+    /// Rejects a missing project root, invalid paths, read or decode errors and incompatible
+    /// graphics data.
     pub fn begin_for_map(
         doc: &MapDocument,
         name: &str,
@@ -72,14 +77,12 @@ impl ClassicTilesetDocument {
         let tileset = Self::open_colors(root, name, &options, session.clone())?;
         Ok((tileset, plan))
     }
-    /// Load contextual palettes and graphics without interactive import decisions.
-    ///
-    /// Absent optional roof colors are skipped; malformed existing files fail.
-    /// Use [`Self::begin_for_map`] when the caller must review individual imports.
+    /// Load palettes and graphics with the map metadata. Skip missing optional roof colors.
+    /// If the user must review individual imports, use [`Self::begin_for_map`].
     ///
     /// # Errors
-    /// Missing roots, invalid names, read/decode failures, malformed palettes,
-    /// or inconsistent graphics layouts return an error.
+    /// Rejects missing roots, invalid names, file access errors, invalid palettes and
+    /// incompatible graphics data.
     pub fn open_for_map(
         doc: &MapDocument,
         name: &str,
@@ -93,7 +96,11 @@ impl ClassicTilesetDocument {
         Self::open_colors(root, name, &options, PaletteDocument::new(bank, selected))
     }
 
-    /// DAY defaults without map metadata; use open_for_map for contextual colors.
+    /// Load a tileset with the default Day colors and no map metadata. Use
+    /// [`Self::open_for_map`] for map colors.
+    ///
+    /// # Errors
+    /// Rejects invalid names, file access errors and incorrect graphics or palette data.
     pub fn open_in_project(
         root: &Path,
         name: &str,
@@ -195,7 +202,7 @@ impl ClassicTilesetDocument {
     pub fn name(&self) -> &str {
         &self.name
     }
-    /// PNG alpha/desaturation policy used to decode source pixels.
+    /// PNG alpha and grayscale rules for the source pixels.
     pub fn png_platform(&self) -> crate::PngPlatform {
         self.png_platform
     }
@@ -203,11 +210,15 @@ impl ClassicTilesetDocument {
     pub fn root(&self) -> &Path {
         &self.root
     }
-    /// Prepare the Change Tileset operation without modifying the caller.
-    /// Retains session palettes, tile mode and roof name; reloads base/roof pixels,
-    /// block definitions and collisions with clean dirty flags. The caller resolves
-    /// unsaved asset edits before replacing its documents. Map bytes/history are
-    /// deliberately outside this operation, including IDs beyond the new blockset.
+    /// Prepare a replacement for Change Tileset. Keep the session palettes, tile mode and roof
+    /// name.
+    /// Reload the base and roof pixels, block definitions and collisions in a clean draft.
+    ///
+    /// Resolve unsaved asset edits before you accept the replacement. The operation keeps map
+    /// bytes and history unchanged. This also applies to unavailable block IDs.
+    ///
+    /// # Errors
+    /// Returns an error if the loader cannot read or validate the proposed assets.
     pub fn prepare_replacement(
         &self,
         name: &str,
@@ -221,9 +232,11 @@ impl ClassicTilesetDocument {
         )
     }
 
-    /// Prepare the same reload with explicit Monochrome / 256 Tiles options.
-    /// Missing palette maps can still enable monochrome, as in Palette_Map::read.
-    /// The original document and files remain unchanged, including on failure.
+    /// Prepare a replacement with explicit Monochrome and 256 Tiles options.
+    /// If the palette map is absent, `Palette_Map::read` rules still permit monochrome.
+    ///
+    /// # Errors
+    /// A read or validation error leaves the original document and files unchanged.
     pub fn prepare_replacement_in_mode(
         &self,
         name: &str,
@@ -237,18 +250,20 @@ impl ClassicTilesetDocument {
             ..Default::default()
         };
         let mut tileset = Self::open_colors(&self.root, name, &options, self.palettes.clone())?;
-        // Palette_Map only enables the global priority option; a plain new map
-        // does not switch it off after an earlier priority-capable tileset.
+        // Priority data enables the option. A later map without priority data keeps the
+        // current setting.
         tileset.allow_priority |= self.allow_priority;
         let blocks = BlocksetDocument::open_in_project(&self.root, name)?;
-        // Preflight definitions before returning a replacement to either adapter.
+        // Validate the definitions before you give the replacement to the adapter.
         tileset.graphics(blocks.blockset())?;
         Ok((tileset, blocks))
     }
-    /// Replace only the roof overlay, preserving base pixels, palettes and edits.
-    /// The caller must resolve any unsaved-roof warning before calling this.
-    /// Failed reads leave the previous roof intact. A successful reload preserves
-    /// upstream's sticky roof dirty flag; removing a roof clears that domain.
+    /// Change only the roof overlay. Resolve unsaved roof edits first.
+    /// A replacement keeps the previous roof edit flag. Removal clears it.
+    ///
+    /// # Errors
+    /// If the name, file data or tile attributes are invalid, the previous roof stays
+    /// unchanged. A read error has the same effect.
     pub fn change_roof(&mut self, name: Option<&str>) -> Result<(), ProjectError> {
         let modified = self
             .roof
@@ -273,7 +288,7 @@ impl ClassicTilesetDocument {
         self.roof = roof;
         Ok(())
     }
-    /// Read base pixels and per-tile attributes, excluding the roof overlay.
+    /// Read the base pixels and tile attributes without the roof overlay.
     pub fn tileset(&self) -> &Tileset {
         &self.model
     }
@@ -289,7 +304,7 @@ impl ClassicTilesetDocument {
     pub fn colors(&self) -> &[Palette; 9] {
         self.palettes.bank().colors(self.palettes.selected())
     }
-    /// Read session colors, selection, and palette dirty state.
+    /// Read the session colors, selection and edit state.
     pub fn palettes(&self) -> &PaletteDocument {
         &self.palettes
     }
@@ -297,20 +312,21 @@ impl ClassicTilesetDocument {
     pub fn palettes_mut(&mut self) -> &mut PaletteDocument {
         &mut self.palettes
     }
-    /// Whether all tile slots are available instead of reserved bank gaps.
+    /// True if all 256 tile slots are available.
     pub fn allow_256(&self) -> bool {
         self.allow_256
     }
-    /// Whether graphics use the monochrome palette.
+    /// True if graphics use the monochrome palette.
     pub fn monochrome(&self) -> bool {
         self.monochrome
     }
-    /// Whether the session enables priority editing and priority palette output.
+    /// True if the session enables priority editing and priority palette output.
     pub fn allow_priority(&self) -> bool {
         self.allow_priority
     }
-    /// Change the session's Tile Priority option without clearing attributes or dirtying pixels.
-    /// Controls editor availability and subsequent palette-map gap/padding output.
+    /// Change the Tile Priority option. Keep attributes and pixel edit state unchanged.
+    /// This option controls the available edits and the output for gaps and padding in the
+    /// palette map.
     pub fn set_allow_priority(&mut self, enabled: bool) {
         self.allow_priority = enabled;
     }
@@ -326,8 +342,8 @@ impl ClassicTilesetDocument {
     pub fn source_files(&self) -> &[SaveTarget] {
         &self.sources
     }
-    /// Fingerprint all observed files, editing mode and block definitions used
-    /// during trimming. Bound to these local paths; not a portable asset ID.
+    /// Hash the file records, tile mode and block definitions for the trim operation.
+    /// The hash depends on local paths. Use it only with the same project copy.
     pub fn content_hash(&self, blocks: &Blockset) -> String {
         let mut hash = Sha256::new();
         hash.update([
@@ -354,19 +370,20 @@ impl ClassicTilesetDocument {
         }
         crate::file_io::hex_hash(hash.finalize().into())
     }
-    /// Prepare trimmed outputs and their hashes without writing or adopting the draft.
+    /// Describe the trimmed files and their hashes. Keep the files and draft unchanged.
     ///
     /// # Errors
-    /// Source/output conflicts, unsafe export layouts, encoding, and reads can fail.
+    /// Rejects changed sources or destinations, unsupported layouts, encoding errors and read
+    /// errors.
     pub fn preview_save(&self, blocks: &Blockset) -> Result<Vec<TilesetOutput>, ProjectError> {
         let prepared = self.prepare_save(blocks)?;
         Ok(prepared.changes.iter().map(TilesetOutput::from).collect())
     }
-    /// Apply tile commands atomically and synchronize roof palette attributes.
+    /// Apply tile commands as one edit and update the roof palette attributes.
     ///
     /// # Errors
-    /// Invalid tile commands leave the model unchanged. Roof pixel dirty state
-    /// is preserved while its palette attributes follow the validated base model.
+    /// An invalid command leaves the model unchanged. The roof keeps its pixel edit state when
+    /// the attributes change.
     pub fn apply_batch(&mut self, commands: &[TileCommand]) -> Result<(), ProjectError> {
         self.model.apply_batch(commands)?;
         if !commands.is_empty()
@@ -380,16 +397,16 @@ impl ClassicTilesetDocument {
         Ok(())
     }
 
-    /// Compose CPU graphics from base tiles, display palettes and the optional roof.
+    /// Build CPU graphics from the base tiles, display palettes and optional roof.
     ///
     /// # Errors
-    /// Invalid block references or inconsistent graphics lengths are rejected.
+    /// Rejects invalid block references or inconsistent graphics lengths.
     pub fn graphics(&self, blocks: &Blockset) -> Result<Graphics, ProjectError> {
         self.graphics_with_palettes(blocks, &self.palettes)
     }
 
-    /// Preview the map with a proposed palette session, including roof tiles.
-    /// The document, palette selection and edit history remain unchanged.
+    /// Preview the map and roof with proposed palettes. Keep the document, selection and
+    /// history unchanged.
     ///
     /// # Errors
     /// Rejects invalid graphics lengths, block references or palette attributes.
@@ -430,9 +447,9 @@ impl ClassicTilesetDocument {
             .with_tile_priorities(priorities)?)
     }
 
-    /// Save uses the classic PNG destinations even for 2bpp/CHR/LZ imports. The
-    /// original source remains intact. All observed sources and destinations are
-    /// conflict-checked, and all output bytes are prepared before replacement.
+    /// Prepare PNG outputs even for 2bpp, CHR and LZ imports. Keep those source files
+    /// unchanged.
+    /// Validate the source and destination files. Encode every output before replacement.
     fn prepare_save(&self, blocks: &Blockset) -> Result<Prepared, ProjectError> {
         for source in &self.sources {
             source.verify()?;
@@ -468,7 +485,7 @@ impl ClassicTilesetDocument {
         } else {
             None
         };
-        // Preflight sources once more after PNG encoding, before staging writes.
+        // Validate the sources again after PNG encoding and before the first write.
         for source in &self.sources {
             source.verify()?;
         }
@@ -485,11 +502,12 @@ impl ClassicTilesetDocument {
         })
     }
 
-    /// Trim and stage changed graphics/palette-map files, then adopt the saved draft.
+    /// Trim and save changed graphics and palette map files. Use the saved draft only after
+    /// success.
     ///
     /// # Errors
-    /// Conflicts, export/encoding failures, or I/O retain unsaved state. Multi-file
-    /// failures attempt rollback and report recovery locations if rollback fails.
+    /// A conflict, export error or file access failure leaves the edits in memory.
+    /// If restoration fails after a partial write, the error identifies the recovery files.
     pub fn save(&mut self, blocks: &Blockset) -> Result<(), ProjectError> {
         let Prepared {
             mut draft,
@@ -506,8 +524,7 @@ impl ClassicTilesetDocument {
             .iter()
             .filter_map(|p| p.source.as_ref().map(|s| s.path.clone()))
             .collect();
-        // Update observations from the exact committed bytes, never by accepting
-        // an unobserved external edit that happened immediately after our save.
+        // Record the exact bytes from the save. A later external edit must remain detectable.
         for change in &changes {
             let hash = Some(<[u8; 32]>::from(Sha256::digest(&change.bytes)));
             for source in &mut self.sources {

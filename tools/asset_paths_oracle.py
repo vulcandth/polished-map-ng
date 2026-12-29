@@ -1,8 +1,8 @@
-"""Compile pinned master Config asset-path rules without a GUI.
+"""Compile the original Config asset path rules for classic projects without a GUI.
 
-Generated source is LGPL-3.0-only. The adapter covers readable ASCII fixture
-files/directories; native access permissions and filesystem case rules are not
-emulated. No game assets are included.
+The adapter reads ASCII test paths. Test native access permissions and file name case rules
+independently.
+The test contains no game assets. Generated source is LGPL-3.0-only.
 """
 import argparse
 import hashlib

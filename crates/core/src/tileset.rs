@@ -1,5 +1,6 @@
-//! master tileset-window.cpp editing operations and metatileset.cpp trim rules.
-//! Internal hue order is WHITE, DARK, LIGHT, BLACK. LGPL-3.0-only.
+//! Classic tile edits from `tileset-window.cpp` and removal of unused tiles from
+//! `metatileset.cpp` in Polished Map. The hue order is WHITE, DARK, LIGHT, BLACK.
+//! LGPL-3.0-only.
 use crate::{Blockset, Palette, Point, RgbImage, Tile};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -46,12 +47,12 @@ pub enum TilesetError {
     ExportLayout,
 }
 
-/// A snapshot includes palette/priority, as Tile::copy does. Its source ID is
-/// deliberately separate: the GUI's swap action uses the live source tile.
+/// A copy includes the palette and priority as in `Tile::copy`. The editor keeps the source ID
+/// independently because an exchange uses the current source tile.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TileSnapshot {
-    /// Exactly 64 hue indices in row-major order; validated when applied.
+    /// 64 hue indices in row order. The command checks the values.
     pub pixels: Vec<u8>,
     /// Palette/priority attribute with the same encoding as [`Tileset`].
     pub palette: u8,
@@ -59,15 +60,15 @@ pub struct TileSnapshot {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
-/// Validated edits for a classic tileset or nine-tile roof.
+/// Commands for a classic tileset or a roof with nine tiles.
 ///
-/// Commands are applied through [`Tileset::apply`] or [`Roof::apply_batch`](crate::Roof::apply_batch).
+/// Use [`Tileset::apply`] or [`Roof::apply_batch`](crate::Roof::apply_batch).
 pub enum TileCommand {
     /// Replace all pixels and the attribute.
     Set {
         /// Destination tile slot.
         tile: u8,
-        /// Validated on application; must contain 64 hues.
+        /// Replacement data. The command checks for 64 valid hues.
         value: TileSnapshot,
     },
     /// Paint individual pixels with one hue.
@@ -79,11 +80,12 @@ pub enum TileCommand {
         /// Hue index in 0..=3.
         hue: u8,
     },
-    /// Flood-fill orthogonally connected pixels matching the starting hue.
+    /// Fill the connected pixels of the initial hue. Only horizontal and vertical neighbors
+    /// count.
     Fill {
         /// Destination tile slot.
         tile: u8,
-        /// Starting pixel inside the 8×8 tile.
+        /// Initial pixel in the 8 × 8 tile.
         at: Point,
         /// Replacement hue in 0..=3.
         hue: u8,
@@ -127,12 +129,12 @@ pub enum TileCommand {
         /// Second tile slot.
         b: u8,
     },
-    /// Blank the pixels and mark the palette unassigned.
+    /// Clear the pixels and remove the palette assignment.
     Delete {
         /// Destination tile slot.
         tile: u8,
     },
-    /// Paste quantized RGB into the tileset grid starting at a tile.
+    /// Convert RGB data to tile hues at the selected tile in the grid.
     ImportRgb {
         /// Top-left destination tile slot in a 16-column grid.
         tile: u8,
@@ -140,20 +142,20 @@ pub enum TileCommand {
         width: u16,
         /// Image height in pixels, 1..=2048.
         height: u16,
-        /// Row-major RGB8; exactly width × height × 3 bytes.
+        /// RGB8 in row order. The length must equal width × height × 3 bytes.
         pixels: Vec<u8>,
         #[serde(default)]
-        /// Use all tile slots; false skips the reserved classic bank gaps.
+        /// Use all tile slots. A value of `false` skips the reserved classic slots.
         allow_256: bool,
     },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-/// One to 256 tiles with per-tile palette/priority attributes and a dirty flag.
+/// A set of 1 to 256 tiles with palette and priority attributes and a change indicator.
 ///
-/// Pixel hues are white, dark, light, black. Attributes 0..=7 select game
-/// palettes, 8 selects monochrome, 9 is unassigned, and bit 7 adds priority
-/// to game palettes. This model has no undo stack.
+/// Pixel hues follow the order white, dark, light and black. Values 0 to 7 select game
+/// palettes. Value 8 selects monochrome. Value 9 means no assignment. Bit 7 adds priority to
+/// game palettes. The editor manages undo independently.
 pub struct Tileset {
     tiles: Vec<Tile>,
     attributes: Vec<u8>,
@@ -168,9 +170,8 @@ fn palette(value: u8) -> Result<(), TilesetError> {
     }
 }
 
-/// Resolve a classic palette-map attribute for a tile or roof preview.
-/// The priority bit does not change RGB. Monochrome overrides assigned colors
-/// while unassigned tiles retain [`UNDEFINED_COLORS`].
+/// Get the colors of a classic tile or roof preview. The priority bit has no effect on RGB.
+/// Monochrome replaces assigned colors. Unassigned tiles keep [`UNDEFINED_COLORS`].
 ///
 /// # Errors
 /// Returns [`TilesetError::Palette`] for an invalid palette or priority byte.
@@ -188,11 +189,11 @@ pub fn tile_palette(
 }
 
 impl Tileset {
-    /// Construct a clean tileset.
+    /// Create a tileset with no unsaved changes.
     ///
     /// # Errors
-    /// Rejects empty or oversized tile lists, mismatched attribute counts,
-    /// and attributes outside the supported palette/priority encoding.
+    /// Rejects a tile count outside 1 to 256, an incorrect number of attributes or invalid
+    /// palette and priority values.
     pub fn new(tiles: Vec<Tile>, attributes: Vec<u8>) -> Result<Self, TilesetError> {
         if tiles.is_empty() || tiles.len() > 256 || tiles.len() != attributes.len() {
             return Err(TilesetError::Length);
@@ -206,7 +207,7 @@ impl Tileset {
             modified: false,
         })
     }
-    /// Tiles in slot order, each containing 64 validated hue indices.
+    /// Tiles in slot sequence. Each tile has 64 valid hue indices.
     pub fn tiles(&self) -> &[Tile] {
         &self.tiles
     }
@@ -214,11 +215,11 @@ impl Tileset {
     pub fn attributes(&self) -> &[u8] {
         &self.attributes
     }
-    /// Whether an edit has succeeded since construction or [`Self::mark_saved`].
+    /// True if an edit has succeeded since construction or [`Self::mark_saved`].
     pub fn is_modified(&self) -> bool {
         self.modified
     }
-    /// Clear the dirty flag after the caller has persisted the tile data.
+    /// Clear the change indicator after a successful save of the tile data.
     pub fn mark_saved(&mut self) {
         self.modified = false;
     }
@@ -253,11 +254,12 @@ impl Tileset {
         *self = draft;
         Ok(())
     }
-    /// Validate and apply one edit, marking the tileset dirty even for a no-op.
+    /// Apply one edit. Success sets the change indicator even if the data stays the same. An
+    /// import converts RGB data to tile hues and clips it at the bank edges.
     ///
     /// # Errors
-    /// Invalid slots, coordinates, hues, attributes, or RGB layouts leave the
-    /// tileset unchanged. Image import quantizes RGB and clips at the bank edges.
+    /// Invalid slots, coordinates, hues, attributes or RGB layouts leave the tileset
+    /// unchanged.
     pub fn apply(&mut self, command: &TileCommand) -> Result<(), TilesetError> {
         match command {
             TileCommand::Set { tile, value } => {
@@ -384,9 +386,8 @@ impl Tileset {
         Ok(())
     }
 
-    /// The original save preparation clears trailing palette assignments until
-    /// reaching a defined tile that is nonblank or used by a loaded metatile.
-    /// Tile zero is always retained. Pixel data is never changed by trimming.
+    /// Remove palette assignments from the end of the sheet. Stop at tile zero or a defined
+    /// tile with pixels or a block reference. The operation keeps the original pixels.
     pub fn trim_unused(&mut self, blocks: &Blockset) {
         let mut used = [false; 256];
         for &id in blocks.blocks().iter().flatten() {
@@ -402,12 +403,12 @@ impl Tileset {
         }
     }
 
-    /// Render one 8×8 tile with the supplied nine palettes.
+    /// Render an 8 × 8 tile with the supplied nine palettes.
     ///
-    /// Unassigned tiles use [`UNDEFINED_COLORS`]; priority does not alter RGB.
+    /// Unassigned tiles use [`UNDEFINED_COLORS`]. Priority has no effect on RGB.
     ///
     /// # Errors
-    /// Returns [`TilesetError::Tile`] when the slot is absent.
+    /// Returns [`TilesetError::Tile`] if the slot is absent.
     pub fn render_tile(&self, tile: u8, colors: &[Palette; 9]) -> Result<RgbImage, TilesetError> {
         let index = self.index(tile)?;
         let palette = tile_palette(self.attributes[index], colors, false)?;

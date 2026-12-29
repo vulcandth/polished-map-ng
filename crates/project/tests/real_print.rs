@@ -1,4 +1,4 @@
-//! Print integration against the pinned project without distributing its assets.
+//! Test Print with the reference project. Exclude its assets from distribution.
 use polished_map_core::{PrintOptions, PrintStyle, PrintTextMask};
 use polished_map_project::{
     ClassicGraphicsOptions, EventScript, MapDocument, OpenOptions, load_classic_map_graphics,
