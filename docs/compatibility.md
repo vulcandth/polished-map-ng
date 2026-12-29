@@ -226,6 +226,20 @@ the border at both limits and through spring-back, including the minimum
 handle size. Native verification still needs a Mac trackpad. Pan beyond
 the lower right, pause, release, then repeat at the upper left.
 
+The earlier drag checks gave each pointer event a separate frame and kept
+Shift down through the click. That missed two failures on a zoomed map.
+A quick Shift-click paged once and a fast drag could stay put or page.
+Release Shift before the next frame and check that a click halfway along
+the track centers the thumb. Grab the thumb off center and send the first
+motion with the press, with the release or with both. The grab point should
+follow the pointer on either axis. Check the held position over a page or
+an arrow, cancellation, and disabling and re-enabling the scrollbar.
+
+In a software-rendered Mac development build at 1×, quick drags on a 400%
+map moved the thumbs by the same 250 horizontal and 200 vertical points as
+the pointer. The block sidebar, Help and Change Tileset also reached both
+ends without changing the selection or adding an undo step.
+
 The original row tests checked the inside edges of a dropdown but missed the
 separate scrollbar created by the toolkit. The [dropdown tests](../crates/gui/src/editor/widgets/dropdown.rs)
 exercise both themes at 1×, 1.5× and 2×, including the first pixel of an arrow

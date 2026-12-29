@@ -1,4 +1,5 @@
 use super::*;
+use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::{Harness, kittest::Queryable};
 
 /// Compare our outline directly to the rectangle egui filled on this frame.
@@ -115,23 +116,215 @@ fn trackpad_overscroll_keeps_the_thumb_fill_and_border_together() {
     }
 }
 
+const EXTENT: f32 = 4096.0;
+
+fn long_sheet(dpi: f32) -> Harness<'static, (Vec2, Vec2)> {
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(320.0, 240.0))
+        .with_pixels_per_point(dpi)
+        .with_context_setup(crate::editor::widgets::configure)
+        .build_ui_state(
+            |ui, state: &mut (Vec2, Vec2)| {
+                let out = show(ui, ScrollArea::both(), "long sheet", 16.0, |ui, _| {
+                    ui.allocate_space(Vec2::splat(EXTENT));
+                });
+                *state = (out.state.clamped_offset(), out.inner_rect.size());
+            },
+            (Vec2::ZERO, Vec2::ZERO),
+        );
+    h.run();
+    h
+}
+
+fn track<T>(h: &Harness<'_, T>, axis: usize) -> Rect {
+    h.get_all_by_role(egui::Role::ScrollBar)
+        .map(|bar| bar.rect())
+        .find(|r| usize::from(r.height() > r.width()) == axis)
+        .unwrap()
+}
+
+fn primary(pos: Pos2, pressed: bool, modifiers: Modifiers) -> Event {
+    Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers,
+    }
+}
+
+#[test]
+fn track_click_uses_shift_at_press_even_when_it_changes_in_the_same_frame() {
+    for axis in 0..2 {
+        for (press, release) in [
+            (Modifiers::SHIFT, Modifiers::NONE),
+            (Modifiers::NONE, Modifiers::SHIFT),
+        ] {
+            let mut h = long_sheet(1.0);
+            let pos = track(&h, axis).center();
+            h.hover_at(pos);
+            h.run();
+            h.input_mut().events.extend([
+                Event::ModifiersChanged(press),
+                primary(pos, true, press),
+                Event::ModifiersChanged(release),
+                primary(pos, false, release),
+            ]);
+            h.run();
+            let page = h.state().1[axis];
+            let target = if press.shift {
+                (EXTENT - page) / 2.0
+            } else {
+                page
+            };
+            assert_eq!(h.state().0[axis], target, "axis {axis}, press {press:?}");
+        }
+    }
+}
+
+#[test]
+fn thumb_keeps_its_grab_point_when_motion_arrives_with_press_or_release() {
+    for dpi in [1.0, 1.5, 2.0] {
+        for axis in 0..2 {
+            // Place the frame boundary before the move, after it, or after release.
+            for split in 1..=3 {
+                let mut h = long_sheet(dpi);
+                let bar = track(&h, axis);
+                let mut start = bar.center();
+                start[axis] = bar.min[axis] + 4.0;
+                let mut end = bar.center();
+                end[axis] += 4.0 - check_thumbs(&h)[axis] / 2.0;
+                h.hover_at(start);
+                h.run();
+                let events = [
+                    primary(start, true, Modifiers::NONE),
+                    Event::PointerMoved(end),
+                    primary(end, false, Modifiers::NONE),
+                ];
+                h.input_mut().events.extend_from_slice(&events[..split]);
+                h.step();
+                h.input_mut().events.extend_from_slice(&events[split..]);
+                h.run();
+                let (offset, page) = *h.state();
+                assert!(
+                    (offset[axis] - (EXTENT - page[axis]) / 2.0).abs() < 0.01,
+                    "{dpi}× axis {axis}, split after event {split}, offset {offset:?}"
+                );
+                assert_eq!(offset[1 - axis], 0.0);
+                check_thumbs(&h);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_quick_drag_can_continue_without_repeating_a_page_or_arrow() {
+    for axis in 0..2 {
+        for motion in [8.0, 40.0, 400.0] {
+            let mut h = long_sheet(1.0);
+            let bar = track(&h, axis);
+            let mut start = bar.center();
+            start[axis] = bar.min[axis] + 2.0;
+            let mut held = start;
+            held[axis] = (held[axis] + motion).min(bar.max[axis] + 8.0);
+            h.input_mut().events.extend([
+                primary(start, true, Modifiers::NONE),
+                Event::PointerMoved(held),
+            ]);
+            h.step();
+            let travel = bar.size()[axis] - check_thumbs(&h)[axis];
+            let target = (motion / travel).min(1.0) * (EXTENT - h.state().1[axis]);
+            for _ in 0..10 {
+                h.step();
+                let offset = h.state().0[axis];
+                assert!(
+                    (offset - target).abs() < 0.01,
+                    "axis {axis}, held {motion}, expected {target}, offset {offset}"
+                );
+                check_thumbs(&h);
+            }
+            let mut end = bar.center();
+            end[axis] += 2.0 - check_thumbs(&h)[axis] / 2.0;
+            h.input_mut().events.extend([
+                Event::PointerMoved(end),
+                primary(end, false, Modifiers::NONE),
+            ]);
+            h.run();
+            let (offset, page) = *h.state();
+            assert!(
+                (offset[axis] - (EXTENT - page[axis]) / 2.0).abs() < 0.01,
+                "axis {axis}, motion {motion}, offset {offset:?}"
+            );
+            assert_eq!(offset[1 - axis], 0.0);
+        }
+    }
+}
+
+#[test]
+fn disabling_the_scrollbar_gates_arrows_pages_and_quick_drags_together() {
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(320.0, 240.0))
+        .with_context_setup(crate::editor::widgets::configure)
+        .build_ui_state(
+            |ui, (enabled, offset): &mut (bool, f32)| {
+                let source = egui::scroll_area::ScrollSource {
+                    scroll_bar: *enabled,
+                    ..Default::default()
+                };
+                let area = ScrollArea::vertical().scroll_source(source);
+                let out = show(ui, area, "sheet", 16.0, |ui, _| ui.add_space(EXTENT));
+                *offset = out.state.clamped_offset().y;
+            },
+            (false, 0.0),
+        );
+    h.run();
+    let bar = track(&h, 1);
+    let start = bar.center_top() + egui::vec2(0.0, 4.0);
+    let end = bar.center();
+    for pos in [start, end] {
+        h.input_mut().events.extend([
+            primary(pos, true, Modifiers::SHIFT),
+            Event::PointerMoved(end),
+            primary(end, false, Modifiers::NONE),
+        ]);
+        h.run();
+        assert_eq!(h.state().1, 0.0);
+    }
+    h.get_by_label("Scroll down").click();
+    h.run();
+    assert_eq!(h.state().1, 0.0);
+    h.state_mut().0 = true;
+    h.run();
+    h.get_by_label("Scroll down").click();
+    h.run();
+    assert_eq!(h.state().1, 16.0);
+}
+
+#[test]
+fn canceled_thumb_presses_cannot_move_the_next_release() {
+    for cancel in [Event::PointerGone, Event::WindowFocused(false)] {
+        let mut h = long_sheet(1.0);
+        let bar = track(&h, 1);
+        let start = bar.center_top() + egui::vec2(0.0, 4.0);
+        h.hover_at(start);
+        h.run();
+        h.input_mut()
+            .events
+            .push(primary(start, true, Modifiers::NONE));
+        h.step();
+        h.input_mut().events.extend([
+            cancel,
+            Event::PointerMoved(bar.center()),
+            primary(bar.center(), false, Modifiers::NONE),
+        ]);
+        h.run();
+        assert_eq!(h.state().0, Vec2::ZERO);
+    }
+}
+
 #[test]
 fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
     for dpi in [1.0, 2.0] {
-        let mut h = Harness::builder()
-            .with_size(egui::vec2(320.0, 240.0))
-            .with_pixels_per_point(dpi)
-            .with_context_setup(crate::editor::widgets::configure)
-            .build_ui_state(
-                |ui, state: &mut (Vec2, Vec2)| {
-                    let out = show(ui, ScrollArea::both(), "long sheet", 16.0, |ui, _| {
-                        ui.allocate_space(Vec2::splat(4096.0));
-                    });
-                    *state = (out.state.clamped_offset(), out.inner_rect.size());
-                },
-                (Vec2::ZERO, Vec2::ZERO),
-            );
-        h.run();
+        let mut h = long_sheet(dpi);
         let arrow = h.get_by_label("Scroll right").rect().center();
         h.hover_at(arrow);
         h.run();
@@ -153,11 +346,7 @@ fn held_arrows_track_pages_shift_jumps_and_horizontal_wheel() {
         h.drop_at(arrow);
         h.run();
         assert_eq!(h.state().0.x, 288.0);
-        let bar = h
-            .get_all_by_role(egui::Role::ScrollBar)
-            .map(|b| b.rect())
-            .find(|r| r.height() > r.width())
-            .unwrap();
+        let bar = track(&h, 1);
         let target = egui::pos2(bar.center().x, bar.top() + bar.height() * 0.75);
         h.hover_at(target);
         h.run();

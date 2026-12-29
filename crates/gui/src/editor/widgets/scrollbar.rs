@@ -1,7 +1,7 @@
 //! Shared controls and spacing for every visible editor scrollbar.
-//! egui owns wheel scrolling, clipping and thumb dragging. The ends of each
+//! egui owns wheel scrolling, clipping and continuous thumb drags. The ends of each
 //! track move by a line, and the space on either side of the thumb by a page.
-use eframe::egui::{self, Rect, ScrollArea, Ui, Vec2};
+use eframe::egui::{self, Event, PointerButton, Pos2, Rect, ScrollArea, Ui, Vec2};
 
 pub(in crate::editor) const WIDTH: f32 = 16.0;
 
@@ -15,11 +15,17 @@ pub(super) fn configure(style: &mut egui::Style) {
     scroll.foreground_color = false;
 }
 
+#[derive(Clone, Copy, PartialEq)]
+struct Track {
+    rect: Rect,
+    enabled: bool,
+}
+
 #[derive(Clone, Copy)]
 struct Layout {
     available: Vec2,
     viewport: Rect,
-    bars: [Option<Rect>; 2],
+    bars: [Option<Track>; 2],
     offset: Vec2,
     limit: Vec2,
 }
@@ -120,9 +126,8 @@ fn with_controls<R>(
             {
                 continue;
             }
-            let bar = bar.translate(available.min.to_vec2());
             for end in [false, true] {
-                let mut rect = bar;
+                let mut rect = bar.rect.translate(available.min.to_vec2());
                 if end {
                     rect.max[axis] = track.max[axis];
                     rect.min[axis] = rect.max[axis] - width;
@@ -133,7 +138,8 @@ fn with_controls<R>(
                 let offset = layout.offset[axis];
                 let target =
                     (offset + if end { step } else { -step }).clamp(0.0, layout.limit[axis]);
-                if button(ui, key.with((axis, end)), rect, axis, end, target != offset) {
+                let enabled = bar.enabled && target != offset;
+                if button(ui, key.with((axis, end)), rect, axis, end, enabled) {
                     delta[axis] = target - offset;
                 }
             }
@@ -155,24 +161,27 @@ fn with_controls<R>(
         },
     );
     let origin = -available.min.to_vec2();
+    let bars: [_; 2] = std::array::from_fn(|axis| ui.ctx().read_response(output.id.with(axis)));
     let layout = Layout {
         available: available.size(),
         viewport: output.inner_rect.translate(origin),
-        bars: std::array::from_fn(|axis| {
-            ui.ctx()
-                .read_response(output.id.with(axis))
-                .map(|r| r.rect.translate(origin))
+        bars: bars.each_ref().map(|bar| {
+            bar.as_ref().map(|r| Track {
+                rect: r.rect.translate(origin),
+                enabled: r.enabled() && r.sense.senses_drag(),
+            })
         }),
         offset: output.state.clamped_offset(),
         limit: (output.content_size - output.inner_rect.size()).max(Vec2::ZERO),
     };
     // Register the troughs after egui's scrollbar so they receive presses
-    // outside the thumb while a drag that starts on the thumb stays with egui.
+    // outside the thumb.
     let mut tracks = Vec::new();
     let mut paging = Vec2::ZERO;
-    for (axis, bar) in layout.bars.into_iter().enumerate() {
+    let input = ui.input(TrackInput::read);
+    for (axis, bar) in bars.into_iter().enumerate() {
         if let Some(bar) = bar {
-            let track = bar.translate(available.min.to_vec2());
+            let track = bar.rect;
             tracks.push(egui::Shape::rect_filled(
                 track,
                 0.0,
@@ -187,8 +196,15 @@ fn with_controls<R>(
                     output.content_size[axis],
                     ui.spacing().scroll.handle_min_length,
                 );
-                paging[axis] =
-                    page_track(ui, key.with(("page", axis)), axis, track, thumb, &layout);
+                paging[axis] = page_track(
+                    ui,
+                    key.with(("page", axis)),
+                    axis,
+                    &bar,
+                    thumb,
+                    &layout,
+                    &input,
+                );
             }
         }
     }
@@ -199,7 +215,8 @@ fn with_controls<R>(
         ui.ctx().request_repaint();
     }
     if previous.is_none_or(|p| {
-        p.viewport != layout.viewport
+        p.bars != layout.bars
+            || p.viewport != layout.viewport
             || p.limit != layout.limit
             || (0..2).any(|axis| {
                 (p.offset[axis] > 0.0) != (layout.offset[axis] > 0.0)
@@ -261,6 +278,16 @@ fn repeat_press(ui: &Ui, response: &egui::Response) -> bool {
         return previous.is_none() && response.clicked();
     }
     let now = ui.input(|i| i.time);
+    // A press on the thumb can reach an arrow before the first frame.
+    if previous.is_none()
+        && ui.input(|i| {
+            i.pointer
+                .press_origin()
+                .is_some_and(|p| !response.rect.contains(p))
+        })
+    {
+        return false;
+    }
     if !ui.input(|i| {
         i.pointer
             .interact_pos()
@@ -304,14 +331,109 @@ fn thumb_rect(
     thumb
 }
 
+#[derive(Default)]
+struct TrackInput {
+    shift: bool,
+    press: Option<Pos2>,
+    release: Option<Pos2>,
+    canceled: bool,
+}
+
+impl TrackInput {
+    fn read(i: &egui::InputState) -> Self {
+        let mut input = Self {
+            shift: i.modifiers.shift,
+            ..Self::default()
+        };
+        for event in &i.events {
+            match *event {
+                Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed: true,
+                    modifiers,
+                } => {
+                    // Shift may already be up by the end of the frame.
+                    input = Self {
+                        press: Some(pos),
+                        shift: modifiers.shift,
+                        ..Self::default()
+                    };
+                }
+                Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed: false,
+                    ..
+                } => input.release = Some(pos),
+                Event::PointerGone | Event::WindowFocused(false) if input.release.is_none() => {
+                    input.canceled = true
+                }
+                _ => {}
+            }
+        }
+        input.canceled |= !i.focused || i.key_pressed(egui::Key::Escape);
+        input
+    }
+
+    /// egui hit-tests the last pointer position and starts a drag only while
+    /// the button is down. Preserve the original grab point if the first motion
+    /// arrives with the press or release. Leave ordinary drags to ScrollArea.
+    fn thumb_start(&self, ui: &Ui, bar: &egui::Response, axis: usize, thumb: Rect) -> Option<f32> {
+        let key = bar.id.with("thumb-grab");
+        let frame = ui.ctx().cumulative_frame_nr();
+        let previous = ui.data_mut(|d| d.remove_temp::<(u64, f32)>(key));
+        if self.canceled {
+            if ui.ctx().is_being_dragged(key) {
+                ui.ctx().stop_dragging();
+            }
+            return None;
+        }
+        let grab = if let Some(pos) = self.press {
+            if !thumb.contains(pos) || !crate::editor::pointer::on_layer(ui, pos) {
+                return None;
+            }
+            pos[axis] - thumb.min[axis]
+        } else {
+            let (last, offset) = previous?;
+            if frame > last.saturating_add(1) || bar.dragged() || bar.drag_stopped() {
+                return None;
+            }
+            offset
+        };
+        if let Some(pos) = self.release {
+            return (pos.is_finite() && bar.interact_pointer_pos().is_none())
+                .then_some(pos[axis] - grab);
+        }
+        let pos = ui.input(|i| {
+            i.pointer
+                .latest_pos()
+                .filter(|p| i.pointer.primary_down() && p.is_finite())
+        })?;
+        if self.press.is_some_and(|origin| origin != pos) {
+            // The pointer may already be over the trough or an arrow. Claim
+            // just this drag so that target cannot start repeating.
+            ui.ctx().set_dragged_id(key);
+        }
+        let captured = ui.ctx().is_being_dragged(key);
+        if captured || bar.is_pointer_button_down_on() {
+            ui.data_mut(|d| d.insert_temp(key, (frame, grab)));
+        }
+        (captured && !ui.input(|i| i.pointer.could_any_button_be_click()))
+            .then_some(pos[axis] - grab)
+    }
+}
+
 fn page_track(
     ui: &mut Ui,
     id: egui::Id,
     axis: usize,
-    track: Rect,
+    bar: &egui::Response,
     handle: Rect,
     layout: &Layout,
+    input: &TrackInput,
 ) -> f32 {
+    let track = bar.rect;
     let page = layout.viewport.size()[axis];
     let limit = layout.limit[axis];
     let offset = layout.offset[axis];
@@ -327,6 +449,12 @@ fn page_track(
         super::outline(ui.visuals().dark_mode),
         egui::StrokeKind::Inside,
     );
+    if !layout.bars[axis].is_some_and(|track| track.enabled) {
+        return 0.0;
+    }
+    let delta =
+        |start: f32| ((start - track.min[axis]) / travel * limit).clamp(0.0, limit) - offset;
+    let mut movement = input.thumb_start(ui, bar, axis, handle).map(delta);
     for forward in [false, true] {
         let mut region = track;
         if forward {
@@ -339,21 +467,25 @@ fn page_track(
             id.with(forward),
             egui::Sense::CLICK | egui::Sense::DRAG,
         );
-        if repeat_press(ui, &response)
+        if movement.is_none()
+            && !input.canceled
+            && repeat_press(ui, &response)
             && let Some(pos) = response.interact_pointer_pos()
             && region.contains(pos)
         {
-            let target = if ui.input(|i| i.modifiers.shift) {
-                (pos[axis] - track.min[axis] - thumb / 2.0) / travel * limit
-            } else if forward {
-                offset + page
+            movement = Some(if input.shift {
+                delta(pos[axis] - thumb / 2.0)
             } else {
-                offset - page
-            };
-            return target.clamp(0.0, limit) - offset;
+                let target = if forward {
+                    offset + page
+                } else {
+                    offset - page
+                };
+                target.clamp(0.0, limit) - offset
+            });
         }
     }
-    0.0
+    movement.unwrap_or_default()
 }
 
 #[cfg(test)]
