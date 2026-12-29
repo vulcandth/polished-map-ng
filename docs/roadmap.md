@@ -57,7 +57,8 @@ This preparation does not waive native parity or final release acceptance.
 - [x] **R41:** Step through all four map scales with
   [two magnifiers](https://github.com/vulcandth/polished-map-ng/issues/159)
   and keep [Mac screenshot keys](https://github.com/vulcandth/polished-map-ng/issues/164)
-  free. [Scale checks](compatibility.md#map-scale) and [native menu checks](compatibility.md#editor-alignment-and-native-menus).
+  free. Preserve [block picks, drops and digit assignments](compatibility.md#document-navigation)
+  in input order. [Scale checks](compatibility.md#map-scale) and [native menu checks](compatibility.md#editor-alignment-and-native-menus).
 - [x] **R40:** Keep [scrollbar outlines](https://github.com/vulcandth/polished-map-ng/issues/158)
   on the moving thumb and [dropdown shadows](https://github.com/vulcandth/polished-map-ng/issues/161)
   clear of the field. [Scroll checks](compatibility.md#scrollbar-arrows) and [popup checks](compatibility.md#collision-suggestions).
@@ -180,8 +181,9 @@ This preparation does not waive native parity or final release acceptance.
   shortcuts, modifier rendering and icon margins on both Mac architectures
   during U3. [Mac checks](compatibility.md#editor-and-mac-review).
 
-- [x] **R12:** Repeat held scrollbar arrows, page through the track, keep stationary event
-  clicks clean and synchronize Priority controls across map formats.
+- [x] **R12:** Repeat held scrollbar arrows, page through the track and preserve
+  [Shift-clicks and quick thumb drags](compatibility.md#scrollbar-arrows).
+  Keep stationary event clicks clean and synchronize Priority across map formats.
   [Interaction checks](compatibility.md#december-input-review).
 
 - [x] **R11:** Add [single-step scrollbar arrows](https://github.com/vulcandth/polished-map-ng/issues/66)

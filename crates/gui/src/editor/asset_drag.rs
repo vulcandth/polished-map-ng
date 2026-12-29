@@ -9,7 +9,7 @@ pub(super) struct Transfer<T> {
     pub copy: bool,
 }
 
-pub(super) fn transfers<T: Copy + Eq>(
+pub(super) fn transfers<T: Copy>(
     ui: &Ui,
     enabled: bool,
     press: &mut Option<(T, Pos2)>,
@@ -17,56 +17,14 @@ pub(super) fn transfers<T: Copy + Eq>(
     hit: impl Fn(Pos2) -> Option<T>,
 ) -> Vec<Transfer<T>> {
     let mut output = Vec::new();
-    if !enabled || !ui.is_enabled() || ui.ctx().any_popup_open() || !ui.input(|i| i.focused) {
+    if !enabled || !super::pointer::enabled(ui) {
         *press = None;
         *dragging = None;
         return output;
     }
-    let hit = |pos: Pos2| {
-        super::pointer::on_layer(ui, pos)
-            .then(|| hit(pos))
-            .flatten()
-    };
     for event in ui.input(|i| i.events.clone()) {
-        match event {
-            Event::PointerButton {
-                pos,
-                button: PointerButton::Primary,
-                pressed: true,
-                ..
-            } => {
-                *press = hit(pos).map(|id| (id, pos));
-                *dragging = None;
-            }
-            Event::PointerMoved(pos) if pos.is_finite() => {
-                if let Some((id, origin)) = *press
-                    && pos != origin
-                {
-                    *dragging = Some(id);
-                }
-            }
-            Event::PointerButton {
-                pos,
-                button: PointerButton::Primary,
-                pressed: false,
-                modifiers,
-            } => {
-                if let Some(from) = dragging.take()
-                    && let Some(to) = hit(pos)
-                {
-                    output.push(Transfer {
-                        from,
-                        to,
-                        copy: super::pointer::command(ui.ctx(), modifiers),
-                    });
-                }
-                *press = None;
-            }
-            Event::PointerGone | Event::WindowFocused(false) => {
-                *press = None;
-                *dragging = None;
-            }
-            _ => {}
+        if let Some(drop) = transfer(ui, &event, press, dragging, &hit) {
+            output.push(drop);
         }
     }
     if !ui.input(|i| i.pointer.primary_down()) {
@@ -74,4 +32,56 @@ pub(super) fn transfers<T: Copy + Eq>(
         *dragging = None;
     }
     output
+}
+
+/// A sidebar drop selects its target at release, interleaved with digit shortcuts.
+pub(super) fn transfer<T: Copy>(
+    ui: &Ui,
+    event: &Event,
+    press: &mut Option<(T, Pos2)>,
+    dragging: &mut Option<T>,
+    hit: impl Fn(Pos2) -> Option<T>,
+) -> Option<Transfer<T>> {
+    let hit = |pos| {
+        super::pointer::on_layer(ui, pos)
+            .then(|| hit(pos))
+            .flatten()
+    };
+    match *event {
+        Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: true,
+            ..
+        } => {
+            *press = hit(pos).map(|id| (id, pos));
+            *dragging = None;
+        }
+        Event::PointerMoved(pos) if pos.is_finite() => {
+            if let Some((id, origin)) = *press
+                && pos != origin
+            {
+                *dragging = Some(id);
+            }
+        }
+        Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: false,
+            modifiers,
+        } => {
+            *press = None;
+            return Some(Transfer {
+                from: dragging.take()?,
+                to: hit(pos)?,
+                copy: super::pointer::command(ui.ctx(), modifiers),
+            });
+        }
+        Event::PointerGone | Event::WindowFocused(false) => {
+            *press = None;
+            *dragging = None;
+        }
+        _ => {}
+    }
+    None
 }

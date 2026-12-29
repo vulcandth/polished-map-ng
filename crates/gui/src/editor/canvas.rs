@@ -1,6 +1,7 @@
 //! Map canvas rendering and paint input; upstream main-window.cpp/map-buttons.cpp.
 //! LGPL-3.0-only. Source revisions are pinned in upstream.lock.toml.
 use super::*;
+use block_hotkeys::BlockInput;
 use pointer::{Input, PaintAction};
 
 impl Editor {
@@ -9,6 +10,7 @@ impl Editor {
         ui: &mut egui::Ui,
         layout: &geometry::Layout,
         blocks: &map_buttons::BlockStyle,
+        mut input: Vec<BlockInput>,
     ) {
         let transitioning =
             self.reset_canvas_scroll || self.initial_canvas_scroll || self.canvas_zoom != self.zoom;
@@ -51,7 +53,6 @@ impl Editor {
         };
         let map = loaded.document.map();
         let size = layout.block_size;
-        let mut gestures = Vec::new();
         let mut event_action = None;
         let mut scroll = egui::ScrollArea::both()
             .auto_shrink([false, false])
@@ -206,26 +207,71 @@ impl Editor {
                     );
                 }
             }
-            if self.event_ui.mode || pan.handled {
+            if self.event_ui.mode || pan.handled || !pointer::enabled(ui) {
                 self.stroke.clear();
                 return;
             }
-            gestures = pointer::input(ui, |pos| {
+            let hit = |pos: Pos2| {
                 let relative = pos - rect.min;
                 let (x, y) = layout.hit(relative.x, relative.y, map.width(), map.height())?;
                 Some(Point { x, y })
-            });
+            };
+            for item in &mut input {
+                if let BlockInput::Pointer(event) = item
+                    && let Some(gesture) = pointer::gesture(ui, event, hit)
+                {
+                    *item = BlockInput::Map(gesture);
+                }
+            }
         });
         self.canvas_zoom = self.zoom;
         self.canvas_scroll = output.state.clamped_offset();
-        self.map_gestures(ui.ctx(), gestures);
+        self.apply_block_input(ui.ctx(), input);
         if let Some(action) = event_action {
             self.event_action(action, ui.ctx());
         }
     }
     /// Look up each source block after any earlier edits in this same frame.
-    fn map_gestures(&mut self, ctx: &egui::Context, gestures: Vec<Input<Point>>) {
-        for event in gestures {
+    fn apply_block_input(&mut self, ctx: &egui::Context, gestures: Vec<BlockInput>) {
+        if self.interaction_blocked() || self.exit_approved {
+            return;
+        }
+        for item in gestures {
+            let event = match item {
+                BlockInput::Pointer(_) => continue,
+                BlockInput::Digit(digit, modifiers) => {
+                    if let Some(action) = self.deferred_digit(digit, modifiers) {
+                        self.request_document(ctx, action);
+                        return;
+                    }
+                    ctx.request_repaint();
+                    continue;
+                }
+                BlockInput::Sidebar(id, button) => {
+                    self.selected = id;
+                    ctx.request_repaint();
+                    if button == egui::PointerButton::Secondary {
+                        self.prepare_block(ctx);
+                        return;
+                    }
+                    continue;
+                }
+                BlockInput::Transfer(asset_drag::Transfer { from, to, copy }) => {
+                    let command = if copy {
+                        polished_map_core::BlockCommand::Copy { from, to }
+                    } else {
+                        polished_map_core::BlockCommand::Swap { a: from, b: to }
+                    };
+                    if self.apply_block_commands(ctx, &[command]) {
+                        self.selected = to;
+                        ctx.request_repaint();
+                    } else if self.interaction_blocked() {
+                        return;
+                    }
+                    continue;
+                }
+                BlockInput::Map(event) => event,
+            };
             let Some(loaded) = &self.loaded else { return };
             let map = loaded.document.map();
             match event {

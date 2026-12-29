@@ -28,37 +28,39 @@ pub(super) enum Input<T> {
     Cancel,
 }
 
-pub(super) fn input<T>(ui: &egui::Ui, hit: impl Fn(egui::Pos2) -> Option<T>) -> Vec<Input<T>> {
-    if !ui.is_enabled() || ui.ctx().any_popup_open() || !ui.input(|i| i.focused) {
-        return vec![Input::Cancel];
-    }
+pub(super) fn enabled(ui: &egui::Ui) -> bool {
+    ui.is_enabled() && !ui.ctx().any_popup_open() && ui.input(|i| i.focused)
+}
+
+pub(super) fn gesture<T>(
+    ui: &egui::Ui,
+    event: &Event,
+    hit: impl Fn(egui::Pos2) -> Option<T>,
+) -> Option<Input<T>> {
     let hit = |pos| on_layer(ui, pos).then(|| hit(pos)).flatten();
-    ui.input(|i| i.events.clone())
-        .into_iter()
-        .filter_map(|event| match event {
-            Event::PointerButton {
-                pos,
-                button: PointerButton::Primary,
-                pressed: true,
-                modifiers,
-            } => hit(pos).map(|cell| Input::Press(cell, modifiers)),
-            Event::PointerButton {
-                pos,
-                button: PointerButton::Secondary,
-                pressed: true,
-                modifiers,
-            } => hit(pos).map(|cell| Input::Pick(cell, modifiers)),
-            Event::PointerButton {
-                button: PointerButton::Primary,
-                pressed: false,
-                ..
-            } => Some(Input::Release),
-            Event::PointerMoved(pos) => Some(Input::Move(hit(pos))),
-            Event::PointerGone => Some(Input::Move(None)),
-            Event::WindowFocused(false) => Some(Input::Cancel),
-            _ => None,
-        })
-        .collect()
+    match *event {
+        Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers,
+        } => hit(pos).map(|cell| Input::Press(cell, modifiers)),
+        Event::PointerButton {
+            pos,
+            button: PointerButton::Secondary,
+            pressed: true,
+            modifiers,
+        } => hit(pos).map(|cell| Input::Pick(cell, modifiers)),
+        Event::PointerButton {
+            button: PointerButton::Primary,
+            pressed: false,
+            ..
+        } => Some(Input::Release),
+        Event::PointerMoved(pos) => Some(Input::Move(hit(pos))),
+        Event::PointerGone => Some(Input::Move(None)),
+        Event::WindowFocused(false) => Some(Input::Cancel),
+        _ => None,
+    }
 }
 
 /// Block chips and pixels both apply only delivered cells, unlike the
@@ -86,7 +88,15 @@ impl GridStroke {
         continuous: impl Fn(Modifiers) -> bool,
     ) -> Vec<CellAction> {
         let mut actions = Vec::new();
-        for event in input(ui, |pos| grid.index_at(pos)) {
+        if !enabled(ui) {
+            *self = Self::default();
+            return actions;
+        }
+        let events = ui.input(|i| i.events.clone());
+        for event in events
+            .iter()
+            .filter_map(|event| gesture(ui, event, |pos| grid.index_at(pos)))
+        {
             match event {
                 Input::Press(cell, modifiers) => {
                     self.modifiers = continuous(modifiers).then_some(modifiers);

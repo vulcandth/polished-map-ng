@@ -439,6 +439,23 @@ mod tests {
                 h.drop_at(track.center_bottom());
                 h.run();
                 assert!(h.get_by_label("Item 59").rect().bottom() <= down.bottom() + 1.0);
+                // A quick return drag can fit in one frame, even inside the popup.
+                let start = track.center_bottom() - egui::vec2(0.0, 4.0);
+                let end = track.center_top();
+                let button = |pos, pressed| egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                };
+                h.input_mut().events.extend([
+                    egui::Event::PointerMoved(start),
+                    button(start, true),
+                    egui::Event::PointerMoved(end),
+                    button(end, false),
+                ]);
+                h.run();
+                assert_eq!(h.get_by_label("Item 0").rect(), first);
                 assert_eq!(*h.state(), 0);
                 assert!(h.ctx.any_popup_open());
                 h.key_press(egui::Key::Escape);

@@ -117,7 +117,7 @@ fn per_event_modifiers_control_consumption_and_mac_command_is_not_control() {
         },
         |ui| {
             let ctx = ui.ctx();
-            editor.block_hotkey_input(ctx);
+            editor.block_input(ctx, true);
             remaining = ctx.input(|i| i.events.len());
         },
     );
@@ -135,7 +135,7 @@ fn per_event_modifiers_control_consumption_and_mac_command_is_not_control() {
         },
         |ui| {
             let ctx = ui.ctx();
-            editor.block_hotkey_input(ctx);
+            editor.block_input(ctx, true);
             remaining = ctx.input(|i| i.events.len());
         },
     );
