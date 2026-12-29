@@ -8,6 +8,9 @@ use std::{
 
 use crate::{ProjectError, SaveTarget, file_io};
 
+#[cfg(windows)]
+mod wsl;
+
 /// The user's directory choice, resolved once before looking up any assets.
 /// Only the checked, physical path may become a document's save destination.
 #[derive(Clone, Debug)]
@@ -37,6 +40,16 @@ impl ProjectRoot {
                     .to_owned(),
             )),
         }
+    }
+
+    /// Locate a palette or event file beside a map. The result is only a
+    /// candidate and must pass normal project resolution before use.
+    pub(crate) fn adjacent_asset(&self, map: &Path, extension: &str) -> PathBuf {
+        #[cfg(windows)]
+        if let Some(relative) = wsl::relative_map(self.path(), map) {
+            return self.path().join(relative).with_extension(extension);
+        }
+        map.with_extension(extension)
     }
 
     pub(crate) fn read(&self, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {

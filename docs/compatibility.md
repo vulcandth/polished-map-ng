@@ -597,8 +597,14 @@ on the same share. Run the ignored `pinned_projects` and `real_plusplus_`
 tests with the Windows test executable and `--test-threads=1` to avoid
 competing for share I/O during the load timeout. Both `\\wsl$\Ubuntu\home\…` and
 `\\wsl.localhost\Ubuntu\home\…` passed map and asset saves, byte checks,
-reopening and temporary-directory cleanup. Use real directories for this
-check. The Windows share on the test host could not open Linux symbolic links.
+reopening and temporary-directory cleanup. Use ordinary directories. Windows
+could not open the Linux directory symlinks on the test host.
+
+To check mixed WSL addresses, put a custom `.pal` and fallback `.asm` beside
+a map with no higher-priority event script. Open the map through one address
+and select the same project through the other. Verify both files load as
+they do with matching addresses. Reverse the addresses and repeat. A sibling
+directory or a different distribution must remain outside the project.
 
 ## Controls and geometry
 

@@ -139,7 +139,7 @@ pub fn event_script_for_map(
     {
         return project.resolve(&path).map(Some);
     }
-    let path = map.path().with_extension("asm");
+    let path = project.adjacent_asset(map.path(), "asm");
     if !is_file(&path)? {
         return Ok(None);
     }

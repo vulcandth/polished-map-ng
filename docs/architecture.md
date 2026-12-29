@@ -109,7 +109,10 @@ packs the picker and preview into one nearest-neighbor texture.
 
 [Asset discovery](../crates/project/src/asset_paths.rs) resolves each automatic
 asset against the selected project directory. Documents retain the resolved
-path. Explicit opens and Save As use the user's file selection.
+path. For palettes and event scripts beside a map, the [WSL path helper](../crates/project/src/asset_paths/wsl.rs)
+can derive a relative name through either WSL share spelling. The project
+still resolves and checks that name under its own root. Explicit opens and
+Save As use the user's file selection.
 
 The [directory adapter](../crates/project/src/file_io/directory.rs) holds each
 destination directory through staging, publication and rollback. Unix uses
