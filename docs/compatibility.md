@@ -762,6 +762,11 @@ place a digit before and after a sidebar release and after a secondary press
 on the map. Each should use the selection at that point in the sequence,
 even if the pointer has already crossed to the other panel. Check the next
 digit and Alt+digit after assignment and clearing, with no edit or undo step.
+Checking drag-copy separately missed a drop being applied before an earlier
+click. In one frame select a source block, bind 3, Command-drag it onto a
+second block and bind 4. Verify the destination is selected, 3 still picks
+the source and 4 picks the destination. One Undo restores the original
+block bytes and keeps both bindings.
 
 ## Short menus and workspace keys
 

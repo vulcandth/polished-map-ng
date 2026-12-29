@@ -256,6 +256,20 @@ impl Editor {
                     }
                     continue;
                 }
+                BlockInput::Transfer(asset_drag::Transfer { from, to, copy }) => {
+                    let command = if copy {
+                        polished_map_core::BlockCommand::Copy { from, to }
+                    } else {
+                        polished_map_core::BlockCommand::Swap { a: from, b: to }
+                    };
+                    if self.apply_block_commands(ctx, &[command]) {
+                        self.selected = to;
+                        ctx.request_repaint();
+                    } else if self.interaction_blocked() {
+                        return;
+                    }
+                    continue;
+                }
                 BlockInput::Map(event) => event,
             };
             let Some(loaded) = &self.loaded else { return };

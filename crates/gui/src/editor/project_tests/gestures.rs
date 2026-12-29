@@ -120,6 +120,50 @@ fn sidebar_release_and_digit_assignment_follow_event_order() {
 }
 
 #[test]
+fn digit_assignments_on_either_side_of_a_block_drop_keep_their_selections() {
+    for (storage, right) in [
+        (Storage::TilePaletteMap, false),
+        (Storage::BlockOccurrences, true),
+    ] {
+        let (_dir, mut h) = gesture_map(storage, right);
+        h.ctx.set_os(OperatingSystem::Mac);
+        let sidebar = h.state().workspace_layout(h.ctx.content_rect()).sidebar;
+        let from = Pos2::new(sidebar.x + 48.0, sidebar.y + 16.0);
+        let to = from + Vec2::X * 32.0;
+        let block_bytes = |editor: &Editor| {
+            let loaded = editor.loaded.as_ref().unwrap();
+            if let Some(assets) = &loaded.attributed_assets {
+                assets.blocks.blockset().offsets().bytes()
+            } else {
+                loaded.blockset.as_ref().unwrap().blockset().bytes()
+            }
+        };
+        let before = block_bytes(h.state());
+        batch_click(&mut h, from, PointerButton::Primary);
+        digit(&mut h, Key::Num3, Modifiers::CTRL);
+        send(&mut h, from, PointerButton::Primary, true, MAC_COMMAND);
+        send(&mut h, to, PointerButton::Primary, false, MAC_COMMAND);
+        digit(&mut h, Key::Num4, Modifiers::CTRL);
+        h.run();
+        assert_eq!(h.state().block_hotkeys.digit(1), Some(3));
+        assert_eq!(h.state().block_hotkeys.digit(2), Some(4));
+        assert_eq!(h.state().selected, 2);
+        let mut copied = before.clone();
+        copied.copy_within(16..32, 32);
+        assert_eq!(block_bytes(h.state()), copied);
+        assert!(h.state().is_modified());
+        assert_map(&h, [0, 1, 0, 255], false);
+        h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+        h.run();
+        assert_eq!(block_bytes(h.state()), before);
+        assert!(!h.state().can_history(false));
+        assert!(!h.state().is_modified());
+        assert_eq!(h.state().block_hotkeys.digit(1), Some(3));
+        assert_eq!(h.state().block_hotkeys.digit(2), Some(4));
+    }
+}
+
+#[test]
 fn map_pick_and_block_digits_in_one_frame_use_the_latest_selection() {
     let (_dir, mut h) = gesture_map(Storage::BlockOccurrences, false);
     h.ctx.set_os(OperatingSystem::Mac);

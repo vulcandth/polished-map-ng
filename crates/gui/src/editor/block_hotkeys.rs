@@ -60,6 +60,7 @@ pub(super) enum BlockInput {
     Pointer(egui::Event),
     Digit(usize, egui::Modifiers),
     Sidebar(u8, egui::PointerButton),
+    Transfer(asset_drag::Transfer<u8>),
     Map(pointer::Input<Point>),
 }
 

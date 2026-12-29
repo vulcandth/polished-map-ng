@@ -29,10 +29,6 @@ impl Editor {
             ),
             workspace_pan::Surface::Picker(block_size),
         );
-        if pan.handled {
-            self.sidebar_press = None;
-            self.sidebar_drag = None;
-        }
         let mut used = [false; 256];
         if self.unused_blocks
             && let Some(loaded) = &self.loaded
@@ -89,13 +85,6 @@ impl Editor {
                     && (id as usize) < self.textures.len())
                 .then_some(id as u8)
             };
-            let drops = asset_drag::transfers(
-                ui,
-                self.drag_and_drop && !pan.handled,
-                &mut self.sidebar_drag_press,
-                &mut self.sidebar_drag,
-                hit,
-            );
             // Metatile_Button sends its release callback to the pressed button;
             // select_metatile_cb acts only if the pointer is still over it.
             // Keep that cell identity even though egui uses one sidebar region.
@@ -106,6 +95,20 @@ impl Editor {
                     let BlockInput::Pointer(event) = item else {
                         continue;
                     };
+                    if self.drag_and_drop
+                        && let Some(drop) = asset_drag::transfer(
+                            ui,
+                            event,
+                            &mut self.sidebar_drag_press,
+                            &mut self.sidebar_drag,
+                            hit,
+                        )
+                        && drop.from != drop.to
+                    {
+                        self.sidebar_press = None;
+                        *item = BlockInput::Transfer(drop);
+                        continue;
+                    }
                     match *event {
                         egui::Event::PointerButton {
                             pos,
@@ -138,7 +141,10 @@ impl Editor {
                 }
             }
             if !picking || !ui.input(|i| i.pointer.any_down()) {
-                self.sidebar_press = None;
+                self.cancel_sidebar_gesture();
+            } else if !self.drag_and_drop || !ui.input(|i| i.pointer.primary_down()) {
+                self.sidebar_drag_press = None;
+                self.sidebar_drag = None;
             }
             let Some(loaded) = &self.loaded else { return };
             for (id, &in_use) in used.iter().take(self.textures.len()).enumerate() {
@@ -165,19 +171,6 @@ impl Editor {
                     if let Some(digit) = self.block_hotkeys.digit(id as u8) {
                         block_hotkeys::draw(ui.painter(), cell, digit, id as u8, self);
                     }
-                }
-            }
-            for asset_drag::Transfer { from, to, copy } in drops {
-                if from == to {
-                    continue;
-                }
-                let command = if copy {
-                    polished_map_core::BlockCommand::Copy { from, to }
-                } else {
-                    polished_map_core::BlockCommand::Swap { a: from, b: to }
-                };
-                if self.apply_block_commands(ui.ctx(), &[command]) {
-                    self.selected = to;
                 }
             }
         });
