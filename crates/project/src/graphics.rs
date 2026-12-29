@@ -110,10 +110,10 @@ pub(crate) fn read_project_tiles(
     platform: crate::PngPlatform,
     format: crate::ProjectFormat,
 ) -> Result<(Vec<Tile>, crate::SaveTarget), ProjectError> {
-    let source = project.target(path)?;
-    let bytes = crate::file_io::read_resolved(source.path(), 8 * 1024 * 1024)?;
-    let tiles = decode_tiles(path, &bytes, platform, format)?;
-    source.verify()?;
+    let (source, tiles) =
+        crate::file_io::read_verified(project.resolve(path)?, 8 * 1024 * 1024, |_, bytes| {
+            decode_tiles(path, &bytes, platform, format)
+        })?;
     Ok((tiles, source))
 }
 

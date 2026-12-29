@@ -21,17 +21,7 @@ struct ImportPath {
 
 impl ImportPath {
     fn new(doc: &MapDocument, project: &ProjectRoot, source: PathBuf) -> Self {
-        let display = doc
-            .metadata()
-            .root
-            .as_ref()
-            .and_then(|root| {
-                source
-                    .strip_prefix(project.path())
-                    .ok()
-                    .map(|tail| root.join(tail))
-            })
-            .unwrap_or_else(|| source.clone());
+        let display = project.display_path(&source, doc.metadata().root.as_deref());
         Self { source, display }
     }
 }

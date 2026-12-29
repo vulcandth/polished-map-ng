@@ -53,6 +53,18 @@ impl ProjectRoot {
         &self.0
     }
 
+    /// Report a selected project spelling without using it to look up the file.
+    pub(crate) fn display_path(&self, source: &Path, selected: Option<&Path>) -> PathBuf {
+        selected
+            .and_then(|root| {
+                source
+                    .strip_prefix(self.path())
+                    .ok()
+                    .map(|tail| root.join(tail))
+            })
+            .unwrap_or_else(|| source.to_owned())
+    }
+
     pub(crate) fn resolve(&self, path: &Path) -> Result<PathBuf, ProjectError> {
         let resolved = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
         // Path::starts_with compares complete components, including the volume.
@@ -70,7 +82,11 @@ impl ProjectRoot {
 
     /// A new output has no final entry yet. A dangling link is an entry, so
     /// it must pass full resolution and cannot be treated as a new output.
-    pub(crate) fn target(&self, path: &Path) -> Result<SaveTarget, ProjectError> {
+    pub(crate) fn output(
+        &self,
+        path: &Path,
+        source: Option<&SaveTarget>,
+    ) -> Result<SaveTarget, ProjectError> {
         let resolved = match fs::symlink_metadata(path) {
             Ok(_) => self.resolve(path)?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -81,6 +97,11 @@ impl ProjectRoot {
             }
             Err(e) => return Err(ProjectError::io(path, e)),
         };
+        // PNG sources are often their own output. Keep the content hash
+        // used to decode them, even if an external editor has since saved.
+        if let Some(source) = source.filter(|source| source.path() == resolved) {
+            return Ok(source.clone());
+        }
         file_io::observe(resolved)
     }
 }
@@ -110,9 +131,8 @@ pub(crate) enum AssetKind {
 
 impl AssetKind {
     fn candidates(self, root: &Path, tileset: &str) -> Vec<PathBuf> {
-        let base = tileset.split('.').next().unwrap_or(tileset);
-        [tileset, base]
-            .into_iter()
+        std::iter::once(tileset)
+            .chain(tileset.split_once('.').map(|(base, _)| base))
             .flat_map(|name| match self {
                 Self::ClassicBlocks => vec![
                     root.join(format!("data/tilesets/{name}_metatiles.bin")),

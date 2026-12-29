@@ -72,14 +72,8 @@ impl RoofDocument {
             path: path.clone(),
             message: "roof graphics must contain exactly nine tiles".into(),
         })?;
-        Self::from_source(
-            name,
-            png_platform,
-            tiles,
-            attributes,
-            source,
-            project.target(&directory.join(format!("{name}.png")))?,
-        )
+        let output = project.output(&directory.join(format!("{name}.png")), Some(&source))?;
+        Self::from_source(name, png_platform, tiles, attributes, source, output)
     }
     /// Compatibility alias for [`Self::open_in_project_with_png_platform`].
     pub fn open_unified_in_project(

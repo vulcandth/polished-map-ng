@@ -6,7 +6,7 @@ use crate::{
     RoofDocument, SaveTarget, TilesetOutput,
     asset_paths::ProjectRoot,
     codecs,
-    file_io::{optional_hash, read_resolved},
+    file_io::{optional_hash, read_verified_text},
     graphics::{palette_map_path, tile_slot, validate_tileset},
     palettes::map_palette_bank,
     tile_palettes,
@@ -148,16 +148,12 @@ impl ClassicTilesetDocument {
         let path = palette_map_path(root, name)?;
         let monochrome = options.monochrome || !path.is_file();
         let (ids, palette_source) = if !monochrome {
-            let observed = project.target(&path)?;
-            let raw =
-                String::from_utf8(read_resolved(observed.path(), 1024 * 1024)?).map_err(|e| {
-                    ProjectError::Format {
-                        path: path.clone(),
-                        message: e.to_string(),
-                    }
+            let (observed, (ids, raw)) =
+                read_verified_text(project.resolve(&path)?, 1024 * 1024, |_, raw| {
+                    let ids = codecs::parse_palette_map(&raw)
+                        .map_err(|e| ProjectError::codec(&path, e))?;
+                    Ok((ids, raw))
                 })?;
-            observed.verify()?;
-            let ids = codecs::parse_palette_map(&raw).map_err(|e| ProjectError::codec(&path, e))?;
             sources.push(observed.clone());
             (ids, Some((observed, raw)))
         } else {

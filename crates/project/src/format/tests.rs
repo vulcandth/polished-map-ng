@@ -60,6 +60,29 @@ fn filename_hint_is_resolved_without_picking_the_first_graphics_file() {
 }
 
 #[test]
+fn open_options_share_one_inventory_but_confirmation_reads_again() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let map = file(root, "maps/Demo.1x1.01.blk", &[0]);
+    file(root, "gfx/tilesets/01.2bpp", &[0; 16]);
+    file(root, "data/tilesets/01_metatiles.bin", &[0; 16]);
+    let scan = MapInspection::read(&map, Some(root)).unwrap();
+    assert_eq!(scan.tilesets()[0].name, "01");
+    assert_eq!(scan.metadata().tileset.as_deref(), Some("01"));
+    assert_eq!(scan.metadata().dimensions, Some((1, 1)));
+
+    file(root, "gfx/tilesets/02.2bpp", &[0; 16]);
+    let detected = scan.detect(None).unwrap();
+    assert_eq!(detected.metadata().available_tilesets, ["01"]);
+    assert_eq!(detected.format(), ProjectFormat::Master);
+
+    file(root, "data/tilesets/01_attributes.bin", &[0; 16]);
+    let confirmed = detect_map_format(&map, Some(root), Some("01")).unwrap();
+    assert_eq!(confirmed.metadata().available_tilesets, ["01", "02"]);
+    assert_eq!(confirmed.format(), ProjectFormat::PlusPlus);
+}
+
+#[test]
 fn conflicting_assets_are_explained_and_explicit_extensions_do_not_hide_them() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

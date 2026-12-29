@@ -1,6 +1,8 @@
 //! Automatic Open/New context for both project formats.
 use super::*;
-use polished_map_project::{FormatDetectionError, ProjectError, detect_map_format};
+use polished_map_project::{
+    DetectedFormat, FormatDetectionError, MapInspection, ProjectError, detect_map_format,
+};
 use std::path::Path;
 
 impl OpenForm {
@@ -15,32 +17,28 @@ impl OpenForm {
 
     pub(in crate::editor) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
-        let choices = polished_map_project::tileset_choices(root)?;
-        let metadata = if self.new_map {
-            None
+        let inspection = MapInspection::read(&self.detection_path(), Some(root))?;
+        // Only New may preselect the first choice for a map with no hint.
+        let selected = if self.new_map {
+            inspection
+                .tilesets()
+                .first()
+                .map(|choice| choice.name.clone())
         } else {
-            match detect_map_format(&self.path, Some(root), None) {
-                Ok(detected) => Some(detected.metadata().clone()),
-                Err(FormatDetectionError::Project(error)) => return Err(error),
-                Err(_) => Some(polished_map_project::discover_map(&self.path, Some(root))?),
-            }
+            inspection.metadata().tileset.clone()
         };
-        // Existing shared maps need an actual selection, not a guessed first
-        // tileset. A new map may start with the first visible creation choice.
-        self.tileset = metadata
-            .as_ref()
-            .and_then(|m| m.tileset.clone())
-            .or_else(|| {
-                self.new_map
-                    .then(|| choices.first().map(|c| c.name.clone()))
-                    .flatten()
-            })
-            .unwrap_or_default();
+        let choices = inspection.tilesets().to_vec();
+        let dimensions = inspection.metadata().dimensions;
+        let detection = match inspection.detect(selected.as_deref()) {
+            Err(FormatDetectionError::Project(error)) if !self.new_map => return Err(error),
+            result => result,
+        };
+        self.tileset = selected.unwrap_or_default();
         self.tilesets = choices;
         self.roofs = polished_map_project::list_roofs(root)?;
         self.roof.clear();
-        self.sizes = metadata
-            .map(|m| polished_map_project::inspect_map_sizes(&self.path, m.dimensions))
+        self.sizes = (!self.new_map)
+            .then(|| polished_map_project::inspect_map_sizes(&self.path, dimensions))
             .transpose()?;
         if let Some(sizes) = &self.sizes {
             (self.width, self.height) = sizes.dimensions();
@@ -58,21 +56,29 @@ impl OpenForm {
             }
             Err(error) => self.roof_layout_note = format!("Could not infer roof palettes: {error}"),
         }
-        self.resolve_storage();
+        self.apply_detection(detection);
         Ok(())
     }
 
-    pub(in crate::editor) fn resolve_storage(&mut self) {
-        let path = if self.new_map {
+    fn detection_path(&self) -> std::path::PathBuf {
+        if self.new_map {
             self.path.with_extension("")
         } else {
             self.path.clone()
-        };
-        match detect_map_format(
-            &path,
+        }
+    }
+
+    pub(in crate::editor) fn resolve_storage(&mut self) {
+        let detection = detect_map_format(
+            &self.detection_path(),
             Some(Path::new(&self.root)),
             (!self.tileset.is_empty()).then_some(self.tileset.as_str()),
-        ) {
+        );
+        self.apply_detection(detection);
+    }
+
+    fn apply_detection(&mut self, detection: Result<DetectedFormat, FormatDetectionError>) {
+        match detection {
             Ok(detected) => {
                 self.storage = detected.format().attribute_storage();
                 self.detected_context = match self.storage {

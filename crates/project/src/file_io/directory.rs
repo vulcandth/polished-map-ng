@@ -26,15 +26,19 @@ impl Directory {
         }
     }
 
-    pub(crate) fn read(&self, name: &OsStr) -> io::Result<File> {
+    pub(crate) fn read(&self, name: &OsStr) -> io::Result<(File, std::fs::Metadata)> {
         let file = self.open_file(name)?;
-        if !file.metadata()?.is_file() {
+        #[cfg(windows)]
+        let metadata = windows::checked_metadata(&file)?;
+        #[cfg(unix)]
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "expected a regular file",
             ));
         }
-        Ok(file)
+        Ok((file, metadata))
     }
 }
 

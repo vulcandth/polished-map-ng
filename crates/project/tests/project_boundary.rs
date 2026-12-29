@@ -322,6 +322,25 @@ fn a_directory_change_before_roof_save_cannot_create_a_new_png() {
 }
 
 #[test]
+fn format_inspection_keeps_the_physical_project_and_reports_the_selected_path() {
+    use polished_map_project::{MapInspection, ProjectFormat};
+    let f = Fixture::new();
+    blocks(&f.assets);
+    let alias = f.root.with_file_name("chosen");
+    link_dir(&f.root, &alias);
+    let scan = MapInspection::read(&alias.join("Town.blk"), Some(&alias)).unwrap();
+    fs::rename(&alias, f.root.with_file_name("previous")).unwrap();
+    link_dir(&f.sibling, &alias);
+
+    let context = scan.detect(Some("demo")).unwrap();
+    assert_eq!(context.format(), ProjectFormat::PlusPlus);
+    assert_eq!(
+        context.evidence()[0].path,
+        alias.join("data/tilesets").join(ATTRS)
+    );
+}
+
+#[test]
 fn a_selected_project_alias_is_not_looked_up_again_for_later_imports() {
     use polished_map_project::{
         ClassicGraphicsOptions, EventDocument, MapDocument, MapPalettePlan, PaletteDocument,

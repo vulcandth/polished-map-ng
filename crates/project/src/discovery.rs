@@ -89,6 +89,7 @@ pub fn discover_map(map: &Path, root: Option<&Path>) -> Result<MapMetadata, Proj
 pub(crate) struct Discovery {
     pub metadata: MapMetadata,
     pub project: Option<ProjectRoot>,
+    pub choices: Vec<TilesetChoice>,
     pub conflicting_tilesets: Option<(String, String)>,
 }
 
@@ -115,6 +116,7 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
         return Ok(Discovery {
             metadata,
             project: None,
+            choices: Vec::new(),
             conflicting_tilesets: None,
         });
     };
@@ -144,10 +146,11 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
     metadata.tileset_hint = filename_hint.or(metadata.tileset_hint);
     let options = project_tileset_options(&project, metadata.tileset_hint.as_deref())?;
     metadata.tileset = options.matched_name().map(str::to_owned);
-    metadata.available_tilesets = options.choices.into_iter().map(|c| c.name).collect();
+    metadata.available_tilesets = options.choices.iter().map(|c| c.name.clone()).collect();
     Ok(Discovery {
         metadata,
         project: Some(project),
+        choices: options.choices,
         conflicting_tilesets: options.conflicting_tilesets,
     })
 }

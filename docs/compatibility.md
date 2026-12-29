@@ -578,6 +578,11 @@ and unchanged. The [recovery tests](../crates/project/src/transaction.rs)
 also verify that if JSON cannot encode a path, the save leaves all
 destinations unchanged and removes its temporary files.
 
+The initial Map Options form uses one [inventory](../crates/project/src/format/tests.rs)
+for selector labels, hints and storage. Confirmation reads the project again.
+[Source checks](../crates/project/src/file_io.rs) bind a save to the bytes
+actually decoded and reject changes during decoding.
+
 The [directory test](../crates/project/src/file_io/directory.rs) attempts a
 directory change between the last check and publication. The
 [editor test](../crates/gui/src/editor/block_workflow_tests.rs) uses
@@ -589,7 +594,8 @@ On Windows, repeat the [five-project editor tests](../crates/gui/src/editor/proj
 with the pinned checkouts in a disposable Ubuntu home directory. Point the
 five fixture variables and the test process's `TEMP` and `TMP` at directories
 on the same share. Run the ignored `pinned_projects` and `real_plusplus_`
-tests with the Windows test executable. Both `\\wsl$\Ubuntu\home\…` and
+tests with the Windows test executable and `--test-threads=1` to avoid
+competing for share I/O during the load timeout. Both `\\wsl$\Ubuntu\home\…` and
 `\\wsl.localhost\Ubuntu\home\…` passed map and asset saves, byte checks,
 reopening and temporary-directory cleanup. Use real directories for this
 check. The Windows share on the test host could not open Linux symbolic links.

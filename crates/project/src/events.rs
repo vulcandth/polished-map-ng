@@ -4,7 +4,7 @@
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
     asset_paths::{ProjectRoot, is_file},
-    file_io::{observe, persist_bytes, read_resolved},
+    file_io::{persist_bytes, read_verified_text},
 };
 use polished_map_core::{EventCommand, EventDefinition, EventError, EventKind, Events};
 use sha2::{Digest, Sha256};
@@ -378,19 +378,12 @@ impl EventDocument {
     }
 
     fn open_resolved(path: PathBuf) -> Result<Self, ProjectError> {
-        let source = observe(path)?;
-        let bytes = read_resolved(source.path(), LIMIT)?;
-        let text = std::str::from_utf8(&bytes).map_err(|e| ProjectError::Format {
-            path: source.path.clone(),
-            message: e.to_string(),
+        let (source, script) = read_verified_text(path, LIMIT, |path, text| {
+            EventScript::parse(&text).map_err(|error| ProjectError::Format {
+                path: path.into(),
+                message: error.to_string(),
+            })
         })?;
-        let script = EventScript::parse(text).map_err(|error| ProjectError::Format {
-            path: source.path.clone(),
-            message: error.to_string(),
-        })?;
-        if Some(Sha256::digest(&bytes).into()) != source.hash {
-            return Err(ProjectError::Conflict(source.path));
-        }
         Ok(Self { source, script })
     }
     /// Observed path and content hash used for conflict detection.

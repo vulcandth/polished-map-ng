@@ -2,7 +2,7 @@
 //! Export is explicit and independent of map/tileset saves.
 use crate::{
     ProjectError, SaveTarget,
-    file_io::{observe, persist_bytes, prepare_target, read_resolved},
+    file_io::{persist_bytes, prepare_target, read_verified_text},
     palettes::parse_palette_table,
 };
 use polished_map_core::{PaletteBank, PaletteCommand, PaletteSet};
@@ -153,19 +153,13 @@ impl PaletteDocument {
         path: std::path::PathBuf,
         rules: crate::discovery::Rules,
     ) -> Result<bool, ProjectError> {
-        let source = observe(path)?;
-        let path = source.path();
-        let raw = read_resolved(path, 4 * 1024 * 1024)?;
-        let text = std::str::from_utf8(&raw).map_err(|e| ProjectError::Format {
-            path: path.into(),
-            message: e.to_string(),
-        })?;
-        let (palettes, evening_fourth) =
-            parse_palette_table(text).map_err(|message| ProjectError::Format {
-                path: path.into(),
-                message,
+        let (source, (palettes, evening_fourth)) =
+            read_verified_text(path, 4 * 1024 * 1024, |path, text| {
+                parse_palette_table(&text).map_err(|message| ProjectError::Format {
+                    path: path.into(),
+                    message,
+                })
             })?;
-        source.verify()?;
         // Plusplus has eight game palettes; 1..6-palette monochrome imports
         // are a master-only format and do not change its selection or colors.
         if evening_fourth {

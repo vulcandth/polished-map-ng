@@ -93,8 +93,9 @@ impl TileSources {
                 // an empty optional region from the current definition flags.
                 let count = count.filter(|&n| n != 0 || format == ProjectFormat::Master);
                 parts.push(Part {
+                    output: project
+                        .output(&directory.join(format!("{stem}.png")), source.as_ref())?,
                     source,
-                    output: project.target(&directory.join(format!("{stem}.png")))?,
                     offset,
                     count,
                 });

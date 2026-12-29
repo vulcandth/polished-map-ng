@@ -88,12 +88,37 @@ pub(crate) fn persist_bytes(
 }
 
 pub(crate) fn read_resolved(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
-    let destination = Destination::open(path)?;
-    let file = destination
-        .parent
-        .read(destination.name)
-        .map_err(|e| ProjectError::io(path, e))?;
-    read_from(file, path, limit)
+    Destination::open(path)?.read(limit)
+}
+
+/// Hold the same directory while decoding and rechecking the source. Hash the
+/// bytes actually parsed, so a different observation can never authorize a save.
+pub(crate) fn read_verified<T>(
+    path: PathBuf,
+    limit: usize,
+    decode: impl FnOnce(&Path, Vec<u8>) -> Result<T, ProjectError>,
+) -> Result<(SaveTarget, T), ProjectError> {
+    let destination = Destination::open(&path)?;
+    let bytes = destination.read(limit)?;
+    let hash = Some(Sha256::digest(&bytes).into());
+    let value = decode(&path, bytes)?;
+    destination.verify(hash)?;
+    Ok((SaveTarget { path, hash }, value))
+}
+
+/// Decode a UTF-8 source before accepting its save precondition.
+pub(crate) fn read_verified_text<T>(
+    path: PathBuf,
+    limit: usize,
+    decode: impl FnOnce(&Path, String) -> Result<T, ProjectError>,
+) -> Result<(SaveTarget, T), ProjectError> {
+    read_verified(path, limit, |path, bytes| {
+        let text = String::from_utf8(bytes).map_err(|error| ProjectError::Format {
+            path: path.into(),
+            message: error.to_string(),
+        })?;
+        decode(path, text)
+    })
 }
 
 pub(crate) struct Destination<'a> {
@@ -125,16 +150,21 @@ impl<'a> Destination<'a> {
         Ok(Self { parent, path, name })
     }
 
+    fn read(&self, limit: usize) -> Result<Vec<u8>, ProjectError> {
+        let (file, _) = self
+            .parent
+            .read(self.name)
+            .map_err(|e| ProjectError::io(self.path, e))?;
+        read_from(file, self.path, limit)
+    }
+
     fn snapshot(&self) -> Result<Option<Snapshot>, ProjectError> {
-        let file = match self.parent.read(self.name) {
-            Ok(file) => file,
+        let (file, metadata) = match self.parent.read(self.name) {
+            Ok(entry) => entry,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(ProjectError::io(self.path, e)),
         };
-        let permissions = file
-            .metadata()
-            .map_err(|e| ProjectError::io(self.path, e))?
-            .permissions();
+        let permissions = metadata.permissions();
         // Graphics imports allow eight MiB. Individual parsers retain tighter limits.
         let bytes = read_from(file, self.path, 8 * 1024 * 1024)?;
         Ok(Some(Snapshot { bytes, permissions }))
@@ -244,6 +274,29 @@ pub fn write_tilemap_export(target: &SaveTarget, data: &[u8]) -> Result<(), Proj
         });
     }
     persist_bytes(&target.path, target.hash, data)
+}
+
+#[test]
+fn verified_reads_bind_to_the_decoded_bytes_and_enforce_the_parser_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().canonicalize().unwrap().join("source");
+    fs::write(&path, b"old").unwrap();
+
+    let (source, text) = read_verified_text(path.clone(), 3, |_, text| Ok(text)).unwrap();
+    assert_eq!(text, "old");
+    source.verify().unwrap();
+    let oversized = read_verified(path.clone(), 2, |_, _| -> Result<(), _> {
+        panic!("oversized input reached the decoder")
+    });
+    assert!(matches!(oversized, Err(ProjectError::Format { .. })));
+
+    let changed = read_verified(path.clone(), 3, |source, bytes| {
+        assert_eq!(bytes, b"old");
+        fs::write(source, b"new").unwrap();
+        Ok(())
+    });
+    assert!(matches!(changed, Err(ProjectError::Conflict(p)) if p == path));
+    assert_eq!(fs::read(path).unwrap(), b"new");
 }
 
 #[test]
