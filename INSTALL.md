@@ -113,7 +113,7 @@ For a Git checkout, install [rustup](https://rustup.rs/) and the tools for your 
 [rust-toolchain.toml](rust-toolchain.toml) specifies the toolchain. `Cargo.lock` specifies the dependency versions.
 
 - **Windows** — Install the Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK.
-  Use the MSVC toolchain.
+  Use the MSVC toolchain. Keep the path to the source folder short.
 - **macOS** — Run `xcode-select --install` to install the command line tools.
 - **Linux** — Install a C++ compiler, pkg-config, fonts and the display libraries.
   The following commands include the Ubuntu 24.04 test dependencies.

@@ -6,6 +6,8 @@
 2. Get that source archive and its `.sha256` file from the [same release](https://github.com/vulcandth/polished-map-ng/releases).
 3. [Compare the download checksum](INSTALL.md#download-checksum).
 4. Extract the source archive into a new folder.
+   On Windows, use a short path such as `C:\src\pmng`.
+   A long output path can cause [linker error LNK1104](https://learn.microsoft.com/en-us/cpp/error-messages/tool-errors/linker-tools-error-lnk1104?view=msvc-170#paths-that-are-too-long).
 5. Compare `commit` in the two `BUILD-INFO.json` files. Use the source with the same commit.
 
 The source archive includes the Rust workspace, lockfile, toolchain specification, license files, assets and package tools.
