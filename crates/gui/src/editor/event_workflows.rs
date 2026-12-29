@@ -266,9 +266,12 @@ impl Editor {
         let Some(loaded) = &mut self.loaded else {
             return;
         };
-        let path = match change {
-            EventChange::Load(path) => Some(path),
-            EventChange::Reload => loaded.events.as_ref().map(|d| d.source().path().to_owned()),
+        let result = match change {
+            EventChange::Load(path) => EventDocument::open(&path),
+            EventChange::Reload => {
+                let Some(doc) = &loaded.events else { return };
+                doc.reload()
+            }
             EventChange::Unload => {
                 self.history.events_changed();
                 loaded.events = None;
@@ -278,17 +281,15 @@ impl Editor {
                 return;
             }
         };
-        if let Some(path) = path {
-            match EventDocument::open(&path) {
-                Ok(doc) => {
-                    self.history.events_changed();
-                    loaded.events = Some(doc);
-                    self.event_ui.drag = None;
-                    self.event_ui.form = None;
-                    self.status = format!("Events: {}", path.display());
-                }
-                Err(error) => self.error = Some(error.to_string()),
+        match result {
+            Ok(doc) => {
+                self.history.events_changed();
+                self.status = format!("Events: {}", doc.source().path().display());
+                loaded.events = Some(doc);
+                self.event_ui.drag = None;
+                self.event_ui.form = None;
             }
+            Err(error) => self.error = Some(error.to_string()),
         }
     }
     pub(super) fn choose_events(&mut self) {

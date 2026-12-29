@@ -2,14 +2,14 @@
 //! Adapted from pinned plusplus metatileset.cpp; LGPL-3.0-only.
 use crate::{
     ProjectError, SaveTarget,
+    asset_paths::{AssetKind, ProjectRoot, read_source},
     collisions::{CollisionDocument, validate_destination},
     file_io::{optional_hash, prepare_target},
-    read_bounded,
     transaction::{Change, persist_pair},
 };
 use polished_map_core::attributed::AttributeBlockset;
 use sha2::{Digest, Sha256};
-use std::{fs, path::Path};
+use std::path::Path;
 
 #[derive(Debug)]
 /// Paired tile offsets/attributes and optional collisions with guarded group saving.
@@ -47,10 +47,12 @@ fn validate_binary(path: &Path) -> Result<(), ProjectError> {
     Ok(())
 }
 
-fn read_binary(path: &Path) -> Result<(SaveTarget, Vec<u8>), ProjectError> {
+fn read_binary(
+    project: Option<&ProjectRoot>,
+    path: &Path,
+) -> Result<(SaveTarget, Vec<u8>), ProjectError> {
     validate_binary(path)?;
-    let path = fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
-    let bytes = read_bounded(&path, 4096)?;
+    let (path, bytes) = read_source(project, path, 4096)?;
     Ok((
         SaveTarget {
             path,
@@ -71,11 +73,20 @@ impl BlocksetDocument {
         attributes: &Path,
         collisions: Option<&Path>,
     ) -> Result<Self, ProjectError> {
-        let (offsets, bytes) = read_binary(offsets)?;
-        let (attributes, attrs) = read_binary(attributes)?;
+        Self::load(None, offsets, attributes, collisions)
+    }
+
+    fn load(
+        project: Option<&ProjectRoot>,
+        offsets: &Path,
+        attributes: &Path,
+        collisions: Option<&Path>,
+    ) -> Result<Self, ProjectError> {
+        let (offsets, bytes) = read_binary(project, offsets)?;
+        let (attributes, attrs) = read_binary(project, attributes)?;
         let mut blockset = AttributeBlockset::from_bytes(&bytes, &attrs)?;
         let collisions = collisions
-            .map(|p| CollisionDocument::open(p, blockset.offsets().blocks().len()))
+            .map(|p| CollisionDocument::open(project, p, blockset.offsets().blocks().len()))
             .transpose()?;
         if offsets.path == attributes.path
             || collisions
@@ -100,14 +111,15 @@ impl BlocksetDocument {
     /// Discover and validate block definitions and optional collision data.
     ///
     /// # Errors
-    /// Invalid asset names, unreadable sources, or inconsistent block/collision
+    /// Invalid names, links outside the project, read failures, or inconsistent block/collision
     /// layouts return an error before a document is created.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
-        crate::graphics::validate_tileset(root, tileset)?;
-        let offsets = crate::asset_paths::AssetKind::AttributedBlocks.path(root, tileset)?;
-        let attributes = crate::asset_paths::AssetKind::Attributes.path(root, tileset)?;
-        let collision = crate::asset_paths::AssetKind::Collisions.existing(root, tileset)?;
-        Self::open(&offsets, &attributes, collision.as_deref())
+        let project = ProjectRoot::new(root)?;
+        let root = project.path();
+        let offsets = AssetKind::AttributedBlocks.path(root, tileset)?;
+        let attributes = AssetKind::Attributes.path(root, tileset)?;
+        let collision = AssetKind::Collisions.existing(root, tileset)?;
+        Self::load(Some(&project), &offsets, &attributes, collision.as_deref())
     }
     /// Compatibility alias for [`Self::open_in_project`].
     pub fn open_unified_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {

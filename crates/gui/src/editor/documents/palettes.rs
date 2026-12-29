@@ -2,7 +2,7 @@
 //! Pinned palette-window.cpp/colors.cpp; LGPL-3.0-only. No ninth palette is
 //! exposed by the plusplus adapter and commands keep backend validation.
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
-use polished_map_project::{ProjectError, RoofPaletteLayout, SaveTarget, attributed};
+use polished_map_project::{ProjectError, RoofColorImport, SaveTarget, attributed};
 use std::path::Path;
 
 #[derive(Clone, Debug)]
@@ -149,15 +149,13 @@ impl PaletteDocument {
             Self::Attributed(d) => d.load(path),
         }
     }
-    pub fn load_roof_colors(
+    pub fn load_project_roof_colors(
         &mut self,
-        path: &Path,
-        group: usize,
-        layout: RoofPaletteLayout,
+        source: &RoofColorImport,
     ) -> Result<(), ProjectError> {
         match self {
-            Self::Classic(d) => d.load_roof_colors(path, group, layout),
-            Self::Attributed(d) => d.load_roof_colors(path, group, layout),
+            Self::Classic(d) => d.load_project_roof_colors(source),
+            Self::Attributed(d) => d.load_project_roof_colors(source),
         }
     }
     pub fn export(&mut self, target: &SaveTarget, monochrome: bool) -> Result<(), ProjectError> {

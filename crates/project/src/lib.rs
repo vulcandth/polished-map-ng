@@ -95,7 +95,8 @@ pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilema
 pub use format::try_find_project_root as find_unified_project_root;
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
-    MapEncoding, ProjectFormat, detect_map_format, detect_tileset_format, try_find_project_root,
+    MapEncoding, MapInspection, ProjectFormat, detect_map_format, detect_tileset_format,
+    try_find_project_root,
 };
 pub use graphics::{
     load_classic_graphics, load_classic_map_graphics, read_tiles_for_storage,
@@ -106,7 +107,7 @@ pub use legacy_preferences::{
     find_legacy_preferences,
 };
 pub use map_document::{MapDocument, MapOpenReport, MapSummary, OpenOptions, prepare_save_as};
-pub use map_palette_plan::MapPalettePlan;
+pub use map_palette_plan::{MapPalettePlan, RoofColorImport};
 pub use map_sizes::{MapSizeOptions, inspect_map_sizes};
 pub use native_fonts::{FontPlatform, NativeFontFace, NativeFonts};
 pub use palette_document::{PaletteDocument, prepare_palette_export};

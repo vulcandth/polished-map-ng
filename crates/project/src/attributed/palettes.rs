@@ -87,6 +87,18 @@ impl PaletteDocument {
     ) -> Result<(), ProjectError> {
         self.inner.load_roof_colors(path, group, layout)
     }
+    /// Overlay the map group's colors from a project table.
+    ///
+    /// # Errors
+    /// Propagates location, read and format errors from
+    /// [the shared importer](crate::PaletteDocument::load_project_roof_colors).
+    pub fn load_project_roof_colors(
+        &mut self,
+        source: &crate::RoofColorImport,
+    ) -> Result<(), ProjectError> {
+        self.inner.load_project_roof_colors(source)
+    }
+
     /// Validate both ends of transfers before executing any command.
     pub fn apply_batch(&mut self, commands: &[PaletteCommand]) -> Result<(), ProjectError> {
         for command in commands {

@@ -1,8 +1,8 @@
 //! master Config::roof_png_path and Main_Window::save_roof; separate dirty state.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
-    file_io::{persist_bytes, prepare_target},
-    graphics::{encode_grayscale_png, graphics_path, read_tiles},
+    file_io::persist_bytes,
+    graphics::{encode_grayscale_png, graphics_path, read_project_tiles},
 };
 use polished_map_core::Roof;
 use sha2::{Digest, Sha256};
@@ -11,9 +11,14 @@ use std::path::Path;
 /// master Map_Options_Dialog roof discovery. Case-insensitive suffix matching;
 /// duplicate stems collapse while original filename spelling is retained.
 pub fn list_roofs(root: &Path) -> Result<Vec<String>, ProjectError> {
-    let dir = root.join("gfx/tilesets/roofs");
-    let mut names =
-        crate::asset_names::graphics_stems(&dir, &[".2bpp.lz", ".2bpp", ".chr", ".png"], false)?;
+    let project = crate::asset_paths::ProjectRoot::new(root)?;
+    let dir = project.path().join("gfx/tilesets/roofs");
+    let mut names = crate::asset_names::graphics_stems(
+        &project,
+        &dir,
+        &[".2bpp.lz", ".2bpp", ".chr", ".png"],
+        false,
+    )?;
     let mut seen = std::collections::HashSet::new();
     names.retain(|name| seen.insert(name.clone()));
     Ok(names)
@@ -58,23 +63,17 @@ impl RoofDocument {
         attributes: [u8; 9],
         png_platform: crate::PngPlatform,
     ) -> Result<Self, ProjectError> {
-        let directory = root.join("gfx/tilesets/roofs");
+        let project = crate::asset_paths::ProjectRoot::new(root)?;
+        let directory = project.path().join("gfx/tilesets/roofs");
         let path = graphics_path(&directory, name)?;
-        let source = prepare_target(&path)?;
-        let tiles = read_tiles(&path, png_platform)?;
+        let (tiles, source) =
+            read_project_tiles(&project, &path, png_platform, crate::ProjectFormat::Master)?;
         let tiles = tiles.try_into().map_err(|_| ProjectError::Format {
             path: path.clone(),
             message: "roof graphics must contain exactly nine tiles".into(),
         })?;
-        source.verify()?;
-        Self::from_source(
-            name,
-            png_platform,
-            tiles,
-            attributes,
-            source,
-            prepare_target(&directory.join(format!("{name}.png")))?,
-        )
+        let output = project.output(&directory.join(format!("{name}.png")), Some(&source))?;
+        Self::from_source(name, png_platform, tiles, attributes, source, output)
     }
     /// Compatibility alias for [`Self::open_in_project_with_png_platform`].
     pub fn open_unified_in_project(

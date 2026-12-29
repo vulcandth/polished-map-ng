@@ -1,0 +1,71 @@
+//! Windows can spell a single WSL distribution with two UNC server names.
+//! Only derive a project-relative name here. Never authorize a path or
+//! change the location of the explicitly selected map.
+use std::{
+    ffi::OsStr,
+    path::{Component, Path, Prefix},
+};
+
+fn distribution_path(path: &Path) -> Option<(&OsStr, &Path)> {
+    let mut components = path.components();
+    let Component::Prefix(prefix) = components.next()? else {
+        return None;
+    };
+    let (Prefix::UNC(host, distro) | Prefix::VerbatimUNC(host, distro)) = prefix.kind() else {
+        return None;
+    };
+    if !host.eq_ignore_ascii_case("wsl$") && !host.eq_ignore_ascii_case("wsl.localhost") {
+        return None;
+    }
+    Some((distro, components.as_path()))
+}
+
+/// Both inputs are canonical paths. Keep Linux components case sensitive.
+pub(super) fn relative_map<'a>(root: &Path, map: &'a Path) -> Option<&'a Path> {
+    let (distribution, project) = distribution_path(root)?;
+    let (other, path) = distribution_path(map)?;
+    if distribution != other {
+        return None;
+    }
+    let tail = path.strip_prefix(project).ok()?;
+    if tail.as_os_str().is_empty() || !tail.components().all(|c| matches!(c, Component::Normal(_)))
+    {
+        return None;
+    }
+    Some(tail)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::asset_paths::ProjectRoot;
+
+    #[test]
+    fn adjacent_assets_use_the_selected_share_for_both_wsl_spellings() {
+        for (a, b) in [("wsl$", "wsl.localhost"), ("wsl.localhost", "WSL$")] {
+            for prefix in [r"\\", r"\\?\UNC\"] {
+                let root = ProjectRoot(format!(r"{prefix}{a}\Ubuntu\home\user\my project").into());
+                let map = format!(r"{prefix}{b}\Ubuntu\home\user\my project\maps\Town.blk");
+                for ext in ["pal", "asm"] {
+                    let candidate = root.adjacent_asset(Path::new(&map), ext);
+                    assert_eq!(candidate, root.path().join(format!(r"maps\Town.{ext}")));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_matching_wsl_distribution_and_directory_components_can_be_rebased() {
+        let project = Path::new(r"\\?\UNC\wsl$\Ubuntu\home\user\project");
+        for path in [
+            r"\\?\UNC\wsl.localhost\Debian\home\user\project\Town.blk",
+            r"\\?\UNC\fileserver\Ubuntu\home\user\project\Town.blk",
+            r"\\?\UNC\wsl.localhost\Ubuntu\home\user\project-copy\Town.blk",
+            r"\\?\UNC\wsl.localhost\Ubuntu\home\user\Project\Town.blk",
+            r"\\?\UNC\wsl.localhost\Ubuntu\home\user\project\..\Town.blk",
+            r"C:\home\user\project\Town.blk",
+        ] {
+            assert!(relative_map(project, Path::new(path)).is_none(), "{path}");
+        }
+    }
+}

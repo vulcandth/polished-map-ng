@@ -1,6 +1,9 @@
 //! Optional symbol completion for the four arguments to RGBDS tilecoll.
 //! Read declarations only. Do not evaluate expressions or expand assembler code.
-use crate::{ProjectError, asset_paths::is_file, read_bounded};
+use crate::{
+    ProjectError,
+    asset_paths::{ProjectRoot, is_file},
+};
 use polished_map_core::{BlockCommand, Blockset, CollisionRow};
 use std::{collections::HashSet, path::Path};
 
@@ -20,10 +23,11 @@ impl CollisionCatalog {
     /// The selected file must be readable UTF-8 of at most one MiB.
     /// A caller can fall back to free text if it is unavailable.
     pub fn discover(root: &Path) -> Result<Self, ProjectError> {
+        let project = ProjectRoot::new(root)?;
         for file in ["collision_constants.asm", "collision_constants.inc"] {
             let path = root.join("constants").join(file);
             if is_file(&path)? {
-                let bytes = read_bounded(&path, 1024 * 1024)?;
+                let bytes = project.read(&path, 1024 * 1024)?;
                 let text = std::str::from_utf8(&bytes).map_err(|error| ProjectError::Format {
                     path,
                     message: error.to_string(),

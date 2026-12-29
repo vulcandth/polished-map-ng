@@ -62,6 +62,23 @@ fn editor_at_scale(scale: f32) -> Harness<'static, Editor> {
         .build_eframe(|cc| Editor::new(cc))
 }
 
+/// Create an asset directory alias without requiring Windows Developer Mode.
+#[cfg(any(unix, windows))]
+pub(super) fn link_directory(target: &Path, link: &Path) {
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    {
+        let output = std::process::Command::new("cmd.exe")
+            .args(["/D", "/C", "mklink", "/J"])
+            .arg(link.components().collect::<PathBuf>())
+            .arg(target.components().collect::<PathBuf>())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+}
+
 fn fixture() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

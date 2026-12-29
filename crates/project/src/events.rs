@@ -3,9 +3,8 @@
 //! LGPL-3.0-only; see upstream.lock.toml and NOTICE.md.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
-    asset_paths::is_file,
-    file_io::{persist_bytes, prepare_target},
-    read_bounded,
+    asset_paths::{ProjectRoot, is_file},
+    file_io::{persist_bytes, read_verified_text},
 };
 use polished_map_core::{EventCommand, EventDefinition, EventError, EventKind, Events};
 use sha2::{Digest, Sha256};
@@ -100,8 +99,12 @@ pub enum EventScriptError {
 /// # Errors
 /// Rejects invalid names and I/O failures while looking for scripts.
 pub fn event_script_path(root: &Path, map_name: &str) -> Result<PathBuf, ProjectError> {
-    Ok(project_script(root, map_name)?
-        .unwrap_or_else(|| root.join(SCRIPT_FALLBACK).join(format!("{map_name}.asm"))))
+    let project = ProjectRoot::new(root)?;
+    if let Some(path) = project_script(root, map_name)? {
+        project.resolve(&path)?;
+        return Ok(path);
+    }
+    Ok(root.join(SCRIPT_FALLBACK).join(format!("{map_name}.asm")))
 }
 
 const SCRIPT_FALLBACK: &str = "data/mapObjects";
@@ -130,13 +133,17 @@ pub fn event_script_for_map(
     if !map.has_backing_file() {
         return Ok(None);
     }
-    if let Some(root) = map.metadata().root.as_deref()
-        && let Some(path) = project_script(root, &map.metadata().name)?
+    let project = ProjectRoot::for_map(map)?;
+    if map.metadata().root.is_some()
+        && let Some(path) = project_script(project.path(), &map.metadata().name)?
     {
-        return Ok(Some(path));
+        return project.resolve(&path).map(Some);
     }
-    let path = map.path().with_extension("asm");
-    Ok(is_file(&path)?.then_some(path))
+    let path = project.adjacent_asset(map.path(), "asm");
+    if !is_file(&path)? {
+        return Ok(None);
+    }
+    project.resolve(&path).map(Some)
 }
 
 fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
@@ -348,8 +355,7 @@ impl EventDocument {
         map: &impl AsRef<crate::MapDocument>,
     ) -> Result<Option<Self>, ProjectError> {
         event_script_for_map(map)?
-            .as_deref()
-            .map(Self::open)
+            .map(Self::open_resolved)
             .transpose()
     }
 
@@ -359,19 +365,25 @@ impl EventDocument {
     /// Rejects read failures, invalid UTF-8/event syntax, and files changing
     /// during observation. Source input is bounded to four MiB.
     pub fn open(path: &Path) -> Result<Self, ProjectError> {
-        let source = prepare_target(path)?;
-        let bytes = read_bounded(source.path(), LIMIT)?;
-        let text = std::str::from_utf8(&bytes).map_err(|e| ProjectError::Format {
-            path: source.path.clone(),
-            message: e.to_string(),
+        let path = std::fs::canonicalize(path).map_err(|e| ProjectError::io(path, e))?;
+        Self::open_resolved(path)
+    }
+
+    /// Reopen the original script without following a replacement link.
+    ///
+    /// # Errors
+    /// Returns an error if the source moved, became a link, or cannot be parsed.
+    pub fn reload(&self) -> Result<Self, ProjectError> {
+        Self::open_resolved(self.source.path.clone())
+    }
+
+    fn open_resolved(path: PathBuf) -> Result<Self, ProjectError> {
+        let (source, script) = read_verified_text(path, LIMIT, |path, text| {
+            EventScript::parse(&text).map_err(|error| ProjectError::Format {
+                path: path.into(),
+                message: error.to_string(),
+            })
         })?;
-        let script = EventScript::parse(text).map_err(|error| ProjectError::Format {
-            path: source.path.clone(),
-            message: error.to_string(),
-        })?;
-        if Some(Sha256::digest(&bytes).into()) != source.hash {
-            return Err(ProjectError::Conflict(source.path));
-        }
         Ok(Self { source, script })
     }
     /// Observed path and content hash used for conflict detection.

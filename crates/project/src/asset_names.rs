@@ -52,11 +52,23 @@ pub(crate) fn numeric_order(a: &str, b: &str) -> Ordering {
 }
 
 pub(crate) fn graphics_stems(
+    project: &crate::asset_paths::ProjectRoot,
     directory: &Path,
     extensions: &[&str],
     ignore_colored: bool,
 ) -> Result<Vec<String>, ProjectError> {
-    graphics_stems_with_case(directory, extensions, ignore_colored, false)
+    if !directory
+        .try_exists()
+        .map_err(|e| ProjectError::io(directory, e))?
+    {
+        return Ok(Vec::new());
+    }
+    graphics_stems_with_case(
+        &project.resolve(directory)?,
+        extensions,
+        ignore_colored,
+        false,
+    )
 }
 
 pub(crate) fn graphics_stems_with_case(

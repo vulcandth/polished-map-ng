@@ -3,10 +3,10 @@
 //! Shared filesystem services live in `file_io`; source dialect rules in `discovery`.
 use crate::{
     MapMetadata, ProjectError, SaveTarget,
+    asset_paths::ProjectRoot,
     codecs::parse_asm,
-    discovery::Rules,
-    file_io::{hex_hash, persist_bytes, prepare_target},
-    read_bounded,
+    discovery::{Rules, discover_context},
+    file_io::{hex_hash, persist_bytes, prepare_target, read_resolved},
 };
 use polished_map_core::Map;
 use serde::Serialize;
@@ -50,6 +50,8 @@ pub struct MapDocument {
     hash: Option<[u8; 32]>,
     map: Map,
     metadata: MapMetadata,
+    // Metadata retains the selected spelling for display, including UNC paths.
+    project: Option<ProjectRoot>,
     rules: Rules,
     require_new_destination: bool,
 }
@@ -225,19 +227,15 @@ impl MapDocument {
         rules: Rules,
     ) -> Result<Self, ProjectError> {
         let map = Map::blank(width, height)?;
-        let root = fs::canonicalize(root).map_err(|e| ProjectError::io(root, e))?;
-        if !root.is_dir() {
-            return Err(ProjectError::Format {
-                path: root,
-                message: "project root must be a directory".into(),
-            });
-        }
+        let project = ProjectRoot::new(root)?;
+        let root = project.path().to_owned();
         Ok(Self {
             path: root.join(format!("NewMap.{}", rules.default_extension())),
             rules,
             require_new_destination: false,
             hash: None,
             map,
+            project: Some(project),
             metadata: MapMetadata {
                 root: Some(root),
                 ..Default::default()
@@ -302,8 +300,9 @@ impl MapDocument {
             rules.validate_binary_path(&resolved)?;
         }
         let path = resolved;
-        let bytes = read_bounded(&path, 4 * 1024 * 1024)?;
-        let metadata = crate::discover_map(&path, root)?;
+        let bytes = read_resolved(&path, 4 * 1024 * 1024)?;
+        let discovery = discover_context(&path, root)?;
+        let metadata = discovery.metadata;
         let dimensions = metadata.dimensions;
         let width = options
             .width
@@ -326,6 +325,7 @@ impl MapDocument {
             map: Map::from_bytes(width, height, blocks)?,
             path,
             metadata,
+            project: discovery.project,
             rules,
             require_new_destination: false,
         };
@@ -338,6 +338,25 @@ impl MapDocument {
     pub fn path(&self) -> &Path {
         &self.path
     }
+    /// Physical project directory chosen when this map was opened or saved.
+    /// Use this for asset lookups. Metadata keeps the original path for display.
+    ///
+    /// # Errors
+    /// Returns an error for a standalone map or if the directory is no longer
+    /// reachable at the resolved location without following a new link.
+    pub fn project_root(&self) -> Result<&Path, ProjectError> {
+        Ok(self.project()?.path())
+    }
+
+    pub(crate) fn project(&self) -> Result<&ProjectRoot, ProjectError> {
+        let project = self.project.as_ref().ok_or_else(|| ProjectError::Format {
+            path: self.path.clone(),
+            message: "project root is required for graphics".into(),
+        })?;
+        project.verify()?;
+        Ok(project)
+    }
+
     pub(crate) fn rules(&self) -> Rules {
         self.rules
     }
@@ -379,14 +398,19 @@ impl MapDocument {
     /// Existing targets require the caller's overwrite decision after preparation.
     pub fn save_as(&mut self, target: &SaveTarget) -> Result<(), ProjectError> {
         self.rules.validate_binary_path(&target.path)?;
-        let root =
-            crate::try_find_project_root(&target.path)?.or_else(|| self.metadata.root.clone());
+        let project = crate::try_find_project_root(&target.path)?
+            .as_deref()
+            .map(ProjectRoot::new)
+            .transpose()?;
         persist_bytes(&target.path, target.hash, self.map.blocks())?;
         self.path.clone_from(&target.path);
         self.hash = Some(Sha256::digest(self.map.blocks()).into());
         self.require_new_destination = false;
         // Keep loaded map attributes/tileset; moving to another project changes the root.
-        self.metadata.root = root;
+        if let Some(project) = project {
+            self.metadata.root = Some(project.path().to_owned());
+            self.project = Some(project);
+        }
         self.map.mark_saved();
         Ok(())
     }
@@ -407,7 +431,7 @@ impl MapDocument {
                 ),
             });
         }
-        let current = read_bounded(&self.path, 4 * 1024 * 1024)?;
+        let current = read_resolved(&self.path, 4 * 1024 * 1024)?;
         let hash: [u8; 32] = Sha256::digest(&current).into();
         if hash != expected {
             return Err(ProjectError::Conflict(self.path.clone()));

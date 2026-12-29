@@ -1,6 +1,9 @@
 //! Bounded reads, observed destinations and guarded single-file replacement.
 //! LGPL-3.0-only. No map or graphics semantics belong in this module.
 //! Multi-file staging/recovery is coordinated by `transaction`.
+mod directory;
+pub(crate) use directory::Directory;
+
 use crate::ProjectError;
 use sha2::{Digest, Sha256};
 use std::{
@@ -51,20 +54,25 @@ pub(crate) fn prepare_target(path: &Path) -> Result<SaveTarget, ProjectError> {
         .unwrap_or_else(|| Path::new("."));
     let parent = fs::canonicalize(parent).map_err(|e| ProjectError::io(parent, e))?;
     let path = parent.join(filename);
+    // The native dialog confirms the selected name. Never transfer that
+    // approval to a different file by following a link at the final name.
+    if path.is_symlink() {
+        return Err(ProjectError::Format {
+            path,
+            message: "The destination is a link. Select the destination file directly.".into(),
+        });
+    }
+    observe(path)
+}
+
+/// Keep this exact path. Resolving it again could adopt a new link after approval.
+pub(crate) fn observe(path: PathBuf) -> Result<SaveTarget, ProjectError> {
     let hash = optional_hash(&path)?;
     Ok(SaveTarget { path, hash })
 }
 
 pub(crate) fn optional_hash(path: &Path) -> Result<Option<[u8; 32]>, ProjectError> {
-    // Graphics imports allow eight MiB; format parsers retain their own tighter
-    // bounds. Observation must accept every file the corresponding parser does.
-    match read_bounded(path, 8 * 1024 * 1024) {
-        Ok(bytes) => Ok(Some(Sha256::digest(&bytes).into())),
-        Err(ProjectError::Io { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => {
-            Ok(None)
-        }
-        Err(error) => Err(error),
-    }
+    Ok(Destination::open(path)?.snapshot()?.map(|s| s.hash()))
 }
 
 pub(crate) fn hex_hash(hash: [u8; 32]) -> String {
@@ -74,52 +82,133 @@ pub(crate) fn hex_hash(hash: [u8; 32]) -> String {
 pub(crate) fn persist_bytes(
     path: &Path,
     expected: Option<[u8; 32]>,
-    blocks: &[u8],
+    bytes: &[u8],
 ) -> Result<(), ProjectError> {
-    if optional_hash(path)? != expected {
-        return Err(ProjectError::Conflict(path.into()));
-    }
-    let parent = path.parent().ok_or_else(|| ProjectError::Format {
-        path: path.into(),
-        message: "no parent directory".into(),
-    })?;
-    let mut staged =
-        tempfile::NamedTempFile::new_in(parent).map_err(|e| ProjectError::io(parent, e))?;
-    if expected.is_some() {
-        staged
-            .as_file()
-            .set_permissions(
-                fs::metadata(path)
-                    .map_err(|e| ProjectError::io(path, e))?
-                    .permissions(),
-            )
-            .map_err(|e| ProjectError::io(path, e))?;
-    }
-    staged
-        .write_all(blocks)
-        .map_err(|e| ProjectError::io(path, e))?;
-    staged
-        .as_file()
-        .sync_all()
-        .map_err(|e| ProjectError::io(path, e))?;
-    // Recheck immediately before replacement; external writers do not participate in a lock protocol.
-    if optional_hash(path)? != expected {
-        return Err(ProjectError::Conflict(path.into()));
-    }
-    if expected.is_some() {
-        staged
-            .persist(path)
-            .map_err(|e| ProjectError::io(path, e.error))?;
-    } else {
-        staged.persist_noclobber(path).map_err(|e| {
-            if e.error.kind() == std::io::ErrorKind::AlreadyExists {
-                ProjectError::Conflict(path.into())
-            } else {
-                ProjectError::io(path, e.error)
-            }
+    Destination::open(path)?.persist(expected, bytes)
+}
+
+pub(crate) fn read_resolved(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
+    Destination::open(path)?.read(limit)
+}
+
+/// Hold the same directory while decoding and rechecking the source. Hash the
+/// bytes actually parsed, so a different observation can never authorize a save.
+pub(crate) fn read_verified<T>(
+    path: PathBuf,
+    limit: usize,
+    decode: impl FnOnce(&Path, Vec<u8>) -> Result<T, ProjectError>,
+) -> Result<(SaveTarget, T), ProjectError> {
+    let destination = Destination::open(&path)?;
+    let bytes = destination.read(limit)?;
+    let hash = Some(Sha256::digest(&bytes).into());
+    let value = decode(&path, bytes)?;
+    destination.verify(hash)?;
+    Ok((SaveTarget { path, hash }, value))
+}
+
+/// Decode a UTF-8 source before accepting its save precondition.
+pub(crate) fn read_verified_text<T>(
+    path: PathBuf,
+    limit: usize,
+    decode: impl FnOnce(&Path, String) -> Result<T, ProjectError>,
+) -> Result<(SaveTarget, T), ProjectError> {
+    read_verified(path, limit, |path, bytes| {
+        let text = String::from_utf8(bytes).map_err(|error| ProjectError::Format {
+            path: path.into(),
+            message: error.to_string(),
         })?;
+        decode(path, text)
+    })
+}
+
+pub(crate) struct Destination<'a> {
+    pub(crate) parent: Directory,
+    path: &'a Path,
+    name: &'a std::ffi::OsStr,
+}
+
+pub(crate) struct Snapshot {
+    pub(crate) bytes: Vec<u8>,
+    permissions: fs::Permissions,
+}
+
+impl Snapshot {
+    fn hash(&self) -> [u8; 32] {
+        Sha256::digest(&self.bytes).into()
     }
-    Ok(())
+}
+
+impl<'a> Destination<'a> {
+    pub(crate) fn open(path: &'a Path) -> Result<Self, ProjectError> {
+        let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+            return Err(ProjectError::Format {
+                path: path.into(),
+                message: "destination needs a parent directory and file name".into(),
+            });
+        };
+        let parent = Directory::open(parent).map_err(|e| ProjectError::io(parent, e))?;
+        Ok(Self { parent, path, name })
+    }
+
+    fn read(&self, limit: usize) -> Result<Vec<u8>, ProjectError> {
+        let (file, _) = self
+            .parent
+            .read(self.name)
+            .map_err(|e| ProjectError::io(self.path, e))?;
+        read_from(file, self.path, limit)
+    }
+
+    fn snapshot(&self) -> Result<Option<Snapshot>, ProjectError> {
+        let (file, metadata) = match self.parent.read(self.name) {
+            Ok(entry) => entry,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(ProjectError::io(self.path, e)),
+        };
+        let permissions = metadata.permissions();
+        // Graphics imports allow eight MiB. Individual parsers retain tighter limits.
+        let bytes = read_from(file, self.path, 8 * 1024 * 1024)?;
+        Ok(Some(Snapshot { bytes, permissions }))
+    }
+
+    pub(crate) fn verify(
+        &self,
+        expected: Option<[u8; 32]>,
+    ) -> Result<Option<Snapshot>, ProjectError> {
+        self.parent
+            .check_binding()
+            .map_err(|e| ProjectError::io(self.path, e))?;
+        let snapshot = self.snapshot()?;
+        if snapshot.as_ref().map(Snapshot::hash) != expected {
+            return Err(ProjectError::Conflict(self.path.into()));
+        }
+        Ok(snapshot)
+    }
+
+    pub(crate) fn persist(
+        &self,
+        expected: Option<[u8; 32]>,
+        bytes: &[u8],
+    ) -> Result<(), ProjectError> {
+        let before = self.verify(expected)?;
+        self.parent.persist(self.name, before.is_some(), |file| {
+            let io = |e| ProjectError::io(self.path, e);
+            file.write_all(bytes).map_err(io)?;
+            if let Some(snapshot) = before {
+                file.set_permissions(snapshot.permissions).map_err(io)?;
+            }
+            file.sync_all().map_err(io)?;
+            // External writers do not participate in our save protocol.
+            self.verify(expected)?;
+            Ok(())
+        })
+    }
+
+    pub(crate) fn remove_if_unchanged(&self, expected: [u8; 32]) -> Result<(), ProjectError> {
+        self.verify(Some(expected))?;
+        self.parent
+            .remove_file(self.name)
+            .map_err(|e| ProjectError::io(self.path, e))
+    }
 }
 
 /// Read a file without accepting more than `limit` bytes.
@@ -131,6 +220,10 @@ pub(crate) fn persist_bytes(
 /// the byte limit is exceeded.
 pub fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
     let file = fs::File::open(path).map_err(|e| ProjectError::io(path, e))?;
+    read_from(file, path, limit)
+}
+
+fn read_from(file: fs::File, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
     let mut bytes = Vec::new();
     file.take((limit as u64).saturating_add(1))
         .read_to_end(&mut bytes)
@@ -181,6 +274,29 @@ pub fn write_tilemap_export(target: &SaveTarget, data: &[u8]) -> Result<(), Proj
         });
     }
     persist_bytes(&target.path, target.hash, data)
+}
+
+#[test]
+fn verified_reads_bind_to_the_decoded_bytes_and_enforce_the_parser_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().canonicalize().unwrap().join("source");
+    fs::write(&path, b"old").unwrap();
+
+    let (source, text) = read_verified_text(path.clone(), 3, |_, text| Ok(text)).unwrap();
+    assert_eq!(text, "old");
+    source.verify().unwrap();
+    let oversized = read_verified(path.clone(), 2, |_, _| -> Result<(), _> {
+        panic!("oversized input reached the decoder")
+    });
+    assert!(matches!(oversized, Err(ProjectError::Format { .. })));
+
+    let changed = read_verified(path.clone(), 3, |source, bytes| {
+        assert_eq!(bytes, b"old");
+        fs::write(source, b"new").unwrap();
+        Ok(())
+    });
+    assert!(matches!(changed, Err(ProjectError::Conflict(p)) if p == path));
+    assert_eq!(fs::read(path).unwrap(), b"new");
 }
 
 #[test]

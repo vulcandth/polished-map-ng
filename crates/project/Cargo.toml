@@ -15,9 +15,16 @@ image.workspace = true
 png.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+fastrand = "2"
 skrifa = "0.44"
 vello_cpu = { version = "0.2", default-features = false, features = ["std", "u8_pipeline"] }
 fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 epaint_default_fonts = { version = "0.37", default-features = false }

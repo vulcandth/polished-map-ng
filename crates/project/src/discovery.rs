@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::{ProjectError, read_bounded};
+use crate::{ProjectError, asset_paths::ProjectRoot};
 
 pub(crate) use crate::ProjectFormat as Rules;
 
@@ -88,6 +88,8 @@ pub fn discover_map(map: &Path, root: Option<&Path>) -> Result<MapMetadata, Proj
 
 pub(crate) struct Discovery {
     pub metadata: MapMetadata,
+    pub project: Option<ProjectRoot>,
+    pub choices: Vec<TilesetChoice>,
     pub conflicting_tilesets: Option<(String, String)>,
 }
 
@@ -113,9 +115,12 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
     let Some(root) = metadata.root.clone() else {
         return Ok(Discovery {
             metadata,
+            project: None,
+            choices: Vec::new(),
             conflicting_tilesets: None,
         });
     };
+    let project = ProjectRoot::new(&root)?;
     if let Some(path) = first_file(
         &root,
         &[
@@ -124,11 +129,11 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
             "constants/map_constants.inc",
         ],
     ) {
-        read_dimensions(&path, &mut metadata)?;
+        read_dimensions(&project, &path, &mut metadata)?;
     }
     let filename_hint = metadata.tileset_hint.take();
     if let Some(path) = first_file(&root, &["data/maps/maps.asm", "maps/map_headers.asm"]) {
-        read_headers(&path, &mut metadata, false)?;
+        read_headers(&project, &path, &mut metadata, false)?;
     } else if let Some(path) = first_file(
         &root,
         &[
@@ -136,14 +141,16 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
             &format!("data/mapHeaders/{}.asm", metadata.name),
         ],
     ) {
-        read_headers(&path, &mut metadata, true)?;
+        read_headers(&project, &path, &mut metadata, true)?;
     }
     metadata.tileset_hint = filename_hint.or(metadata.tileset_hint);
-    let options = tileset_options(&root, metadata.tileset_hint.as_deref())?;
+    let options = project_tileset_options(&project, metadata.tileset_hint.as_deref())?;
     metadata.tileset = options.matched_name().map(str::to_owned);
-    metadata.available_tilesets = options.choices.into_iter().map(|c| c.name).collect();
+    metadata.available_tilesets = options.choices.iter().map(|c| c.name.clone()).collect();
     Ok(Discovery {
         metadata,
+        project: Some(project),
+        choices: options.choices,
         conflicting_tilesets: options.conflicting_tilesets,
     })
 }
@@ -284,8 +291,8 @@ fn first_file(root: &Path, choices: &[&str]) -> Option<PathBuf> {
     choices.iter().map(|p| root.join(p)).find(|p| p.is_file())
 }
 
-fn read_text(path: &Path) -> Result<String, ProjectError> {
-    String::from_utf8(read_bounded(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
+fn read_text(project: &ProjectRoot, path: &Path) -> Result<String, ProjectError> {
+    String::from_utf8(project.read(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
         path: path.into(),
         message: e.to_string(),
     })
@@ -301,9 +308,13 @@ fn macro_args(line: &str, indented: bool) -> Option<(&str, Vec<&str>)> {
     Some((name, rest.trim().split(',').map(str::trim).collect()))
 }
 
-fn read_dimensions(path: &Path, metadata: &mut MapMetadata) -> Result<(), ProjectError> {
+fn read_dimensions(
+    project: &ProjectRoot,
+    path: &Path,
+    metadata: &mut MapMetadata,
+) -> Result<(), ProjectError> {
     let mut group = 0;
-    for line in read_text(path)?.lines() {
+    for line in read_text(project, path)?.lines() {
         let Some((name, args)) = macro_args(line, true) else {
             continue;
         };
@@ -333,11 +344,12 @@ fn read_dimensions(path: &Path, metadata: &mut MapMetadata) -> Result<(), Projec
 }
 
 fn read_headers(
+    project: &ProjectRoot,
     path: &Path,
     metadata: &mut MapMetadata,
     individual: bool,
 ) -> Result<(), ProjectError> {
-    for line in read_text(path)?.lines() {
+    for line in read_text(project, path)?.lines() {
         let Some((name, args)) = macro_args(line, false) else {
             continue;
         };
@@ -445,11 +457,19 @@ impl TilesetOptions {
 /// # Errors
 /// Propagates directory and constants-file errors.
 pub fn tileset_options(root: &Path, hint: Option<&str>) -> Result<TilesetOptions, ProjectError> {
+    project_tileset_options(&ProjectRoot::new(root)?, hint)
+}
+
+fn project_tileset_options(
+    project: &ProjectRoot,
+    hint: Option<&str>,
+) -> Result<TilesetOptions, ProjectError> {
     let mut options = TilesetOptions::default();
-    let constants = tileset_constant_names(root)?;
+    let constants = tileset_constant_names(project)?;
     for directory in ["MAPDATA", "gfx/tilesets"] {
         let names = crate::asset_names::graphics_stems(
-            &root.join(directory),
+            project,
+            &project.path().join(directory),
             &[".2bpp.lz", ".2bpp.unique.lz", ".2bpp", ".chr", ".png"],
             true,
         )?;
@@ -514,9 +534,9 @@ fn tileset_options_from_stems(
     options
 }
 
-fn tileset_constant_names(root: &Path) -> Result<Vec<(String, String)>, ProjectError> {
+fn tileset_constant_names(project: &ProjectRoot) -> Result<Vec<(String, String)>, ProjectError> {
     let Some(path) = first_file(
-        root,
+        project.path(),
         &[
             "constants/tileset_constants.asm",
             "constants/tileset_constants.inc",
@@ -526,7 +546,7 @@ fn tileset_constant_names(root: &Path) -> Result<Vec<(String, String)>, ProjectE
         return Ok(Vec::new());
     };
     let mut names = Vec::new();
-    for line in read_text(&path)?.lines() {
+    for line in read_text(project, &path)?.lines() {
         if let Some(("const", args)) = macro_args(line, true)
             && let Some(token) = args.first().and_then(|s| s.split_whitespace().next())
         {

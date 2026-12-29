@@ -51,6 +51,8 @@ storage models in the single NG application.
 Authorized November 12 on `main`; preserve functionality and deferred aesthetics.
 This preparation does not waive native parity or final release acceptance.
 
+- [x] **H-01** Reject automatic assets outside the project. Check each output
+  before saving either storage format. [Project boundary checks](compatibility.md#project-boundary-checks).
 - [x] **R42:** Guard [Quit](https://github.com/vulcandth/polished-map-ng/issues/162)
   during modal edits and route [Mac Cancel](https://github.com/vulcandth/polished-map-ng/issues/163)
   to the innermost control. [Dialog checks](compatibility.md#editor-alignment-and-native-menus).

@@ -2,9 +2,8 @@
 //! Export is explicit and independent of map/tileset saves.
 use crate::{
     ProjectError, SaveTarget,
-    file_io::{persist_bytes, prepare_target},
+    file_io::{persist_bytes, prepare_target, read_verified_text},
     palettes::parse_palette_table,
-    read_bounded,
 };
 use polished_map_core::{PaletteBank, PaletteCommand, PaletteSet};
 use sha2::{Digest, Sha256};
@@ -84,6 +83,28 @@ impl PaletteDocument {
         group: usize,
         layout: crate::RoofPaletteLayout,
     ) -> Result<(), ProjectError> {
+        let path = path.canonicalize().map_err(|e| ProjectError::io(path, e))?;
+        self.load_resolved_roof_colors(&path, group, layout)
+    }
+
+    /// Overlay a project table after validating its location, including after a prompt.
+    ///
+    /// # Errors
+    /// Rejects paths outside the project, unreadable tables and invalid colors or
+    /// groups. Failure preserves the palette contents, selection and dirty state.
+    pub fn load_project_roof_colors(
+        &mut self,
+        source: &crate::RoofColorImport,
+    ) -> Result<(), ProjectError> {
+        self.load_resolved_roof_colors(&source.resolve()?, source.group, source.layout)
+    }
+
+    fn load_resolved_roof_colors(
+        &mut self,
+        path: &Path,
+        group: usize,
+        layout: crate::RoofPaletteLayout,
+    ) -> Result<(), ProjectError> {
         crate::palettes::apply_roofs(&mut self.bank, path, group, layout)
     }
     /// Atomically validate/apply colors and mark nonempty batches dirty.
@@ -121,18 +142,24 @@ impl PaletteDocument {
         path: &Path,
         rules: crate::discovery::Rules,
     ) -> Result<bool, ProjectError> {
-        let source = prepare_target(path)?;
-        let raw = read_bounded(path, 4 * 1024 * 1024)?;
-        let text = std::str::from_utf8(&raw).map_err(|e| ProjectError::Format {
-            path: path.into(),
-            message: e.to_string(),
-        })?;
-        let (palettes, evening_fourth) =
-            parse_palette_table(text).map_err(|message| ProjectError::Format {
-                path: path.into(),
-                message,
+        self.load_resolved(
+            path.canonicalize().map_err(|e| ProjectError::io(path, e))?,
+            rules,
+        )
+    }
+
+    pub(crate) fn load_resolved(
+        &mut self,
+        path: std::path::PathBuf,
+        rules: crate::discovery::Rules,
+    ) -> Result<bool, ProjectError> {
+        let (source, (palettes, evening_fourth)) =
+            read_verified_text(path, 4 * 1024 * 1024, |path, text| {
+                parse_palette_table(&text).map_err(|message| ProjectError::Format {
+                    path: path.into(),
+                    message,
+                })
             })?;
-        source.verify()?;
         // Plusplus has eight game palettes; 1..6-palette monochrome imports
         // are a master-only format and do not change its selection or colors.
         if evening_fourth {

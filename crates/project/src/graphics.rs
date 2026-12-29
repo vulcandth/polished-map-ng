@@ -6,18 +6,6 @@ use polished_map_core::{Graphics, RgbImage, Tile};
 
 use crate::{ClassicGraphicsOptions, MapDocument, ProjectError, codecs, read_bounded};
 
-impl MapDocument {
-    pub(crate) fn graphics_root(&self) -> Result<&Path, ProjectError> {
-        self.metadata()
-            .root
-            .as_deref()
-            .ok_or_else(|| ProjectError::Format {
-                path: self.path().into(),
-                message: "project root is required for graphics".into(),
-            })
-    }
-}
-
 /// Load graphics with per-project palettes, map metadata and roof colors.
 pub fn load_classic_map_graphics(
     doc: &MapDocument,
@@ -25,7 +13,7 @@ pub fn load_classic_map_graphics(
     options: &ClassicGraphicsOptions,
 ) -> Result<Graphics, ProjectError> {
     let source = crate::ClassicTilesetDocument::open_for_map(doc, tileset, options)?;
-    let root = doc.graphics_root()?;
+    let root = doc.project_root()?;
     let blocks = crate::BlocksetDocument::open_in_project(root, tileset)?;
     source.graphics(blocks.blockset())
 }
@@ -116,11 +104,17 @@ fn text<'a>(path: &Path, bytes: &'a [u8]) -> Result<&'a str, ProjectError> {
     })
 }
 
-pub fn read_tiles(
+pub(crate) fn read_project_tiles(
+    project: &crate::asset_paths::ProjectRoot,
     path: &Path,
-    png_platform: crate::PngPlatform,
-) -> Result<Vec<Tile>, ProjectError> {
-    read_tiles_for_storage(path, png_platform, crate::ProjectFormat::Master)
+    platform: crate::PngPlatform,
+    format: crate::ProjectFormat,
+) -> Result<(Vec<Tile>, crate::SaveTarget), ProjectError> {
+    let (source, tiles) =
+        crate::file_io::read_verified(project.resolve(path)?, 8 * 1024 * 1024, |_, bytes| {
+            decode_tiles(path, &bytes, platform, format)
+        })?;
+    Ok((tiles, source))
 }
 
 /// Read PNG, 2bpp, CHR or LZ tiles within the detected storage capacity.
@@ -134,6 +128,15 @@ pub fn read_tiles_for_storage(
     format: crate::ProjectFormat,
 ) -> Result<Vec<Tile>, ProjectError> {
     let bytes = read_bounded(path, 8 * 1024 * 1024)?;
+    decode_tiles(path, &bytes, png_platform, format)
+}
+
+fn decode_tiles(
+    path: &Path,
+    bytes: &[u8],
+    png_platform: crate::PngPlatform,
+    format: crate::ProjectFormat,
+) -> Result<Vec<Tile>, ProjectError> {
     let extension = path
         .extension()
         .and_then(|s| s.to_str())
@@ -144,15 +147,15 @@ pub fn read_tiles_for_storage(
         codecs::decode_tiles(bytes, storage).map_err(|e| ProjectError::codec(path, e))
     };
     match extension.as_str() {
-        "2bpp" => decode(&bytes),
+        "2bpp" => decode(bytes),
         "lz" => decode(
-            &codecs::decompress_lz(&bytes, storage.tile_capacity() * 16)
+            &codecs::decompress_lz(bytes, storage.tile_capacity() * 16)
                 .map_err(|e| ProjectError::codec(path, e))?,
         ),
         "chr" => decode(
-            &codecs::parse_asm(text(path, &bytes)?).map_err(|e| ProjectError::codec(path, e))?,
+            &codecs::parse_asm(text(path, bytes)?).map_err(|e| ProjectError::codec(path, e))?,
         ),
-        "png" => crate::png_import::read_png_tiles(path, &bytes, png_platform, storage),
+        "png" => crate::png_import::read_png_tiles(path, bytes, png_platform, storage),
         _ => Err(ProjectError::Format {
             path: path.into(),
             message: "unsupported graphics extension".into(),

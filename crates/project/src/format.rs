@@ -13,8 +13,8 @@ use thiserror::Error;
 
 use crate::{
     MapMetadata, ProjectError,
-    asset_paths::{AssetKind, is_file},
-    discovery::discover_context,
+    asset_paths::{AssetKind, ProjectRoot, is_file},
+    discovery::{Discovery, TilesetChoice, discover_context},
 };
 
 /// The on-disk attribute model, independent of application identity/preferences.
@@ -225,60 +225,103 @@ pub fn detect_map_format(
     root: Option<&Path>,
     tileset: Option<&str>,
 ) -> Result<DetectedFormat, FormatDetectionError> {
-    let extension = map
-        .extension()
-        .and_then(|s| s.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let extension_format = match extension.as_str() {
-        "ablk" => Some(ProjectFormat::PlusPlus),
-        "map" | "blk" | "" => None,
-        _ => {
-            return Err(ProjectError::Format {
-                path: map.into(),
-                message: "maps require .blk, .ablk or .map input".into(),
+    MapInspection::read(map, root)?.detect(tileset)
+}
+
+/// One scan of a map's headers, dimensions and labeled tileset choices.
+/// Use this to populate Open options and determine initial storage without
+/// repeating directory scans. Read again when confirming a selection.
+pub struct MapInspection {
+    map: PathBuf,
+    encoding: MapEncoding,
+    extension_format: Option<ProjectFormat>,
+    discovered: Discovery,
+}
+
+impl MapInspection {
+    /// Read a map's context, with an optional explicit project directory.
+    ///
+    /// # Errors
+    /// Returns an error for unsupported map names or unreadable project data.
+    pub fn read(map: &Path, root: Option<&Path>) -> Result<Self, ProjectError> {
+        let extension = map
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let (encoding, extension_format) = match extension.as_str() {
+            "ablk" => (MapEncoding::Binary, Some(ProjectFormat::PlusPlus)),
+            "map" => (MapEncoding::Assembly, None),
+            "blk" | "" => (MapEncoding::Binary, None),
+            _ => {
+                return Err(ProjectError::Format {
+                    path: map.into(),
+                    message: "maps require .blk, .ablk or .map input".into(),
+                });
             }
-            .into());
+        };
+        Ok(Self {
+            map: map.into(),
+            encoding,
+            extension_format,
+            discovered: discover_context(map, root)?,
+        })
+    }
+
+    /// Header and filename hints, including any unambiguous tileset match.
+    pub fn metadata(&self) -> &MapMetadata {
+        &self.discovered.metadata
+    }
+
+    /// Available names and display labels in selector order.
+    pub fn tilesets(&self) -> &[TilesetChoice] {
+        &self.discovered.choices
+    }
+
+    /// Inspect asset evidence for the selected tileset or the discovered hint.
+    ///
+    /// # Errors
+    /// Reports contradictory, missing or inaccessible evidence. The caller
+    /// can still offer a choice using the names obtained before detection.
+    pub fn detect(self, tileset: Option<&str>) -> Result<DetectedFormat, FormatDetectionError> {
+        let Self {
+            map,
+            encoding,
+            extension_format,
+            discovered,
+        } = self;
+        let mut metadata = discovered.metadata;
+        if let Some(name) = tileset {
+            metadata.tileset = Some(name.to_owned());
+        } else if let Some((master, plusplus)) = discovered.conflicting_tilesets {
+            return Err(FormatDetectionError::ConflictingTilesets {
+                path: map,
+                master,
+                plusplus,
+            });
         }
-    };
-    let discovered = discover_context(map, root)?;
-    let mut metadata = discovered.metadata;
-    let selected = if let Some(name) = tileset {
-        Some(name.to_owned())
-    } else if let Some((master, plusplus)) = discovered.conflicting_tilesets {
-        return Err(FormatDetectionError::ConflictingTilesets {
-            path: map.into(),
-            master,
-            plusplus,
-        });
-    } else {
-        metadata.tileset.clone()
-    };
-    let mut evidence = Vec::new();
-    if let Some(format) = extension_format {
-        evidence.push(FormatEvidence {
-            format,
-            kind: FormatEvidenceKind::MapExtension,
-            path: map.into(),
-        });
+        let mut evidence = Vec::new();
+        if let Some(format) = extension_format {
+            evidence.push(FormatEvidence {
+                format,
+                kind: FormatEvidenceKind::MapExtension,
+                path: map.clone(),
+            });
+        }
+        if let (Some(project), Some(root), Some(name)) = (
+            discovered.project,
+            metadata.root.as_deref(),
+            metadata.tileset.as_deref(),
+        ) {
+            collect_asset_evidence(&project, root, name, &mut evidence)?;
+        }
+        Ok(DetectedFormat {
+            format: consistent_format(&map, &evidence)?,
+            encoding,
+            metadata,
+            evidence,
+        })
     }
-    if let (Some(root), Some(tileset)) = (metadata.root.as_deref(), selected.as_deref()) {
-        collect_asset_evidence(root, tileset, &mut evidence)?;
-    }
-    let format = consistent_format(map, &evidence)?;
-    if selected.is_some() {
-        metadata.tileset = selected;
-    }
-    Ok(DetectedFormat {
-        format,
-        encoding: if extension == "map" {
-            MapEncoding::Assembly
-        } else {
-            MapEncoding::Binary
-        },
-        metadata,
-        evidence,
-    })
 }
 
 /// Resolve a tileset independently of the currently open map's filename.
@@ -288,7 +331,7 @@ pub fn detect_tileset_format(
     tileset: &str,
 ) -> Result<ProjectFormat, FormatDetectionError> {
     let mut evidence = Vec::new();
-    collect_asset_evidence(root, tileset, &mut evidence)?;
+    collect_asset_evidence(&ProjectRoot::new(root)?, root, tileset, &mut evidence)?;
     consistent_format(&root.join(tileset), &evidence)
 }
 
@@ -310,12 +353,20 @@ fn consistent_format(
 }
 
 fn collect_asset_evidence(
+    project: &ProjectRoot,
     root: &Path,
     tileset: &str,
     evidence: &mut Vec<FormatEvidence>,
 ) -> Result<(), ProjectError> {
-    let attributes = AssetKind::Attributes.existing(root, tileset)?;
-    let blocks = AssetKind::ClassicBlocks.existing(root, tileset)?;
+    let evidence_path = |kind: AssetKind| -> Result<_, ProjectError> {
+        let Some(path) = kind.existing(project.path(), tileset)? else {
+            return Ok(None);
+        };
+        project.resolve(&path)?;
+        Ok(Some(project.display_path(&path, Some(root))))
+    };
+    let attributes = evidence_path(AssetKind::Attributes)?;
+    let blocks = evidence_path(AssetKind::ClassicBlocks)?;
     for (path, format, kind) in [
         (
             attributes.clone(),
@@ -323,7 +374,7 @@ fn collect_asset_evidence(
             FormatEvidenceKind::OccurrenceAttributes,
         ),
         (
-            AssetKind::PaletteMap.existing(root, tileset)?,
+            evidence_path(AssetKind::PaletteMap)?,
             ProjectFormat::Master,
             FormatEvidenceKind::PaletteMap,
         ),

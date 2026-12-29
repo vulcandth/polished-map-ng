@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use polished_map_core::{Palette, PaletteBank, PaletteSet};
 
-use crate::{MapDocument, ProjectError, read_bounded};
+use crate::{MapDocument, ProjectError, file_io::read_resolved};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -150,7 +150,7 @@ pub(crate) fn parse_palette_table(text: &str) -> Result<(Vec<Palette>, bool), St
 }
 
 fn text(path: &Path) -> Result<String, ProjectError> {
-    String::from_utf8(read_bounded(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
+    String::from_utf8(read_resolved(path, 4 * 1024 * 1024)?).map_err(|e| ProjectError::Format {
         path: path.into(),
         message: e.to_string(),
     })
@@ -166,9 +166,7 @@ pub(crate) fn map_palette_bank(
     while !plan.is_finished() {
         // Preserve deterministic headless behavior: absent optional roof colors
         // are ignored; existing malformed files are still errors.
-        let load =
-            !(plan.next_is_roof_colors() && plan.next_import_path().is_some_and(|p| !p.is_file()));
-        plan.advance(&mut palettes, load)?;
+        plan.advance(&mut palettes, !plan.missing_roof_colors())?;
     }
     Ok((palettes.bank().clone(), palettes.selected()))
 }
