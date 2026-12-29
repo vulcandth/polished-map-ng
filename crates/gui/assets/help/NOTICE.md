@@ -1,36 +1,32 @@
-# Bundled Help and upstream references
+# Help and reference manuals
 
-Original documentation: Copyright © 2021 Rangi and Polished Map contributors.
-Master source: https://github.com/Rangi42/polished-map/blob/8b9bdc2b8aac8c865809516c2123af69c498da0b/res/help.html
+Copyright © 2021 Rangi and Polished Map contributors.
 
-Plusplus source: https://github.com/Rangi42/polished-map/blob/27c1f8479107c7495ac0c1818900190a137da6e1/res/help.html
+The reference documentation comes from the following revisions of Polished Map.
 
-Distributed under LGPL-3.0-only, like the upstream repository. Preserve this
-notice, the original `master-help.html.inc` and `plusplus-help.html.inc`, their
-`provenance.json` and `plusplus-provenance.json` records, and the repository
-LGPL/GPL license texts when distributing this documentation or its adaptations.
+- [Polished Map manual](https://github.com/Rangi42/polished-map/blob/8b9bdc2b8aac8c865809516c2123af69c498da0b/res/help.html)
+- [Polished Map++ manual](https://github.com/Rangi42/polished-map/blob/27c1f8479107c7495ac0c1818900190a137da6e1/res/help.html)
 
-Both `.inc` files retain the complete pinned C++ literal sources, including
-their CRLF bytes protected from Git newline conversion by `.gitattributes`. The four
-original-reference JSON files are generated adaptations by Polished Map NG contributors, © 2026:
-version/path constants are expanded for Windows/Unix, HTML whitespace/entities
-are decoded, and paragraphs, list items, styles and links become display blocks.
-No source paragraph or external link is intentionally removed. No images,
-external page contents or font files are included in this asset directory.
+The manuals and adaptations use LGPL-3.0-only.
+Keep this notice and the LGPL and GPL texts with the distribution.
+Keep the C++ literals in `master-help.html.inc` and `plusplus-help.html.inc` in the source archive.
+Keep the associated `provenance.json` and `plusplus-provenance.json` records.
+`.gitattributes` protects the CRLF bytes.
 
-The displayed guide is `ng-help.html`, adapted for the current Rust application
-by vulcandth and Polished Map NG contributors, © 2026, under LGPL-3.0-only.
-It preserves the original master manual's order, paragraphs, examples and lists,
-merges the attributed tile controls from the plusplus manual, and makes targeted
-corrections to branding, obsolete instructions and unified behavior. Upstream
-attribution and original HTML sources remain intact.
-`ng.json` is its generated display representation. The four original-reference
-JSON files remain source evidence and are not embedded in the application.
+Copyright © 2026 Polished Map NG contributors for the four platform reference documents.
+The converter expands the Windows and Unix constants.
+It decodes HTML entities and spacing.
+The JSON output keeps the paragraphs, list items, styles and links.
+This folder contains no images, font files or copies of external pages.
 
-NG selects paragraphs marked with `data-platform` and expands `{{app}}`,
-`{{cmd}}` and `{{alt}}` before displaying and searching the guide. The Redo,
-Full Screen and step zoom tokens use the editor's host bindings. Literal
-Control references describe physical keys on every platform.
+Copyright © 2026 vulcandth and Polished Map NG contributors for the current manual.
+`ng-help.html` adapts the section sequence, examples and lists for Polished Map NG.
+It includes the attribute controls from the second manual.
+The editor embeds `ng.json`. Only the source archive contains the four reference documents.
 
-Run `python3 tools/help_assets.py` to verify the original SHA-256 values and all
-generated documents. `--write` rebuilds them without network access.
+The editor uses `data-platform` to select paragraphs.
+It expands `{{app}}`, `{{cmd}}`, `{{alt}}` and the shortcut variables for the current host.
+Literal Control labels refer to physical keys.
+
+Run `python tools/help_assets.py` to test the source hashes and generated documents.
+Use `--write` to regenerate the JSON files without a network connection.

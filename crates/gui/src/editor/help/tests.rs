@@ -83,7 +83,7 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
         "View → Mark Unused Blocks",
         "View → Mark Unused Tiles",
         "Blocks on Right",
-        "Monochrome is detected automatically",
+        "The editor detects monochrome automatically",
     ] {
         assert!(text.contains(phrase), "missing {phrase}");
     }
@@ -91,7 +91,7 @@ fn current_guide_covers_both_storage_models_and_retains_attribution() {
         "implemented with C++",
         "Run install.bat",
         "Workspace →",
-        "unified development is in progress",
+        "development is in progress",
         "polishedmap-plusplus",
         "PROGRAM_",
         "DIR_SEP",

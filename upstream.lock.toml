@@ -13,33 +13,33 @@ version = "2.7.1"
 [fixtures.pokecrystal]
 repository = "https://github.com/pret/pokecrystal"
 commit = "bd983395006298e976ae1871ef092e87f3385506"
-purpose = "Contemporaneous master project fixture; fetched separately, assets not redistributed"
+purpose = "Classic project tests. Exclude the project files from packages."
 
 [fixtures.pokered]
 repository = "https://github.com/pret/pokered"
 commit = "0dbf95cd12f5b1511c62ce69efe283000f780a8f"
-purpose = "November 7 compatibility target; fetched separately, no game/project assets redistributed"
+purpose = "Classic project tests. Exclude the project files from packages."
 
 [fixtures.pokeyellow]
 repository = "https://github.com/pret/pokeyellow"
 commit = "b452f2ab07185075140061c5084ab866d5e4a794"
-purpose = "November 7 compatibility target; fetched separately, no game/project assets redistributed"
+purpose = "Classic project tests. Exclude the project files from packages."
 
 [fixtures.pokegold]
 repository = "https://github.com/pret/pokegold"
 commit = "f2cde36f49b994c143bfd18582182302fdc76492"
-purpose = "November 7 compatibility target; fetched separately, no game/project assets redistributed"
+purpose = "Classic project tests. Exclude the project files from packages."
 
 [fixtures.polishedcrystal]
 repository = "https://github.com/Rangi42/polishedcrystal"
 commit = "1226ea17bb0bdf5de1bad706a688fe89af573981"
-purpose = "Contemporaneous plusplus fixture; fetched separately, no game/project assets redistributed"
+purpose = "Attributed project tests. Exclude the project files from packages."
 
 [toolkits.fltk]
 repository = "https://github.com/fltk/fltk"
 commit = "a9b1113516ffd15fc7602a6d425a317df30f4720"
 version = "1.4.5"
-purpose = "Version specified by master INSTALL.md; popup layout, disabled-image arithmetic and PNG import"
+purpose = "Reference for menu layout, disabled image colors and PNG input. See the original INSTALL.md."
 
 [artwork.fugue_2x]
 repository = "https://github.com/chrisjbillington/fugue-2x-icons"

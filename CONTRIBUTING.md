@@ -1,88 +1,82 @@
-# Contributing to Polished Map NG
+# Contribute to Polished Map NG
 
-Work on `main`. Polished Map NG uses one editor for both storage models.
-Start with [build instructions](INSTALL.md), then choose work from
-the [roadmap](docs/roadmap.md). Read [AGENTS.md](AGENTS.md) for the project's
-compatibility, documentation and licensing requirements; they apply to human
-and automated contributions alike. The [documentation index](docs/README.md)
-separates user help, design decisions and verification evidence.
+Use [GitHub Issues](https://github.com/vulcandth/polished-map-ng/issues) to report problems and propose changes.
+Search open and closed issues first.
+For a defect, include the steps, the result and the expected result.
+See [Report a problem](docs/testing.md#report-a-problem) for test details.
 
-## Finding the code
+## Make a change
 
-| Directory | Responsibility | Start here |
-|---|---|---|
-| `crates/core` | Validated models, edit commands, history, CPU rendering | [Library](crates/core/src/lib.rs) |
-| `crates/project` | Project discovery, codecs, bounded file I/O, safe persistence | [Library](crates/project/src/lib.rs) |
-| `crates/gui` | egui presentation and editor workflow orchestration | [Public API](crates/gui/src/lib.rs), [session state](crates/gui/src/editor.rs) |
-| `crates/cli` | Experimental headless commands and JSON output | [Arguments](crates/cli/src/args.rs), [execution](crates/cli/src/commands.rs), [JSON records](crates/cli/src/output.rs) |
-| `crates/platform` | OS integration and narrowly isolated native interop | [Library](crates/platform/src/lib.rs) |
-| `tools` | Asset/provenance checks, packaging and independent reference probes | [Tool guide](tools/README.md) |
-| `vendor` | Five patched native dependencies, with reproducible patch records | [Vendor notice](vendor/NOTICE.md), [dependency audit](docs/dependencies.md) |
+1. Start from `main`. Follow the [build instructions](INSTALL.md#build-from-source).
+2. Read the [project instructions](AGENTS.md) and the [review guide](docs/review.md).
+3. Find the applicable code and tests in the [source map](docs/architecture.md#crate-and-module-layout-review).
+4. For compatibility work, examine the revisions in [upstream.lock.toml](upstream.lock.toml).
+5. Make the change in the module that controls the behavior.
+6. Add tests for the change and other features that use the same rule.
+7. Run the [checks](#development-checks). Examine image differences before you accept new reference images.
+8. Update the applicable [guide](docs/README.md) and code comments.
+9. In the pull request, link the issue. Describe the change, the tests and any limits.
 
-Do not move filesystem or egui dependencies into core. Both frontends should
-use the same project/core operations. The [architecture](docs/architecture.md)
-explains the boundaries and why the native dependencies are patched. Scratch
-outputs belong in ignored `.scratch/`; immutable reference checkouts belong in
-ignored `.reference/`. Neither is product source or a release input.
+Use [GitHub Issues for the release](docs/roadmap.md) to record work that remains.
+Keep temporary results in `.scratch/` and external test projects in `.reference/`.
+Do not commit game files, personal settings, credentials or build output.
 
-### Where to make a change
+## Where to make a change
 
-The implementation uses **classic** for per-tile palettes and **attributed** for
-per-occurrence palette/bank/flip/priority. These are file-storage contracts used
-by the same editor. `attributed` replaces the former `plusplus` implementation
-directories; old Rust imports remain compatibility aliases. Historical names
-remain in compatibility aliases, serialized values and upstream reference tests.
+Follow the command from the editor or CLI to the project document and the core operation.
+The user interface manages drafts and confirmation. The libraries check the data.
+The [architecture guide](docs/architecture.md) identifies the files for each feature.
+Unit tests usually have the same module as the code. Each crate can also have a `tests/` folder.
 
-| Change | Start here |
-|---|---|
-| Map painting, resize, undo | [Core map commands](crates/core/src/map.rs), [GUI canvas](crates/gui/src/editor/canvas.rs) |
-| Attribute bytes, banks or flips | [Attribute models](crates/core/src/attributed.rs), [paired persistence](crates/project/src/attributed/blockset.rs) |
-| Detect/Open/Save a project | [Detection](crates/project/src/format.rs), [Open](crates/gui/src/editor/map_open.rs), [loading](crates/gui/src/editor/map_loading.rs), [Save](crates/gui/src/editor/map_save.rs) |
-| File limits, conflicts or save errors | [Bounded reads and single-file writes](crates/project/src/file_io.rs), [paired transactions](crates/project/src/transaction.rs), [errors](crates/project/src/error.rs) |
-| Map file lifecycle or metadata | [Map document](crates/project/src/map_document.rs), [discovery](crates/project/src/discovery.rs) |
-| Event fields or markers | [Event dialog](crates/gui/src/editor/event_workflows/dialog.rs), [canvas](crates/gui/src/editor/event_workflows/canvas.rs); [source-preserving edits](crates/project/src/events.rs) |
-| Tile/roof pixel editing | [Draft and save lifecycle](crates/gui/src/editor/tileset_editor.rs), [dialog](crates/gui/src/editor/tileset_editor/dialog.rs), [clipboard](crates/gui/src/editor/tileset_editor/clipboard.rs) |
-| Palette controls or numeric inputs | [Palette form](crates/gui/src/editor/palette_editor.rs), [reusable widgets](crates/gui/src/editor/widgets.rs) |
-| Menu commands, layout or startup | [Menu specs](crates/gui/src/editor/menu_popup/specs.rs), [geometry](crates/gui/src/geometry.rs), [frame](crates/gui/src/editor/frame.rs), [startup](crates/gui/src/editor/startup.rs) |
-| Preferences, native windows | [Preferences](crates/gui/src/editor/preferences.rs), [native startup](crates/gui/src/editor/preferences/native_startup.rs), [dialog host](crates/gui/src/editor/dialog_host.rs) |
+## Development checks
 
-Follow an operation from GUI/CLI orchestration to a project document, then to its
-core command. Keep validation in the backend; the UI owns drafts and user consent.
-Tests for a feature live beside it or in the corresponding crate's `tests/`.
-Files named `plusplus_reference` deliberately identify an upstream test oracle.
+Run the following commands from the repository root for code changes.
+
+```text
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo doc --workspace --no-deps --locked
+cargo doc --workspace --no-deps --locked --document-private-items
+```
+
+For the same documentation checks as CI, set `RUSTDOCFLAGS` to `-D warnings`.
+For editor changes, run `python tools/ui_conventions.py`.
+For changes to the tools, run the Python tests with Python 3.12.
+
+```text
+python -m unittest discover -s tools -p "test_*.py"
+```
+
+The [CI workflow](.github/workflows/ci.yml) specifies the platforms, Rust 1.95 checks, reference tests and native tests.
+See [dependencies](docs/dependencies.md) for feature checks, `cargo deny` and `cargo about`.
+Use the [tool guide](tools/README.md) for project tests and the [desktop guide](docs/testing.md) for manual tests.
+
+For changes to prose only, examine links, commands, examples and menu names.
+Run `git diff --check`.
+If a change affects a code example or generated Help, run the applicable tests also.
+
+## Documentation
+
+Use [ASD-STE100, Issue 9](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf) for all project documentation.
+See [the writing rules](AGENTS.md#documentation).
+Keep the user guides current. Use the issue for plans and test results.
 
 ### Rust API documentation
 
-Run `cargo doc --workspace --no-deps --locked --open` for public APIs. Add
-`--document-private-items` when navigating editor internals. Crate landing pages
-link the main concepts; examples run as doctests in the workspace test suite.
-CI treats rustdoc warnings as errors for both public and private documentation.
+Use `cargo doc --workspace --no-deps --locked --open` to read the API documentation.
+Add `--document-private-items` to include internal modules.
+The four libraries deny `missing_docs` on public items, fields and variants.
+The workspace tests include documentation examples.
 
-Document new public items with purpose, units/invariants, meaningful examples and
-`# Errors`/`# Panics`/`# Safety` where applicable. Prefer checked intra-doc links.
-All four library crates deny `missing_docs` for public APIs. This includes fields
-and enum variants; integration-test shims are not library API. Examples cover
-map edits/saves, source-preserving event edits, palettes and bank addressing.
-Documentation coverage does not make the experimental API stable. Follow the
-[Rust API documentation guidelines](https://rust-lang.github.io/api-guidelines/documentation.html).
+Describe the purpose of a public item, its units and the conditions that must stay true.
+Use checked links. Give a short example when it helps the reader.
+Include `# Errors`, `# Panics` and `# Safety` sections where applicable.
+See the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/documentation.html).
+The Rust and JSON interfaces are experimental.
 
-## Making a change
+## Credits and distribution
 
-1. Read the relevant pinned upstream behavior and existing regression tests.
-   [upstream.lock.toml](upstream.lock.toml) identifies source and project fixtures.
-2. Implement the change in the owning module. Keep public API invariants checked,
-   return errors for malformed input, and preserve unrelated project bytes.
-3. Run the [required checks](INSTALL.md#development-checks). Unit tests live
-   beside their implementation; integration tests are in each crate's `tests/`.
-   GUI interaction tests use egui_kittest. Optional reference, real-project and
-   visual tests have their exact prerequisites and commands in
-   [CI](.github/workflows/ci.yml). Inspect snapshot differences before accepting
-   a new baseline. Desktop acceptance is separate from automated checks.
-4. Update the owning document and roadmap evidence. Keep progress notes and
-   implementation details out of the user-facing README. Describe the concrete
-   behavior change, validation and remaining limits in your commit or PR.
-
-Preserve upstream attribution, the LGPL code license and separate asset/dependency
-terms. Check [asset provenance](docs/assets.md) before adding artwork and
-[release requirements](docs/releases.md) before distributing binaries. Do not
-commit game fixtures, secrets, build outputs or personal settings.
+Keep the [LGPL-3.0-only license](LICENSE.md) and all [source credits](NOTICE.md).
+Before you add artwork, examine the [asset terms](docs/assets.md).
+Before you supply a binary, follow the [release procedure](docs/releases.md).

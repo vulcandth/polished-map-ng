@@ -1,29 +1,32 @@
-# Documentation
+# Polished Map NG documentation
 
-## Using the editor
+## Use the editor
 
-- [Build and install](../INSTALL.md), [development downloads](releases.md#development-packages)
-- [Editing guide](usage.md), [menus](menus.md), [preferences](preferences.md)
-- [Experimental CLI and JSON commands](cli.md)
-- Testing: [unified](testing-unified.md), [master](testing.md), [plusplus](testing-plusplus.md)
-- [Rebuild and relink a distributed package](rebuild.md)
+| Task | Guide |
+|---|---|
+| Download, install or update | [Installation](../INSTALL.md) |
+| Open a map, edit assets and save files | [Editing guide](usage.md) |
+| Find a command or keyboard shortcut | [Menus and shortcuts](menus.md) |
+| Read or reset settings | [Preferences](preferences.md) |
+| Use the editor data without a window | [Experimental command line](cli.md) |
 
-## Contributing and verification
+## Test or change the editor
 
-- [Contributor guide and source map](../CONTRIBUTING.md)
-- [Roadmap](roadmap.md): authoritative completed work, next actions and open gates
-- [Architecture](architecture.md): crate boundaries and design decisions
-- [Compatibility evidence](compatibility.md#current-coverage-matrix): source
-  comparisons, automated checks and the limits of native verification
-- [Intentional deviations](deviations.md): approved differences and deferred work
-- [Tool guide](../tools/README.md): reference oracles, provenance checks and packaging
+| Task | Guide |
+|---|---|
+| Test a package or report a problem | [Desktop tests](testing.md) |
+| Find work for a release | [Release scope and issues](roadmap.md) |
+| Propose and test a change | [Contributor guide](../CONTRIBUTING.md) and [review checks](review.md) |
+| Find the code for a feature | [Architecture](architecture.md) |
+| Test file behavior and reference data | [Compatibility](compatibility.md) |
+| Run the project tools | [Tool guide](../tools/README.md) |
 
-## Licensing and distribution
+## Build and distribute
 
-- [Code license](../LICENSE.md), [attribution](../NOTICE.md)
-- [Assets](assets.md): origins, licenses, inventories and unresolved rights limits
-- [Dependencies](dependencies.md): native patches and continuous license checks
-- [Release policy and evidence](releases.md): packages, signing and acceptance gates
-
-The roadmap describes current status. Dated observations in evidence documents
-record what was verified at that revision; they do not supersede current status.
+| Task | Guide |
+|---|---|
+| Rebuild or relink a release | [Rebuild instructions](../REBUILD.md) |
+| Prepare packages | [Release procedure](releases.md) |
+| Examine dependencies and local patches | [Dependencies](dependencies.md) |
+| Find the origin and terms of artwork, fonts and Help | [Assets](assets.md) |
+| Find the code license and credits | [License](../LICENSE.md) and [notices](../NOTICE.md) |

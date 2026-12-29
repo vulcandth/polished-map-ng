@@ -79,21 +79,21 @@ def render(report, supplements):
              '<style>body{font:16px system-ui;max-width:70rem;margin:2rem auto;padding:0 1rem}'
              'pre{white-space:pre-wrap}summary{cursor:pointer}section{margin:2rem 0}</style>',
              '<h1>Polished Map NG — license report</h1>',
-             '<p>All workspace features, including build and test dependencies, for Windows, '
-             'Linux and both macOS targets. The GUI entry includes separately licensed bundled '
-             'artwork/fonts and adapted code; this does not relicense those components. '
-             'License exceptions are retained in the full texts below.</p>',
-             '<p>Original UI artwork provenance limitations remain in NOTICE.md and docs/assets.md. '
-             'This report does not establish additional third-party artwork rights.</p>']
+             '<p>The report covers all workspace features and the build and test dependencies. '
+             'It includes Windows, Linux and both macOS targets. '
+             'The GUI entry includes artwork, fonts and adapted code under separate terms. '
+             'The original licenses and exceptions still apply.</p>',
+             '<p>See NOTICE.md and docs/assets.md for limits on the artwork records. '
+             'This report gives no additional rights to third-party artwork.</p>']
     for license in report['licenses']:
         owners = sorted({f'{u["crate"]["name"]} {u["crate"]["version"]}' for u in license['used_by']})
         parts += [f'<section><h2>{esc(license["name"])}</h2>',
                   f'<p>{esc(", ".join(owners))}</p>',
                   f'<details><summary>License text</summary><pre>{esc(license["text"])}</pre></details></section>']
-    parts.append('<h1>Supplemental upstream notices</h1><p>These pinned files preserve '
-                 'authorship and terms omitted by published crates. They supplement automatic '
-                 'collection; permitted alternative license choices can differ between the '
-                 'collector and the release inventory. Both retained sets of terms remain available.</p>')
+    parts.append('<h1>Supplemental notices</h1><p>Some published crates omit credits or terms. '
+                 'These files supply the missing records. '
+                 'The report and the release inventory can select different license options. '
+                 'Both sets of terms remain available.</p>')
     for (name, version), record in sorted(supplements.items()):
         parts.append(f'<section><h2>{esc(name)} {esc(version)}</h2>')
         for source in record['files']:

@@ -1,6 +1,6 @@
 {
   "upstream_commit": "8b9bdc2b8aac8c865809516c2123af69c498da0b",
-  "scope": "All 42 XPM includes in src/icons.h. 41 images are distributed; blank uses geometry only. Hashes use Git blob bytes and declared row-major RGBA8 with zero RGB for transparent pixels. Distribution records distinguish confirmed third-party notices from upstream-only attribution selected by the user.",
+  "scope": "The source inventory covers 42 XPM entries in src/icons.h. The editor uses an empty area for the blank entry. The hashes cover the original Git bytes and the decoded RGBA8 pixels in row order. Transparent pixels have zero RGB values.",
   "fugue_1x_sha256": {
     "color-swatch.png": "b69d9083ee657128fa0b978ab89cb3c00cc935e7efb0f45ae3c909f200f95736",
     "color.png": "be66766c6ccd2950bd0f8a3fef1d6e09c4abc6b3d8f7c7a2b9b1ad9a655db3bf",
@@ -79,7 +79,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/document.png"
       }
     },
@@ -96,7 +96,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_components": [
           {
             "file": "icons/folder-open-document.png",
@@ -123,7 +123,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_components": [
           {
             "file": "icons/blue-folder-open-document.png",
@@ -150,7 +150,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/arrow-circle.png"
       }
     },
@@ -167,7 +167,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/disk-black.png"
       }
     },
@@ -184,7 +184,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/image-export.png"
       }
     },
@@ -198,11 +198,11 @@
       "last_changed_commit": "e0a2d6c8ce21c82e2282328f0a9dd64d74f9b3b6",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -215,11 +215,11 @@
       "last_changed_commit": "e0a2d6c8ce21c82e2282328f0a9dd64d74f9b3b6",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -235,7 +235,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/grid.png"
       }
     },
@@ -252,7 +252,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/grid.png"
       }
     },
@@ -269,7 +269,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/ruler.png"
       }
     },
@@ -286,7 +286,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/magnifier-zoom-in.png"
       }
     },
@@ -303,7 +303,7 @@
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -319,7 +319,7 @@
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -335,7 +335,7 @@
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -351,7 +351,7 @@
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -364,11 +364,11 @@
       "last_changed_commit": "316336ed877cb1c6c4d4f6d549cf960629d9fce1",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -381,11 +381,11 @@
       "last_changed_commit": "19eb0d0aaeabb7ce1730a82d595ed23c67b61347",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -400,8 +400,8 @@
       "distribution": {
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
-        "source": "Rangi/Polished Map geometric priority zigzag; plusplus d090450b5649b5cfcc7645884d44f6414c3f0a96, master 0a627967a3ff6e68ca062aef69184065e16a4efe",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance; all 252 opaque RGB pixels match the 16x16 priority overlay"
+        "source": "Rangi, Polished Map priority pattern. Polished Map++ d090450b5649b5cfcc7645884d44f6414c3f0a96, master 0a627967a3ff6e68ca062aef69184065e16a4efe",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. All 252 opaque pixels match the 16 × 16 priority pattern."
       }
     },
     {
@@ -414,11 +414,11 @@
       "last_changed_commit": "2899e94ae83d7e23f025185e7acc61b28095880b",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -431,11 +431,11 @@
       "last_changed_commit": "4fc39b25b79ec755af45f7b9f7a0942b996ebc4c",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -448,11 +448,11 @@
       "last_changed_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -465,11 +465,11 @@
       "last_changed_commit": "4fc39b25b79ec755af45f7b9f7a0942b996ebc4c",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -485,9 +485,9 @@
         "license": "LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "provenance_commit": "e894ac84fa4dd3fe021ea63d0fd9483fbac37c02",
-        "provenance_note": "Geometric plus-minus drawing introduced with the blockset resize interface; pinned source is byte-identical to that introduction. History identifies no separate external asset or font source. See the component audit in docs/assets.md."
+        "provenance_note": "The original blockset resize control introduced this plus and minus symbol. The source bytes are the same. Its history gives no separate image or font source. See docs/assets.md."
       }
     },
     {
@@ -503,7 +503,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/arrow-in-out.png"
       }
     },
@@ -517,11 +517,11 @@
       "last_changed_commit": "99ecbf76493ccc4251302ca6cf39e827cc6a56a2",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -534,11 +534,11 @@
       "last_changed_commit": "923d3384287e1302baf67bd9eb08702e39505ba2",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -556,7 +556,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/puzzle.png"
       }
     },
@@ -570,11 +570,11 @@
       "last_changed_commit": "923d3384287e1302baf67bd9eb08702e39505ba2",
       "overlong_rows_zero_based": [],
       "distribution": {
-        "license_basis": "Upstream repository LGPL-3.0-only; separate underlying artwork origins are not established",
+        "license_basis": "The repository uses LGPL-3.0-only. The original source of the artwork is uncertain.",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "selection": "User requested the original upstream artwork with upstream attribution on 2026-10-29",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "selection": "The project kept the original artwork and credits on 2026-10-29.",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -590,7 +590,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_components": [
           {
             "file": "icons/folder-open-document.png",
@@ -619,7 +619,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/light-bulb.png"
       }
     },
@@ -636,7 +636,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/document-copy.png"
       }
     },
@@ -653,7 +653,7 @@
         "license": "CC-BY-3.0 AND LGPL-3.0-only",
         "notice": "crates/gui/assets/icons/NOTICE.md",
         "source": "Polished Map by Rangi42/Rangi and contributors",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance",
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time.",
         "fugue_original": "icons/clipboard-paste.png"
       }
     },
@@ -672,7 +672,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -690,7 +690,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -708,7 +708,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -726,7 +726,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -744,7 +744,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -762,7 +762,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -780,7 +780,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     },
     {
@@ -798,7 +798,7 @@
         "source": "Polished Map by Rangi42/Rangi and contributors",
         "introduced_commit": "2086e18550ecfe88c764591eab2b56a015e7e87c",
         "dark_recolor_commit": "530c963158fceb9d4836363d6d5e39d51019b616",
-        "changes_in_ng": "Unchanged XPM plus decoded RGBA8; runtime disabled appearance"
+        "changes_in_ng": "The source keeps the XPM and its RGBA8 pixels. The editor calculates disabled colors at run time."
       }
     }
   ]

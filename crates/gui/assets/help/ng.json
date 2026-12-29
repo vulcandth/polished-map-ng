@@ -148,7 +148,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Inspired by ",
+        "text": "The original editor took its design from ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -164,7 +164,7 @@
         "link": "https://github.com/yenatch/crowdmap"
       },
       {
-        "text": " (now defunct), but implemented with Rust and ",
+        "text": ". Polished Map NG uses Rust and ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -180,7 +180,7 @@
         "link": "https://github.com/emilk/egui"
       },
       {
-        "text": ", and with more functions for graphics editing.",
+        "text": ". It includes tools to edit graphics.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -225,7 +225,7 @@
         "link": "https://github.com/vulcandth/polished-map-ng/blob/main/LICENSE.md"
       },
       {
-        "text": " license. Artwork and fonts retain their separate notices.",
+        "text": " license. Artwork and fonts keep their own notices.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -242,7 +242,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Polished Map NG displays and edits .blk and .ablk map files. It supports the following ways to open a file:",
+        "text": "Polished Map NG displays and edits .blk and .ablk map files. You can open a file in these ways.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -263,7 +263,7 @@
         "link": null
       },
       {
-        "text": " Double-click a .blk or .ablk file if you have associated that extension with Polished Map NG in your operating system. Development packages do not install file associations.",
+        "text": " If your system associates the extension with Polished Map NG, double-click a .blk or .ablk file. Development packages do not install file associations.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -284,7 +284,7 @@
         "link": null
       },
       {
-        "text": " Open {{app}} and select the File → Open… menu item.",
+        "text": " Open {{app}}. Select the File → Open… menu item.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -305,7 +305,7 @@
         "link": null
       },
       {
-        "text": " Open {{app}} and click the Open toolbar button.",
+        "text": " Open {{app}}. Click the Open toolbar button.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -326,7 +326,7 @@
         "link": null
       },
       {
-        "text": " Open {{app}} and press {{cmd}}+O.",
+        "text": " Open {{app}}. Press {{cmd}}+O.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -392,7 +392,7 @@
         "link": null
       },
       {
-        "text": " Pass the .blk filename as an argument to polished-map-ng.exe:\n",
+        "text": " Give polished-map-ng.exe the .blk or .ablk filename.\n",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -424,7 +424,7 @@
         "link": null
       },
       {
-        "text": " Pass the filename to the executable:\n",
+        "text": " Pass the filename to the executable.\n",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -456,7 +456,7 @@
         "link": null
       },
       {
-        "text": " Pass the filename to the application executable:\n",
+        "text": " Pass the filename to the application executable.\n",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -480,7 +480,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "You can include a map's size and tileset in its filename as ",
+        "text": "You can include the map size and tileset in its filename as ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -544,7 +544,7 @@
         "link": null
       },
       {
-        "text": ".blk; for instance, NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.",
+        "text": ".blk. Examples are NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -557,7 +557,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Otherwise Polished Map NG will try to guess a map's size and tileset from the assembly code. This can fail if the map and tileset filenames do not exactly correspond to their constants in the code. Then you'll just have to enter the size and tileset yourself.",
+        "text": "Polished Map NG also looks for the map size and tileset in the assembly code. A filename can differ from the corresponding constant in the code. If the editor cannot find the size or tileset, enter the missing information.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -570,7 +570,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Check the detected size, tileset, roof and Project options when creating or opening a map. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, flips and priority separately for each use of a tile in a block.",
+        "text": "When you create or open a map, examine the size, tileset, roof and Project options. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, bank, flips and priority for each use of a tile in a block.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -583,7 +583,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Tools → Change Tileset lets you switch between these formats. If you do, use File → Save As to save the map. Changing tilesets does not convert your tileset files or update map headers.",
+        "text": "Tools → Change Tileset lets you switch between these formats. If you change the format, use File → Save As to save the map. The editor does not convert your tileset files or update map headers.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -596,7 +596,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Monochrome is detected automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. Controls for the other format are disabled:",
+        "text": "The editor detects monochrome automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. The editor disables the controls for the other format.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -633,7 +633,7 @@
         "link": "https://github.com/pret/pokered"
       },
       {
-        "text": ". Tile Priority is disabled for these tilesets.",
+        "text": ". The editor disables Tile Priority for these tilesets.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -654,7 +654,7 @@
         "link": null
       },
       {
-        "text": " Allow tiles to have priority over sprites. ",
+        "text": " Let tiles take priority over sprites. In ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -670,7 +670,7 @@
         "link": "https://github.com/pret/pokecrystal"
       },
       {
-        "text": "'s *_palette_map.asm files only assign a color to each tile. ",
+        "text": ", the *_palette_map.asm files assign only a color to each tile. ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -686,7 +686,7 @@
         "link": "https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors"
       },
       {
-        "text": " explains how to make them assign priority attributes as well. This option is necessary to correctly save the *_palette_map.asm files.",
+        "text": " explains how to make them assign priority attributes as well. To save priority attributes in these files, select this option.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -707,7 +707,7 @@
         "link": null
       },
       {
-        "text": " Allow all 256 tile IDs from $00 to $FF. ",
+        "text": " Use all 256 tile IDs from $00 to $FF. ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -723,7 +723,7 @@
         "link": "https://github.com/pret/pokecrystal"
       },
       {
-        "text": "'s tileset graphics have tiles for IDs $00 to $5F, then skip $60 to $7F and continue from $80 to $DF, with $E0 to $FF unused. ",
+        "text": " uses tiles $00 to $5F and $80 to $DF. It skips $60 to $7F and leaves $E0 to $FF unused. ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -739,7 +739,7 @@
         "link": "https://github.com/pret/pokecrystal/wiki/Expand-tilesets-from-192-to-255-tiles"
       },
       {
-        "text": " explains how to use all the IDs for map tiles except $7F, which is used for spaces in text. This option is necessary for projects that use classic per-tile palettes with larger tilesets.",
+        "text": " explains how to use all the IDs for map tiles except $7F. Text uses $7F for spaces. This option is necessary for projects that use classic per-tile palettes with larger tilesets.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -760,7 +760,7 @@
         "link": null
       },
       {
-        "text": " Allow as many tile IDs as the GBC hardware will support. VRAM has two banks, 0 and 1, each of which allows 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F, with $0:80-FF used for font tiles and $1:80-FF for NPCs' walking sprites. If your project is modified to use any of $80-FF for map tiles, this option will let you do so.",
+        "text": " Use up to 512 tiles. GBC video memory has two banks, 0 and 1. Each bank has 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F. Font tiles can use $0:80-FF and NPC sprites can use $1:80-FF. If your project uses the upper ranges for map tiles, select this option.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -781,7 +781,7 @@
         "link": null
       },
       {
-        "text": " The first 128 tiles in the tileset graphic load into $0:00-7F; the next 128 load into $1:00-7F. Polished Map NG expects an extra 128 after that to load into $1:80-FF, and a further 128 into $0:80-FF, since that's what Polished Crystal does. This option will swap them so $0:80-FF comes before $1:80-FF.",
+        "text": " The first 128 tiles in the tileset graphic load into $0:00-7F. The next 128 load into $1:00-7F. The next 128 load into $1:80-FF. The last 128 load into $0:80-FF. Polished Crystal uses this sequence. This option puts $0:80-FF before $1:80-FF.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -802,7 +802,7 @@
         "link": null
       },
       {
-        "text": " pokecrystal loads two pairs of ROOF colors per map group by default: one for Morn + Day, one for Night. If your project is modified to use different ROOF colors (such as by ",
+        "text": " By default, pokecrystal loads two pairs of ROOF colors for each map group. One pair is for Morn + Day and the other is for Night. If ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -810,7 +810,7 @@
         "link": null
       },
       {
-        "text": "making evening the fourth time of day",
+        "text": "evening is the fourth time of day",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -818,7 +818,7 @@
         "link": "https://github.com/pret/pokecrystal/wiki/Make-evening-the-fourth-time-of-day"
       },
       {
-        "text": ", with its own third pair of Custom colors), this option will let you choose which palettes they load into.",
+        "text": ", the project can add a third pair for Custom colors. Select the sequence that your project uses.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -839,7 +839,7 @@
         "link": null
       },
       {
-        "text": " Automatically loads the .asm file corresponding to the map if one exists. For example, if you open maps/PalletTown.blk, then this option will automatically try to load maps/PalletTown.asm (for pokecrystal-based projects) or data/maps/objects/PalletTown.asm (for pokered).",
+        "text": " The editor looks for the .asm file for the map. For maps/PalletTown.blk, the usual path in pokecrystal is maps/PalletTown.asm. In pokered, the path is data/maps/objects/PalletTown.asm.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -860,7 +860,7 @@
         "link": null
       },
       {
-        "text": " Automatically loads a .pal file associated with the map if one exists. Association is based on the map, landmark, or tileset. For example, if you open maps/IcePath1F.blk with the tileset gfx/tilesets/ice_path.png and the landmark in data/maps/maps.asm for IcePath is ICE_PATH, then this option will automatically load maps/IcePath1F.pal (corresponding to the map), or else gfx/tilesets/ice_path.pal (the landmark), or else gfx/tilesets/ice_path.pal (the tileset). You can also use Data → Load Palettes… to manually load any such .pal file.",
+        "text": " The editor looks for a .pal file for the map, landmark or tileset, in that order. For example, open maps/IcePath1F.blk with the tileset gfx/tilesets/ice_path.png. For the landmark ICE_PATH in data/maps/maps.asm, the landmark and tileset filenames are the same. The editor tries maps/IcePath1F.pal first, then gfx/tilesets/ice_path.pal. You can also use Data → Load Palettes… to load a .pal file manually.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -881,7 +881,7 @@
         "link": null
       },
       {
-        "text": " Automatically loads colors for the ROOF palette of the map's group, if the group was detected from constants/map_constants.asm and the roof palettes are defined in gfx/tilesets/roofs.pal (or tilesets/roof.pal for backwards compatibility with older pokecrystal versions). You can also use Data → Load Roof Colors to do this manually.",
+        "text": " The editor loads ROOF colors for the current outdoor map group. It looks for the group in constants/map_constants.asm and the colors in gfx/tilesets/roofs.pal. Older projects can use tilesets/roof.pal. You can also use Data → Load Roof Colors to do this manually.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -923,7 +923,7 @@
         "link": null
       },
       {
-        "text": " Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold {{cmd}} and do the same to copy. You can still drop a map file onto the map area when this option is off.",
+        "text": " This option applies to sidebar blocks, tiles in Edit Tileset and Edit Roof, and colors in the palette editor. Left-click and drag one item onto another to swap them. To copy, hold {{cmd}} during the drag. When this option is off, you can drop a map file onto the map area.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -944,7 +944,7 @@
         "link": null
       },
       {
-        "text": " The overworld map block buffer in WRAM stores the entire current map, padded by 3 blocks on each side. Polished Map NG warns you if you save a map that would overflow this buffer. If your project modifies the buffer size, this option will let you configure the warning.",
+        "text": " The map buffer in WRAM stores the current map with 3 more blocks on each side. Polished Map NG warns you if you save a map that exceeds this buffer. If your project uses a different buffer size, change the limit here.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -974,7 +974,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Use Ctrl+Shift+T to change tilesets and Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.",
+        "text": "Use Ctrl+Shift+T to change tilesets. Use Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -991,7 +991,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.",
+        "text": "The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets. Use Shift+Command+F to change roofs. Command+H hides the application.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1007,7 +1007,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. Canceling partway through leaves earlier saves in place. Use File → Save Map to save just the map.",
+        "text": "File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. If you cancel, earlier saves stay in place. Use File → Save Map to save only the map.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1033,7 +1033,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.",
+        "text": "View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, in the two banks when applicable. Scripts and other maps can use these blocks or tiles.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1046,7 +1046,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "File → Print copies the map as an image or exports a PNG. Choose Grid, IDs, Priority, Events and Warp IDs independently of the View menu.",
+        "text": "File → Print copies the map as an image or exports a PNG. Select Grid, IDs, Priority, Events and Warp IDs independently of the View menu.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1059,7 +1059,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose four blocks per row like the sidebar, 16 per row (the default), or groups of four that wrap to the right after 16 rows. Print Blockset remembers its layout, Grid and IDs separately from Print, even if you cancel.",
+        "text": "File → Print Blockset lets you copy all blocks as one image or export a PNG. You can show the grid and block IDs. The default layout has 16 blocks per row. The two other layouts have four blocks per row, as in the sidebar. One starts a new group to the right after 16 rows. Print Blockset keeps its own layout, Grid and IDs after Cancel.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1072,7 +1072,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{redo}} to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.",
+        "text": "When the map has focus, press Tab to switch between Blocks and Events. Use {{cmd}}+Z to undo an edit. Use {{redo}} to redo it. A complete stroke counts as one edit. The history includes map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. A save of an asset ends its undo history.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1085,7 +1085,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "File → Export Tilemap writes tile IDs in rows, with each block expanded to four tiles across and four down. For attributed maps, each ID is followed by its attribute byte.",
+        "text": "File → Export Tilemap writes tile IDs in rows. Each block gives four tiles across and four down. For attributed maps, the attribute byte follows each ID.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1098,7 +1098,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "When you quit with unsaved changes, resolve any palette exports first. Choose Save and Exit to write all modified files, Discard and Exit to lose the remaining changes, or Cancel to continue editing.",
+        "text": "When you quit with unsaved changes, export or discard the palette changes first. Save and Exit writes the other changes. Discard and Exit discards the remaining changes. Cancel lets you continue to edit.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1111,7 +1111,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Help → Check for Updates checks GitHub on request. You can download the package for your system and install it yourself.",
+        "text": "Help → Check for Updates checks GitHub on request. You can download the package for your system. Install the update manually.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1124,7 +1124,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The sidebar array uses the mouse:",
+        "text": "The sidebar array uses these mouse controls.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1202,7 +1202,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The map area also uses the mouse, but it depends on the Mode. In Blocks mode ({{cmd}}+Shift+B or the toolbar's Headbutt tree button):",
+        "text": "The mouse controls in the map area depend on the mode. Select Blocks mode ({{cmd}}+Shift+B or the Headbutt tree button on the toolbar).",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1306,7 +1306,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "And in Events mode ({{cmd}}+Shift+E or the toolbar's Kris button):",
+        "text": "For events, select Events mode ({{cmd}}+Shift+E or the Kris button on the toolbar).",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1358,7 +1358,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data → Reload Event Script or {{cmd}}+R.",
+        "text": "Double-click an event to open the .asm file in the system application for .asm files. After you edit and save the file, use Data → Reload Event Script or {{cmd}}+R to reload it.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1384,7 +1384,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Shift and left-click a warp event to open the map it warps to. The map's filename is guessed from the warp event's constant. For example, a warp to UNION_CAVE_B1F will try to open UnionCaveB1F.blk or UnionCaveB1F.ablk, using the current map's extension.",
+        "text": "Hold Shift and left-click a warp event to open its destination map. The editor uses the warp constant and the current map extension to find the file. For example, a warp to UNION_CAVE_B1F can open UnionCaveB1F.blk or UnionCaveB1F.ablk.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1397,7 +1397,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.",
+        "text": "Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}). The map scale goes from 100% to 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar has a maximum scale of 200%.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1410,7 +1410,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The arrow keys, or the mouse's scrolling function if it has one, will scroll the sidebar array or the map area (whichever one the cursor is over).",
+        "text": "Move the pointer over the sidebar or map area. Use the arrow keys or the mouse wheel to scroll that area.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1475,7 +1475,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "In Block mode, you can view and edit the map's blocks. In Event mode, you can view and edit the map's events (NPCs, warps, signs, etc). Events are also visible in Block mode if View → Show Events is checked.",
+        "text": "In Blocks mode, you can view and edit the blocks on the map. In Events mode, you can view and edit NPCs, warps, signs and other events. If you select View → Show Events, you can also see events in Blocks mode.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1505,7 +1505,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The block editor window has some simple mouse controls:",
+        "text": "The block editor window has these mouse controls.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1557,7 +1557,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "And some more complex ones for placing multiple tiles at once, with the selected tile as the top-left:",
+        "text": "To place multiple tiles at once, use the selected tile as the top-left tile.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1622,7 +1622,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.",
+        "text": "Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square. The rows go in reverse order.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1635,7 +1635,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.",
+        "text": "Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square. The rows go in reverse order.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1661,7 +1661,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For attributed blocksets, when you place tiles, they use the currently selected attributes. The attributes are:",
+        "text": "In attributed blocksets, each tile that you place uses the selected attributes.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1724,7 +1724,7 @@
         "link": null
       },
       {
-        "text": " Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) {{alt}}+P will toggle this.",
+        "text": " Display the tile above sprites, such as NPCs and the player. The lightest hue is transparent to sprites. {{alt}}+P changes this setting.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1745,23 +1745,7 @@
         "link": null
       },
       {
-        "text": " The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the ",
-        "bold": false,
-        "italic": false,
-        "mono": false,
-        "small": false,
-        "link": null
-      },
-      {
-        "text": "N",
-        "bold": false,
-        "italic": true,
-        "mono": false,
-        "small": false,
-        "link": null
-      },
-      {
-        "text": "th palette.",
+        "text": " Select a palette for this tile. Use TEXT for menus and text boxes only. {{alt}}+1 through {{alt}}+8 select the corresponding palette.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1774,7 +1758,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Selecting the X or Y flip attributes also affects placement of multiple tiles at once with {{cmd}}/{{alt}}/Shift, so large symmetrical designs can be placed more easily.",
+        "text": "The X and Y flip attributes also apply to patterns of multiple tiles with {{cmd}}/{{alt}}/Shift. You can use these attributes to make symmetrical designs.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1787,7 +1771,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value. Tab and Shift+Tab select the next or previous collision value so you can type over it.",
+        "text": "In pokecrystal projects, you can also edit the collision values of the four quadrants of a block. The editor supports binary collision.bin files and assembly collision.asm files. If the project defines collision constants, click a field to see the choices. Enter part of a name to shorten the list. Use the arrow keys and Enter to select a value, or type your own value. Tab and Shift+Tab select the next or previous collision value for replacement.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1804,7 +1788,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:",
+        "text": "The tileset editor ({{cmd}}+T or the green puzzle piece button) has mouse controls similar to the map editor.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1934,7 +1918,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.",
+        "text": "{{cmd}}+C copies a tile. {{cmd}}+V pastes it. {{cmd}}+X exchanges tiles. The same keys apply to blocks in the sidebar. Delete clears the graphics of a tile. For classic assets, it also sets the color to UNDEFINED.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1947,7 +1931,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The Copy and Paste buttons, or {{cmd}}+Shift+C and {{cmd}}+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)",
+        "text": "The Copy and Paste buttons use the system clipboard. You can also use {{cmd}}+Shift+C for Copy and {{cmd}}+Shift+V for Paste. The editor copies tile graphics in grayscale, as in the tileset PNG files. If you paste a color image, the editor converts it to four hues. For example, you can paste a tile from a full-color screenshot.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1973,7 +1957,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will set the current tile to use the ",
+        "text": "For classic assets, each tile has one palette. Use TEXT for menus and text boxes only. {{alt}}+1 through {{alt}}+8 select the corresponding palette for the current tile. The \"Priority (above sprites)\" checkbox sets the PRIORITY bit for a tile. Your project must support ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1981,23 +1965,7 @@
         "link": null
       },
       {
-        "text": "N",
-        "bold": false,
-        "italic": true,
-        "mono": false,
-        "small": false,
-        "link": null
-      },
-      {
-        "text": "th palette. The \"Priority (above sprites)\" checkbox sets the PRIORITY attribute bit for a tile so it will appear above sprites, including NPCs and the player; this is ",
-        "bold": false,
-        "italic": false,
-        "mono": false,
-        "small": false,
-        "link": null
-      },
-      {
-        "text": "a feature",
+        "text": "priority in its palette maps",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2005,7 +1973,20 @@
         "link": "https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors"
       },
       {
-        "text": " of projects that support priority in their per-tile palette maps. For attributed assets, the block editor controls each occurrence's palette, flips and priority; choosing a palette in the tileset editor only changes its preview.",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "For attributed assets, the block editor controls the palette, flips and priority of each tile in a block. A palette selection in the tileset editor changes only the preview.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2022,7 +2003,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Tilesets can be augmented by roofs. A roof is assumed to take up the nine tiles from $0A to $12. When a roof is loaded, it visibly affects the map and the block editor, but not the tileset editor. Thus you can edit the tileset without the loaded roof overwriting those nine tiles.",
+        "text": "A roof uses the nine tiles from $0A to $12. The map and the block editor show the roof. The tileset editor shows the tiles below the roof. You can edit these tiles without a change to the roof.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2035,7 +2016,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "When you open a map, Polished Map NG tries to select its roof from the project's roof and map-group tables. Check the selection and preview in Open options; if it cannot be detected, select the roof yourself. Projects with ",
+        "text": "When you open a map, Polished Map NG looks for its roof in the project tables. In Map Options, examine the selection and the preview. If necessary, select the roof manually. Projects with ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2051,7 +2032,7 @@
         "link": "https://github.com/pret/pokecrystal/wiki/Hard-coded-logic#tilesets-that-have-per-mapgroup-roofs"
       },
       {
-        "text": " may need a manual choice. Choosing a roof does not change the game's map headers.",
+        "text": " can make a manual choice necessary. A roof selection does not change the map headers.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2081,7 +2062,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The colors' exact appearance depends on the current palettes: MORN, DAY, NITE, DARK, INDOOR, or CUSTOM. The default set of palettes' colors is based on pokecrystal, but custom ones will be read from gfx/tilesets/bg_tiles.pal (or tilesets/bg.pal for backwards compatibility with older pokecrystal versions) if it exists.",
+        "text": "The current palette set (MORN, DAY, NITE, DARK, INDOOR or CUSTOM) determines the colors. The initial colors come from pokecrystal. For custom colors, the editor looks for gfx/tilesets/bg_tiles.pal or tilesets/bg.pal in older projects.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2094,7 +2075,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "When a map ",
+        "text": "For a map ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2110,7 +2091,7 @@
         "link": null
       },
       {
-        "text": ".blk or .ablk is opened with the tileset ",
+        "text": ".blk or .ablk with the tileset ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2126,7 +2107,7 @@
         "link": null
       },
       {
-        "text": ".png, Polished Map NG looks for a special palette file: first ",
+        "text": ".png, Polished Map NG looks for a special palette file. It checks ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2142,7 +2123,7 @@
         "link": null
       },
       {
-        "text": ".pal, then ",
+        "text": ".pal first, then ",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2190,7 +2171,7 @@
         "link": null
       },
       {
-        "text": ".pal. It loads the first one found. This is convenient for maps like Ice Path with custom palettes. This can be disabled via Options → Auto-Load Special Palettes.",
+        "text": ".pal. It loads the first file that it finds. Maps such as Ice Path can have custom palettes. To disable this search, clear Options → Auto-Load Special Palettes.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2216,7 +2197,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "The palette editor window ({{cmd}}+Shift+L or the toolbar's color swatch button) has some mouse controls:",
+        "text": "The palette editor ({{cmd}}+Shift+L or the color swatch button) has these mouse controls.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2268,7 +2249,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.",
+        "text": "You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. The display of this value does not change your six-digit RGB color.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2281,7 +2262,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.",
+        "text": "{{cmd}}+C copies a color. {{cmd}}+V pastes it. {{cmd}}+X exchanges colors. The same keys apply to blocks and tiles in their editors.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2294,7 +2275,28 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Use Data → Export Palettes to save your colors separately from File → Save. You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.",
+        "text": "Use Data → Export Palettes to save your colors separately from File → Save. You can export all the edited palettes to one .pal file.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Caution",
+        "bold": true,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      },
+      {
+        "text": " — Do not replace an existing project file with the complete export. You can lose other colors. Copy only the necessary palettes. For example, bg_tiles.pal defines MORN, DAY, NITE and INDOOR palettes and separate WATER colors for MORN/DAY and NITE. The file ice_path.pal defines a CUSTOM palette.",
         "bold": false,
         "italic": false,
         "mono": false,

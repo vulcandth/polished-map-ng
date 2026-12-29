@@ -2,13 +2,12 @@
 targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
 
 [advisories]
-# Transitive Linux D-Bus crates were merged into zbus 6. eframe/accesskit still
-# require zbus 5. These maintenance notices are not vulnerability suppressions.
-# Review with every eframe update and no later than 2026-12-01.
+# AccessKit and dark-light use zbus 5 on Linux. These three maintenance
+# notices cover functions that moved to zbus 6. See GitHub issue #186.
 ignore = [
-  { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6; transitive accesskit/rfd migration pending; review 2026-12-01" },
-  { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; transitive accesskit migration pending; review 2026-12-01" },
-  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; transitive accesskit/rfd migration pending; review 2026-12-01" },
+  { id = "RUSTSEC-2026-0370", reason = "Linux dependencies still require zvariant with zbus 5. See #186." },
+  { id = "RUSTSEC-2026-0371", reason = "Linux dependencies still require zbus_names with zbus 5. See #186." },
+  { id = "RUSTSEC-2026-0372", reason = "Linux dependencies still require zvariant_derive with zbus 5. See #186." },
 ]
 
 [licenses]

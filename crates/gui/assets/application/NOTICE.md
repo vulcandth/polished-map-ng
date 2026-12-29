@@ -1,29 +1,24 @@
-# Application cherry-tree artwork
+# Application artwork
 
-The maintainer supplied `cherry-tree-32.png` and `cherry-tree-48.png` on
-November 15, 2026 and explicitly selected them to replace the application icon.
-They are preserved byte-for-byte from the two attached PNGs. Their SHA-256
-values are pinned in `tools/application_assets.py`.
+The maintainer supplied `cherry-tree-32.png` and `cherry-tree-48.png` on November 15, 2026.
+Polished Map NG keeps the supplied PNG bytes.
+Sylvie (Rangi42) supplied the gamma-correct reduction `cherry-tree-16.png` in [issue #59](https://github.com/vulcandth/polished-map-ng/issues/59).
+`tools/application_assets.py` gives the SHA-256 hashes of the three files.
 
-`cherry-tree-16.png` is Sylvie’s gamma-correct reduction of the selected tree,
-supplied in [issue #59](https://github.com/vulcandth/polished-map-ng/issues/59).
-The native 16-pixel Windows frame reproduces her PNG pixels. Mac frames use
-the 32- and 48-pixel sources. Only the grass corners are masked to fit the
-rounded tile, with transparent space outside it for the application switcher.
+The Windows ICO contains frames of 16, 24, 32, 48, 64, 128 and 256 pixels.
+The 16, 32 and 48 pixel frames keep the supplied pixels.
+The other sizes use nearest-neighbor scaling of one complete tree.
+The 64 × 64 window icon uses the 32 × 32 image at twice its size.
+The About image uses the 48 × 48 source.
 
-These are supplied artwork, not newly drawn NG code. This selection does not
-establish an independent copyright license or change underlying artwork rights.
-Retain the upstream attribution and origin limitations in
-[the artwork notice](../artwork/NOTICE.md) and `docs/assets.md` in the matching source archive.
-No other project/game graphics are included by this selection.
+The Mac frames use the 32 and 48 pixel images.
+A mask gives the grass rounded corners. A transparent margin leaves space for the application switcher.
+The Polished Map ICO stays in the source for reference.
 
-`tools/application_assets.py --write` (Pillow 11.2.1) generates a Windows ICO
-with 16/24/32/48/64/128/256-pixel frames, macOS ICNS, Linux PNG, a 64-pixel
-window fallback and the 48-pixel About image. The supplied 16/32/48-pixel frames
-are exact; other sizes resample a single complete image with nearest-neighbor
-scaling. The 64-pixel image is a 2× enlargement of the 32-pixel tree, not the
-old upstream frame containing four trees. The original upstream artwork stays
-unchanged in `../artwork` as provenance evidence and for other dialog images.
+The selection of these images does not establish a license or change the underlying artwork rights.
+Keep the [Polished Map artwork notice](../artwork/NOTICE.md) and the source record in `docs/assets.md`.
+The selection does not include other game graphics.
 
-`hashes.json` records generated files. Verification needs only Python's standard
-library. Regeneration also decodes and checks the ICO and ICNS frames.
+`hashes.json` records the output files, including the Linux icon.
+Run `python tools/application_assets.py` to test the files with the Python standard library.
+To regenerate the files with `--write`, use Pillow 11.2.1. This operation also checks the ICO and ICNS frames.

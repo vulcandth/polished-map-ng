@@ -407,7 +407,7 @@ pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
             }
             let doc = input.open()?;
             doc.metadata().root.as_deref().ok_or_else(|| {
-                Failure::new("root_required", "no ancestor Makefile found; supply --root")
+                Failure::new("root_required", "No project root found. Supply --root.")
             })?;
             let tileset = tileset
                 .as_deref()

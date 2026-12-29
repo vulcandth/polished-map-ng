@@ -1,199 +1,250 @@
-# Experimental CLI guide
+# Experimental command line
 
-Build and run instructions are in [INSTALL.md](../INSTALL.md). The Rust API and
-JSON responses are experimental; stabilization is objective 4 of the
-[roadmap](roadmap.md). Run a subcommand with `--help` for its complete options.
-Map and asset commands use classic storage. They do not yet expose automatic
-format detection or per-occurrence attribute editing. Event commands recognize
-the full editor catalog independently of map storage.
+The `polished-map` command-line interface (CLI) works without a window, display server or GPU.
+Map and graphics commands use classic storage. Event commands use the full event catalog.
+The CLI cannot edit attributed block files. See [compatibility](compatibility.md) for the file formats.
 
-Examples use placeholder paths and hashes: substitute values from your project
-and the corresponding inspection or preview response.
-
-## Maps and rendering
+Use [INSTALL.md](../INSTALL.md) to install or build the CLI.
+The examples assume that `polished-map` is on your search path.
+In a Git checkout, you can replace `polished-map` with `cargo run -p polished-map-cli --locked --`.
 
 ```text
-cargo run -p polished-map-cli -- create --root path/to/project --width 20 --height 18 --output path/to/project/maps/New.20x18.blk --apply
-cargo run -p polished-map-cli -- inspect path/to/Map.blk --width 20 --height 18
-cargo run -p polished-map-cli -- render path/to/pokecrystal/maps/NewBarkTown.blk --output map.png
-cargo run -p polished-map-cli -- render path/to/pokecrystal/maps/NewBarkTown.blk --output print.png --print-grid --print-ids --print-events --print-warp-ids
-cargo run -p polished-map-cli -- render path/to/pokecrystal/maps/NewBarkTown.blk --palette nite --output night.png
-cargo run -p polished-map-cli -- render path/to/pokecrystal/maps/NewBarkTown.blk --roof violet --output violet-roof.png
-cargo run -p polished-map-cli -- edit path/to/Map.blk --width 20 --height 18 --commands edits.json
-cargo run -p polished-map-cli -- edit path/to/Map.blk --width 20 --height 18 --commands edits.json --apply
-cargo run -p polished-map-cli -- render path/to/Map.20x18.johto.blk --root path/to/project --tileset johto --output map.png
-cargo run -p polished-map-cli -- save-as path/to/Imported.map --width 20 --height 18 --output path/to/Imported.20x18.blk --apply
+polished-map --help
+polished-map edit --help
 ```
 
-Example `edits.json`: `[{"op":"paint","points":[{"x":2,"y":3}],"block":7}]`.
+## Input and output
 
-Resize example: `[{"op":"resize","width":21,"height":19,"anchor":"center"}]`.
-All nine anchors are supported; new cells use block zero and resizing clears
-map history. Update project dimension constants and filename dimensions separately.
+Replace the sample paths and asset names with those of a project copy.
+Save each example array as a UTF-8 JSON file with the specified name.
+The limit for a command file is 4 MiB.
 
-PNG loading follows the original platform's behavior. All platforms discard the
-low byte of 16-bit samples; Windows additionally clears RGB for fully transparent
-expanded RGBA pixels, while Linux/macOS retain it. For reproducible automation,
-pass `--png-platform unix` or `--png-platform windows` to `render`,
-`inspect-tileset`, `edit-tileset`, `inspect-roof` or `edit-roof`. The default is
-the current host. JSON results report the resolved `png_platform`; tileset/roof
-preflight hashes include it, so preview and apply must use the same choice.
-Rust callers use `ClassicGraphicsOptions::png_platform` or
-`RoofDocument::open_in_project_with_png_platform`.
+A successful command returns a JSON object with `schema_version`, `ok: true` and `result`.
+An execution error gives `ok: false`, `error.code` and `error.message`.
+The current schema version is 1. The interface is experimental.
+Help and argument errors use text. Examine the exit status before you read JSON.
 
-`render` defaults to plain pixels. Print overlays are independent:
-`--print-grid`, `--print-ids`, `--print-priority`, `--print-events` and
-`--print-warp-ids` (warp IDs require `--print-events`). `--print-hex` controls block IDs; warp IDs retain the event's
-coordinate base. `--print-dark` selects the dark grid color. Events are discovered
-in project order (`maps`, `SXY`, `data/maps/objects`, `data/mapObjects`), then
-beside the map. Supply `--events-file` with `--print-events` to override discovery.
-Labels use installed bold fonts, without a window or GPU. Supply both
-`--print-mono-font` and `--print-sans-font` with TTF/OTF files to select explicit
-faces (the CLI uses face zero; the Rust API also accepts collection indices and
-validated variable-font coordinates). Print shares the editor's font policy;
-GUI jobs retain the startup faces. JSON identifies the fonts, instance coordinates
-and explicit substitutions. Windows currently substitutes Arial Bold for the
-reference's synthetic Microsoft Sans Serif Bold; native synthesis is unfinished.
-Linux system discovery requires
-Fontconfig and installed fonts; explicit font data bypasses discovery. Native
-font rasterization parity is still pending. New PNG exports are staged and never
-replace an existing destination, including one created during rendering.
-Edit defaults to preview; `--apply` writes after all commands validate. `--expected-hash`
-can require the original hash from `inspect`. JSON responses are experimental until
-objective four. Map saving currently affects only the map file.
+### Preview an edit
 
-`create` and `save-as` also default to preview. Replacing an existing destination
-requires `--expected-output-hash` from the preview response. New Map starts dirty
-in memory and Save opens Save As. ASM imports always save to a binary `.blk` copy.
+1. Inspect the file. Examine the dimensions, IDs or event indices.
+2. Run the edit command without `--apply`.
+3. Examine the result and any output paths.
+4. Replace the hash placeholder in the example with the applicable result value.
+5. Run the same command with `--apply` and the hash options.
+
+A preview changes no files. The table gives the input check for each write.
+
+| Command | Value for `--expected-hash` |
+|---|---|
+| `edit` | Optional. Use `result.map.content_hash` from `inspect`. |
+| `edit-blockset` | Optional. Use `result.content_hash` from `inspect-blockset`. |
+| `edit-tileset`, `edit-roof`, `edit-palettes` | Required for a write. Use `result.previous_hash` from the preview. |
+| `edit-events` | Required for a write. Use `result.previous_hash` from the preview or `result.edit_hash` from inspection. |
+
+For `create`, `save-as` and explicit output files, examine `result.previous_output_hash`.
+To replace an existing destination, supply that value with `--expected-output-hash`.
+An output hash does not check the input file.
+If a conflict occurs, inspect the files again before a new preview.
+
+## Maps
+
+The examples use a 4 × 4 map and a tileset with block ID 1.
+The filename gives the dimensions and tileset.
+If the editor cannot find the dimensions, supply `--width` and `--height` in blocks.
+
+Save this example as `edits.json`.
+
+```json
+[{"op":"paint","points":[{"x":2,"y":3}],"block":1}]
+```
+
+```text
+polished-map inspect Town.4x4.demo.blk
+polished-map edit Town.4x4.demo.blk --commands edits.json
+polished-map edit Town.4x4.demo.blk --commands edits.json --apply --expected-hash MAP_HASH
+```
+
+Other map operations are `fill`, `replace`, `swap` and `resize`.
+For a resize, use a command such as `{"op":"resize","width":5,"height":4,"anchor":"center"}`.
+The nine anchors control the position of the old map.
+New cells contain block 0.
+A CLI map edit changes only the map file.
+Also examine event positions, dimension constants and dimensions in the filename.
+
+### Create a map or save a copy
+
+```text
+polished-map create --root . --width 4 --height 4 --output New.4x4.blk
+polished-map save-as Town.4x4.demo.blk --output Copy.4x4.demo.blk
+```
+
+Add `--apply` to write the file.
+Use `save-as` with a binary `.blk` destination for an assembly `.map` input.
+
+### Render a PNG image
+
+`render` writes a new PNG file immediately.
+It rejects an existing output path. Use a new path for each test.
+
+```text
+polished-map render Town.4x4.demo.blk --root . --tileset demo --output map.png
+polished-map render Town.4x4.demo.blk --root . --palette nite --roof demo --output night.png
+polished-map render Town.4x4.demo.blk --root . --print-grid --print-ids --print-events --events-file Town.asm --print-warp-ids --output print.png
+```
+
+| Option | Effect |
+|---|---|
+| `--allow-256` | Permits the expanded classic tile range. |
+| `--palette` | Selects `morn`, `day`, `nite`, `darkness`, `indoor` or `custom`. |
+| `--roof` | Selects a roof by name from `gfx/tilesets/roofs`. |
+| `--print-grid`, `--print-ids`, `--print-priority` | Adds each selected overlay. |
+| `--print-dark`, `--print-hex` | Selects the dark grid or hexadecimal block IDs. |
+| `--print-events` | Adds events. Use `--events-file` for an explicit script. |
+| `--print-warp-ids` | Adds warp IDs if events are visible. A warp keeps the number base of its coordinates. |
+
+For labels, the CLI looks for installed fonts. Linux uses Fontconfig.
+For reproducible results, supply `--print-mono-font` and `--print-sans-font` together.
+Each file must contain a suitable TTF or OTF face at index 0.
+The print result identifies the fonts and substitutions.
+
+### PNG input
+
+By default, the host determines PNG behavior.
+Use `--png-platform windows` or `--png-platform unix` for a specified result.
+The option applies to `render` and to tileset and roof commands.
+Keep the same value for the preview and the write.
+
+The decoder discards the low byte of each 16-bit sample.
+Windows mode sets RGB to zero for fully transparent pixels in expanded RGBA data.
+Unix mode keeps those RGB values. The result gives the selected `png_platform`.
 
 ## Blocksets and collisions
 
-Headless blockset commands support `set`, `paint`, `copy`, `swap`, `resize` and
-`set_collisions`. Use `--collisions path/to/collision.asm` (or `.bin`) to attach
-collision data. Copy/swap/resize carry that data with the block:
+Save this example as `blocks.json`.
+The brush uses a 2 × 2 pattern.
 
-```text
-cargo run -p polished-map-cli -- inspect-blockset path/to/johto_metatiles.bin
-cargo run -p polished-map-cli -- edit-blockset path/to/johto_metatiles.bin --commands blocks.json
-cargo run -p polished-map-cli -- edit-blockset path/to/johto_metatiles.bin --commands blocks.json --apply
+```json
+[{"op":"paint","block":0,"at":{"x":0,"y":0},"tile":0,"brush":{"ctrl":true}}]
 ```
 
-Example `blocks.json`:
-`[{"op":"paint","block":0,"at":{"x":0,"y":0},"tile":32,"brush":{"ctrl":true}}]`.
-Preview is the default. `--expected-hash` checks the input; `--output` saves a
-binary copy, requiring `--expected-output-hash` before overwriting an existing
-destination. Imported `.CEL` files require a binary copy so assembly is preserved.
+```text
+polished-map inspect-blockset data/tilesets/demo_metatiles.bin
+polished-map edit-blockset data/tilesets/demo_metatiles.bin --commands blocks.json --output copy.bin
+```
 
-Example collision command:
+The operations are `set`, `paint`, `copy`, `swap`, `resize` and `set_collisions`.
+For collision data, supply `--collisions` with the assembly or binary file.
+Copy, swap and resize also change the related collision rows.
+For a `.CEL` import, specify a binary output file.
+
+For assembly data, use a command such as
 `{"op":"set_collisions","block":0,"collision":{"format":"asm","values":["FLOOR","FLOOR","WALL","WALL"]}}`.
-Binary rows use `"format":"binary"` and four byte values. `--expected-collision-hash`
-checks collision input. Paired copies also require `--output-collisions`;
-overwrites require its `--expected-output-collision-hash` from preview.
+For binary data, use `"format":"binary"` with four byte values.
+
+- For an input check, use `--expected-collision-hash` with `result.collision_hash`.
+- For a paired copy, supply `--output` and `--output-collisions`.
+- To replace a collision file, use `--expected-output-collision-hash` with `result.previous_output_collision_hash`.
 
 ## Tilesets
 
-Headless tileset commands support `paint`, `fill`, `replace`, `swap_hues`,
-`palette`, `set`, `copy`, `swap`, `delete` and `import_rgb`:
+Save this example as `tiles.json` for a color tileset.
 
-```text
-cargo run -p polished-map-cli -- inspect-tileset johto --root path/to/project
-cargo run -p polished-map-cli -- edit-tileset johto --root path/to/project --commands tiles.json
-cargo run -p polished-map-cli -- edit-tileset johto --root path/to/project --commands tiles.json --apply --expected-hash HASH_FROM_PREVIEW
+```json
+[
+  {"op":"paint","tile":0,"points":[{"x":0,"y":0}],"hue":2},
+  {"op":"palette","tile":0,"palette":3}
+]
 ```
 
-Example `tiles.json`:
-`[{"op":"paint","tile":0,"points":[{"x":0,"y":0}],"hue":2},{"op":"palette","tile":0,"palette":3}]`.
-Hues are white=0, dark=1, light=2, black=3. Palette IDs are 0–7, with bit 7
-for priority. Preview returns the edited draft and every planned destination,
-byte count and hash. Apply requires `previous_hash` from preview (or
-`content_hash` from inspect), binding the inputs, destinations, block definitions
-and mode to the observed local paths. It is not a portable asset identifier or
-the hash of the unsaved draft. Use the same `--allow-256`/`--monochrome` flags
-for preview and apply.
+```text
+polished-map inspect-tileset demo --root .
+polished-map edit-tileset demo --root . --commands tiles.json
+polished-map edit-tileset demo --root . --commands tiles.json --apply --expected-hash TILE_HASH
+```
+
+The pixel operations are `paint`, `fill`, `replace`, `swap_hues` and `import_rgb`.
+The other operations are `palette`, `set`, `copy`, `swap` and `delete`.
+Hues 0, 1, 2 and 3 mean white, dark gray, light gray and black, in that sequence.
+Palette IDs are 0 to 7. Bit 7 sets priority.
+
+The preview gives the draft and `planned_outputs`.
+The hash includes the observed files, block definitions, paths and options.
+Keep `--allow-256`, `--monochrome` and the PNG mode the same for the write.
 
 ## Roofs
 
-Roof commands use file-order indices 0–8 (master slots $0A–$12), independent of
-the reversed GUI rows. They accept the same pixel/copy commands except `palette`
-and `delete`; palette attributes are contextual and are not saved in roof PNGs.
-Standalone inspection/editing therefore reports pixels only:
+Save this example as `roof.json`.
 
-```text
-cargo run -p polished-map-cli -- inspect-roof violet --root path/to/project
-cargo run -p polished-map-cli -- edit-roof violet --root path/to/project --commands roof.json
-cargo run -p polished-map-cli -- edit-roof violet --root path/to/project --commands roof.json --apply --expected-hash HASH_FROM_PREVIEW
+```json
+[{"op":"paint","tile":6,"points":[{"x":0,"y":0}],"hue":2}]
 ```
 
-The roof hash binds its observed source, PNG destination and PNG platform policy.
-Preview does not write; apply requires the observed hash. Existing 2bpp/CHR/LZ
-sources are retained.
+```text
+polished-map inspect-roof demo --root .
+polished-map edit-roof demo --root . --commands roof.json
+polished-map edit-roof demo --root . --commands roof.json --apply --expected-hash ROOF_HASH
+```
+
+Roof indices 0 to 8 follow the sequence in the file. The GUI shows the last row at the top.
+Use the tileset operations except `palette` and `delete`.
+The roof PNG contains only pixels.
+The check includes the source, output and PNG mode.
 
 ## Palette colors
 
-Headless palette-color editing imports the original RGB macro layouts into all
-six sets. Commands are `set_rgb`, `channel`, `hex`, `copy` and `swap`. A color
-slot names `set` (`morn`, `day`, `nite`, `darkness`, `indoor`, `custom`), `palette`
-(0–7 game colors, 8 monochrome), and internal `hue` (0 white, 1 dark, 2 light,
-3 black). Channel controls use 0–31; hex and `set_rgb` preserve exact RGB8.
-Copy quantizes to RGB5 as upstream does; swap preserves exact live colors.
+Save this example as `colors.json`.
 
-```text
-cargo run -p polished-map-cli -- inspect-palettes path/to/bg_tiles.pal
-cargo run -p polished-map-cli -- edit-palettes path/to/bg_tiles.pal --commands colors.json --output edited.pal
-cargo run -p polished-map-cli -- edit-palettes path/to/bg_tiles.pal --commands colors.json --output edited.pal --apply --expected-hash HASH_FROM_PREVIEW
+```json
+[{"op":"hex","slot":{"set":"day","palette":6,"hue":2},"value":"037ff9"}]
 ```
 
-Example `colors.json`:
-`[{"op":"hex","slot":{"set":"day","palette":6,"hue":2},"value":"037ff9"}]`.
-Preview includes the six RGB8 sets and exact `export_rgb` text. Export writes all
-six sets as RGB5; add `--monochrome` to write their monochrome palettes only.
-Apply requires an explicit output and observed input hash; replacing an existing
-output also requires `--expected-output-hash` from preview. Export quantization
-does not mutate the draft, so its fingerprint can differ after reopening.
-Palette files are exported separately from map/tileset saves.
+```text
+polished-map inspect-palettes colors.pal
+polished-map edit-palettes colors.pal --commands colors.json --output edited.pal
+polished-map edit-palettes colors.pal --commands colors.json --output edited.pal --apply --expected-hash COLOR_HASH
+```
 
-Headless map opens start from default palette colors. Rust callers can explicitly
-share a session with `ClassicTilesetDocument::begin_for_map` and advance its
-`MapPalettePlan`; the GUI carries its current palette session between maps.
+A slot uses a palette set, a palette number and a hue.
+Palette numbers 0 to 7 select game colors. Number 8 selects monochrome colors.
+
+`set_rgb` and `hex` keep all eight bits of each channel.
+`channel` uses 0 to 31. `copy` reduces colors to five bits per channel. `swap` keeps all eight bits.
+
+The preview includes all six sets and the `export_rgb` text.
+For an export, specify `--output`. It writes five-bit channels without a change to the draft.
+Use `--monochrome` to export only the monochrome palettes.
 
 ## Events
 
-Headless event editing operates on an explicit map script, without opening a map
-or creating a window:
+Save this example as `events.json` for a script with at least one event.
 
-```text
-cargo run -p polished-map-cli -- inspect-events path/to/project/maps/NewBarkTown.asm
-cargo run -p polished-map-cli -- edit-events path/to/project/maps/NewBarkTown.asm --commands events.json
-cargo run -p polished-map-cli -- edit-events path/to/project/maps/NewBarkTown.asm --commands events.json --apply --expected-hash HASH_FROM_PREVIEW
+```json
+[{"op":"move","index":0,"x":4,"y":7}]
 ```
 
-Commands use zero-based event indices from inspection, for example
-`[{"op":"move","index":0,"x":4,"y":7}]`. Coordinates are 16px event cells,
-bounded to -6..249. `edit` also accepts optional `prefix` and `suffix` strings
-for fields already present in that macro. `translate` takes `block_dx` and
-`block_dy` in 32px map blocks, doubles them and clamps event coordinates; it does
-not resize a map. GUI map resizing updates the loaded event draft too. Events have no
-undo history in the original compatibility model.
+```text
+polished-map inspect-events Town.asm
+polished-map edit-events Town.asm --commands events.json
+polished-map edit-events Town.asm --commands events.json --apply --expected-hash EVENT_HASH
+```
 
-Inspection includes source line numbers, macro kinds, one-based warp IDs and
-parsed warp destinations. All 30 supported macros retain their respective
-X/Y orders. Decimal, `$` hexadecimal and `%` binary coordinate literals follow
-the original byte wrapping; unsupported expressions fail explicitly. The parser
-distinguishes pokered `warp` events from pokecrystal `warp` script commands.
-Saving preserves unrelated assembly, untouched event lines, indentation and
-line endings. Commands validate as a batch before mutation. Preview writes
-nothing. Use the preview's `previous_hash` for `--expected-hash`. It matches
-the inspection's `edit_hash` and covers both the file and the ordered event
-indices. The `content_hash` field remains the raw file checksum. Regenerate
-previews from older versions and check indices again before applying them.
+Inspection gives source lines, macro types, warp IDs and destinations.
+Event indices start at 0. Warp IDs start at 1.
+Coordinates use 16-pixel cells and a range of −6 to 249.
+The parser accepts decimal, `$` hexadecimal and `%` binary literals for supported coordinates.
 
-The Rust entry points
-are `Events`, `EventCommand`, `EventScript`, `EventDocument` and
-`event_script_path`; these APIs and JSON output remain experimental.
+`edit` can change existing `prefix` and `suffix` fields.
+`translate` uses `block_dx` and `block_dy` in 32-pixel blocks.
+It doubles the offsets and limits each result to the coordinate range.
+It does not resize a map.
 
-## Persistence and recovery
+The event edit hash checks the file and event sequence.
+`content_hash` checks only the file bytes.
+After a version change, examine the indices again.
+A save keeps unrelated assembly text, indentation and line endings.
 
-The CLI uses the shared persistence backend. See [saving and recovery](usage.md#saving-and-recovery)
-for output formats, preserved source files and interrupted-save journals. General
-automatic recovery and a stable batch contract remain roadmap work; do not treat
-the current commands as a filesystem-wide transaction.
+## File recovery
+
+Each command has its own write checks.
+A series of commands does not have a common rollback.
+See [Recovery files](usage.md#recovery-files) for the files after an interrupted save.

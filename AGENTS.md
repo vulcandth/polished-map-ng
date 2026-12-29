@@ -1,193 +1,116 @@
 # Polished Map NG contributor instructions
 
-## Start here
+## Scope of a change
 
-Maintain one Polished Map NG editor. The current editor is the functional
-baseline. Preserve file semantics, shortcuts, workflows and licensed artwork.
-Upstream is evidence for compatibility questions. Do not reproduce toolkit
-quirks, legacy launchers or duplicate implementations to match their source.
-Native acceptance remains with human testers. Use the issue or proposed change
-to define scope and [the roadmap](docs/roadmap.md) to check release priorities.
+1. Read the request and the applicable [GitHub issue](https://github.com/vulcandth/polished-map-ng/issues).
+2. Search open and closed issues for related work.
+3. Read the [review guide](docs/review.md) before a change to behavior or the user interface.
+4. Identify the action, the actual result and the necessary result.
+5. Examine other features that use the same rule. Include features with different controls or names.
+6. Correct the problem in the shared code where possible.
+7. Test the reported case. If a second feature uses the rule, test that feature also.
 
-## Reviewing a change
+Use GitHub Issues for defects, proposals, acceptance tests and unfinished work.
+Use one issue for each change that you can test independently.
+If an issue exists, put new evidence in that issue.
+Keep private data and confidential reports out of public issues.
 
-Read [the review guide](docs/review.md) before changing behavior or UI.
+The [release criteria](docs/releases.md#release-criteria) apply to the current editor.
+Record implementation and desktop test results independently.
+Only human tests on the applicable desktop can complete native acceptance.
+Do not change the scope of a release to close an incomplete check.
 
-1. Describe the action, observed behavior and expected result. Check open and
-   closed issues for related work. Keep each issue focused on one change.
-2. State the rule independently of the reported screen. Look for the same
-   failure in other features, including those with different terminology or
-   implementations. Compare [examples across features](docs/review.md#transfer-a-lesson-between-features).
-3. Identify where the rule belongs. Consolidate shared behavior, remove
-   duplicate paths and preserve intentional platform and format differences.
-   Similar constants alone do not justify a shared abstraction.
-4. Test the reported case and a second affected feature when one exists.
-   For UI changes, include keyboard input, painted bounds and transitions
-   between states. Inspect snapshot differences before accepting new baselines.
-5. When a problem recurs, explain why the previous check missed it. Add a
-   regression test or document a reproducible manual check in the guide.
-   Report what was verified and which platforms still need testing.
+## Documentation
 
-## Documentation ownership and hygiene
+Use [ASD-STE100, Issue 9](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf)
+for all project documentation. This requirement includes Help, Rust API documentation, code comments and contributor instructions.
 
-- Keep `README.md` a short, user-facing landing page. Follow the structure of
-  [upstream's pinned README](https://github.com/Rangi42/polished-map/blob/8b9bdc2b8aac8c865809516c2123af69c498da0b/README.md):
-  purpose, availability/install link, basic controls, further help and credits.
-  Describe only support this port actually provides. Do not copy upstream's
-  release claims, project support promises, screenshots or assets unverified.
-- Never append implementation progress, test counts, internal type names,
-  work logs, detailed CLI examples or outstanding-task lists to README.
-  Change it only when its user-facing introduction or navigation needs changing.
-- Bundled Help is an adaptation of the original manuals: preserve their prose,
-  section order, examples and list structure. Make targeted correctness and
-  naming changes; do not replace the manual with a newly authored guide unless
-  the maintainer explicitly requests a rewrite.
-- Routine implementation completion is not a reason to edit README. Keep one
-  concise development/availability notice and link to the roadmap for milestone
-  status; do not duplicate the roadmap's status table or next task there.
-- `docs/roadmap.md` is the authoritative execution plan. Before feature work,
-  choose the next unchecked item in the active milestone. Update that item and
-  its evidence when work advances; do not append a chronological narrative.
-  Add newly discovered work as an actionable item with an acceptance condition.
-  Keep completed work visible and separate implementation from verification.
-  Close a milestone only when its full acceptance gate passes or an explicitly
-  approved exception is recorded. Never move unfinished work out of scope just
-  to mark a milestone complete.
-- Put build/setup instructions in `INSTALL.md`, GUI workflows in `docs/usage.md`,
-  and command/JSON examples in `docs/cli.md`. Keep menu and setting details in
-  `docs/menus.md` and `docs/preferences.md`.
-- Put source comparisons, geometry calculations, test observations and native
-  verification limits in `docs/compatibility.md`; design decisions in
-  `docs/architecture.md`; intentional behavior changes in `docs/deviations.md`;
-  provenance in `docs/assets.md`/`NOTICE.md`; distribution in `docs/releases.md`.
-  Link to the owning document instead of duplicating its details.
-- Update existing statements when behavior changes. Do not leave contradictory
-  "pending" claims next to newer evidence. Clearly label historical observations
-  as historical; they must not override the roadmap's current task status.
-  Keep temporary work logs in ignored `.scratch/`, not product documentation.
-- Keep documentation proportional to its purpose. User guides describe current
-  behavior; evidence documents retain contracts, reproducible checks and open
-  limits. Replace superseded observations instead of appending dated session
-  reports, repeated test counts or release inventories. Git history and release
-  notes retain old narratives. Keep future proposals in the roadmap, linking
-  design notes only where they contain a decision that still needs resolving.
-- Keep the roadmap's current-position table and **Next** instruction aligned
-  with its checkboxes. Name the next actionable task by stable ID, and split
-  broad work into separately verifiable steps as it becomes understood. Do not
-  use "not complete" as a substitute for "not started" or "in progress".
-  A completed implementation step does not complete its native verification or
-  milestone acceptance; retain those as explicit unchecked gates.
-- Keep each roadmap task to its outcome, completion condition and evidence link.
-  Move source walkthroughs, calculations, test-case inventories and work-session
-  observations to the owning evidence document. When splitting an active task,
-  preserve its ID and split only when independent acceptance or a real blocker
-  warrants it. Do not turn each implementation detail or work session into a
-  new roadmap item. Carry the selected task through implementation and required
-  verification before reporting it done. Update status and evidence together;
-  an unchecked item alone does not distinguish started from unstarted work.
+- Use approved words with their specified meanings and parts of speech.
+- Use consistent technical nouns and verbs for software operations.
+- Use American English and the active voice.
+- Put a condition before its instruction.
+- Give one instruction in each sentence. Use a maximum of 20 words for an instruction.
+- Use a maximum of 25 words for a descriptive sentence.
+- Give each paragraph one subject. Use a maximum of six sentences.
+- Do not change product labels, commands, identifiers or file formats to simplify the text.
+- Do not change license text, copyright notices or quotations.
 
-## Evidence and compatibility
+Keep [README.md](README.md) short. Follow the [Polished Map README](https://github.com/Rangi42/polished-map/blob/8b9bdc2b8aac8c865809516c2123af69c498da0b/README.md)
+for the introduction, downloads, controls, Help and credits.
+Compare each product claim with the behavior of Polished Map NG.
+Keep development notes and test results out of the README.
 
-- Reference the immutable commits in `upstream.lock.toml`. Ignored checkouts in
-  `.reference/master` and `.reference/plusplus` are evidence, not product code.
-- Read the original behavior before porting it. Record the originating source
-  in module documentation and link acceptance evidence in `docs/compatibility.md`.
-- Preserve safe behavior on valid inputs, field widths, discovery precedence,
-  output paths, rendering, history boundaries, and serialization conventions.
-- Fix crashes and corruption hazards immediately, recording observable changes
-  in `docs/deviations.md`. Never silently convert formats or rewrite unrelated ASM.
-- Initial themes are upstream default light and dark. Other themes are deferred.
-- Build only `polished-map-ng` as the GUI on `main`. Keep the fixed parity
-  launchers on their historical branches (`codex/master-review` and
-  `codex/plusplus-port`). Application identity/settings stay
-  separate from document storage. Detect context without a mode selector or
-  silent conversion; preserve both formats' semantics and safe writes.
-- Preserve the sequencing exceptions in [intentional differences](docs/deviations.md).
-  Both storage formats still require human native acceptance. Automated
-  results alone cannot close those gates.
-- Original-font matching and remaining M4 aesthetics are deferred. Preserve
-  rounded palette sliders and their input behavior. Keep usability fixes
-  focused and follow the roadmap for future features.
-- Refactor continuously when needed: simplify functions and consolidate duplicate
-  code while preserving behavior. Do not defer structural cleanup to milestone 5
-  or confuse it with future feature proposals. Further size/memory changes need
-  measurement and must preserve compatibility.
-- Do not claim pokecrystal/Polished Crystal parity from synthetic tests alone.
-- Compatibility targets are pokered, pokeyellow, pokegold, pokecrystal
-  and Polished Crystal. Pin all external fixtures in
-  `upstream.lock.toml`; keep their assets out of source and release archives.
-  Distinguish automated discovery/render/edit-save evidence from native acceptance.
-- Specify UTF-8 explicitly in text tooling (including Python on Windows); use
-  byte-preserving operations for fixtures and assets with exact-byte contracts.
+Keep the section sequence, examples, lists and meaning of the Help manual.
+Make local corrections to the text.
+Use the [documentation index](docs/README.md) to find the correct guide.
+Update the applicable section and its links when behavior changes.
+Keep the [source map](docs/architecture.md) current after a move.
 
-## Architecture and Rust
+Use Git history for past changes. Keep temporary notes in the ignored `.scratch/` folder.
 
-- `core` owns validated models, edit commands, history, and CPU rendering;
-  `project` owns discovery/codecs/persistence; GUI and CLI consume both.
-- No egui, filesystem operations, global mutable configuration, or GPU dependency
-  in core. Headless operations must not require a window or display server.
-- Use private invariant-bearing fields, checked conversions, typed errors,
-  `Path`/`PathBuf`, idiomatic ownership, and Rust API Guidelines naming.
-- Forbid unsafe in core; platform interop must be narrowly isolated and justified.
-- Malformed files must return errors, never panic. Bound decompression and image
-  allocation. Validate whole commands before modifying state.
-- Keep UI work responsive. Share editing operations between GUI and CLI.
-- Add dependencies deliberately, minimizing features; commit Cargo.lock.
-- Organize implementation by domain and storage semantics, not historical
-  `master`/`plusplus` branches. Shared functionality belongs in shared modules;
-  classic per-tile palettes and attributed occurrences retain distinct codecs
-  and invariants. Preserve externally observed names/values and provenance when
-  renaming internals. Keep the contributor source map current after moves.
-- Keep crate roots navigable and feature responsibilities explicit. Split mixed
-  responsibilities, not files merely because they are long. Prefer ordinary
-  Rust module paths over path overrides or a second parallel source tree.
-- Share child window placement, dialog actions, form layout and control
-  styling across editors. Keep format-specific rules in the relevant adapter.
-  Consult the [source map](docs/architecture.md#crate-and-module-layout-review)
-  for current implementations. Describe responsibilities in contributor
-  guidance and update the source map when code moves.
-- New public APIs need useful rustdoc, checked links and examples where they
-  teach usage; explain error conditions and units/invariants. Do not add filler
-  comments solely to satisfy a lint. All library roots deny `missing_docs`;
-  preserve that enforcement and strict public/private rustdoc checks. Document
-  compatibility aliases as such instead of suggesting a second implementation.
+## Compatibility
+
+- Maintain one GUI executable, `polished-map-ng`. Store the application settings independently of map data.
+- Identify the format from the map and the project. Do not convert files automatically.
+- Keep the differences between classic tile palettes and attributed blocks.
+- Keep file widths, search sequence, output paths, rendering, shortcuts and history limits on valid inputs.
+- Protect unrelated assembly text. Correct crashes and risks of data loss immediately.
+- Record intentional differences in [compatibility](docs/compatibility.md).
+- For a port, examine the reference source at the revision in [upstream.lock.toml](upstream.lock.toml).
+  Identify the source in the module documentation.
+- Pin external test projects in the same file. Test real projects when compatibility depends on their data.
+- Specify UTF-8 in text tools. Copy files byte for byte when the data must stay the same.
+
+## Rust and the user interface
+
+- Keep models, commands, map history and CPU rendering in `core`.
+  Keep file access, egui, GPU code and global mutable settings out of `core`.
+- Put project discovery, codecs and file operations in `project`.
+  Share operations between the GUI and CLI. Make sure that the CLI works without a display server.
+- Use private fields to protect invariants. Use checked conversions, typed errors and `Path` or `PathBuf` for paths.
+  Follow the Rust API Guidelines.
+- Keep `unsafe` out of `core`. Isolate necessary platform calls. Explain their safety conditions.
+- Validate a complete command before a state change. Return errors for incorrect files.
+  Limit image allocation and decompression.
+- Organize modules by responsibility. Remove duplicate logic as you work.
+  Keep a common implementation for window placement, form layout, input and dialog actions.
+  Keep intentional platform differences.
+- Keep the editor responsive. Measure performance and memory changes under equivalent conditions.
+- Enable only necessary dependency features. Commit `Cargo.lock` with dependency changes.
+- Document public APIs, errors, units and invariants. Include examples where they help.
+  Keep `missing_docs` and the public and private rustdoc checks.
 
 ## Verification
 
-For editor changes, run `python tools/ui_conventions.py`. This is a narrow
-check for known duplicate constructors and dimensions. Keep behavioral tests.
+For changes to code or builds, run these commands.
 
-For code or build changes, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked
--- -D warnings`, `cargo test --workspace --locked`, and `cargo doc --workspace
---no-deps --locked`. CI also checks MSRV, `cargo deny --all-features check`, and `cargo about`
-with all workspace features and verified supplemental notices (see
-`docs/dependencies.md#continuous-license-checks`), plus the production
-native-adapter graph with `python tools/native_features.py` (no dev dependencies).
+```text
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo doc --workspace --no-deps --locked
+```
 
-For documentation-only changes, verify local links/anchors, examples against
-the actual CLI/menu definitions, and status against implementation evidence;
-run `git diff --check`. A full Rust rebuild is unnecessary unless the changes
-also affect code, build configuration or executable documentation examples.
+For editor changes, also run `python tools/ui_conventions.py`.
+Test keyboard input, pointer input, visible bounds and changes of state.
+Use geometry checks and `egui_kittest` before a manual test.
+Examine image differences before you accept new reference images.
+For a repeated defect, explain why the earlier test missed it.
+Add a regression test or a reproducible manual check.
 
-Test behavior, malformed inputs, independent golden vectors, reference outputs,
-and real project integration. Test geometry mathematically and input through
-egui_kittest. Inspect snapshot differences before accepting new baselines.
-Reserve manual checks for platform behavior such as native windows, clipboard,
-dialogs, drag/drop and DPI. Report separately which targets compiled and which
-were tested on the host.
+For documentation changes, test local links, headings, commands and examples.
+Run `git diff --check`. A change to prose alone does not require a Rust build.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the other CI checks.
+Give a result for each build, automated test group and desktop test.
 
-## Licensing and delivery
+## Distribution
 
-Derivative Rust code is LGPL-3.0-only. Preserve upstream attribution and record
-adaptations in [NOTICE.md](NOTICE.md). Keep asset licenses separate from the
-code license. Audit new assets independently. Preserve the existing UI artwork,
-single-tree application icon and About artwork, including the attribution and
-unresolved rights documented in [asset provenance](docs/assets.md).
+Keep the LGPL-3.0-only license and the credits in [NOTICE.md](NOTICE.md).
+Also examine the [asset terms](docs/assets.md).
+Keep the application icon, editor artwork and About artwork with their notices.
+Exclude game files from the repository and packages.
+The Cherrygrove City image in the README is the only exception for source documentation.
 
-Exclude game fixtures and graphics from distributions. The attributed
-[Cherrygrove City README screenshot](docs/assets.md#readme-screenshot) is the
-sole documentation exception. It grants no rights to bundle game assets.
-
-Release matching source, licenses, lockfile and rebuild/relink instructions
-with every binary. Keep development builds clearly labeled. Update the
-roadmap and compatibility evidence when behavior or verification changes.
+Identify development builds clearly.
+Supply matching source, licenses, the lockfile and rebuild instructions with each binary release.
+Follow the [release procedure](docs/releases.md).

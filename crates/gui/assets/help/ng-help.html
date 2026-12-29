@@ -8,54 +8,54 @@
 <p>Copyright © 2026 vulcandth and Polished Map NG contributors.</p>
 <p>Based on <a href="https://github.com/Rangi42/polished-map">Polished Map</a>, Copyright © 2021 Rangi and contributors.</p>
 <p>A map and tileset editor for <a href="https://github.com/pret/pokecrystal">pokecrystal</a>, <a href="https://github.com/pret/pokegold">pokegold</a>, <a href="https://github.com/pret/pokeyellow">pokeyellow</a>, <a href="https://github.com/pret/pokered">pokered</a>, and custom projects based on them.</p>
-<p>Inspired by <a href="https://github.com/yenatch/crowdmap">crowdmap</a> (now defunct), but implemented with Rust and <a href="https://github.com/emilk/egui">egui/eframe</a>, and with more functions for graphics editing.</p>
-<p>Source code is available at <a href="https://github.com/vulcandth/polished-map-ng">https://github.com/vulcandth/polished-map-ng</a> under the <a href="https://github.com/vulcandth/polished-map-ng/blob/main/LICENSE.md">LGPL v3.0</a> license. Artwork and fonts retain their separate notices.</p>
+<p>The original editor took its design from <a href="https://github.com/yenatch/crowdmap">crowdmap</a>. Polished Map NG uses Rust and <a href="https://github.com/emilk/egui">egui/eframe</a>. It includes tools to edit graphics.</p>
+<p>Source code is available at <a href="https://github.com/vulcandth/polished-map-ng">https://github.com/vulcandth/polished-map-ng</a> under the <a href="https://github.com/vulcandth/polished-map-ng/blob/main/LICENSE.md">LGPL v3.0</a> license. Artwork and fonts keep their own notices.</p>
 <hr>
-<p>Polished Map NG displays and edits .blk and .ablk map files. It supports the following ways to open a file:</p>
+<p>Polished Map NG displays and edits .blk and .ablk map files. You can open a file in these ways.</p>
 <ul>
-<li><b>Initial:</b> Double-click a .blk or .ablk file if you have associated that extension with Polished Map NG in your operating system. Development packages do not install file associations.</li>
-<li><b>Menu bar:</b> Open {{app}} and select the File&nbsp;→&nbsp;Open… menu item.</li>
-<li><b>Toolbar:</b> Open {{app}} and click the Open toolbar button.</li>
-<li><b>Keyboard:</b> Open {{app}} and press {{cmd}}+O.</li>
+<li><b>Initial:</b> If your system associates the extension with Polished Map NG, double-click a .blk or .ablk file. Development packages do not install file associations.</li>
+<li><b>Menu bar:</b> Open {{app}}. Select the File&nbsp;→&nbsp;Open… menu item.</li>
+<li><b>Toolbar:</b> Open {{app}}. Click the Open toolbar button.</li>
+<li><b>Keyboard:</b> Open {{app}}. Press {{cmd}}+O.</li>
 <li data-platform="windows"><b>File Explorer:</b> Drag a .blk or .ablk file onto polished-map-ng.exe.</li>
 <li><b>GUI:</b> Drag a .blk or .ablk file onto the map area of an open Polished Map NG window.</li>
-<li data-platform="windows"><b>Command Prompt:</b> Pass the .blk filename as an argument to polished-map-ng.exe:<br><font size="2"><kbd>polished-map-ng.exe&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
-<li data-platform="linux"><b>Terminal:</b> Pass the filename to the executable:<br><font size="2"><kbd>./polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
-<li data-platform="macos"><b>Terminal:</b> Pass the filename to the application executable:<br><font size="2"><kbd>./Polished\ Map\ NG.app/Contents/MacOS/polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="windows"><b>Command Prompt:</b> Give polished-map-ng.exe the .blk or .ablk filename.<br><font size="2"><kbd>polished-map-ng.exe&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="linux"><b>Terminal:</b> Pass the filename to the executable.<br><font size="2"><kbd>./polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
+<li data-platform="macos"><b>Terminal:</b> Pass the filename to the application executable.<br><font size="2"><kbd>./Polished\ Map\ NG.app/Contents/MacOS/polished-map-ng&nbsp;pokecrystal/maps/SomeMap.blk</kbd></font></li>
 </ul>
-<p>You can include a map's size and tileset in its filename as <var>MapName</var>.<var>WIDTH</var>x<var>HEIGHT</var>.<var>TILESET</var>.blk; for instance, NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.</p>
-<p>Otherwise Polished Map NG will try to guess a map's size and tileset from the assembly code. This can fail if the map and tileset filenames do not exactly correspond to their constants in the code. Then you'll just have to enter the size and tileset yourself.</p>
-<p>Check the detected size, tileset, roof and Project options when creating or opening a map. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, flips and priority separately for each use of a tile in a block.</p>
-<p>Tools → Change Tileset lets you switch between these formats. If you do, use File → Save As to save the map. Changing tilesets does not convert your tileset files or update map headers.</p>
-<p>Monochrome is detected automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. Controls for the other format are disabled:</p>
+<p>You can include the map size and tileset in its filename as <var>MapName</var>.<var>WIDTH</var>x<var>HEIGHT</var>.<var>TILESET</var>.blk. Examples are NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.</p>
+<p>Polished Map NG also looks for the map size and tileset in the assembly code. A filename can differ from the corresponding constant in the code. If the editor cannot find the size or tileset, enter the missing information.</p>
+<p>When you create or open a map, examine the size, tileset, roof and Project options. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, bank, flips and priority for each use of a tile in a block.</p>
+<p>Tools → Change Tileset lets you switch between these formats. If you change the format, use File → Save As to save the map. The editor does not convert your tileset files or update map headers.</p>
+<p>The editor detects monochrome automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. The editor disables the controls for the other format.</p>
 <ul>
-<li><b>Monochrome:</b> A classic tileset without a palette map automatically uses monochrome, as in <a href="https://github.com/pret/pokered">pokered</a>. Tile Priority is disabled for these tilesets.</li>
-<li><b>Tile Priority:</b> Allow tiles to have priority over sprites. <a href="https://github.com/pret/pokecrystal">pokecrystal</a>'s *_palette_map.asm files only assign a color to each tile. <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">This tutorial</a> explains how to make them assign priority attributes as well. This option is necessary to correctly save the *_palette_map.asm files.</li>
-<li><b>256 Tiles:</b> Allow all 256 tile IDs from $00 to $FF. <a href="https://github.com/pret/pokecrystal">pokecrystal</a>'s tileset graphics have tiles for IDs $00 to $5F, then skip $60 to $7F and continue from $80 to $DF, with $E0 to $FF unused. <a href="https://github.com/pret/pokecrystal/wiki/Expand-tilesets-from-192-to-255-tiles">This tutorial</a> explains how to use all the IDs for map tiles except $7F, which is used for spaces in text. This option is necessary for projects that use classic per-tile palettes with larger tilesets.</li>
-<li><b>512 Tiles:</b> Allow as many tile IDs as the GBC hardware will support. VRAM has two banks, 0 and 1, each of which allows 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F, with $0:80-FF used for font tiles and $1:80-FF for NPCs' walking sprites. If your project is modified to use any of $80-FF for map tiles, this option will let you do so.</li>
-<li><b>$0:80-FF Before $1:80-FF:</b> The first 128 tiles in the tileset graphic load into $0:00-7F; the next 128 load into $1:00-7F. Polished Map NG expects an extra 128 after that to load into $1:80-FF, and a further 128 into $0:80-FF, since that's what Polished Crystal does. This option will swap them so $0:80-FF comes before $1:80-FF.</li>
-<li><b>Roof Palettes:</b> pokecrystal loads two pairs of ROOF colors per map group by default: one for Morn + Day, one for Night. If your project is modified to use different ROOF colors (such as by <a href="https://github.com/pret/pokecrystal/wiki/Make-evening-the-fourth-time-of-day">making evening the fourth time of day</a>, with its own third pair of Custom colors), this option will let you choose which palettes they load into.</li>
-<li><b>Auto-Load Events:</b> Automatically loads the .asm file corresponding to the map if one exists. For example, if you open maps/PalletTown.blk, then this option will automatically try to load maps/PalletTown.asm (for pokecrystal-based projects) or data/maps/objects/PalletTown.asm (for pokered).</li>
-<li><b>Auto-Load Special Palettes:</b> Automatically loads a .pal file associated with the map if one exists. Association is based on the map, landmark, or tileset. For example, if you open maps/IcePath1F.blk with the tileset gfx/tilesets/ice_path.png and the landmark in data/maps/maps.asm for IcePath is ICE_PATH, then this option will automatically load maps/IcePath1F.pal (corresponding to the map), or else gfx/tilesets/ice_path.pal (the landmark), or else gfx/tilesets/ice_path.pal (the tileset). You can also use Data&nbsp;→&nbsp;Load&nbsp;Palettes… to manually load any such .pal file.</li>
-<li><b>Auto-Load Roof Colors:</b> Automatically loads colors for the ROOF palette of the map's group, if the group was detected from constants/map_constants.asm and the roof palettes are defined in gfx/tilesets/roofs.pal (or tilesets/roof.pal for backwards compatibility with older pokecrystal versions). You can also use Data&nbsp;→&nbsp;Load&nbsp;Roof&nbsp;Colors to do this manually.</li>
+<li><b>Monochrome:</b> A classic tileset without a palette map automatically uses monochrome, as in <a href="https://github.com/pret/pokered">pokered</a>. The editor disables Tile Priority for these tilesets.</li>
+<li><b>Tile Priority:</b> Let tiles take priority over sprites. In <a href="https://github.com/pret/pokecrystal">pokecrystal</a>, the *_palette_map.asm files assign only a color to each tile. <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">This tutorial</a> explains how to make them assign priority attributes as well. To save priority attributes in these files, select this option.</li>
+<li><b>256 Tiles:</b> Use all 256 tile IDs from $00 to $FF. <a href="https://github.com/pret/pokecrystal">pokecrystal</a> uses tiles $00 to $5F and $80 to $DF. It skips $60 to $7F and leaves $E0 to $FF unused. <a href="https://github.com/pret/pokecrystal/wiki/Expand-tilesets-from-192-to-255-tiles">This tutorial</a> explains how to use all the IDs for map tiles except $7F. Text uses $7F for spaces. This option is necessary for projects that use classic per-tile palettes with larger tilesets.</li>
+<li><b>512 Tiles:</b> Use up to 512 tiles. GBC video memory has two banks, 0 and 1. Each bank has 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F. Font tiles can use $0:80-FF and NPC sprites can use $1:80-FF. If your project uses the upper ranges for map tiles, select this option.</li>
+<li><b>$0:80-FF Before $1:80-FF:</b> The first 128 tiles in the tileset graphic load into $0:00-7F. The next 128 load into $1:00-7F. The next 128 load into $1:80-FF. The last 128 load into $0:80-FF. Polished Crystal uses this sequence. This option puts $0:80-FF before $1:80-FF.</li>
+<li><b>Roof Palettes:</b> By default, pokecrystal loads two pairs of ROOF colors for each map group. One pair is for Morn + Day and the other is for Night. If <a href="https://github.com/pret/pokecrystal/wiki/Make-evening-the-fourth-time-of-day">evening is the fourth time of day</a>, the project can add a third pair for Custom colors. Select the sequence that your project uses.</li>
+<li><b>Auto-Load Events:</b> The editor looks for the .asm file for the map. For maps/PalletTown.blk, the usual path in pokecrystal is maps/PalletTown.asm. In pokered, the path is data/maps/objects/PalletTown.asm.</li>
+<li><b>Auto-Load Special Palettes:</b> The editor looks for a .pal file for the map, landmark or tileset, in that order. For example, open maps/IcePath1F.blk with the tileset gfx/tilesets/ice_path.png. For the landmark ICE_PATH in data/maps/maps.asm, the landmark and tileset filenames are the same. The editor tries maps/IcePath1F.pal first, then gfx/tilesets/ice_path.pal. You can also use Data&nbsp;→&nbsp;Load&nbsp;Palettes… to load a .pal file manually.</li>
+<li><b>Auto-Load Roof Colors:</b> The editor loads ROOF colors for the current outdoor map group. It looks for the group in constants/map_constants.asm and the colors in gfx/tilesets/roofs.pal. Older projects can use tilesets/roof.pal. You can also use Data&nbsp;→&nbsp;Load&nbsp;Roof&nbsp;Colors to do this manually.</li>
 <li><b>Blocks on Right:</b> Move the sidebar to the right of the map.</li>
-<li><b>Drag and Drop:</b> Enables drag-and-drop for blocks in the sidebar, tiles in the tileset editor or roof editor, and colors in the palette editor. Left-click and drag one item onto another to swap them; hold {{cmd}} and do the same to copy. You can still drop a map file onto the map area when this option is off.</li>
-<li><b>Overworld Map Size:</b> The overworld map block buffer in WRAM stores the entire current map, padded by 3 blocks on each side. Polished Map NG warns you if you save a map that would overflow this buffer. If your project modifies the buffer size, this option will let you configure the warning.</li>
+<li><b>Drag and Drop:</b> This option applies to sidebar blocks, tiles in Edit Tileset and Edit Roof, and colors in the palette editor. Left-click and drag one item onto another to swap them. To copy, hold {{cmd}} during the drag. When this option is off, you can drop a map file onto the map area.</li>
+<li><b>Overworld Map Size:</b> The map buffer in WRAM stores the current map with 3 more blocks on each side. Polished Map NG warns you if you save a map that exceeds this buffer. If your project uses a different buffer size, change the limit here.</li>
 </ul>
 <hr>
 <p>Most functions are available via the menu bar, the toolbar, or shortcut keys.</p>
-<p data-platform="windows linux">Use Ctrl+Shift+T to change tilesets and Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.</p>
-<p data-platform="macos">The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets and Shift+Command+F to change roofs. Command+H hides the application.</p>
-<p>File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. Canceling partway through leaves earlier saves in place. Use File → Save Map to save just the map.</p>
+<p data-platform="windows linux">Use Ctrl+Shift+T to change tilesets. Use Ctrl+Shift+F to change roofs. Ctrl+H and Ctrl+Shift+H also work. File → Exit (Alt+F4) closes the application.</p>
+<p data-platform="macos">The application menu contains About and Quit (Command+Q). In a dialog, press Command+period to cancel. Use Shift+Command+T to change tilesets. Use Shift+Command+F to change roofs. Command+H hides the application.</p>
+<p>File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. If you cancel, earlier saves stay in place. Use File → Save Map to save only the map.</p>
 <p>View → Transparent requests 75% window opacity where supported. View → Full Screen ({{fullscreen}}) toggles full screen.</p>
-<p>View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, including both banks when applicable. Scripts and other maps can still use these blocks or tiles.</p>
-<p>File → Print copies the map as an image or exports a PNG. Choose Grid, IDs, Priority, Events and Warp IDs independently of the View menu.</p>
-<p>File → Print Blockset lets you copy every block as an image or export a PNG. You can show the grid and block IDs. Choose four blocks per row like the sidebar, 16 per row (the default), or groups of four that wrap to the right after 16 rows. Print Blockset remembers its layout, Grid and IDs separately from Print, even if you cancel.</p>
-<p>Press Tab to switch between Blocks and Events when editing the map. Use {{cmd}}+Z and {{redo}} to undo and redo map edits. Painting a whole stroke counts as one edit. Polished Map NG also remembers map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. Saving assets ends their undo history.</p>
-<p>File → Export Tilemap writes tile IDs in rows, with each block expanded to four tiles across and four down. For attributed maps, each ID is followed by its attribute byte.</p>
-<p>When you quit with unsaved changes, resolve any palette exports first. Choose Save and Exit to write all modified files, Discard and Exit to lose the remaining changes, or Cancel to continue editing.</p>
-<p>Help → Check for Updates checks GitHub on request. You can download the package for your system and install it yourself.</p>
-<p>The sidebar array uses the mouse:</p>
+<p>View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, in the two banks when applicable. Scripts and other maps can use these blocks or tiles.</p>
+<p>File → Print copies the map as an image or exports a PNG. Select Grid, IDs, Priority, Events and Warp IDs independently of the View menu.</p>
+<p>File → Print Blockset lets you copy all blocks as one image or export a PNG. You can show the grid and block IDs. The default layout has 16 blocks per row. The two other layouts have four blocks per row, as in the sidebar. One starts a new group to the right after 16 rows. Print Blockset keeps its own layout, Grid and IDs after Cancel.</p>
+<p>When the map has focus, press Tab to switch between Blocks and Events. Use {{cmd}}+Z to undo an edit. Use {{redo}} to redo it. A complete stroke counts as one edit. The history includes map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. A save of an asset ends its undo history.</p>
+<p>File → Export Tilemap writes tile IDs in rows. Each block gives four tiles across and four down. For attributed maps, the attribute byte follows each ID.</p>
+<p>When you quit with unsaved changes, export or discard the palette changes first. Save and Exit writes the other changes. Discard and Exit discards the remaining changes. Cancel lets you continue to edit.</p>
+<p>Help → Check for Updates checks GitHub on request. You can download the package for your system. Install the update manually.</p>
+<p>The sidebar array uses these mouse controls.</p>
 <ul>
 <li>Left-click to select a block.</li>
 <li>Left-click and drag one block onto another to swap them.</li>
@@ -63,7 +63,7 @@
 <li>Right-click to edit a block.</li>
 <li>Middle-click and drag to scroll.</li>
 </ul>
-<p>The map area also uses the mouse, but it depends on the Mode. In Blocks mode ({{cmd}}+Shift+B or the toolbar's Headbutt tree button):</p>
+<p>The mouse controls in the map area depend on the mode. Select Blocks mode ({{cmd}}+Shift+B or the Headbutt tree button on the toolbar).</p>
 <ul>
 <li>Left-click or drag to place the block selected in the sidebar array onto the map.</li>
 <li>Right-click to select a block from the map.</li>
@@ -73,53 +73,53 @@
 <li>Hold {{cmd}} and left-click a block to replace every block of that type with the selected type.</li>
 <li>Hold {{alt}} and left-click a block to swap every block of that type and every block of the selected type.</li>
 </ul>
-<p>And in Events mode ({{cmd}}+Shift+E or the toolbar's Kris button):</p>
+<p>For events, select Events mode ({{cmd}}+Shift+E or the Kris button on the toolbar).</p>
 <ul>
 <li>Hover over an event to see a tooltip with its full definition.</li>
 <li>Left-click and drag an event to move it. You can drag into the three-block margin around a map.</li>
 <li>Right-click to edit an event.</li>
-<li>Double-click an event to open the .asm file in the application associated with .asm files. If you edit and save the .asm file, you can reload it in Polished Map NG with Data&nbsp;→&nbsp;Reload&nbsp;Event&nbsp;Script or {{cmd}}+R.</li>
+<li>Double-click an event to open the .asm file in the system application for .asm files. After you edit and save the file, use Data&nbsp;→&nbsp;Reload&nbsp;Event&nbsp;Script or {{cmd}}+R to reload it.</li>
 <li>Middle-click and drag to scroll.</li>
-<li>Hold Shift and left-click a warp event to open the map it warps to. The map's filename is guessed from the warp event's constant. For example, a warp to UNION_CAVE_B1F will try to open UnionCaveB1F.blk or UnionCaveB1F.ablk, using the current map's extension.</li>
+<li>Hold Shift and left-click a warp event to open its destination map. The editor uses the warp constant and the current map extension to find the file. For example, a warp to UNION_CAVE_B1F can open UnionCaveB1F.blk or UnionCaveB1F.ablk.</li>
 </ul>
-<p>Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}) between 100% and 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar stops growing at 200%.</p>
-<p>The arrow keys, or the mouse's scrolling function if it has one, will scroll the sidebar array or the map area (whichever one the cursor is over).</p>
+<p>Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}). The map scale goes from 100% to 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar has a maximum scale of 200%.</p>
+<p>Move the pointer over the sidebar or map area. Use the arrow keys or the mouse wheel to scroll that area.</p>
 <p>The number keys 0-9 are hotkeys for the sidebar array.</p>
 <ul>
 <li>Press Ctrl+0-9 to assign that key to the selected block.</li>
 <li>Press 0-9 to select the block assigned to that key.</li>
 <li>Press Ctrl+Shift+0-9 to unassign that key.</li>
 </ul>
-<p>In Block mode, you can view and edit the map's blocks. In Event mode, you can view and edit the map's events (NPCs, warps, signs, etc). Events are also visible in Block mode if View&nbsp;→&nbsp;Show&nbsp;Events is checked.</p>
+<p>In Blocks mode, you can view and edit the blocks on the map. In Events mode, you can view and edit NPCs, warps, signs and other events. If you select View&nbsp;→&nbsp;Show&nbsp;Events, you can also see events in Blocks mode.</p>
 <p>Use Show Warp IDs ({{warp-ids}}) to label warps and Hexadecimal ({{hex}}) to switch the number display.</p>
 <hr>
-<p>The block editor window has some simple mouse controls:</p>
+<p>The block editor window has these mouse controls.</p>
 <ul>
 <li>Left-click the tileset array to select a tile.</li>
 <li>Left-click or drag inside the block area to place the selected tile in the block.</li>
 <li>Right-click inside the block area to select a tile from the block.</li>
 </ul>
-<p>And some more complex ones for placing multiple tiles at once, with the selected tile as the top-left:</p>
+<p>To place multiple tiles at once, use the selected tile as the top-left tile.</p>
 <ul>
 <li>Hold {{cmd}} and left-click to place a contiguous 2x2 square.</li>
 <li>Hold {{cmd}}+Shift and left-click to place a contiguous 4x4 square.</li>
 <li>Hold {{alt}} and left-click to place a sequential 2+2 line in a square.</li>
 <li>Hold {{alt}}+Shift and left-click to place a sequential 4+4+4+4 line in a square.</li>
-<li>Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square, with the rows going backwards.</li>
-<li>Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square, with the rows going backwards.</li>
+<li>Hold {{cmd}}+{{alt}} and left-click to place a sequential 2-2 line in a square. The rows go in reverse order.</li>
+<li>Hold {{cmd}}+{{alt}}+Shift and left-click to place a sequential 4-4-4-4 line in a square. The rows go in reverse order.</li>
 <li>Hold Shift and left-click to place two sequential tiles in a checkerboard 2/2 square.</li>
 </ul>
-<p>For attributed blocksets, when you place tiles, they use the currently selected attributes. The attributes are:</p>
+<p>In attributed blocksets, each tile that you place uses the selected attributes.</p>
 <ul>
 <li><b>X flip:</b> Flip the tile horizontally. {{alt}}+X will toggle this.</li>
 <li><b>Y flip:</b> Flip the tile vertically. {{alt}}+Y will toggle this.</li>
-<li><b>Priority:</b> Display the tile above sprites, including NPCs and the player. (The lightest hue will be transparent to sprites.) {{alt}}+P will toggle this.</li>
-<li><b>Color:</b> The tile's color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will select the <i>N</i>th palette.</li>
+<li><b>Priority:</b> Display the tile above sprites, such as NPCs and the player. The lightest hue is transparent to sprites. {{alt}}+P changes this setting.</li>
+<li><b>Color:</b> Select a palette for this tile. Use TEXT for menus and text boxes only. {{alt}}+1 through {{alt}}+8 select the corresponding palette.</li>
 </ul>
-<p>Selecting the X or Y flip attributes also affects placement of multiple tiles at once with {{cmd}}/{{alt}}/Shift, so large symmetrical designs can be placed more easily.</p>
-<p>For pokecrystal-based projects, you can also edit the collision values of the block's four quadrants. Old-style collision.bin files and up-to-date collision.asm files are both supported. If the project defines collision constants, click a field to see the choices or type part of a name to narrow them down. Use the arrow keys and Enter to choose one, or type your own value. Tab and Shift+Tab select the next or previous collision value so you can type over it.</p>
+<p>The X and Y flip attributes also apply to patterns of multiple tiles with {{cmd}}/{{alt}}/Shift. You can use these attributes to make symmetrical designs.</p>
+<p>In pokecrystal projects, you can also edit the collision values of the four quadrants of a block. The editor supports binary collision.bin files and assembly collision.asm files. If the project defines collision constants, click a field to see the choices. Enter part of a name to shorten the list. Use the arrow keys and Enter to select a value, or type your own value. Tab and Shift+Tab select the next or previous collision value for replacement.</p>
 <hr>
-<p>The tileset editor window ({{cmd}}+T or the toolbar's green puzzle piece button) has more mouse controls, similar to the map editor:</p>
+<p>The tileset editor ({{cmd}}+T or the green puzzle piece button) has mouse controls similar to the map editor.</p>
 <ul>
 <li>Left-click the tileset array to select a tile.</li>
 <li>Left-click and drag one tile onto another to swap them.</li>
@@ -131,26 +131,28 @@
 <li>Hold {{cmd}} and left-click a pixel to replace every pixel of that hue with the selected hue.</li>
 <li>Hold {{alt}} and left-click a pixel to swap every pixel of that hue and every pixel of the selected hue.</li>
 </ul>
-<p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap tiles respectively, just like they do for blocks in the map editor's sidebar array. Delete will clear a tile's graphics and, for classic assets, set its color to UNDEFINED.</p>
-<p>The Copy and Paste buttons, or {{cmd}}+Shift+C and {{cmd}}+Shift+V, will copy and paste the tile graphics using the system clipboard. Tile graphics are always copied in monochrome grayscale, just like the tileset PNGs. Graphics can be pasted as any color; they get converted to four-hue monochrome when pasted. (So you can easily rip tiles from full-color game screenshots.)</p>
+<p>{{cmd}}+C copies a tile. {{cmd}}+V pastes it. {{cmd}}+X exchanges tiles. The same keys apply to blocks in the sidebar. Delete clears the graphics of a tile. For classic assets, it also sets the color to UNDEFINED.</p>
+<p>The Copy and Paste buttons use the system clipboard. You can also use {{cmd}}+Shift+C for Copy and {{cmd}}+Shift+V for Paste. The editor copies tile graphics in grayscale, as in the tileset PNG files. If you paste a color image, the editor converts it to four hues. For example, you can paste a tile from a full-color screenshot.</p>
 <p>When a 512-tile sheet fits the screen height, Edit Tileset shows 24 rows at once. Scroll to reach the remaining tiles.</p>
-<p>For classic assets, every tile has a single color. The TEXT color is meant for menus and text boxes, and should not be used for map tiles. {{alt}}+1 through {{alt}}+8 will set the current tile to use the <i>N</i>th palette. The "<span>Priority (above sprites)</span>" checkbox sets the PRIORITY attribute bit for a tile so it will appear above sprites, including NPCs and the player; this is <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">a feature</a> of projects that support priority in their per-tile palette maps. For attributed assets, the block editor controls each occurrence's palette, flips and priority; choosing a palette in the tileset editor only changes its preview.</p>
+<p>For classic assets, each tile has one palette. Use TEXT for menus and text boxes only. {{alt}}+1 through {{alt}}+8 select the corresponding palette for the current tile. The "<span>Priority (above sprites)</span>" checkbox sets the PRIORITY bit for a tile. Your project must support <a href="https://github.com/pret/pokecrystal/wiki/Allow-map-tiles-to-appear-above-sprites-(so-NPCs-can-walk-behind-tiles)-with-PRIORITY-colors">priority in its palette maps</a>.</p>
+<p>For attributed assets, the block editor controls the palette, flips and priority of each tile in a block. A palette selection in the tileset editor changes only the preview.</p>
 <hr>
-<p>Tilesets can be augmented by roofs. A roof is assumed to take up the nine tiles from $0A to $12. When a roof is loaded, it visibly affects the map and the block editor, but not the tileset editor. Thus you can edit the tileset without the loaded roof overwriting those nine tiles.</p>
-<p>When you open a map, Polished Map NG tries to select its roof from the project's roof and map-group tables. Check the selection and preview in Open options; if it cannot be detected, select the roof yourself. Projects with <a href="https://github.com/pret/pokecrystal/wiki/Hard-coded-logic#tilesets-that-have-per-mapgroup-roofs">hard-coded roof logic</a> may need a manual choice. Choosing a roof does not change the game's map headers.</p>
+<p>A roof uses the nine tiles from $0A to $12. The map and the block editor show the roof. The tileset editor shows the tiles below the roof. You can edit these tiles without a change to the roof.</p>
+<p>When you open a map, Polished Map NG looks for its roof in the project tables. In Map Options, examine the selection and the preview. If necessary, select the roof manually. Projects with <a href="https://github.com/pret/pokecrystal/wiki/Hard-coded-logic#tilesets-that-have-per-mapgroup-roofs">hard-coded roof logic</a> can make a manual choice necessary. A roof selection does not change the map headers.</p>
 <p>The roof editor window ({{cmd}}+F or the toolbar's green roof button) is similar to the tileset editor. However, it does not support Delete.</p>
 <hr>
-<p>The colors' exact appearance depends on the current palettes: MORN, DAY, NITE, DARK, INDOOR, or CUSTOM. The default set of palettes' colors is based on pokecrystal, but custom ones will be read from gfx/tilesets/bg_tiles.pal (or tilesets/bg.pal for backwards compatibility with older pokecrystal versions) if it exists.</p>
-<p>When a map <var>MapName</var>.blk or .ablk is opened with the tileset <var>tileset</var>.png, Polished Map NG looks for a special palette file: first <var>MapName</var>.pal, then <var>landmark</var>.pal if the map has a <var>LANDMARK</var>, then <var>tileset</var>.pal. It loads the first one found. This is convenient for maps like Ice Path with custom palettes. This can be disabled via Options&nbsp;→&nbsp;Auto-Load&nbsp;Special&nbsp;Palettes.</p>
+<p>The current palette set (MORN, DAY, NITE, DARK, INDOOR or CUSTOM) determines the colors. The initial colors come from pokecrystal. For custom colors, the editor looks for gfx/tilesets/bg_tiles.pal or tilesets/bg.pal in older projects.</p>
+<p>For a map <var>MapName</var>.blk or .ablk with the tileset <var>tileset</var>.png, Polished Map NG looks for a special palette file. It checks <var>MapName</var>.pal first, then <var>landmark</var>.pal if the map has a <var>LANDMARK</var>, then <var>tileset</var>.pal. It loads the first file that it finds. Maps such as Ice Path can have custom palettes. To disable this search, clear Options&nbsp;→&nbsp;Auto-Load&nbsp;Special&nbsp;Palettes.</p>
 <p>Maps with their own time of day or indoor colors can temporarily change the palette selection. Outdoor maps with automatic colors return to your last manual choice.</p>
-<p>The palette editor window ({{cmd}}+Shift+L or the toolbar's color swatch button) has some mouse controls:</p>
+<p>The palette editor ({{cmd}}+Shift+L or the color swatch button) has these mouse controls.</p>
 <ul>
 <li>Left-click the palette array to select a color.</li>
 <li>Left-click and drag one color onto another to swap them.</li>
 <li>Hold {{cmd}}, left-click and drag one color onto another to copy it.</li>
 </ul>
-<p>You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. Simply viewing the value preserves your exact six-digit RGB color.</p>
-<p>{{cmd}}+C, {{cmd}}+V, and {{cmd}}+X will copy, paste, and swap colors respectively, just like they do for blocks and tiles in their own editor dialogs.</p>
-<p>Use Data → Export Palettes to save your colors separately from File → Save. You can export the edited colors of all the palettes at once to a single .pal file. Do not overwrite an existing file with this; instead, copy+paste only the palettes you need. For example, bg_tiles.pal defines MORN, DAY, NITE, and INDOOR palettes (as well as separate WATER colors for MORN/DAY and NITE), and ice_path.pal defines a CUSTOM palette.</p>
+<p>You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. The display of this value does not change your six-digit RGB color.</p>
+<p>{{cmd}}+C copies a color. {{cmd}}+V pastes it. {{cmd}}+X exchanges colors. The same keys apply to blocks and tiles in their editors.</p>
+<p>Use Data → Export Palettes to save your colors separately from File → Save. You can export all the edited palettes to one .pal file.</p>
+<p><b>Caution</b> — Do not replace an existing project file with the complete export. You can lose other colors. Copy only the necessary palettes. For example, bg_tiles.pal defines MORN, DAY, NITE and INDOOR palettes and separate WATER colors for MORN/DAY and NITE. The file ice_path.pal defines a CUSTOM palette.</p>
 </body>
 </html>

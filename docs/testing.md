@@ -1,66 +1,109 @@
-# Testing fixed-master builds and platform setup
+# Test Polished Map NG
 
-These packages are for master-profile compatibility testing, not parity or
-production releases. Use a copy of your project and keep a backup. Original-font
-and remaining aesthetic matching are deferred, including the approved palette
-slider appearance. The separate plusplus candidate has its own
-[testing instructions](testing-plusplus.md) and [availability record](releases.md#plusplus-development-packages).
+## Test conditions
 
-Download a package and its `.sha256` from the
-[development prerelease](releases.md#development-packages):
+Use a [package](../INSTALL.md) and a test copy of each project.
+The [reference file](../upstream.lock.toml) gives the project revisions for repeatable tests.
+Record any other revision that you use.
 
-| Platform | Package suffix | Start the editor |
-|---|---|---|
-| Windows x86-64 | `x86_64-pc-windows-msvc.zip` | Extract and run `polished-map-gui.exe` |
-| Linux x86-64 | `x86_64-unknown-linux-gnu.tar.gz` | Extract and run `./polished-map-gui` |
-| macOS Apple Silicon | `aarch64-apple-darwin.zip` | Extract and open `Polished Map NG.app` |
-| macOS Intel | `x86_64-apple-darwin.zip` | Extract and open `Polished Map NG.app` |
+For each test, record the package name, commit from `BUILD-INFO.json`, OS version, CPU and display scale.
+On Linux, include the desktop and display protocol.
+Use one report for each system (Windows, X11, Wayland, Intel Mac or Apple Silicon Mac).
+Record the first frame if the problem occurs when a window opens.
 
-## Platform setup
+## Installation
 
-These requirements also apply to [unified](testing-unified.md) and
-[plusplus](testing-plusplus.md) packages.
+1. [Compare the package checksum](../INSTALL.md#download-checksum).
+2. Start the installed application from the desktop.
+3. Open a map from a project copy.
+4. Run `polished-map --help` from the installed tools.
+5. Repeat the test with the portable archive.
+6. Compare the icons in the launcher, window and application switcher.
+7. Test an update. See the [settings file](preferences.md#settings-file) for the first start after an application ID change.
+8. Remove the installed application.
+9. Examine your project files for changes.
 
-Windows builds require the [Microsoft Visual C++ v14 Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
-if it is not already installed. Both binaries import `VCRUNTIME140.dll`; use
-Microsoft's installer. This prerequisite is also stated in the release notes.
+Use [#173](https://github.com/vulcandth/polished-map-ng/issues/173) for clean installations, [#17](https://github.com/vulcandth/polished-map-ng/issues/17) for Flatpak and [#26](https://github.com/vulcandth/polished-map-ng/issues/26) for application icons.
+The [rebuild guide](../REBUILD.md) explains the source archive.
 
-The CLI is `polished-map` (`polished-map.exe` on Windows); run it with `--help`.
-Linux packages are built on Ubuntu 22.04 and need glibc 2.35 or newer, an X11 or
-Wayland desktop, working graphics drivers, libxkbcommon, libxkbcommon-x11 and
-Fontconfig/fonts. Mac bundles target macOS 11 or newer; actual minimum-version
-and clean-machine verification remain open. Packages contain no game assets.
+## Project tests
 
-These builds have no publisher certificate or Apple notarization. macOS bundles
-use only an ad-hoc signature; Windows/macOS may require an explicit local trust
-decision before running them. Do not disable system security globally. If your
-policy blocks an unsigned application, build from the accompanying source instead.
+Use the [editing guide](usage.md) for the controls.
+Start with the following maps.
 
-Verify with `sha256sum -c FILE.sha256` on Linux, `shasum -a 256 -c FILE.sha256` on
-macOS, or compare `(Get-FileHash FILE -Algorithm SHA256).Hash` in PowerShell with
-the checksum file. BUILD-INFO.json records the exact source commit and build host.
-The matching complete source archive and REBUILD.md support rebuilding/relinking.
+| Project | Map |
+|---|---|
+| pokered and pokeyellow | PalletTown |
+| pokegold and pokecrystal | NewBarkTown |
+| Polished Crystal | NewBarkTown |
 
-## Fixed-master checklist
+1. Open one map in each project in the same session.
+2. Examine dimensions, graphics, roof, time of day, event markers and the available options.
+3. Change a map block. Use Undo and Redo. Examine the change indicator after each step.
+4. Edit a block definition, a collision and a tile where available.
+5. If the map has a roof, change a roof tile.
+6. Edit an event. Change a palette color. Export the palette.
+7. Save the changes. Close the map. Open it again.
+8. Compare the changed files with the initial copies. Examine unrelated files and assembly comments for changes.
+9. Open the outputs in Polished Map or Polished Map++ as applicable. Compare data and exported images in each direction.
 
-Focus testing on:
+In a project with the two formats, change from classic to attributed tilesets and back.
+Examine the map history, events and colors at each change.
+Save the map with **Save As**. Examine the dimensions and tileset after a fresh open.
+See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the project checks and [#169](https://github.com/vulcandth/polished-map-ng/issues/169) for Polished Map and Polished Map++.
 
-- Reviewed shortcuts: Ctrl+digit assignment, Ctrl+Shift+digit clearing, map zoom,
-  quick Alt menu access, and About/Print shortcuts.
-- Project-folder Browse, long roof/tileset dropdowns, Dark Theme and About links.
-- Open/discover real master-compatible projects, edit maps/blocks/tiles/palettes/
-  roofs/events, undo/redo, save, reopen, and compare intended changes in Git.
-- Missing/malformed files, unsaved changes, save conflicts, close and exit guards.
-- Clipboard, native file/color dialogs, file-manager drag/drop, and script opening.
-- Settings persistence across restart, legacy import on a fresh NG profile,
-  window geometry/maximization/fullscreen, multiple monitors and mixed DPI.
-- Menu keyboard input: Alt+F then N, Alt+V then L then K, Escape cancellation,
-  disabled items, and modal dialogs blocking editor commands.
+## Test cases for errors
 
-Report problems at https://github.com/vulcandth/polished-map-ng/issues with the
-BUILD-INFO commit, OS/version/architecture, display scale and Linux desktop/backend,
-project revision, reproduction steps, expected/actual result, and relevant errors.
-Attach a minimal redistributable sample or describe the project paths; do not
-upload game graphics or other material you cannot redistribute. Native desktop
-acceptance still requires these human checks; passing automated tests is not a
-claim that all user workflows have been verified.
+| Test | Expected result |
+|---|---|
+| Edit a map. Cancel a second open at the discard prompt. | The first map keeps the edit. |
+| Try an invalid asset or a failed reload. | The previous document and draft stay available. |
+| Change a file externally before a save. | The editor reports the conflict for a file with a known source hash. |
+| Select a destination that has an incompatible format. | The editor rejects the write. |
+| Cancel a destination during **Save and Exit**. | The editor stays open. Earlier saves stay on disk. |
+| Send a second document command during a confirmation prompt. | The second command cannot replace the first command. |
+
+## Desktop tests
+
+| Area | Checks |
+|---|---|
+| Dialogs | Test Cancel, Escape, Enter, Tab and Shift+Tab. Examine the focus and draft after a return from a file dialog. |
+| Map and sidebar | At each scale, Shift+right-click a map block that you cannot see in the sidebar. Examine the selected ID and the open dialog. |
+| Edit Block | Search for a collision. Enter a custom value. Test selection in each field after Tab and Shift+Tab. |
+| Lists and menus | Use a short window. Reach the last item with the mouse and keyboard. Compare a short list with a long list. |
+| Previews | Open Change Tileset for the first time. Test a full sheet and a small sheet. Examine the last row on a short display. |
+| Themes and focus | Try Light and Dark. Compare text, keyboard focus, button edges and long labels on two dialogs. |
+| Events | Follow a warp. Open a recent map. Examine the destination palette and event script. |
+| Print | Compare Copy and Export with the same grid, ID, priority and event options. Test each Print Blockset layout. |
+| Updates | Move the main window. Open Check for Updates. Move the dialog during the check. Make sure that the result stays at the new position. |
+| Help | Search for a repeated word. Test the two search directions and the last match. Compare the page width before and after a resize. |
+
+Use [#184](https://github.com/vulcandth/polished-map-ng/issues/184) for the native dialog checks.
+Test the [shortcuts](menus.md) for the active platform.
+Use the native file manager for drops ([#170](https://github.com/vulcandth/polished-map-ng/issues/170)) and another application for clipboard exchange ([#171](https://github.com/vulcandth/polished-map-ng/issues/171)).
+Test a normal restart and a canceled exit ([#172](https://github.com/vulcandth/polished-map-ng/issues/172)).
+Test placement, text, previews, pointer targets and drag release on displays with different scales ([#27](https://github.com/vulcandth/polished-map-ng/issues/27)).
+Record the actual memory metric and display backend for a memory comparison.
+
+### macOS
+
+- Test startup and Print on each CPU family ([#28](https://github.com/vulcandth/polished-map-ng/issues/28)).
+- Test the application menu, Hide, Quit, Help search and Full Screen ([#38](https://github.com/vulcandth/polished-map-ng/issues/38)).
+  Test menu alignment ([#145](https://github.com/vulcandth/polished-map-ng/issues/145)) and text services with and without an active field ([#146](https://github.com/vulcandth/polished-map-ng/issues/146)).
+- Compare shortcut symbols ([#92](https://github.com/vulcandth/polished-map-ng/issues/92)) and body text ([#94](https://github.com/vulcandth/polished-map-ng/issues/94)) with a native window at the same scale.
+- Test Command+click in the map, block, tile and roof editors. Repeat the test with Control+click.
+- Test Command+period with a list open, with an edited field and at an exit prompt ([#163](https://github.com/vulcandth/polished-map-ng/issues/163)).
+- Test trackpad movement at the end of a scrollbar ([#158](https://github.com/vulcandth/polished-map-ng/issues/158)).
+  Test each step of the toolbar zoom controls ([#159](https://github.com/vulcandth/polished-map-ng/issues/159)).
+
+## Report a problem
+
+Search [GitHub Issues](https://github.com/vulcandth/polished-map-ng/issues) first.
+Add evidence to the applicable issue. For a new defect, give the test conditions, project revision and steps to repeat the problem.
+Give the expected result. Then give the actual result.
+Include the applicable error messages.
+
+Remove private information from examples.
+Attach only files that you can redistribute.
+
+The [compatibility guide](compatibility.md) gives the limits of the automated tests.

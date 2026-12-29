@@ -16,21 +16,61 @@ class HelpAdaptationTests(unittest.TestCase):
         current.blocks = [dict(kind=block['kind'], spans=block['spans'])
                           for block in current.blocks
                           if 'windows' in block.get('platforms', ['windows'])]
-        # Most original blocks should survive verbatim. This permits targeted
-        # accuracy edits but rejects the previous newly authored replacement.
-        self.assertGreaterEqual(sum(block in current.blocks for block in original.blocks),
-                                len(original.blocks) * 2 // 3)
-        self.assertEqual(sum(b['kind'] == 'rule' for b in original.blocks),
-                         sum(b['kind'] == 'rule' for b in current.blocks))
+        # Check the position of every original list item between horizontal rules.
+        # An option keeps its name even when the description changes.
+        def outline(blocks):
+            for block in blocks:
+                if block['kind'] == 'rule':
+                    yield ('rule', '')
+                elif block['kind'] == 'bullet':
+                    text = ''.join(span['text'] for span in block['spans'])
+                    if block['spans'][0]['bold']:
+                        yield ('label', text.split(': ', 1)[0])
+                    else:
+                        yield ('gesture', text)
+
+        additions = {('label', name) for name in [
+            '512 Tiles', '$0:80-FF Before $1:80-FF', 'Blocks on Right',
+            'X flip', 'Y flip', 'Priority', 'Color',
+        ]}
+        additions.add(('gesture', 'Hold Shift and right-click a block to select it and open Edit Block.'))
+        actual = list(outline(current.blocks))
+        for item in additions:
+            self.assertEqual(actual.count(item), 1)
+        retained = [item for item in actual if item not in additions]
+        expected = list(outline(original.blocks))
+        self.assertEqual(len(expected), len(retained))
+
+        # Keep the original gesture text except for the corrected map and
+        # event instructions and the two descriptions of reverse row order.
+        corrections = {
+            'Left-click or drag to place the selected block': 'onto the map.',
+            'Double-click an event': 'system application for .asm files.',
+            'Hold Shift and left-click a warp event': 'UnionCaveB1F.blk or UnionCaveB1F.ablk.',
+            'Hold Ctrl+Alt and left-click to place a sequential 2-2': 'The rows go in reverse order.',
+            'Hold Ctrl+Alt+Shift and left-click to place a sequential 4-4-4-4': 'The rows go in reverse order.',
+        }
+        for (kind, old), (new_kind, new) in zip(expected, retained):
+            self.assertEqual(kind, new_kind)
+            match = next((key for key in corrections if old.startswith(key)), None)
+            if match:
+                self.assertEqual(new.split()[:4], old.split()[:4])
+                self.assertIn(corrections.pop(match), new)
+            else:
+                self.assertEqual(old, new)
+        self.assertFalse(corrections)
         prose = [''.join(s['text'] for s in b['spans']) for b in current.blocks]
-        anchors = ['The sidebar array uses the mouse:',
-                   'The block editor window has some simple mouse controls:',
-                   'And some more complex ones for placing multiple tiles at once, with the selected tile as the top-left:']
+        anchors = ['The sidebar array uses these mouse controls.',
+                   'The block editor window has these mouse controls.',
+                   'To place multiple tiles at once, use the selected tile as the top-left tile.']
         positions = [prose.index(anchor) for anchor in anchors]
         self.assertEqual(positions, sorted(positions))
         joined = '\n'.join(prose)
         for phrase in ['Monochrome:', '256 Tiles:', '512 Tiles:', 'X flip:', 'Y flip:',
-                       'Priority:', 'Color:', 'Polished Map NG']:
+                       'Priority:', 'Color:', 'Polished Map NG',
+                       'maps/PalletTown.asm', 'data/maps/objects/PalletTown.asm',
+                       'maps/IcePath1F.pal', 'gfx/tilesets/ice_path.pal',
+                       'bg_tiles.pal', 'ice_path.pal']:
             self.assertIn(phrase, joined)
         # The old manual assigned Shift+T to Events. NG uses that chord for
         # Change Tileset, so check each binding with the action it describes.
@@ -41,7 +81,7 @@ class HelpAdaptationTests(unittest.TestCase):
             for mode in ['Event', 'Events']:
                 self.assertNotIn(f'{mode} mode ({shortcut}', joined)
         for stale in ['implemented with C++', 'FLTK', 'install.bat',
-                      'Polished Map++', 'unified development is in progress']:
+                      'Polished Map++', 'development is in progress']:
             self.assertNotIn(stale, joined)
 
 

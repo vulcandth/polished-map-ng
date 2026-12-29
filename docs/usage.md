@@ -1,390 +1,394 @@
 # Editing guide
 
-This guide describes the development editor and shared editing workflows.
-Native acceptance is in progress. Use project copies
-while acceptance testing is incomplete. See the [roadmap](roadmap.md) for the
-remaining work and [compatibility evidence](compatibility.md) for verification.
+**Caution** — Use a copy of your project for tests. A save can replace several files.
+The [compatibility guide](compatibility.md) gives the limits of the compatibility tests.
 
-## Attributed tilesets
+## Open a project
 
-NG detects attributed tilesets from the selected project assets. New maps
-with these tilesets default to `.ablk`.
+1. Select **File → Open**.
+2. Select a map in the project. You can also drop a map on the map area.
+3. Examine the width and height in blocks.
+4. Select the tileset. If necessary, select a roof.
+5. If the editor cannot find your project, expand **Project options**.
+6. Use **Browse…** to select the project folder. If you enter the path manually, select **Reload project options**.
+7. Examine the list of tilesets and the roof palettes.
+8. Select **OK**.
 
-Blocks retain per-occurrence palette, bank, X/Y flips and priority. The block
-editor exposes eight palettes and up to 512 raw tiles. Options controls 512 Tiles
-and upper-bank ordering. See [menu details](menus.md).
-Click a scrollbar arrow to move by one tile row in an expanded sheet, or by one
-block on the map and block sidebar. With the pointer over the map or sidebar,
-press an arrow key to scroll one step unless a control has keyboard focus.
-Map steps follow the current zoom. Hold an
-arrow to repeat. Click the track beside the thumb to move one page, hold to keep
-paging toward the pointer, or Shift-click to jump directly to that position.
-Wheel, scrollbar and middle-button dragging scroll expanded tile lists in both
-the block and tileset editors. Middle dragging pans without selecting or editing
-tiles. Common pixel tools, palette editing, event workflows and save guards are
-shared with classic tilesets. See the [roadmap](roadmap.md) for remaining acceptance gates.
+The editor uses only the first file in a drop. It ignores drops on other controls and during a modal dialog.
+**Options → Drag and Drop** controls transfers in the editor.
 
-## Map scale
+The editor looks for `Makefile`, `makefile`, `main.asm` or `layout.link` in the map folder and its parent folders.
+Keep the project files together. The automatic search for graphics, events and palettes rejects links to files beyond the project root.
+On Windows, you can open a map in a WSL project through `\\wsl$\Ubuntu\home\…` or `\\wsl.localhost\Ubuntu\home\…`.
 
-Choose **View → Map Scale** for 100%, 200%, 300% or 400%. The toolbar
-magnifiers step out or in one level and dim at the corresponding limit.
-Press Ctrl+Plus or Ctrl+Minus (Command on macOS). The equals and hyphen
-keys work with or without Shift. On Windows and Linux Ctrl+`]` and Ctrl+`[`
-also step in and out. **View → Zoom** switches from 100% to 200% or
-returns any enlarged view to 100%.
-The editor remembers the selected scale when you quit.
+### Map dimensions
 
-The sidebar stops growing at 200%. Larger scales keep the center of the
-visible map in view where possible. Finish a brush stroke or event drag
-before zooming. Changing scale cancels the unfinished drag. Menus, dialogs
-and exported images keep their own sizes.
+The editor can get the dimensions and tileset from a name such as `Town.20x18.johto.blk`.
+It also reads map constants and headers. The filename has priority over the same information in the project.
+For a shared block file, use the dimensions for the map that you want to edit.
 
-## Development editor
+The size list gives width and height pairs for the block count.
+The editor gives preference to multiples of 10 × 9 blocks.
+For assembly files, the count comes from the decoded data.
+If the editor finds no size, the initial fields show 10 × 9.
+The [command line](cli.md) requires dimensions if the name and project do not supply them.
 
-The `polished-map-ng` launcher uses its own preferences and
-automatically follows the selected map and tileset. There is no mode selector.
-It accepts legacy map/graphics sources with the appropriate attribute model;
-missing or conflicting context requires a project folder or tileset choice.
-See [installation and current availability](../INSTALL.md).
+### Tilesets and roofs
 
-Tools → Change Tileset offers the project's combined asset inventory. Selecting
-a differently stored tileset adapts the editing controls while retaining map
-undo/redo, events and each model's palette session. Unsaved asset changes still
-require a discard decision. Crossing attribute models requires Save As before
-writing the map; cancelling leaves edits intact. The operation does not rewrite
-map headers or convert tileset files. Integrated/native acceptance remains open
-in the [roadmap](roadmap.md#3-unified-editor--in-progress).
+Polished Map NG uses one editor for these two formats.
 
-## Opening projects
+| Format | Color and tile data | Binary map files |
+|---|---|---|
+| Classic | The palette map gives a palette for each tile. Without a palette map, the editor uses monochrome graphics. | `.blk` |
+| Attributed | Each tile in a block has a palette, bank, horizontal flip, vertical flip and priority. | `.ablk` or `.blk` |
 
-Dropping files in the map workspace uses the normal Open options and unsaved
-changes guard. Only the first file is opened; drops over other controls or an
-active modal are ignored. This is independent of the internal Drag and Drop
-editing option. Native adapter implementation and remaining desktop verification
-are recorded in [compatibility](compatibility.md#native-adapter-evidence).
+A `.blk` extension alone cannot identify the format.
+**Project options** shows the format and tile capacity for the selected assets.
+If the list has no tilesets, the editor disables **OK**.
+New attributed maps use `.ablk` by default. For an assembly map, select a binary destination.
 
-The editor opens binary maps using project metadata, explicit dimensions,
-or names such as `Map.20x18.johto.blk`. NG recognizes Makefile,
-`main.asm` and `layout.link` project markers. Metadata includes supported
-map constants/headers and numbered tileset aliases. The GUI prefills these
-options for review. Open offers factor-pair sizes from the block count, preferring
-10×9 multiples; filename or metadata dimensions take precedence. Choose the right
-size for shared block files. ASM counts reflect decoded data, not source text.
-When no valid factor pair or metadata size exists, width/height controls start
-at 10×9. Headless opens still require explicit dimensions when metadata is absent.
-Tileset choices show the project's discovered graphics, including numbered labels
-and compound names. Roof choices start at `(none)`; the control is disabled when
-no roofs exist. Expand Project options and use Browse… to choose a project
-folder and refresh its choices. Project options describes the detected
-attribute storage and tile capacity; project names there are examples of the
-format, not a promise about every fork. Roof palettes is also selectable here.
-Map opens infer its layout from the roof table and group count when
-unambiguous. Three-set tables need a recognized ordering comment; otherwise
-check the retained setting. An explicit choice overrides inference for that open,
-and Cancel leaves the active session unchanged. If typing the folder manually, use Reload project
-options before opening. Canceling the chooser keeps the existing folder. An empty tileset inventory disables OK. Enter
-accepts valid options unless a numeric field is being edited; there it commits
-the number first. Escape closes an open dropdown first, then cancels the dialog.
-Command-period does the same on macOS. Quit stays disabled until you finish
-or cancel the dialog.
-The project
-adapter supports master tilesets with PNG/2bpp/LZ/CHR graphics, binary
-metatiles, tilepal mappings, all six palette sets, project/special palettes and
-map-group roof colors, compound graphics and optional roof tile replacement.
+Numbered tilesets can have labels such as `01: JOHTO`.
+A compound tileset can have a name such as `main.before,after`.
+The editor loads the additional graphics and uses rows of 16 tiles.
+For a roof, the editor lists the files in `gfx/tilesets/roofs` without their extensions.
+Select **(none)** to see the base tileset.
 
-Open/New roof choices come from `gfx/tilesets/roofs`, without the extension.
-Choose `(none)` to use the base tileset. Compound names such as
-`main.before,after` retain the full main filename and load optional companion
-graphics, with upstream's 16-tile row padding. Tileset pixel editing and saving
-use the shared backend in both the GUI and CLI.
+The roof table and map group count can identify the roof palette layout.
+For a table with three sets, the editor reads the color sequence from a comment.
+If the sequence is unclear, examine **Roof Palettes**.
+An explicit selection in the dialog has priority for that map.
 
 ## Map editing
 
-Middle-click a Resize Map/Blockset value, Overworld Map Size, event coordinate or
-binary collision value to restore its value from when that dialog opened.
-In the palette editor, middle-click a channel spinner or slider to restore that
-channel's value from when you selected the swatch. Reset happens on release;
-Cancel still discards the draft.
+In **Blocks** mode, select a block in the sidebar.
+Click the map to place the block. Drag to paint a line of blocks.
+Right-click a block on the map to select it in the sidebar.
 
-Tab or Shift+Tab selects a number for replacement and skips its arrow buttons.
-Use the buttons or Up/Down to step. Stepping past a limit
-wraps to the other end. Hold an arrow button to repeat. Typed numbers commit on
-Enter or when you leave the field and are clamped to its limits. Enter while
-editing a number keeps the dialog open; use its confirmation button to apply
-the draft. Palette sliders instead stop at their limits and use Left/Right.
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| Fill an area of identical blocks | Shift+click | Shift+click |
+| Replace all occurrences of a block | Ctrl+click | Command+click |
+| Exchange two block IDs on the map | Alt+click | Option+click |
+| Open Edit Block from the map | Shift+right-click | Shift+right-click |
 
-Tools → Resize Map supports all nine anchors. Resizing fills new cells with
-block zero. NG groups resizing and event translation as one undoable edit. Loaded events move by twice the resize anchor's block offset,
-clamped to the original coordinate bounds. Dimension constants and filename
-dimensions must still be updated separately.
+On macOS, Control+click acts as a right-click.
+In the mouse instructions below, use Command for Ctrl and Option for Alt on macOS.
 
-In Blocks mode, click or drag to paint. Right-click a block to select it and
-reveal it in the sidebar. Shift-right-click opens Edit Block for that selection.
-Hold Shift to fill, Ctrl to replace all matching blocks or Alt to swap them.
-On macOS use Command and Option for these gestures throughout the editor.
-Control-click on macOS acts as a right-click.
+**Tools → Resize Map** has nine anchors.
+The editor fills new cells with block 0.
+It moves the loaded events by two event cells for each block of movement.
+Event coordinates stay within their permitted limits.
+Also update the dimension constants and any dimensions in the filename.
 
-One stroke is one history entry. Ctrl/Cmd+O opens, Ctrl/Cmd+S saves and
-Ctrl/Cmd+Z undoes. Redo with Shift-Command-Z on macOS or Ctrl+Y on Windows
-and Linux. Ctrl/Cmd+N creates a new map and Ctrl/Cmd+Shift+S opens Save As.
-File → Print offers Grid, IDs, Priority, Events and Warp IDs independently of
-the editor view settings, with Copy and PNG Export actions. Native clipboard,
-font and chooser behavior still require platform acceptance testing.
+### Map scale
 
-## Saving
+Select **View → Map Scale** for 100%, 200%, 300% or 400%.
+The toolbar magnifiers change the scale by one step.
+**View → Zoom** changes 100% to 200%. At a larger scale, it returns to 100%.
+The sidebar has a maximum scale of 200%.
 
-Save (Ctrl/Cmd+S) saves changed tilesets, roofs, blocksets/collisions, event scripts
-and maps in that order. Acknowledge each success dialog to continue. A failure or
-canceled destination chooser stops the sequence; earlier successful saves remain
-saved. Individual File menu save commands affect only their named domain.
+Complete a stroke or an event drag before a scale change.
+A scale change cancels an incomplete drag.
+The editor keeps the center of the map area in view where possible.
+The scale has no effect on the size of dialogs or exported images.
 
-An oversized map-buffer warning appears before map success. A collision blockset
-with more than 128 blocks shows the source engine-limit warning after success;
-acknowledging it suppresses subsequent instances and is remembered at shutdown.
-Neither warning changes your project's engine limits. Save As messages name the
-committed destination; canceling the chooser preserves the current document.
+### Scroll controls
+
+| Control | Result |
+|---|---|
+| Wheel or middle drag | Scroll the map, sidebar or tile sheet under the pointer. |
+| Scrollbar arrow | Move one block, tile row or list item. Hold the arrow to repeat. |
+| Track beside the thumb | Move one page. Hold the button to continue toward the pointer. |
+| Shift+click on the track | Move directly to that position. |
+| Arrow key over the map or sidebar | Move one step if another control does not have the keyboard focus. |
+
+A long list and its preview scroll independently.
+When you scroll the list, the selection does not change.
+On a tall display, a sheet of 512 tiles can show 24 rows (384 tiles).
+On a short display, it shows 16 rows.
+
+### Number fields and dialogs
+
+- Use Tab or Shift+Tab to select the next or previous number. The arrow buttons do not add tab stops.
+- Use Up or Down to change a number. The value goes to the opposite limit after the last step.
+- Enter a number. Press Enter to apply it to the field. The dialog stays open.
+- To reset a number, middle-click the field. This applies to resize values, map capacity, event coordinates and binary collisions.
+- In the palette editor, middle-click a slider or number to restore the channel value for the selected swatch.
+  The slider stops at each limit. Use Left or Right for one step.
+
+The editor limits a typed value to the permitted range when you press Enter or leave the field.
+**OK** applies the changes. **Cancel** discards them.
+Escape closes an open list first. A second Escape cancels the dialog.
+On macOS, Command+period also cancels a dialog.
+
+## Edit Block
+
+Right-click a block in the sidebar. Release the button on the same block.
+Select a tile in the sheet. Click a cell of the 4 × 4 block to place the tile.
+Right-click a cell to select its tile. The title shows the active pattern.
+
+| Keys during a click | Pattern | Source tiles |
+|---|---|---|
+| None | One tile | The selected tile |
+| Shift | Place 2/2 | Two consecutive tiles in a checkerboard |
+| Ctrl | Place 2x2 | Two rows from the sheet, 16 IDs apart |
+| Ctrl+Shift | Place 4x4 | Four rows from the sheet, 16 IDs apart |
+| Alt | Place 2+2 | Two consecutive rows of two tiles |
+| Alt+Shift | Place 4+4+4+4 | Four consecutive rows of four tiles |
+| Ctrl+Alt | Place 2-2 | The second row starts two IDs before the first. |
+| Ctrl+Alt+Shift | Place 4-4-4-4 | Each row starts four IDs before the previous row. |
+
+Patterns start at the selected cell. The block edge limits the pattern.
+In **Edit Block**, **Edit Tileset** and **Edit Roof**, each grid has one tab stop.
+Use the arrow keys to move in the grid. Press Space or Enter to select a tile or paint a cell.
+
+### Collisions
+
+Binary collisions use hexadecimal numbers. Assembly collisions use names or expressions.
+To find an assembly constant, enter part of its name.
+For example, a search for `WAT` or `COLL_WAT` gives `WATER`.
+Names that start with the search text come first.
+
+Select a result with the arrow keys. Press Enter to use it.
+You can also enter an expression directly.
+Escape closes the list. Tab and Shift+Tab select the value in the next or previous quadrant.
+
+### Copy, exchange and resize blocks
+
+- Drag a sidebar block onto another block to exchange their contents. Ctrl+drag copies the source block.
+- **Edit → Copy Block** keeps a copy for **Paste Block**.
+  **Swap Block** exchanges the current contents of the source and destination.
+  These commands do not use the system clipboard.
+- **Tools → Resize Blockset** accepts 1 to 256 blocks. New definitions and binary collisions start at zero.
+  New assembly rows use `FLOOR` if the first constant explicitly sets `FLOOR` to zero.
+  Otherwise, the new fields are empty.
+
+**Caution** — Examine the map IDs before you decrease the block count.
+The editor does not change IDs that refer to removed blocks.
 
 ## Tileset and roof editing
 
-In Edit Tileset, Edit Roof and Edit Block, Tab and Shift+Tab move between
-controls. Each grid is one stop. Use the arrow keys to move within it, then
-Space or Enter to select a tile or paint the focused cell. Moving the cursor
-alone leaves the draft unchanged.
+Select **Tools → Edit Tileset**. Select a tile in the sheet.
+Click or drag to paint pixels. Right-click to select a hue.
 
-Tools → Edit Tileset (Ctrl/Cmd+T) opens a draft. Click/drag to paint; Shift fills,
-Ctrl/Cmd replaces a hue, Alt/Option swaps hues, and right-click picks a hue. Keys 1–4 choose
-white/light/dark/black; Alt+1–8 chooses a palette. Ctrl/Cmd+C/V/X copies a tile
-snapshot, pastes it, or swaps with its live source. Delete clears a tile. Drag
-tiles to swap; Ctrl/Cmd-drag copies. The image buttons and Ctrl/Cmd+Shift+C/V use the
-system image clipboard, with grayscale export and bounded RGB import. OK commits
-the draft when its pixels or attributes changed. Cancel discards it.
-File → Save Tileset saves PNG/palette files;
-Save also processes the map and blockset. Desktop editors now use separate native
-windows; closing one cancels its draft. Native clipboard transport is implemented;
-cross-platform clipboard/window/DPI acceptance remains open. See
-[compatibility](compatibility.md#native-adapter-evidence).
+Shift+click fills an area. Ctrl+click replaces a hue. Alt+click exchanges two hues.
 
-With a roof loaded, Tools → Edit Roof (Ctrl/Cmd+F) opens its nine-tile draft.
-It shares pixel gestures and clipboard commands, with the original reversed
-display rows and no palette/delete controls. File → Save Roof writes only its
-24×24 two-bit grayscale PNG. Main Save processes it after the tileset and before
-the blockset, events and map.
-Roof dirty state is independent of base graphics. Image paste affects only the selected 8×8 tile;
-larger images are clipped and smaller images retain uncovered pixels.
+| Control | Action |
+|---|---|
+| 1 to 4 | Select white, light gray, dark gray or black. |
+| Alt+1 to Alt+8 | Select a palette. |
+| Ctrl+C, Ctrl+V, Ctrl+X | Copy, paste or exchange a tile in the editor. |
+| Delete | Clear the tile. |
+| Drag, Ctrl+drag | Exchange tiles or copy a tile. |
+| Ctrl+Shift+C, Ctrl+Shift+V | Copy or paste an image with the system clipboard. |
 
-Tools → Change Roof (Ctrl/Cmd+Shift+F) switches the loaded overlay or removes it
-with `(none)`. Unsaved roof changes require confirmation; canceling either dialog
-preserves them. Map, blockset, base tileset and palette edits stay intact. Selecting
-the current roof reloads it from disk; a failed load retains the previous roof and
-preview. Successful replacement preserves the original sticky roof dirty flag;
-removing the roof clears that domain. Switching alone writes no files.
+The image copy uses grayscale. An image paste changes only the selected 8 × 8 tile.
+A small image leaves the other pixels unchanged. The editor clips the image to the tile.
 
-Tools → Change Tileset (Ctrl/Cmd+Shift+T) reloads graphics, block definitions, collisions
-and the current roof. Numbered graphics retain their actual filenames while the
-selector displays names such as `01: JOHTO`. Unsaved blockset/tileset/roof edits
-require confirmation. Map bytes/history, session palette colors and their edited
-state are preserved; palette files are not automatically reloaded by this action.
-Choosing the same tileset reloads it. A smaller blockset leaves map IDs intact,
-resets an out-of-range selected block to zero, and clears an out-of-range copied
-block. Failed replacements preserve the previous assets and preview. Changing
-tilesets does not rewrite map header constants or write any files.
+**Tools → Edit Roof** shows nine tiles with the last row at the top.
+The pixel and clipboard controls also work here.
+The roof editor has no palette or Delete controls.
+**File → Save Roof** writes the roof to its own 24 × 24 grayscale PNG file.
 
-Both Change dialogs show a read-only grayscale preview of the selected graphics.
-In long dropdowns, use the arrows to scroll one choice at a time, click the
-track to move a page or drag the thumb. Scrolling keeps the list open and
-preserves the selection. Larger tileset previews scroll independently. The
-roof preview keeps a compact client. Selecting a name only updates
-the preview: OK applies the change, while Cancel preserves the loaded assets.
+### Change the tileset or roof
 
-## Block editing
+1. Select **Tools → Change Tileset** or **Tools → Change Roof**.
+2. If a prompt appears, confirm which changes to discard.
+3. Select an item to see a grayscale preview.
+4. Select **OK** to load it. To keep the current data, select **Cancel**.
 
-Right-click and release on the same sidebar block to edit its 4×4 tile
-definition. Left-click paints and right-click picks a tile. Shift, Ctrl/Cmd and Alt/Option select
-the original eight placement patterns. Hold a modifier to see the pattern
-in the dialog title while the selected tile ID stays visible. For example,
-Alt shows **Edit Block - Place 2+2**. Release the keys to restore **Edit Block**.
-Hover over a cell in the 4×4 block to see its tile ID beside the block number.
-Hover over a shortened tileset or roof name to read it in full.
-OK applies the draft and Cancel discards it.
-Block edits have separate dirty state.
-File → Save Blockset writes definitions and loaded collisions; Save also writes
-the map. Named collision fields or binary hex spinners follow the project format.
-For assembly collisions, click a field to browse the project's constants or type
-part of a name. For example, both `WAT` and `COLL_WAT` find `WATER`. Matches
-starting with the search text come first. Use the arrows and Enter to select,
-or click a result. Escape dismisses the list. Tab and Shift+Tab move through
-the four quadrants and select the next value for replacement.
-You can still type a custom expression without choosing a result.
-Drag a sidebar block onto another to swap them; Ctrl/Cmd-drag copies instead.
-Edit → Copy Block stores a snapshot; Paste Block pastes that snapshot, while
-Swap Block swaps with the copied source's current contents. Ctrl/Cmd+C/V/X
-invoke these internal block operations; they do not replace the system clipboard.
-Tools → Resize Blockset (Ctrl/Cmd+B) accepts 1–256 blocks. New definitions and
-binary collision values start at zero. New assembly rows use `FLOOR` when
-the project's first collision constant explicitly defines it as zero. Otherwise
-they start blank. Shrinking does not rewrite map IDs. The [roadmap](roadmap.md) tracks remaining native acceptance.
+If you select the current name, the editor reads the files again.
+A load error leaves the previous assets in memory.
 
-## Undo, save and exit
+**Change Roof** replaces the roof only. If the previous roof had changes, the new roof can show a change indicator.
+Select **(none)** to remove the roof.
 
-NG remembers up to 100 actions in order. One drag, fill, swap, block command,
-map resize with translated events, event move or field edit, palette import,
-or accepted block, tileset, roof or palette draft is one step. Canceling a
-draft and changing the displayed palette set do not add steps. An event drag
-previews the marker until release. Returning to the starting cell leaves Redo intact. Another edit
-after Undo clears Redo. Closing or opening a map starts a new history.
+**Change Tileset** loads the graphics, block definitions, collisions and current roof.
+The map IDs, map history and events stay in memory.
+Each format keeps its own palette colors.
+If the new blockset has fewer blocks, the selection can return to zero.
+If the new blockset has no block with the copied ID, the editor clears the block clipboard.
 
-Saving the map keeps map history. Saving or replacing assets retires their
-checkpoints. Tiles and roofs share this boundary. Palette export retires
-palette checkpoints. Saving or replacing events retires event edits and
-history across a resize so that events and map dimensions stay together.
-
-On exit, resolve unexported palettes first. **Save and Exit** then saves
-modified tiles, roof, blocks, events and map in order. Choose a destination
-for a new map. A canceled chooser or failed write leaves NG open. Earlier
-successful writes remain on disk. **Discard and Exit** abandons all remaining
-changes. **Cancel** returns to editing.
-
-## Workspace and exports
-
-The status bar shows the selected block before the hovered ID. The right
-side shows the tileset and optional roof as space permits. Hover over a
-shortened name to read it in full.
-
-File → Export Tilemap writes a headerless `.tilemap` for Tilemap Studio.
-Enter four times the map width and height in tiles. Classic projects write
-one tile ID per cell. Attributed projects use GBC tile and attribute pairs
-in that order. Missing block definitions stop the export.
-
-Help → Check for Updates contacts GitHub only on request. Packaged development
-builds look for NG prereleases. Choose **Download** and a new filename to
-save a verified package for your platform. Install it manually. The release
-page is available if system curl or a matching download is unavailable.
-
-
-Use Options → Blocks on Right to move the sidebar. Its position is
-saved on normal exit. View → Mark Unused Blocks adds orange corners to blocks
-absent from the current map. View → Mark Unused Tiles marks tiles absent from
-the entire blockset. Tile
-checks include both banks. Scripts and other maps can still refer to those
-IDs. Check these references before reusing a slot.
-
-In Edit Tileset, expanded 512-tile sheets show 24 rows (384 tiles) on taller
-displays. Smaller screens keep 16 rows. Use the scrollbar for the rest.
-Holding an arrow repeats one step at a time. In the pixel editor the outline
-follows the pointer during a stroke. Hover an off-map event with Rulers on
-to see its signed coordinates where visible.
-
-File → Print Blockset copies every block to the clipboard as an image or
-exports a PNG. The sheet uses the current graphics, palettes, roof and tile
-attributes. Empty cells are black. Choose one of three layouts for block IDs
-in ascending order.
-
-- **4 per row** follows the sidebar in a single tall sheet.
-- **16 per row** keeps the original export layout and is the default.
-- **4 per row, wrapping after 16 rows** puts blocks 64–127 to the right of
-  blocks 0–63, and so on.
-
-Grid and IDs start off. IDs follow View → Hexadecimal. Print Blockset remembers
-both checkboxes and the layout, even after Cancel or a restart. File → Print
-keeps its own settings.
+A change between classic and attributed tilesets requires **Save As** for the map.
+The editor does not convert tileset files or change the map header.
+Examine the map dimensions and tileset in the proposed filename before you save.
 
 ## Palette colors
 
-Tools → Edit Current Palettes (Ctrl/Cmd+Shift+L) opens the color or monochrome
-draft. Select a swatch, use the RGB controls (0–31, or 00–1F in hexadecimal
-display mode), or enter a six-digit RGB color and press Enter.
-The Game Boy field accepts a four-digit hexadecimal value from `$0000` to
-`$7FFF`. The low five bits hold red, the next five green and the top five
-blue. Committing a packed value uses five bits per channel. Reading it leaves
-the exact RGB8 color intact.
-Ctrl/Cmd+C/V/X copy, paste, and swap swatches when a text field is not focused.
-OK accepts and Cancel discards. View → Palettes selects any of the six sets.
-A map with an explicit time opens with that time even indoors. Otherwise
-indoor maps and gates use Indoor, and automatic outdoor maps remember your
-manual choice. A single-set special palette selects Custom for that map.
-Data → Load Palettes (Ctrl/Cmd+L) prompts before replacing edited colors;
-Data → Export Palettes writes them independently. As upstream, palette edits alone
-do not mark the map dirty. Closing a map retains its palette session. On Exit
-you can export edited palettes, discard the remaining edits, or cancel.
-Windows' preview swatch opens the native color chooser. Linux and macOS have
-the same RGB/hex editing controls; a shared egui graphical picker is planned
-for the improvement phase after parity.
+**View → Palettes** selects Morn, Day, Night, Dark, Indoor or Custom.
+A time in the map data has priority on indoor and outdoor maps.
+Otherwise, indoor maps and gates use Indoor. Outdoor maps with automatic selection use your last manual selection.
+A special palette file with one set selects Custom for that map.
 
-Opening or creating a map carries the current palette session forward, including
-colors edited before any map was loaded. Default and special palette files only
-replace the sets they contain. Each automatic import prompts while colors are
-edited: **Cancel** (or Escape) keeps those colors and continues opening the map;
-**OK** accepts that import. Cancel affects this palette import, not the map open.
-Metadata selects a set after these imports; an active Custom set stays selected.
-Roof colors have their own prompt and retain the palette edited flag. As in
-upstream, accepting a missing default palette file clears that flag without
-resetting colors. Missing/malformed optional roof colors warn and keep the map
-open. A malformed accepted default/special import preserves the previous map.
+1. Select **Tools → Edit Current Palettes**.
+2. Select a swatch.
+3. Use one of the controls in the table.
+4. If you enter a hexadecimal value, press Enter.
+5. Select **OK**.
+6. To save the colors in a file, select **Data → Export Palettes**.
+
+| Control | Input |
+|---|---|
+| R, G, B | 0 to 31, or `00` to `1F` in hexadecimal mode |
+| Hex | Six hexadecimal digits for red, green and blue |
+| Game Boy | Four hexadecimal digits from `0000` to `7FFF` |
+| Color sample beside Hex on Windows | The system color selector |
+
+The Game Boy value uses bits 0 to 4 for red, 5 to 9 for green and 10 to 14 for blue.
+The display of this value does not change the eight-bit channels.
+If you enter a Game Boy value, each channel has five bits of precision.
+When no text field has focus, the copy, paste and swap shortcuts operate on swatches.
+
+A swatch copy and a palette export use the five high bits of each channel.
+A swap keeps all eight bits. See the [color conversion example](compatibility.md#color-conversion).
+
+### Palette imports
+
+**Data → Load Palettes** reads the selected file. It replaces only the corresponding sets in memory.
+An open or new map keeps the current colors until the editor loads other colors.
+A palette edit does not change the map file.
+The colors stay in memory when you close a map.
+
+If you have unsaved colors, each automatic import can show a prompt.
+**Cancel** keeps the colors and continues the map operation.
+**OK** accepts that import. A default or special palette file with invalid data stops the map change.
+If a default file is absent, acceptance can clear the change indicator without a change to the colors.
+
+Roof colors have their own prompt. An import keeps the previous change indicator.
+If the file is absent or incorrect, the editor shows a message and keeps the map open.
+See [preferences](preferences.md) for the automatic import options.
 
 ## Events and display
 
-The GUI automatically loads a map's discovered event script, falling back to an
-adjacent `.asm` file. New maps do not auto-load events. Data → Load/Save/Reload/
-Unload Event Script controls the independent script document; failed reloads
-retain the previous edits. Mode → Events (Ctrl/Cmd+Shift+E) enables dragging
-and right-click Event Options; Ctrl/Cmd+Shift+B returns to Blocks Mode and Tab
-switches modes when no dialog or text control has focus. Shift-click
-a warp to open its destination, with the normal unsaved-change prompt. Event
-Options retains macro-specific prefix/suffix fields, source lines, warp IDs and
-decimal/hex coordinate controls. Short text fields accept with Enter; fields
-that open as wrapped multiline inputs insert a newline instead. Their size and
-mode stay fixed until you reopen the dialog. Cancel or Escape discards the draft.
+**Options → Auto-Load Events** lets the editor look for a script when you open a map.
+If necessary, it tries an adjacent `.asm` file. New maps start without an event script.
+**Data → Load Event Script** opens a script manually.
 
-View → Show Events and Show Warp IDs control overlays; Events Mode always shows
-events. Options → Auto-Load Events controls subsequent opens and is persisted.
-Ctrl/Cmd+Shift+A saves events, Ctrl/Cmd+R reloads, and Ctrl/Cmd+Shift+W unloads.
-Ctrl+Shift+3 (⌘3 on macOS) toggles warp IDs. Data → View Event Script (Ctrl/Cmd+U) opens the
-saved script with the system application associated with .asm files. Double-clicking
-an event opens the same file. The system association controls cursor placement.
-Opening a script never saves pending event edits; save
-first if the external editor should see them. Reload explicitly after editing
-externally. Launcher failures are reported without discarding the current draft.
-In Events Mode, hovering a block shows its 16px event cell and coordinates.
-View → Game Boy Screen (Ctrl/Cmd+Shift+M) toggles a translucent 160×144 guide around
-that cell at 100%. It scales with the map. It works without a loaded event script and stays
-clipped to the map viewport. Hovering markers uses the original underlying-block
-rules; the guide disappears over margins without an underlying block and while
-dialogs are active. This option is persisted with the other view preferences.
-View → Rulers (Ctrl/Cmd+Shift+R) adds horizontal and vertical event-coordinate
-rulers. Their cells track canvas scrolling and zoom, highlighting both halves
-of a block in Blocks Mode and the hovered half in Events Mode. Labels include
-the map margin and stop at the source coordinate limit; ticks span the viewport.
-View → Hexadecimal (Ctrl+Shift+4, ⌘4 on macOS, or the Hex toolbar button) switches ruler
-and hover coordinates between decimal and hexadecimal. View → Block IDs
-(Ctrl/Cmd+I, or IDs) shows IDs on the map and sidebar in the selected base.
-These are display settings: event labels/options keep the number format read
-from their script, and toggling the display does not edit or save any data.
-View preferences are persisted; Print has independent ID and overlay options.
-Exact font/theme matching is deferred; native workflow acceptance remains open.
-Grid (Ctrl/Cmd+G) draws the original bottom/right edges in the map and sidebar.
-Selections use black/white inset borders, including map hover and sidebar drag
-source/target feedback. The light/dark grid colors follow upstream Greybird/Dark;
-full native theme matching remains pending.
+1. Select **Mode → Events**. Tab changes modes when the map has focus.
+2. Drag an event to a new cell. Release the mouse button to complete the move.
+3. Right-click a marker to open **Event Options**.
+4. Change the coordinates or the fields for the macro.
+5. Select **OK**.
+6. Select **Data → Save Event Script** to save only the script.
 
-## Saving and recovery
+Enter accepts a short field. In a field with multiple lines, Enter adds a line.
+The field keeps its initial mode until you open the dialog again.
+Shift+click a warp to open the destination map if the editor can find it.
 
-The [Save sequence](#saving) is not one atomic transaction. Event-only changes
-do not rewrite a clean map.
+Double-click an event to open the saved script in the system application for `.asm` files.
+**Data → View Event Script** does the same.
+To see your changes in the external editor, save the script first.
+After an external change, select **Data → Reload Event Script**.
+A failed reload keeps your changes. **Unload Event Script** closes only the script.
 
-Saving uses upstream's PNG destinations, including separate compound outputs,
-and writes two-bit grayscale PNGs. Imported 2bpp/CHR/LZ files remain intact;
-subsequent loads prefer the new PNG. Roof overlays remain separate. Palette-map
-ASM retains unrelated content and comments; ambiguous structural rewrites fail
-before any file is changed. Monochrome mode saves pixels only, so palette changes
-in that mode do not persist. Unsafe upstream compound export layouts are rejected.
+| View command | Effect |
+|---|---|
+| Show Events | Shows markers in Blocks mode. Events mode always shows them. |
+| Show Warp IDs | Shows the numbers of warps. |
+| Game Boy Screen | Shows a 160 × 144 pixel guide at 100% in Events mode. The guide follows the event cell under the pointer. |
+| Rulers | Shows event coordinates. Blocks mode highlights a block. Events mode highlights one event cell. |
+| Hexadecimal | Changes the number base for coordinates and IDs. The script keeps its number formats. |
+| Block IDs | Shows IDs on the map and in the sidebar. |
+| Grid | Shows the bottom and right edges of the blocks. |
 
-Block/collision and tileset saves stage before/after bytes and a manifest in a temporary
-`.polished-map-recovery-*` directory beside the first output. Normal completion or
-successful rollback removes it. Interrupted saves or failed rollback can leave
-it for inspection and manual recovery; preserve it until recovery is resolved.
-Automatic journal discovery/replay is still pending. Unrelated collision ASM
-lines and comments are preserved.
+## Workspace and exports
 
-For settings and defaults, see [preferences](preferences.md); for command
-placement, see the [menu inventory](menus.md). Headless workflows are documented
-in the [CLI guide](cli.md).
+The status bar shows the selected block and the block under the pointer.
+The right side shows the tileset and roof if space permits.
+To see a full name, move the pointer over the short name.
+**Options → Blocks on Right** moves the sidebar.
+
+**View → Mark Unused Blocks** marks blocks with no reference in the current map.
+**View → Mark Unused Tiles** checks the full blockset. For attributed tiles, it checks the two banks.
+An orange corner shows each result.
+Examine scripts and other maps before you use an ID again.
+
+### Print a map or blockset
+
+**File → Print** has options for Grid, IDs, Priority, Events and Warp IDs.
+**Copy** puts the image on the clipboard. **Export** writes a PNG file.
+
+**File → Print Blockset** uses the current graphics, palettes, roof and tile attributes.
+The image shows all blocks in ID sequence. Empty cells are black.
+
+| Layout | Result |
+|---|---|
+| 4 per row | One column of groups as in the sidebar |
+| 16 per row | The default layout |
+| 4 per row, wrapping after 16 rows | Blocks 64 to 127 appear to the right of blocks 0 to 63. Each additional group follows the same sequence. |
+
+Each print dialog has its own settings for Grid and IDs.
+IDs use the number base in **View → Hexadecimal**.
+**Cancel** closes the dialog and keeps the print options.
+
+### Export a tilemap
+
+**File → Export Tilemap** writes a `.tilemap` file without a header.
+For Tilemap Studio, multiply each map dimension in blocks by four to get the dimension in tiles.
+A classic map gives one ID byte per tile. An attributed map gives a tile byte and then an attribute byte.
+A missing block definition stops the export.
+
+## Undo, save and exit
+
+The editor keeps a maximum of 100 steps.
+A stroke, fill, exchange, event move or accepted change to a draft uses one step.
+A map resize and its event changes use one step.
+An event drag that ends in the initial cell does not change the history.
+
+A new edit clears Redo. A map open or close starts a new history.
+A map save keeps the map history.
+
+An asset save or replacement removes the related steps. Tiles and roofs share this limit.
+A palette export removes palette steps.
+A script save or replacement removes event steps and the history through the last applicable resize.
+
+## Saving
+
+**File → Save** processes changed data in this sequence.
+
+1. Tileset
+2. Roof
+3. Blockset and collisions
+4. Event script
+5. Map
+
+Acknowledge each message to continue.
+To save only one type of data, use the applicable command in **File** or **Data**.
+**Save As** selects a destination for the map.
+Use **Data → Export Palettes** to save the palette colors.
+
+**Caution** — After an error or a canceled file selection, examine the files.
+The save sequence stops. Files from earlier steps keep their changes.
+
+The editor writes two-bit grayscale PNG files for graphics.
+A compound tileset can have more than one output file.
+The editor rejects layouts that it cannot export safely.
+It keeps the 2bpp, CHR and LZ source files. The next time you open the map, the PNG files have priority.
+
+Monochrome tilesets save pixels only.
+The editor keeps unrelated lines and comments in assembly files for collisions and palette maps.
+
+A map can exceed the [map capacity](preferences.md#map-capacity).
+A classic blockset with collisions can exceed 128 blocks.
+The editor can show a message after a save. The message does not change the game limits.
+
+### Recovery files
+
+For blockset and tileset saves, the editor can make a `.polished-map-recovery-*` folder beside the first output.
+It contains a manifest and copies of the data before and after the change.
+A successful save or rollback removes this folder.
+
+If a folder remains after an interruption, keep it.
+Make a copy of the project before manual recovery.
+Compare the manifest and the files with your last backup.
+The editor does not automatically apply an interrupted save again.
+
+### Exit
+
+If you have palette changes, export them or discard them.
+**Save and Exit** saves the other changes in the sequence above.
+An error or a canceled destination leaves the editor open.
+**Discard and Exit** discards the remaining changes.
+**Cancel** returns to the editor.
+
+See also [menus and shortcuts](menus.md), [preferences](preferences.md) and [installation and updates](../INSTALL.md).

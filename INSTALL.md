@@ -1,123 +1,142 @@
-# Building and running Polished Map NG
+# Install Polished Map NG
 
-[Download development packages](docs/releases.md#development-packages)
-for compatibility testing. See the [tester instructions](docs/testing-unified.md)
-and [roadmap](docs/roadmap.md). Each download has a matching SHA-256 file.
+[GitHub Releases](https://github.com/vulcandth/polished-map-ng/releases) has the development builds.
+Select a package for your computer. The table gives the last part of each filename.
 
-The main application's display name is **Polished Map NG**. Its executable
-is `polished-map-ng` (`.exe` on Windows). Existing settings are retained;
-update shortcuts that point to the old executable name. On macOS, new packages contain `Polished Map NG.app`.
+| System | Installer or disk image | Portable archive |
+|---|---|---|
+| Windows x64 | `windows-x64-setup.exe` | `windows-x64.zip` |
+| Linux x64 | `linux-x64.deb` or `linux-x64.flatpak` | `linux-x64.tar.gz` |
+| macOS on Apple Silicon | `macos-arm64.dmg` | `macos-arm64.zip` |
+| macOS on Intel | `macos-x64.dmg` | `macos-x64.zip` |
 
-## Install or run a portable build
+Use your own copy of the game project.
+The packages contain the editor, the `polished-map` command-line tool and the documentation.
+See the [test guide](docs/testing.md) for the checks on a new installation.
 
-- **Windows x64.** Run the unsigned `-setup.exe` to install for your account.
-  Setup adds a Start menu shortcut and offers an optional desktop shortcut.
-  Close the editor before reinstalling. Remove it under Settings → Apps.
-  For a portable copy, extract the ZIP and run `polished-map-ng.exe`.
-- **macOS.** Choose `macos-arm64` for Apple Silicon or `macos-x64` for Intel.
-  Open the DMG, drag **Polished Map NG** to Applications and eject the disk.
-  Copy **CLI and documentation** separately if wanted. The ZIP contains
-  the same app. The app is ad-hoc signed and has no Apple notarization.
-- **Linux x64.** On Debian-based systems, use `sudo apt install ./FILE.deb`
-  with the downloaded filename. Launch **Polished Map NG** from the desktop
-  menu or run `polished-map-ng`. Remove it with `sudo apt remove polished-map-ng`.
-  The CLI is `polished-map`. Guides and notices are under
-  `/usr/share/doc/polished-map-ng`.
+## Download checksum
 
-Linux users can also install the [development Flatpak](docs/releases.md#linux-flatpak)
-or extract the tarball and run `./polished-map-ng` inside its folder.
-Install curl for the optional update check. To update an installed copy,
-download the new Setup, DMG or Debian package from the release page.
+1. Download the package and its `.sha256` file to the same folder.
+2. Open a terminal in that folder.
+3. In the applicable command, replace `FILE` with the full package filename.
+4. Run the command.
+5. Before you open the package, compare the result with the table.
 
-Linux archives also include `polished-map-ng.desktop` and `polished-map-ng.png`
-for optional launcher integration. Before installing the desktop entry under
-`~/.local/share/applications`, set its `Exec` to the quoted absolute executable
-path followed by `%f`, and its `Icon` to the absolute PNG path. Alternatively,
-place the executable on PATH and install the PNG as `polished-map-ng.png` under
-`~/.local/share/icons/hicolor/256x256/apps`. Extracting the archive does not install
-desktop entries or register file associations automatically.
+| System | Command | Correct result |
+|---|---|---|
+| Windows PowerShell | `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash` | The value is the same as the first field in `FILE.sha256`. Ignore letter case. |
+| Linux | `sha256sum -c FILE.sha256` | `OK` |
+| macOS | `shasum -a 256 -c FILE.sha256` | `OK` |
 
-## Prerequisites
+If the values differ, do not use the file.
+Development packages have no publisher certificate. Mac applications have an ad hoc signature without Apple notarization.
+If local policy prevents installation, see [Build from source](#build-from-source).
 
-Install Rust with rustup. The repository's [rust-toolchain.toml](rust-toolchain.toml)
-selects the development toolchain, and `Cargo.lock` pins dependencies. The
-workspace's minimum supported Rust version is checked separately in CI.
+## Windows
 
-- Windows: install Visual Studio Build Tools with Desktop development with C++
-  and a Windows SDK; use the MSVC Rust toolchain. The SDK resource compiler
-  embeds the original multi-resolution application icon during the GUI build.
-- macOS: install Xcode Command Line Tools (`xcode-select --install`).
-- Linux: install a C/C++ toolchain, pkg-config, X11/Wayland development libraries
-  and fonts. On Ubuntu 24.04, the CI dependency set is:
+1. Close the editor before an installation or update.
+2. Run the Setup file for your account.
+3. Select the optional desktop shortcut if necessary.
+4. Start **Polished Map NG** from the Start menu.
+
+For a portable copy, extract the ZIP file. Run `polished-map-ng.exe` in the extracted folder.
+If Windows reports a missing `VCRUNTIME140.dll`, install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+To remove the installed editor, use **Settings → Apps**.
+
+## macOS
+
+1. Open the disk image.
+2. Drag **Polished Map NG** to **Applications**.
+3. For the command-line tool and guides, also copy **CLI and documentation** to your Mac.
+4. Eject the disk image.
+5. Open **Polished Map NG** in **Applications**.
+
+For a portable copy, extract the ZIP file. Open `Polished Map NG.app`.
+The application bundle specifies macOS 11 as the minimum version.
+See [Mac compatibility tests](https://github.com/vulcandth/polished-map-ng/issues/28) for test results on older systems.
+
+## Linux
+
+Use an X11 or Wayland desktop with a graphics driver and fonts.
+The portable build uses Fontconfig and libxkbcommon. X11 also uses `libxkbcommon-x11.so.0`.
+The optional update check uses `/usr/bin/curl`.
+
+### Debian package
+
+Replace `FILE.deb` with the package filename. Run this command in the download folder.
+
+```sh
+sudo apt install ./FILE.deb
+```
+
+Start **Polished Map NG** from the desktop menu or run `polished-map-ng`.
+The guides are in `/usr/share/doc/polished-map-ng`.
+To remove the package, run `sudo apt remove polished-map-ng`.
+
+### Portable archive
+
+Extract the `.tar.gz` archive. In the extracted folder, run `./polished-map-ng`.
+The archive includes a desktop entry and a PNG icon.
+Extraction does not install the desktop entry or change file associations.
+
+### Flatpak
+
+Install Flatpak. Configure the Flathub user remote for the Freedesktop 25.08 runtime.
+The application bundle comes from GitHub.
+It uses the home folder for related project files and the network for manual update checks.
+See [Flatpak permissions](docs/releases.md#linux-flatpak).
+
+Replace `FILE.flatpak` with the package filename. Run these commands in the download folder.
+
+```sh
+flatpak install --user --bundle ./FILE.flatpak
+flatpak run io.github.vulcandth.PolishedMapNG//development
+```
+
+## Updates
+
+On the first start with the new application ID, the editor uses the [initial settings](docs/preferences.md#settings-file).
+It does not import preferences or recent files from development builds with the previous ID.
+The change keeps your old settings files and project files in place.
+
+Select **Help → Check for Updates** to search GitHub for releases.
+Packaged development builds check for development releases.
+**Download** saves an archive or Flatpak for your system.
+Select a new filename. The editor checks the SHA-256 digest before it saves the package.
+
+Install the update manually. For Setup, Debian packages and disk images, use the [release page](https://github.com/vulcandth/polished-map-ng/releases).
+
+## Build from source
+
+For a release source archive, use [REBUILD.md](REBUILD.md).
+For a Git checkout, install [rustup](https://rustup.rs/) and the tools for your platform.
+[rust-toolchain.toml](rust-toolchain.toml) specifies the toolchain. `Cargo.lock` specifies the dependency versions.
+
+- **Windows** — Install the Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK.
+  Use the MSVC toolchain.
+- **macOS** — Run `xcode-select --install` to install the command line tools.
+- **Linux** — Install a C++ compiler, pkg-config, fonts and the display libraries.
+  The following commands include the Ubuntu 24.04 test dependencies.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev fonts-liberation xvfb xauth
 ```
 
-The Linux GUI needs a working X11 or Wayland desktop and graphics driver.
-The X11 backend also loads `libxkbcommon-x11.so.0` at runtime; installing only
-`libxkbcommon-dev` does not supply that separate library on a minimal system.
-Installed-font discovery uses Fontconfig; headless rendering can instead accept
-explicit font files. CI compilation/tests do not establish complete native desktop
-compatibility on any platform.
-
-## Build and run
-
-From a local checkout of this repository:
+In the repository root, examine the toolchain version. Build the editor and the command-line tool.
 
 ```text
 rustup show
+cargo build --release --locked -p polished-map-gui -p polished-map-cli
+```
+
+Cargo puts the executables in `target/release` by default.
+You can also run each tool with Cargo.
+
+```text
 cargo run -p polished-map-gui --bin polished-map-ng --locked --
 cargo run -p polished-map-cli --locked -- --help
 ```
 
-Pass an optional map path after `--` to open it at startup.
-
-The Polished Map NG application detects storage from the map and selected tileset, uses
-its own settings, and has no mode selector. Published packages include the
-[tester guide](docs/testing-unified.md). Integrated/native acceptance
-remains open in the [roadmap](docs/roadmap.md#3-unified-editor--in-progress).
-
-For optimized binaries:
-
-```text
-cargo build --release --locked -p polished-map-gui -p polished-map-cli
-```
-
-Cargo places binaries under `target/release`. Open a project you supply; game
-assets are not bundled. See the [editing guide](docs/usage.md) and
-[CLI guide](docs/cli.md) for project options and commands.
-
-## Development checks
-
-Follow [AGENTS.md](AGENTS.md) for required checks. The normal workspace suite is:
-
-```text
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo doc --workspace --no-deps --locked
-```
-
-For contributor navigation, add `--document-private-items --open` to the doc
-command. CI also builds public and private documentation with `RUSTDOCFLAGS="-D warnings"`.
-See [Rust API documentation](CONTRIBUTING.md#rust-api-documentation) for coverage
-and writing conventions.
-
-The GUI package defaults to the Polished Map NG launcher. License collection and its
-pinned tools are documented in [dependency checks](docs/dependencies.md#continuous-license-checks).
-
-Additional reference, real-project, visual, native-adapter and license checks are
-defined in [CI](.github/workflows/ci.yml). Their fixtures and prerequisites differ
-from the normal suite; see [compatibility evidence](docs/compatibility.md).
-`python tools/fetch_project_fixtures.py` fetches the five immutable project
-fixtures from `upstream.lock.toml` into ignored `.reference/` checkouts. It refuses
-to change an existing checkout at another revision or with tracked edits. The
-`real-project` CI job lists the environment variables and exact test commands.
-Redistribution must also satisfy the [release requirements](docs/releases.md).
-
-Native modal/settings and X11/Wayland protocol probes have different isolation
-requirements. Use the exact commands and environments in [CI](.github/workflows/ci.yml)
-and the [tool guide](tools/README.md). They do not replace integrated human
-acceptance on real desktops.
+To open a map at startup, add its path after `--` in the first command.
+See the [editing guide](docs/usage.md), [CLI guide](docs/cli.md) and [contributor guide](CONTRIBUTING.md).

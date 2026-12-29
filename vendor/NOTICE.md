@@ -1,209 +1,131 @@
 # Native adapter source notices
 
+Polished Map NG contributors modified the following native adapters.
+Each dependency keeps its own license.
+The application LGPL-3.0-only license does not replace these terms.
+
+[sources.json](sources.json) records the original Cargo archive checksums and the file hashes.
+The [patches](patches/) show the changes to the original files.
+Keep the two manifests, all patches, source trees, credits and license texts in the matching source distribution.
+
 ## smithay-clipboard 0.7.3
 
-Source: <https://github.com/Smithay/smithay-clipboard> and the immutable Cargo
-archive identified in [sources.json](sources.json). All original sources and the
-[MIT license](smithay-clipboard-0.7.3/LICENSE) are retained.
+[Smithay](https://github.com/Smithay/smithay-clipboard) supplies the original files under the [MIT license](smithay-clipboard-0.7.3/LICENSE).
 
-Modified for Polished Map NG on 2026-11-06, under MIT: add asynchronous binary
-MIME selection transfers on the existing GUI connection. Retain input serials,
-per-source payloads and ownership; limit bytes, concurrent requests and transfer
-time; cancel receives on caller/seat teardown. The existing dependency is now
-pinned locally. Standalone adapter tests have their own locked upstream test
-requirements; they do not add dependencies to the production graph.
+The changes of 2026-11-06 use the same MIT terms.
+The adapter adds asynchronous binary MIME transfers on the GUI connection.
+It keeps input serials and separate data for each source.
+It limits the data, time and number of concurrent requests.
+It cancels a receive when the caller or seat goes away.
 
-The adapter can use the host window's retained selection offer for text and
-binary reads, preserving the existing standalone selection path.
-
-The [independent protocol probe](../tools/wayland_clipboard_probe.py) verifies
-fragmented binary transfer, MIME preference, source replacement and bounded
-failure handling. Integrated application checks remain separately recorded.
+The adapter can use the current selection offer from the host window for text and binary data.
+It keeps the independent selection path.
+The [protocol tests](../tools/wayland_clipboard_probe.py) check partial transfers, format priority, source replacement and error limits.
 
 ## arboard 3.7.0
 
-Source: <https://github.com/1Password/arboard> and the immutable Cargo archive
-identified in [sources.json](sources.json). All original sources, metadata,
-[MIT](arboard-3.7.0/LICENSE-MIT.txt) and [Apache-2.0](arboard-3.7.0/LICENSE-APACHE.txt)
-licenses are retained.
+[arboard](https://github.com/1Password/arboard) and these modifications use
+[MIT](arboard-3.7.0/LICENSE-MIT.txt) OR [Apache-2.0](arboard-3.7.0/LICENSE-APACHE.txt).
+The source keeps the original metadata and licenses.
 
-Modified for Polished Map NG on 2026-11-06, under MIT OR Apache-2.0:
+| Date | Modifications for Polished Map NG |
+|---|---|
+| 2026-11-06 | The Linux adapter accepts `image/bmp` from FLTK and gives priority to `image/png`. It enables the BMP decoder and uses `image::ImageReader`. X11 selects the decoder for the requested target. Wayland uses BMP only if PNG is unavailable. Invalid PNG data causes an error. |
+| 2026-11-14 | The two manifests specify the applicable objc2 0.3.2 bindings. The code uses the Core Graphics constructors and byte order names from those bindings. It removes unnecessary `unsafe` blocks around safe AppKit and Foundation calls. The RGBA order, provider ownership and pasteboard operations stay the same. |
 
-- Accept Linux `image/bmp` clipboard offers from FLTK, preferring `image/png`
-  when available. X11 selects the decoder from the requested target; Wayland
-  falls back only when PNG is unavailable. Invalid PNG does not silently select
-  another payload. Enable the existing image crate's BMP decoder on Linux.
-- Use the current `image::ImageReader` spelling in image readers.
-
-Updated on 2026-11-14, under the same MIT OR Apache-2.0 terms:
-
-- Use the objc2 0.3.2 Core Graphics constructors and byte-order spelling, and
-  remove redundant `unsafe` blocks around safe AppKit/Foundation calls. Require
-  those binding versions in both manifests. Preserve RGBA byte order, provider
-  release ownership and pasteboard behavior; retain necessary unsafe operations.
-
-The [isolated X11 test](../crates/gui/tests/clipboard_images.rs) exercises the
-production reader with an independent clipboard owner, exact RGB vectors,
-PNG precedence, corrupt data and excessive BMP dimensions. Integrated Wayland
-clipboard acceptance remains separate.
+The [X11 test](../crates/gui/tests/clipboard_images.rs) checks exact RGB values, format priority, incorrect data and excessive BMP dimensions.
 
 ## winit 0.30.13
 
-Source: <https://github.com/rust-windowing/winit> and the immutable Cargo archive
-identified in [sources.json](sources.json). The archive records VCS revision
-`e9809ef54b18499bb4f2cac945719ecc2a61061b`. Original authors, package metadata,
-source comments and [Apache-2.0 license](winit-0.30.13/LICENSE) are retained.
+[winit](https://github.com/rust-windowing/winit) and these modifications use [Apache-2.0](winit-0.30.13/LICENSE).
+The archive records revision `e9809ef54b18499bb4f2cac945719ecc2a61061b`.
+It keeps the original authors, metadata and source comments.
+See the [winit patch](patches/winit-0.30.13.patch) and the separate MIT frame notice below.
 
-Modified for Polished Map NG on 2026-10-29, under Apache-2.0:
+### 2026-10-29
 
-- Add complete native file-transfer events with ordered paths, process-local
-  identity and physical client coordinates; retain legacy final path events.
-- Windows: correct OLE's by-value POINTL ABI, translate the drop's screen point,
-  implement IUnknown/IDropTarget queries, bound CF_HDROP allocation, and release
-  STGMEDIUM through its specified owner on both hover and drop.
-- macOS: capture draggingLocation in the flipped content view, then apply the
-  backing scale once before emitting the complete transfer.
-- X11: associate enter/position/drop with source and target windows, request the
-  URI selection on drop, await its matching response (including incremental
-  property transfers), bound property reads, and
-  preserve filename bytes with per-URI percent decoding. Preserve a pending
-  drop's captured point across later position messages and use numeric X11 None
-  for rejected actions, as required by XDND.
-- Wayland: bind receive-only data devices on the existing connection/queue,
-  retain each offer's surface/coordinates, and read URI data through bounded
-  nonblocking calloop sources with a timeout and seat/window-removal cleanup.
-  Own wl_data_device/offer lifecycle directly so completed asynchronous receives
-  survive a subsequent enter/leave. Keep up to 16 independent receives per seat;
-  leave clipboard ownership with its separate adapter. SCTK still supplies
-  manager binding and its public pipe helper; its hover ownership is not reused.
-- Wayland opacity: bind alpha-modifier on that same connection/queue, multiply
-  the root and all client-frame surfaces, reject unsupported/server-frame cases,
-  and restore opaque state with a capability-loss event on frame transitions.
+The new file transfer event gives the paths in sequence, a process identifier for the transfer and physical client coordinates.
+The adapter also keeps the original final path events.
 
-The complete file-level modifications are in
-[the winit patch](patches/winit-0.30.13.patch). New transfer helpers and tests are
-part of that patch. The frame adaptation below retains its separate MIT license.
+- **Windows** — The OLE callback takes `POINTL` by value and converts the screen position.
+  The code implements `IUnknown` and `IDropTarget` queries and limits the `CF_HDROP` allocation.
+  The specified owner releases `STGMEDIUM` for hover and drop.
+- **macOS** — The code gets `draggingLocation` in the flipped content view.
+  It applies the display scale once.
+- **X11** — The adapter identifies the source and target for each message.
+  It requests the URI selection on drop and waits for the corresponding response.
+  It limits property reads and supports incremental transfers.
+  The decoder preserves filename bytes.
+  Later positions do not replace a pending drop position.
+  A rejected action uses numeric X11 None.
+- **Wayland** — The adapter uses the existing connection and queue for file input.
+  It keeps the surface and position for each offer.
+  It reads URIs with nonblocking calloop sources and a time limit.
+  It permits 16 independent receives per seat.
+  It cancels them on removal of the seat or window.
+- **Wayland ownership** — The adapter manages `wl_data_device` and the offer lifetime.
+  Pending reads can continue after a new pointer entry or exit.
+  SCTK supplies the manager connection and pipe helper.
+  A separate adapter controls the clipboard.
+- **Wayland opacity** — The alpha modifier applies to the main surface and each client frame surface.
+  The adapter rejects unsupported frames.
+  If support stops, the window becomes opaque and the adapter sends a notification.
 
-Additional modifications on 2026-10-30, under Apache-2.0: scoped modal ownership
-retains live parent/child windows; Windows restores the owner's prior enabled
-state before child destruction; AppKit attaches/detaches floating child windows;
-X11 supplies transient/modal hints; Wayland uses the existing connection for
-xdg_toplevel parent relationships and optional xdg-dialog hints. Protocol objects
-are released before their toplevels. Application input filtering remains required.
+### Later changes
 
-Additional modification on 2026-11-07, under Apache-2.0: resolve Wayland keyboard
-enter/leave on client-frame subsurfaces to their owning window, retaining shortcut
-input and releasing focus correctly after titlebar interaction. The
-[independent protocol probe](../tools/wayland_frame_focus_probe.py) exercises the
-root and all five native frame surfaces, including final focus release.
+| Date | Modifications for Polished Map NG |
+|---|---|
+| 2026-10-30 | Modal operations keep the two windows alive. Windows restores the previous state of the owner before it removes a child. AppKit attaches and detaches floating children. X11 supplies transient and modal hints. Wayland sets the parent and optional `xdg-dialog` hints. The adapter releases protocol objects before their windows. |
+| 2026-11-06 | Each seat keeps its clipboard offer until replacement or removal. The focused window can supply its offer and MIME list. Each offer can have 64 names of up to 255 bytes each. File drops do not change the selection. |
+| 2026-11-07 | Keyboard entry and exit on a Wayland frame surface apply to its owner. The [focus test](../tools/wayland_frame_focus_probe.py) checks the main surface and five frame surfaces. |
 
 ## Smithay client toolkit 0.19.2 frame adaptation
 
-The Wayland fallback frame in `winit-0.30.13/src/platform_impl/linux/wayland/types/opacity_frame.rs`
-adapts `src/shell/xdg/fallback_frame.rs` from the immutable Cargo archive of
-[Smithay client toolkit](https://github.com/Smithay/client-toolkit), copyright
-(c) 2018 Victor Berger, under [MIT](licenses/SCTK-MIT.txt). Its complete original
-license is retained verbatim. [adaptations.json](adaptations.json) records the
-archive checksum, original/adapted file hashes and license hash; the
-[separate frame patch](patches/sctk-0.19.2-opacity-frame.patch) isolates NG's changes.
+The Wayland fallback frame adapts `src/shell/xdg/fallback_frame.rs` from [Smithay client toolkit](https://github.com/Smithay/client-toolkit),
+copyright (c) 2018 Victor Berger, under [MIT](licenses/SCTK-MIT.txt).
+The license text has no changes.
+The adapted file is `winit-0.30.13/src/platform_impl/linux/wayland/types/opacity_frame.rs`.
+See [adaptations.json](adaptations.json) for the archive, source and license hashes and the [frame patch](patches/sctk-0.19.2-opacity-frame.patch) for the changes.
 
-Modified for Polished Map NG on 2026-10-29: externalize toolkit imports; attach
-one alpha-modifier resource per frame surface; synchronize opacity commits with
-the parent; restore resources when frame parts are recreated; destroy alpha
-resources before surfaces. Original drawing, input and geometry remain intact.
-The production graph uses this fallback frame. The optional Adwaita frame is
-not adapted and explicitly rejects opacity while visible.
-
-Additional winit modifications on 2026-11-06, under Apache-2.0: retain clipboard
-offers per seat until replacement/teardown and expose the focused window's
-offer/MIME snapshot. File drops never consume or invalidate the active clipboard
-selection. MIME inventories are bounded to 64 names of at most 255 bytes.
+On 2026-10-29, Polished Map NG contributors changed the imports and added an alpha modifier to each frame surface.
+The code synchronizes opacity changes with the parent.
+It restores resources for new frame parts and removes the alpha resources before their surfaces.
+The changes do not affect drawing, input or geometry.
+Production builds use this frame. The optional Adwaita frame rejects opacity when visible.
 
 ## egui-winit 0.37.0
 
-Additional modification on 2026-12-12, under MIT OR Apache-2.0: initialize
-Windows dialog frames with the editor theme before their hidden sizing pass
-when native theme synchronization is enabled.
+The [egui](https://github.com/emilk/egui) archive records revision `7c0b40402271e8d40cda69f87cf3c2617c2e4382`.
+The original review could not resolve that revision on GitHub.
+The archive checksum identifies the source.
 
-Source: <https://github.com/emilk/egui> and the Cargo archive identified in
-[sources.json](sources.json). The archive records VCS revision
-`7c0b40402271e8d40cda69f87cf3c2617c2e4382`; GitHub did not resolve that revision
-during this audit. Archive checksums, rather than that unavailable Git revision,
-are the reproducible source identity.
+The archive specifies MIT OR Apache-2.0 but omits the repository license files.
+[LICENSE-MIT](egui-winit-0.37.0/LICENSE-MIT) and [LICENSE-APACHE](egui-winit-0.37.0/LICENSE-APACHE) contain the original texts from
+[revision `cdab9d777f6d5607614b7d171b36fa1de136c6d8`](https://github.com/emilk/egui/tree/cdab9d777f6d5607614b7d171b36fa1de136c6d8).
+The changes keep the authors, metadata and source notices.
+The [egui-winit patch](patches/egui-winit-0.37.0.patch) uses the same MIT OR Apache-2.0 terms.
 
-The archive declares MIT OR Apache-2.0 but omits the repository-root license
-files referenced by its manifest. Their complete texts are included here as
-[LICENSE-MIT](egui-winit-0.37.0/LICENSE-MIT) and
-[LICENSE-APACHE](egui-winit-0.37.0/LICENSE-APACHE), retrieved from upstream's
-immutable license revision
-[`cdab9d777f6d5607614b7d171b36fa1de136c6d8`](https://github.com/emilk/egui/tree/cdab9d777f6d5607614b7d171b36fa1de136c6d8).
-Original package authors, metadata and source notices remain intact.
-
-Modified for Polished Map NG on 2026-10-29, under MIT OR Apache-2.0: translate
-complete drop events into a bounded, viewport-specific egui Context queue,
-converting physical coordinates using native scale × egui zoom exactly once.
-The editor consumes this queue independently of path-only RawInput events.
-The same patch adds a single outstanding opacity request/reply per viewport,
-dispatches it through the live owned Wayland window, and reports capability loss.
-See [the egui-winit patch](patches/egui-winit-0.37.0.patch).
-
-Additional modifications on 2026-10-30, under MIT OR Apache-2.0: a context-local
-weak window registry and scoped modal leases connect viewport IDs to live winit
-windows. Renderer-state destruction releases the leases before windows die;
-replacement registrations reject stale teardown. Parent input is filtered without
-discarding lifecycle events, and native calls run outside egui's data lock.
-
-A further 2026-10-30 change retains cached normal geometry when saving a
-minimized window, preventing iconified dimensions from replacing its restore size.
-
-Additional modifications on 2026-11-06, under MIT OR Apache-2.0: acknowledge
-tracked image-copy requests only after the owned native clipboard returns a
-result. Keep one outstanding request/reply per viewport, reject replacement of
-pending work, and propagate unavailable-clipboard/write errors to the editor.
-Existing untracked egui image-copy commands retain error logging.
-
-Additional egui-winit modifications on 2026-11-06, under MIT OR Apache-2.0:
-route image Copy/Paste through the existing standard Wayland clipboard owner,
-encode/decode PNG and BMP off the GUI thread with image bounds, and deliver
-viewport-scoped completion/cancellation. Share the window adapter's retained
-selection with Smithay before native input/output dispatch. Other native backends
-retain arboard.
-
-Additional egui-winit modifications on 2026-11-06, under MIT OR Apache-2.0:
-preserve fullscreen priority when applying initial viewport settings after
-creation. Do not follow an initial fullscreen configure with a conflicting
-maximize/unmaximize request; Weston 9 otherwise configures zero fullscreen
-dimensions and disconnects the client. Explicit later state changes are unchanged.
-
-Modified on 2026-12-18 under MIT OR Apache-2.0 to cancel retained input when
-a parent becomes blocked without continually requesting repaints while idle.
+| Date | Modifications for Polished Map NG |
+|---|---|
+| 2026-10-29 | Each viewport has its own queue for completed drops. The position conversion applies native scale and egui zoom once. A viewport can have one active opacity request. The adapter reports loss of support. |
+| 2026-10-30 | A registry of weak references connects viewport IDs to live windows. The adapter releases modal ownership before window removal. It rejects obsolete cleanup requests. It filters parent input and keeps window events. Native calls occur outside the egui data lock. |
+| 2026-10-30 | A minimized window keeps its previous normal size and position. |
+| 2026-11-06 | Each viewport can have one image copy request with a result. The reply follows the native clipboard operation. An unavailable clipboard or a failed write gives an error. Other egui image copy commands keep the original error log. |
+| 2026-11-06 | Wayland image transfers use the existing Smithay selection. Workers process PNG and BMP data within size limits. Each viewport receives its own results or cancellation. Other platforms keep arboard. |
+| 2026-11-06 | A full screen request at startup has priority over maximization. This prevents a conflicting request on Weston 9. Later window commands keep their original behavior. |
+| 2026-12-12 | With native theme synchronization, a Windows dialog gets the editor theme before the first hidden size check. |
+| 2026-12-18 | The adapter cancels pending input when a parent becomes inactive. It avoids repeated requests to repaint an idle window. |
 
 ## eframe 0.37.0
 
-Source: <https://github.com/emilk/egui> and the Cargo archive identified in
-[sources.json](sources.json). The archive records VCS revision
-`3c6eb8261c3293ad9c7ea1ed58487e038860ebef`; the verified archive checksum is the
-source identity. All original files are retained. Like egui-winit, this archive
-omits repository-root license texts; [LICENSE-MIT](eframe-0.37.0/LICENSE-MIT) and
-[LICENSE-APACHE](eframe-0.37.0/LICENSE-APACHE) reproduce the same immutable upstream
-license texts identified above, with original copyrights intact.
+The [egui](https://github.com/emilk/egui) archive records revision `3c6eb8261c3293ad9c7ea1ed58487e038860ebef`.
+The checksum identifies the archive. The source keeps all original files.
+The archive omits the repository license texts.
+[LICENSE-MIT](eframe-0.37.0/LICENSE-MIT) and [LICENSE-APACHE](eframe-0.37.0/LICENSE-APACHE) use the same revision and original copyrights as egui-winit.
+The [eframe patch](patches/eframe-0.37.0.patch) uses the same MIT OR Apache-2.0 terms.
 
-Modified on 2026-10-30, under MIT OR Apache-2.0: three registration calls in the
-WGPU/Glow native integrations associate renderer-owned window Arcs with their
-egui-winit State. No renderer or public App API is replaced. See the complete
-[eframe patch](patches/eframe-0.37.0.patch).
-
-Additional modifications on 2026-10-30, under MIT OR Apache-2.0: update the normal
-root-window geometry cache on native move, resize and scale events, independent
-of autosave. Ignore child windows, fullscreen/maximized/minimized states and
-zero sizes. The application tests compile the exact tracker for regressions.
-
-These dependencies retain their own licenses; the application's LGPL-3.0-only
-license does not replace them. Binary source bundles must include these patched
-trees, all patches, both manifests and all retained license/notice files.
-
-Additional eframe modifications on 2026-11-06, under MIT OR Apache-2.0: skip
-buffer presentation for an explicitly hidden immediate-viewport sizing pass in
-WGPU and Glow, retaining its texture deltas and processing native commands.
-This lets the first visible pass map the measured dialog dimensions on Wayland,
-where winit cannot hide a window after a buffer has been submitted.
+| Date | Modifications for Polished Map NG |
+|---|---|
+| 2026-10-30 | Three registration calls connect WGPU and Glow window references to their egui-winit state. The public application API and renderers stay in place. |
+| 2026-10-30 | Native position, size and scale events update the normal size and position of the main window independently of automatic saves. The code excludes child windows, full screen, maximized and minimized windows, and zero sizes. |
+| 2026-11-06 | WGPU and Glow do not present a buffer during a hidden size check. They keep texture changes and process native commands. The first visible Wayland buffer can then use the measured size. |

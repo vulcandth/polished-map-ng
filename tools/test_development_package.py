@@ -91,12 +91,14 @@ class DevelopmentArchiveTests(unittest.TestCase):
                 copy_gui(root, root, "x86_64-unknown-linux-gnu", "1.2.3")
 
     def test_binary_tester_entry_points_preserve_offline_guide_links(self):
-        guide = "testing-unified.md"
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary)
             common(destination, {"development": True, "profile": "ng", "commit": COMMIT})
             entry = (destination / "TESTING.md").read_text(encoding="utf-8")
-            self.assertIn(f"](docs/{guide})", entry)
+            self.assertIn("](docs/testing.md)", entry)
+            self.assertTrue((destination / "docs/testing.md").is_file())
+            self.assertEqual([p.name for p in (destination / "docs").glob("testing*.md")],
+                             ["testing.md"])
             self.assertEqual(sorted(p.name for p in (destination / "docs").iterdir()),
                              sorted(USER_DOCS))
             self.assertTrue((destination / "REBUILD.md").is_file())
@@ -111,7 +113,7 @@ class DevelopmentArchiveTests(unittest.TestCase):
                         self.assertTrue((document.parent / unquote(url.path)).exists(),
                                         f"{document.relative_to(destination)}: {target}")
             text = (destination / "docs/usage.md").read_text(encoding="utf-8")
-            self.assertIn(f"/blob/{COMMIT}/docs/roadmap.md", text)
+            self.assertIn(f"/blob/{COMMIT}/docs/compatibility.md", text)
 
     def test_binary_assets_keep_notices_without_loose_runtime_files(self):
         with tempfile.TemporaryDirectory() as temporary:

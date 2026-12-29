@@ -238,12 +238,10 @@ def notices(destination, packages):
 
 def common(destination, info):
     copy_documentation(destination, info["commit"])
-    guide = "testing-unified.md"
-    # Keep the guide in docs/ so its relative links work offline. The package
-    # root provides a short entry point instead of relocating the document.
+    # Keep the relative links in the guide valid in the offline package.
     (destination / "TESTING.md").write_text(
-        f"# Testing development builds\n\nStart with the [tester guide](docs/{guide}) "
-        "for platform requirements, test steps and reporting instructions.\n",
+        "# Test Polished Map NG\n\n"
+        "See the [test guide](docs/testing.md) for test steps and problem reports.\n",
         encoding="utf-8")
     (destination / "BUILD-INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
@@ -294,7 +292,6 @@ def main():
                 file.write("\n" + config)
             # A missing notice for another target must surface before any platform build.
             resolve_notices(locked_packages(stage), supplemental_notices(stage))
-            shutil.copy2(stage / "docs/rebuild.md", stage / "REBUILD.md")
             (stage / "BUILD-INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
         else:
             common(stage, info)

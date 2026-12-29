@@ -18,6 +18,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def file_patch(before: bytes, after: bytes, original: str, path: str) -> bytes:
+    """Keep the same patch format for complete crates and individual source files."""
+    lines = difflib.unified_diff(
+        before.decode("utf-8").splitlines(keepends=True),
+        after.decode("utf-8").splitlines(keepends=True),
+        fromfile=f"a/{original}", tofile=f"b/{path}",
+    )
+    return "".join(lines).encode("utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", type=Path)
@@ -46,9 +56,9 @@ def main():
                 before = original.get(name)
                 records[name] = {"sha256": digest(data), "original_sha256": digest(before) if before is not None else None}
                 if data != before:
-                    patches.extend(difflib.unified_diff((before or b"").decode("utf-8").splitlines(keepends=True),
-                        data.decode("utf-8").splitlines(keepends=True), fromfile=f'a/{crate["directory"]}/{name}', tofile=f'b/{crate["directory"]}/{name}'))
-            patch = "".join(patches).encode("utf-8")
+                    relative = f'{crate["directory"]}/{name}'
+                    patches.append(file_patch(before or b"", data, relative, relative))
+            patch = b"".join(patches)
             if args.refresh:
                 crate["files"] = records
                 (VENDOR / crate["patch"]).write_bytes(patch)
@@ -79,9 +89,7 @@ def main():
                 license_before = tar.extractfile(source["original_license_path"]).read()
             assert digest(before) == source["original_sha256"]
             assert license_data == license_before, "Original license must be retained verbatim"
-            patch = "".join(difflib.unified_diff(before.decode("utf-8").splitlines(keepends=True),
-                data.decode("utf-8").splitlines(keepends=True),
-                fromfile="a/" + source["original_path"], tofile="b/" + source["path"])).encode("utf-8")
+            patch = file_patch(before, data, source["original_path"], source["path"])
             if args.refresh:
                 source["sha256"] = digest(data)
                 source["patch_sha256"] = digest(patch)

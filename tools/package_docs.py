@@ -14,7 +14,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 USER_DOCS = (
     "usage.md", "menus.md", "preferences.md", "cli.md",
-    "testing.md", "testing-plusplus.md", "testing-unified.md",
+    "testing.md",
 )
 LINK = re.compile(
     r"(?P<prefix>!?\[[^\]\n]*\]\()(?P<url><[^>\n]+>|[^\s)]+)"
@@ -58,9 +58,10 @@ def rewrite_links(text, source, destination, copies, commit, root=Path(".")):
 
 def copy_documentation(destination, commit):
     """Copy the explicit binary help/attribution set, never internal evidence."""
-    copies = {Path(name): Path(name) for name in ("INSTALL.md", "NOTICE.md", "vendor/NOTICE.md")}
+    copies = {Path(name): Path(name) for name in (
+        "INSTALL.md", "REBUILD.md", "NOTICE.md", "vendor/NOTICE.md",
+    )}
     copies.update({Path("docs") / name: Path("docs") / name for name in USER_DOCS})
-    copies[Path("docs/rebuild.md")] = Path("REBUILD.md")
     copies.update({p: p for p in Path("crates/gui/assets").rglob("NOTICE.md")})
     # Licenses keep their exact bytes; supply their locations to the link mapper.
     exact = [Path("LICENSE.md"), *Path("vendor/licenses").rglob("*")]

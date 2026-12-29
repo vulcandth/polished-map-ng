@@ -1,53 +1,55 @@
 # Polished Map NG
 
+[![CI](https://github.com/vulcandth/polished-map-ng/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vulcandth/polished-map-ng/actions/workflows/ci.yml)
 [![Join the Polished Map NG Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/nPUXg3PdcX)
 
-A map and tileset editor being rewritten in Rust with egui/eframe, based on
-[Polished Map](https://github.com/Rangi42/polished-map) by Rangi42.
+Polished Map NG is a map and tileset editor for
+[pokecrystal](https://github.com/pret/pokecrystal),
+[pokegold](https://github.com/pret/pokegold),
+[pokeyellow](https://github.com/pret/pokeyellow),
+[pokered](https://github.com/pret/pokered) and
+[Polished Crystal](https://github.com/Rangi42/polishedcrystal).
+A classic tileset has a palette for each tile.
+An attributed tileset has a palette and other attributes for each tile position in a block.
 
-**Development version; compatibility is still being verified.**
-[Download development builds](docs/releases.md#unified-development-packaging)
-for Windows, Linux and macOS. See the [roadmap](docs/roadmap.md) for supported scope
-and remaining work.
+Polished Map NG is a Rust port of [Polished Map](https://github.com/Rangi42/polished-map)
+by Rangi42. It uses [egui](https://github.com/emilk/egui) and eframe.
 
-The Polished Map NG editor adapts to each map and tileset; separate
-[parity builds](docs/releases.md#development-packages) remain available.
-See [tester instructions](docs/testing-unified.md) or [INSTALL.md](INSTALL.md) to build
-from source. Work on
-project copies while compatibility testing is incomplete; project game assets are not
-included.
+[**Download a development build**](https://github.com/vulcandth/polished-map-ng/releases)
+for Windows, Linux or macOS. See [INSTALL.md](INSTALL.md) for installation instructions and source builds.
+Use a copy of your project until we complete the [compatibility tests](docs/roadmap.md).
+The downloads contain no game data.
 
-![Polished Map NG editing Cherrygrove City with the block picker, grid and event markers visible](docs/images/editor.png)
+Open a `.blk` or `.ablk` map from your project. Use the menus, toolbar and **Help** window to learn about the editor.
 
-Cherrygrove City from [Polished Crystal](https://github.com/Rangi42/polishedcrystal).
+| Mouse control | Blocks mode | Events mode | Edit Block | Edit Tileset |
+|---|---|---|---|---|
+| Click or drag | Place blocks | Drag an event | Place tiles | Paint pixels |
+| Middle drag | Scroll the map | Scroll the map | Scroll the tile sheet | Scroll the tile sheet |
+| Right-click | Select a block | Edit an event | Select a tile | Select a hue |
+| Double-click | | Open the event script | | |
+| Ctrl+click | Replace blocks | | Place 2x2 | Replace a hue |
+| Shift+click | Flood fill | Follow a warp | Place 2/2 | Flood fill |
+| Ctrl+Shift+click | | | Place 4x4 | |
+| Alt+click | Swap blocks | | Place 2+2 | Swap hues |
+| Alt+Shift+click | | | Place 4+4+4+4 | |
+| Ctrl+Alt+click | | | Place 2-2 | |
+| Ctrl+Alt+Shift+click | | | Place 4-4-4-4 | |
 
-Browse the menus, toolbar and Help window to explore the editor. Basic controls:
-
-| Action | Blocks mode | Events mode | Tileset editor |
-|---|---|---|---|
-| Click/drag | Place blocks | Move an event | Paint pixels |
-| Middle drag | Scroll | Scroll | — |
-| Right-click | Select a block | Edit an event | Pick a hue |
-| Double-click | — | Open the event script | — |
-| Ctrl+click | Replace blocks | — | Replace a hue |
-| Shift+click | Flood fill | Follow a warp | Flood fill |
-| Alt+click | Swap blocks | — | Swap hues |
-
-Right-click a block in the sidebar to edit its tile definition. See the
-[editing guide](docs/usage.md) for saving, specialist editors, palette colors and
-event workflows, or the [CLI guide](docs/cli.md) for experimental headless editing.
-
-See the [contributor guide](CONTRIBUTING.md) for setup, source layout and checks.
+On macOS, use Command for Ctrl and Option for Alt in this table.
+To edit a block, right-click it in the sidebar or Shift+right-click it on the map.
+The [editing guide](docs/usage.md#edit-block) explains the tile patterns.
+See also the [keyboard shortcuts](docs/menus.md) and the [experimental command line](docs/cli.md).
 
 ## License and credits
 
-LGPL-3.0-only, preserving upstream attribution. See [LICENSE.md](LICENSE.md),
-[NOTICE.md](NOTICE.md) and [release obligations](docs/releases.md).
-Original UI artwork is retained from
-[Polished Map](https://github.com/Rangi42/polished-map/tree/8b9bdc2b8aac8c865809516c2123af69c498da0b/res);
-see the [artwork notices](crates/gui/assets/artwork/NOTICE.md).
-Some toolbar/editor icons adapt Fugue Icons by
-[Yusuke Kamiyamane](https://p.yusukekamiyamane.com/) under
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), with Polished Map
-adaptations and NG storage/disabled-state changes. See the
-[icon notices](crates/gui/assets/icons/NOTICE.md); asset licenses remain separate.
+The [code license](LICENSE.md) is LGPL-3.0-only. Other terms apply to the [artwork](docs/assets.md).
+The editor uses [artwork from Polished Map](crates/gui/assets/artwork/NOTICE.md)
+and adaptations of [Fugue Icons](crates/gui/assets/icons/NOTICE.md)
+by [Yusuke Kamiyamane](https://p.yusukekamiyamane.com/)
+under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+See [NOTICE.md](NOTICE.md) for credits and the [contributor guide](CONTRIBUTING.md) for development information.
+
+![Cherrygrove City in Polished Map NG with the block sidebar, grid and event markers](docs/images/editor.png)
+
+Cherrygrove City from [Polished Crystal](https://github.com/Rangi42/polishedcrystal).

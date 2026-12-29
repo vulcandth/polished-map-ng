@@ -1,106 +1,105 @@
 # Preferences
 
-Settings are saved at normal shutdown; periodic autosave is disabled. Canceling
-exit keeps the session running. Both formats share preferences,
-recent maps and native window state.
+Polished Map NG saves preferences on a normal exit.
+It does not save the project automatically.
+If you cancel an exit, the session stays open.
+The two map formats use the same application settings.
 
-## Stored settings and defaults
+## Initial settings
 
-| Setting | Default |
+| Setting | Initial value |
 |---|---|
-| Theme | System light/dark on first launch; light if detection is unavailable |
-| Transparent / Full Screen | Off |
-| Editing mode | Blocks |
+| Theme | System theme if available, otherwise Light |
+| Transparent, Full Screen | Off |
+| Mode | Blocks |
 | Grid | On |
-| Rulers, block IDs, hexadecimal, Game Boy screen | Off |
-| [Map scale](usage.md#map-scale) | 100% |
-| Show Events, Show Warp IDs | On |
-| Blocks on Right | Off (sidebar on the left) |
-| Selected palette set | Last manual choice in NG, Day on first launch |
+| Rulers, Block IDs, Hexadecimal, Game Boy Screen | Off |
+| [Map Scale](usage.md#map-scale) | 100% |
+| Show Events, Show Warp IDs, Show Priority | On |
+| Blocks on Right | Off |
+| Palette | Day |
 | Roof Palettes | Morn + Day, Night |
-| Auto-Load Events, Special Palettes and Roof Colors | On |
+| Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors | On |
 | Resize anchor | Center |
-| Classic: Tile Priority | Off; reading PRIORITY_* palette colors enables it |
-| Classic: 256 Tiles | Off |
-| Classic: monochrome display | Detected from the tileset palette map |
-| Attributed: 512 Tiles | Off; loaded graphics/attributes may enable it |
-| Attributed: $0:80-FF Before $1:80-FF | Off; bank 1 first in the upper half |
-| Show Priority | On; classic controls require Tile Priority |
-| Recent maps | Empty; at most ten paths |
-| Classic 128-block warning acknowledgment | Off |
-| Overworld Map Size | 1300 bytes; range 1–4096 |
-| Drag and Drop | On; internal block, tile, roof and palette transfers |
-| Print Grid, IDs, Priority, Events, Warp IDs | All off; independent of editor views |
-| Print Blockset | 16 per row, Grid and IDs off. Saved separately from map printing. |
+| Classic Tile Priority, 256 Tiles | Off |
+| Attributed 512 Tiles | Off |
+| Attributed upper bank order | Bank 1 first |
+| Recent maps | Empty, maximum of ten paths |
+| Warning for more than 128 blocks | On for classic blocksets with collisions |
+| Overworld Map Size | 1300 bytes |
+| Drag and Drop | On |
+| Print | Grid, IDs, Priority, Events and Warp IDs off |
+| Print Blockset | 16 per row, Grid and IDs off |
 
-Saved settings override system theme detection. Choosing a theme manually cancels
-any pending startup lookup; later OS theme changes are not followed automatically.
-Theme changes do not select game palettes. Opening a map with automatic palettes
-keeps the last manually chosen set, including across storage formats and normal restarts.
-Explicit map metadata (such as indoor/night palettes) and special palette imports
-still select their applicable sets without changing the saved choice.
-The two Mark Unused options in View are temporary and start off.
+A manual theme selection stops the initial search for a system theme.
+The editor uses the saved theme on the next start.
+A change of theme does not change the palette.
 
-In Polished Map NG, a missing palette map makes only the current document monochrome.
-NG ignores the old manual override when restoring preferences. The two tile-control
-groups in Polished Map NG retain their values independently of which format is active.
+The editor keeps the last manual palette selection across formats and restarts.
+Map data and special palette files can select a different set for the current map.
+The editor keeps the manual preference.
+See [palette imports](usage.md#palette-imports).
 
-Auto-load toggles affect subsequent opens, not the current map. Special palettes
-and roof colors have independent toggles; the default project palette import
-still runs. Manual imports remain available. Open/New may infer Roof
-Palettes or accept an override; it commits the layout only on a successful open.
-The global setting is the fallback when inference is ambiguous.
+### Project settings
 
-Overworld Map Size warns after a successful dirty-map write or forced Save As
-when `(width + 6) * (height + 6)` exceeds the chosen capacity. Equality is allowed.
-It does not resize the map or change game code. The separate warning for a classic
-collision blockset larger than 128 blocks is suppressed after acknowledgment.
+A missing palette map makes the current classic tileset monochrome.
+A classic palette map with priority data can enable **Tile Priority**.
+Attributed graphics or attributes can enable **512 Tiles**.
+The editor keeps the settings for each format when you change tilesets.
 
-Recent maps record completed opens and Save As, preserving exact path spelling.
-Canceled/failed operations, New and ordinary Save do not add entries. Clear Recent
-changes only the list. Startup neither probes the paths nor reopens a map.
+The three **Auto-Load** options apply to subsequent opens.
+They do not disable the default palette import or manual imports.
+The editor can get the roof layout from the project.
+An explicit choice in **Project options** takes effect after a successful open.
 
-Documents, unsaved colors, undo history, clipboard contents, block digit bindings,
-selection, scrolling and open dialogs are not saved. The selected palette set is
-saved, but its colors start from defaults next time. Print options are retained
-even when their dialog or subsequent file chooser is canceled.
+### Map capacity
 
-Native window geometry, maximized state and fullscreen use eframe's separate
-record. Normal geometry is restored before fullscreen/maximization; minimized or
-child-window geometry must not replace it. Transparent stores intent separately:
-an unsuccessful startup request reports an error without erasing that preference.
-Actual placement and opacity depend on the desktop/compositor.
+**Options → Overworld Map Size** accepts 1 to 4096 bytes.
+The map buffer uses `(width + 6) × (height + 6)` bytes.
+The editor shows a message if a map write exceeds this limit.
+The limit does not change the map dimensions or the game code.
 
-## Format and location
+The editor can also show a message about the 128-block limit. After confirmation, the editor suppresses this message on later saves.
 
-Use `polished-map-ng-unified` for `APP-ID` below. The existing
-`polished-map-ng-unified.preferences` key is unchanged.
+## What the editor keeps
 
-| Platform | Default settings file |
+- A successful open or **Save As** adds a recent map.
+  **New** and **Save** do not add entries. **Clear Recent** removes only the list entries.
+- Each print dialog keeps its own options after **Cancel**.
+- The main window stores its normal size and position independently of maximization and full screen mode.
+  Window placement depends on the desktop.
+- If a desktop cannot restore transparency, the editor keeps the saved preference.
+
+Each session starts without a map unless you supply one at startup.
+The editor does not restore unsaved colors, undo history, selections, clipboard data or open dialogs.
+The block shortcuts and the two **Mark Unused** options apply to the current session only.
+
+## Settings file
+
+| System | Usual path |
 |---|---|
-| Windows | `%APPDATA%\APP-ID\data\app.ron` |
-| Linux | `$XDG_DATA_HOME/APP-ID/app.ron`, or `~/.local/share/APP-ID/app.ron` when XDG_DATA_HOME is not absolute |
-| macOS | `~/Library/Application Support/APP-ID/app.ron` |
+| Windows | `%APPDATA%\io.github.vulcandth.PolishedMapNG\data\app.ron` |
+| Linux | `$XDG_DATA_HOME/io.github.vulcandth.polishedmapng/app.ron` |
+| macOS | `~/Library/Application Support/io.github.vulcandth.PolishedMapNG/app.ron` |
 
-To reset settings, close the application and back up or rename its `app.ron`.
-The application key contains version-1 JSON. Missing fields receive defaults.
-Unknown versions/fields, invalid values or records larger than 4 MiB restore
-defaults and disable writes to that key for the session, preserving the original
-record. Recent paths support native Unix bytes and Windows UTF-16; foreign native
-encodings are rejected. This internal schema is not a stable automation API.
+On Linux, the editor uses `~/.local/share` if `XDG_DATA_HOME` has no absolute path.
+A Flatpak has its own data folder.
+The first start with the new application ID uses the initial settings.
+The editor does not import preferences or recent files from an earlier development build or from Polished Map.
+Your previous settings files and game projects stay in the same locations.
 
-The outer RON file is owned by eframe. Its read/write failures use logged,
-best-effort behavior; settings storage is not a crash-recovery journal.
+### Reset the preferences
 
-## Legacy import
+1. Close Polished Map NG.
+2. Make a backup copy of `app.ron`.
+3. Rename `app.ron` in the settings folder.
+4. Start the editor again.
 
-NG keeps its own settings. It does not import or overwrite the original
-editors’ preferences or the historical launchers’ separate stores.
+The eframe file contains the key `editor.preferences`.
+Its value is a version 1 JSON record.
+Missing fields get their initial values.
+An unknown version, unknown field, invalid value or record above 4 MiB can prevent a restore.
+In this case, the editor uses the initial settings and does not write to that record during the session.
 
-## Remaining parity and verification
-
-The [native lifecycle probe](compatibility.md#native-profile-preference-lifecycle)
-checks real storage, shutdown/restart and normal size restoration in isolated
-stores. Fullscreen, maximization, transparency and mixed-monitor placement still
-need integrated human acceptance. See the [roadmap](roadmap.md) and
-[preference implementation](../crates/gui/src/editor/preferences.rs) for current scope.
+The settings file does not provide project recovery.
+See [Recovery files](usage.md#recovery-files) for interrupted saves.

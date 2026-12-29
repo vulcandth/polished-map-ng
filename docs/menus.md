@@ -1,123 +1,136 @@
 # Menus and shortcuts
 
-Polished Map NG uses **File, Data, Edit, View,
-Mode, Tools, Options, Help**. Commands are disabled when their required document
-or asset is unavailable. See the [editing guide](usage.md) for workflows and
-[preferences](preferences.md) for defaults and persistence.
+If the necessary data is unavailable, the editor disables the applicable commands.
+When a text field or dialog has focus, it can use a shortcut before the main window.
 
-| Menu | Commands |
+On Windows and Linux, press Alt and the menu letter together.
+Use the arrow keys to move through the menu.
+Press Enter to select a command. Press Escape to close the menu.
+To see more items in a long menu, use the wheel or scrollbar.
+
+On macOS, use the system menu bar.
+The application menu contains **About** and **Quit**.
+Command+H hides the application.
+
+## Keyboard shortcuts
+
+| Menu | Command | Windows and Linux | macOS |
+|---|---|---|---|
+| File | New… | Ctrl+N | Command+N |
+|  | Open… | Ctrl+O | Command+O |
+|  | Close | Ctrl+W | Command+W |
+|  | Save | Ctrl+S | Command+S |
+|  | Save As… | Ctrl+Shift+S | Command+Shift+S |
+|  | Print… | Ctrl+P | Command+P |
+|  | Exit or Quit | Alt+F4 or Ctrl+Q | Command+Q |
+| Data | Load Event Script… | Ctrl+A | Command+A |
+|  | Save Event Script | Ctrl+Shift+A | Command+Shift+A |
+|  | View Event Script | Ctrl+U | Command+U |
+|  | Reload Event Script | Ctrl+R | Command+R |
+|  | Unload Event Script | Ctrl+Shift+W | Command+Shift+W |
+|  | Load Palettes… | Ctrl+L | Command+L |
+| Edit | Undo | Ctrl+Z | Command+Z |
+|  | Redo | Ctrl+Y | Command+Shift+Z |
+|  | Copy Block | Ctrl+C | Command+C |
+|  | Paste Block | Ctrl+V | Command+V |
+|  | Swap Block | Ctrl+X | Command+X |
+| View | Grid | Ctrl+G | Command+G |
+|  | Rulers | Ctrl+Shift+R | Command+Shift+R |
+|  | Map Scale → Zoom In | Ctrl+Plus | Command+Plus |
+|  | Map Scale → Zoom Out | Ctrl+Minus | Command+Minus |
+|  | Block IDs | Ctrl+I | Command+I |
+|  | Hexadecimal | Ctrl+Shift+4 | Command+4 |
+|  | Show Priority | Ctrl+Shift+P | Command+Shift+P |
+|  | Game Boy Screen | Ctrl+Shift+M | Command+Shift+M |
+|  | Show Events | Ctrl+Shift+V | Command+Shift+V |
+|  | Show Warp IDs | Ctrl+Shift+3 | Command+3 |
+|  | Dark Theme | F9 | F9 |
+|  | Transparent | F10 | F10 |
+|  | Full Screen | F11 | Control+Command+F |
+| Mode | Blocks | Ctrl+Shift+B | Command+Shift+B |
+|  | Events | Ctrl+Shift+E | Command+Shift+E |
+|  | Switch Mode | Tab | Tab |
+| Tools | Resize Blockset… | Ctrl+B | Command+B |
+|  | Resize Map… | Ctrl+E | Command+E |
+|  | Change Tileset… | Ctrl+Shift+T | Command+Shift+T |
+|  | Edit Tileset… | Ctrl+T | Command+T |
+|  | Change Roof… | Ctrl+Shift+F | Command+Shift+F |
+|  | Edit Roof… | Ctrl+F | Command+F |
+|  | Edit Current Palettes… | Ctrl+Shift+L | Command+Shift+L |
+| Help | Help | F1 | F1 |
+|  | About | Ctrl+/ | Command+/ |
+
+For **Zoom In**, the equals key also works.
+The editor accepts the plus and minus keys with or without Shift.
+On Windows and Linux, Ctrl+`]` and Ctrl+`[` also change the scale.
+Ctrl+H and Ctrl+Shift+H open **Change Tileset** and **Change Roof** on these systems.
+
+**View → Zoom** changes between the normal and enlarged map views.
+**View → Map Scale** gives four [scale settings](usage.md#map-scale).
+Tab changes the mode when no text field or dialog uses it.
+Escape cancels a modal dialog unless a list or another control uses it first.
+On macOS, Command+period also cancels a dialog.
+
+### Block shortcuts
+
+Use the physical Ctrl key on all platforms for these block assignments.
+
+| Keys | Result |
 |---|---|
-| File | New, Open, Open Recent/Clear Recent, Close, Save, Save As, Save Map, Save Blockset, Save Tileset, Save Roof, Print, Print Blockset, Export Tilemap, Exit |
-| Data | Load, Save, View, Reload and Unload Event Script; Load/Export Palettes; Load Roof Colors |
-| Edit | Undo, Redo, Copy/Paste/Swap Block |
-| View | Grid, Rulers, Zoom, Map Scale, Block IDs, Hexadecimal, Show Priority, Game Boy Screen, Show Events, Show Warp IDs, Palettes, Mark Unused Blocks, Mark Unused Tiles, Dark Theme, Transparent, Full Screen |
-| Mode | Blocks, Events, Switch Mode |
-| Tools | Resize Blockset, Resize Map, Change/Edit Tileset, Change/Edit Roof, Edit Current Palettes |
-| Options | Format-specific tile controls, Roof Palettes, Auto-Load Events/Special Palettes/Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size |
-| Help | Help, Check for Updates, About |
+| Ctrl+digit | Assign the digit to the selected block. |
+| Digit | Select the assigned block and show it in the sidebar. |
+| Ctrl+Shift+digit | Remove the assignment. |
+| Alt+digit | Select the assigned block. Without an assignment, open the applicable recent map. |
 
-If an in-window menu is too tall, scroll with the wheel or scrollbar.
-Up and Down keep the focused command in view. Each menu opens at the top.
+Assignments apply to the current session.
+On Windows and Linux, Ctrl+Shift+3 and Ctrl+Shift+4 also operate the applicable **View** commands.
+On macOS, Command+digit does not change the block assignments.
 
-On macOS the desktop editor uses the system menu bar. About and Quit
-(Command+Q) are in the application menu. Command+H hides the application.
-The Mac menu bar keeps system checkmarks and Help search. It omits
-decorative icons so command titles line up.
-Windows and Linux keep File → Exit (Alt+F4) and show matching toolbar icons
-where the mark column is free. The color wheel under View opens the palette
-sets. The swatch under Tools opens Edit Current Palettes.
+## Other commands
 
-Options → Blocks on Right moves the sidebar. View → Mark Unused Blocks
-and View → Mark Unused Tiles control the orange corner marks. See [workspace controls](usage.md#workspace-and-exports).
-
-## Keyboard navigation
-
-Use Ctrl on Windows/Linux and Command on macOS for the shortcuts below unless
-noted otherwise. Text entry and modal dialogs take precedence over main-window
-commands. In the embedded menu bar, Alt+letter opens a menu, arrow keys
-navigate and Enter activates. Escape closes the current menu or cancels a
-dialog. On macOS, ⌘. also cancels the active dialog. A number field consumes
-Enter to commit its value before the dialog can be accepted.
-
-| Action | Shortcut |
+| Menu | Commands without a fixed shortcut |
 |---|---|
-| New / Open / Close | Ctrl/Cmd+N / O / W |
-| Save / Save As | Ctrl/Cmd+S / Shift+S |
-| Undo / Redo | Ctrl+Z / Ctrl+Y on Windows and Linux, ⌘Z / ⇧⌘Z on Mac |
-| Copy / Paste / Swap Block | Ctrl/Cmd+C / V / X |
-| Print | Ctrl/Cmd+P |
-| Resize Blockset / Map | Ctrl/Cmd+B / E |
-| Change / Edit Tileset | Ctrl/Cmd+Shift+T / T |
-| Change / Edit Roof | Ctrl/Cmd+Shift+F / F |
-| Edit Current Palettes | Ctrl/Cmd+Shift+L |
-| Load / Save Event Script | Ctrl/Cmd+A / Shift+A |
-| View / Reload / Unload Event Script | Ctrl/Cmd+U / R / Shift+W |
-| Load Palettes | Ctrl/Cmd+L |
-| Grid / Block IDs | Ctrl/Cmd+G / I |
-| [Map Scale](usage.md#map-scale) → Zoom In / Zoom Out | Ctrl/Cmd+Plus / Minus |
-| Rulers / Show Priority | Ctrl/Cmd+Shift+R / Shift+P |
-| Game Boy Screen / Show Events | Ctrl/Cmd+Shift+M / Shift+V |
-| Show Warp IDs / Hexadecimal | Ctrl+Shift+3 / Ctrl+Shift+4 on Windows and Linux, ⌘3 / ⌘4 on Mac |
-| Blocks / Events / Switch Mode | Ctrl/Cmd+Shift+B / Shift+E / Tab |
-| Dark Theme / Transparent | F9 / F10 |
-| Full Screen | Control-Command-F (⌃⌘F) on Mac, F11 on Windows and Linux |
-| Help / About | F1 / Ctrl/Cmd+/ |
+| File | Open Recent, Clear Recent, Save Map, Save Blockset, Save Tileset, Save Roof, Print Blockset…, Export Tilemap… |
+| Data | Export Palettes…, Load Roof Colors |
+| View | Zoom, Map Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles |
+| Options | Tile Priority, 256 Tiles, 512 Tiles, bank order, Roof Palettes, Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size… |
+| Help | Check for Updates… |
 
-On Windows and Linux, Ctrl+H and Ctrl+Shift+H still open Change Tileset
-and Change Roof. On macOS use ⇧⌘T and ⇧⌘F. Command+H remains Hide.
+See the [editing guide](usage.md) for clipboard commands, mouse controls, exports and the save sequence.
+See [preferences](preferences.md) for initial values.
 
-Block digit bindings use **physical Ctrl on every platform**: Ctrl+digit assigns
-one digit to the selected block, Ctrl+Shift+digit clears it, and the digit selects
-and reveals its bound block. Bindings last only for the session. Assignment and
-clearing also trigger overlapping View shortcuts on Windows and Linux.
-On macOS, Command+digits leave the block bindings and selection alone.
-Bound Alt+digits select a block before Open Recent. Unbound Alt+1 through
-Alt+0 open the recent entries.
+### Options by document format
 
-## Options by document format
+Before you open a map, the editor disables the two groups of tile controls.
+The selected tileset determines the available group.
 
-The Options menu always shows both tile-control groups. The inactive
-group is disabled; both are disabled before opening a map.
+- **Classic** — **256 Tiles** changes the tile range. **Tile Priority** permits priority changes on color tilesets.
+  Monochrome tilesets have no priority controls available.
+- **Attributed** — **512 Tiles** permits the full range.
+  With this option on, `$0:80-FF Before $1:80-FF` changes the upper bank order.
+  Each tile in a block has a priority bit. **Tile Priority** stays on.
 
-- Classic assets: Tile Priority and 256 Tiles. Missing palette maps select monochrome
-  automatically and show priority controls unchecked and disabled. On color tilesets,
-  Tile Priority enables editing priority attributes. View → Show Priority controls their overlay.
-- Attributed assets: 512 Tiles and `$0:80-FF Before $1:80-FF`. Bank ordering is
-  disabled when 512 Tiles is off. Priority belongs to each tile occurrence, so
-  Tile Priority stays checked and read-only. View → Show Priority toggles the overlay.
+**View → Show Priority** changes the overlay where priority data exists.
+**Roof Palettes** sets the color sequence for an import.
+The menu gives these choices.
 
-Roof Palettes chooses how later roof-color imports interpret their table:
-Custom; Morn + Day, Night; Morn, Day, Night; Morn + Day, Night, Custom; or
-Morn, Day, Night, Custom. Changing it in Polished Map NG reloads the active
-outdoor map group's colors when Auto-Load Roof Colors is enabled. Edited
-palettes prompt before loading. Open/New can infer the layout or accept an
-explicit override under Project options.
+- Custom
+- Morn + Day, Night
+- Morn, Day, Night
+- Morn + Day, Night, Custom
+- Morn, Day, Night, Custom
 
-Drag and Drop controls internal block/tile/roof/palette transfers (drag swaps,
-Ctrl-drag or Command-drag copies). It does not disable painting, event movement or external file
-opening. External drops open the first file dropped over the map workspace,
-using the normal Open options and unsaved-change guard.
+If **Auto-Load Roof Colors** is on, a layout change can reload the colors for the current outdoor map group.
+The editor requests confirmation for unsaved colors.
 
-Overworld Map Size sets the post-save warning threshold, not the map dimensions
-or the game's actual capacity. See [saving](usage.md#saving).
+### Help and window controls
 
-## Window and help commands
+In **Help**, press Ctrl+F on Windows and Linux or Command+F on macOS.
+Enter moves to the next result. Shift+Enter moves to the previous result.
+Escape closes the search field first.
+The Help window can stay open while you edit. **About** is a modal dialog.
 
-Dark Theme switches the supported light/dark styles without changing map colors.
-Transparent requests 75% opacity; unsupported desktop capabilities produce an
-error and preserve the last accepted setting. Full Screen reflects the native
-window state. Escape does not exit fullscreen or close the main window.
-
-Help opens a resizable nonmodal window. Press Ctrl/Cmd+F in that
-window to search. Enter and Shift+Enter cycle through highlighted matches in either
-direction. Escape closes the search bar first. About is modal and retains project and
-asset attribution. Both work before opening a map. Their OK buttons, Enter and
-Escape dismiss them without editing the project.
-
-## Geometry and interaction gates
-
-Source-derived sizing, popup behavior, native adapters and their verification
-limits belong in [compatibility evidence](compatibility.md). Current definitions
-are in [menu specifications](../crates/gui/src/editor/menu_popup/specs.rs) and
-[command dispatch](../crates/gui/src/editor/menus.rs). Native acceptance and deferred
-appearance matching are tracked in the [roadmap](roadmap.md).
+**Transparent** requests 75% opacity for the window.
+If the desktop cannot apply the change, the editor shows an error.
+Escape does not close the main window or exit full screen.
+See [Updates](../INSTALL.md#updates) for the manual update check.
