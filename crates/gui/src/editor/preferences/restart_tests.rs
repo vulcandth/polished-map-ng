@@ -10,6 +10,16 @@ fn restore(storage: &dyn Storage) -> Harness<'_, Editor> {
 }
 
 #[test]
+fn the_desktop_id_is_independent_of_the_map_format() {
+    let viewport = NativeStartup::discover_ng().viewport();
+    assert_eq!(
+        viewport.app_id.as_deref(),
+        Some("io.github.vulcandth.PolishedMapNG")
+    );
+    assert_eq!(KEY, "editor.preferences");
+}
+
+#[test]
 fn preferences_survive_restart_with_both_capability_sets_and_separate_identity() {
     let mut storage = tests::MemoryStorage::default();
     storage.set_string(CLASSIC_KEY, r#"{"dark":true,"monochrome":true}"#.into());

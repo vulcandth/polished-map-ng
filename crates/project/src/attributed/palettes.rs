@@ -175,17 +175,6 @@ impl MapPalettePlan {
             inner: crate::MapPalettePlan::for_map(&doc.inner, tileset, &shared)?,
         })
     }
-    /// Compatibility alias for [`Self::for_map`].
-    ///
-    /// # Errors
-    /// Returns the same project and file discovery errors as [`Self::for_map`].
-    pub fn for_unified_map(
-        doc: &MapDocument,
-        tileset: &str,
-        options: &PaletteOptions,
-    ) -> Result<Self, ProjectError> {
-        Self::for_map(doc, tileset, options)
-    }
     /// Inspect pending steps without exposing unrestricted palette edits.
     pub fn steps(&self) -> &crate::MapPalettePlan {
         &self.inner

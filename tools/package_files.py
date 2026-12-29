@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 
 
+APP_ID = (Path(__file__).resolve().parents[1] / "crates/gui/app-id.txt").read_text(encoding="utf-8").strip()
 COMMAND = "polished-map-ng"
 CLI = "polished-map"
 DISPLAY_NAME = "Polished Map NG"
@@ -20,7 +21,7 @@ def write_checksum(artifact: Path) -> None:
     print(f"Packaged {artifact.name} ({artifact.stat().st_size:,} bytes)")
 
 
-def stage_linux(package: Path, prefix: Path, desktop_id: str) -> None:
+def stage_linux(package: Path, prefix: Path) -> None:
     """Lay out the checked Linux package under a Debian or Flatpak prefix."""
     info = json.loads((package / "BUILD-INFO.json").read_text(encoding="utf-8"))
     if info["profile"] != "ng" or info["target"] != "x86_64-unknown-linux-gnu":
@@ -30,18 +31,16 @@ def stage_linux(package: Path, prefix: Path, desktop_id: str) -> None:
     for name in (COMMAND, CLI):
         shutil.copy2(package / name, binaries / name)
     share = prefix / "share"
-    desktop = share / "applications" / f"{desktop_id}.desktop"
+    desktop = share / "applications" / f"{APP_ID}.desktop"
     desktop.parent.mkdir(parents=True)
-    entry = (package / f"{COMMAND}.desktop").read_text(encoding="utf-8")
-    desktop.write_text(entry.replace(f"Icon={COMMAND}\n", f"Icon={desktop_id}\n"),
-                       encoding="utf-8", newline="\n")
-    icon = share / "icons/hicolor/256x256/apps" / f"{desktop_id}.png"
+    shutil.copy2(package / desktop.name, desktop)
+    icon = share / "icons/hicolor/256x256/apps" / f"{APP_ID}.png"
     icon.parent.mkdir(parents=True)
-    shutil.copy2(package / f"{COMMAND}.png", icon)
+    shutil.copy2(package / icon.name, icon)
     docs = share / "doc" / COMMAND
     docs.mkdir(parents=True)
     for item in package.iterdir():
-        if item.name in {COMMAND, CLI, f"{COMMAND}.desktop", f"{COMMAND}.png"}:
+        if item.name in {COMMAND, CLI, desktop.name, icon.name}:
             continue
         if item.is_dir():
             shutil.copytree(item, docs / item.name)

@@ -48,12 +48,13 @@ impl MapMetadata {
         self.group != 0 && matches!(self.environment.as_str(), "TOWN" | "ROUTE" | "1" | "2")
     }
 
-    /// Encode the selected tileset as a unified map filename hint when possible.
+    /// Return a filename hint if it identifies only the selected tileset.
     ///
-    /// Names use their base only when a fresh unified inventory proves that the
-    /// hint uniquely resolves back to the selected name. Conflicts,
-    /// missing assets/roots and unrepresentable names require explicit Open
-    /// context instead. The fixed launchers retain their original save naming.
+    /// The editor checks the base name against the current project files.
+    /// If the name is ambiguous or unavailable, Open needs an explicit choice.
+    ///
+    /// # Errors
+    /// A search error occurs if the editor cannot read the tileset directory.
     pub fn filename_tileset_hint(&self) -> Result<Option<&str>, ProjectError> {
         let Some(name) = self.tileset.as_deref() else {
             return Ok(None);

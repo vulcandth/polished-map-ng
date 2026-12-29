@@ -66,15 +66,6 @@ impl TilesetDocument {
             parts,
         })
     }
-    /// Compatibility alias for [`Self::open_in_project`].
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        platform: PngPlatform,
-    ) -> Result<Self, ProjectError> {
-        Self::open_in_project(root, name, platform)
-    }
-
     /// Load replacement graphics from the same project with the same PNG interpretation.
     pub fn replacement(&self, name: &str) -> Result<Self, ProjectError> {
         Self::open_in_project(&self.root, name, self.platform)

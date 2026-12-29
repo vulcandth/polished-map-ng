@@ -72,15 +72,6 @@ impl ClassicTilesetDocument {
         let tileset = Self::open_colors(root, name, &options, session.clone())?;
         Ok((tileset, plan))
     }
-    /// Compatibility alias for [`Self::begin_for_map`].
-    pub fn begin_unified_for_map(
-        doc: &MapDocument,
-        name: &str,
-        options: &ClassicGraphicsOptions,
-        session: &PaletteDocument,
-    ) -> Result<(Self, crate::MapPalettePlan), ProjectError> {
-        Self::begin_for_map(doc, name, options, session)
-    }
     /// Load contextual palettes and graphics without interactive import decisions.
     ///
     /// Absent optional roof colors are skipped; malformed existing files fail.
@@ -109,18 +100,6 @@ impl ClassicTilesetDocument {
         options: &ClassicGraphicsOptions,
     ) -> Result<Self, ProjectError> {
         Self::open_colors(root, name, options, PaletteDocument::default())
-    }
-
-    /// Compatibility alias for [`Self::open_in_project`].
-    ///
-    /// # Errors
-    /// Invalid names, ambiguous assets, reads, codecs and palette layouts can fail.
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        options: &ClassicGraphicsOptions,
-    ) -> Result<Self, ProjectError> {
-        Self::open_in_project(root, name, options)
     }
 
     fn open_colors(

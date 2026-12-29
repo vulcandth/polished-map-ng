@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from installers import build_installer, debian, macos
-from package_files import CLI, COMMAND, write_checksum
+from package_files import APP_ID, CLI, COMMAND, write_checksum
 
 
 class InstallerTests(unittest.TestCase):
@@ -46,10 +46,10 @@ class InstallerTests(unittest.TestCase):
     def test_debian_keeps_both_executables_and_unmodified_notices(self):
         (self.package / "BUILD-INFO.json").write_text(json.dumps(self.info), encoding="utf-8")
         (self.package / "LICENSES").mkdir()
-        for file in (COMMAND, CLI, "LICENSE.md", "LICENSES/NOTICE.txt", f"{COMMAND}.png"):
+        for file in (COMMAND, CLI, "LICENSE.md", "LICENSES/NOTICE.txt", f"{APP_ID}.png"):
             (self.package / file).write_bytes(file.encode("utf-8"))
-        desktop = f"[Desktop Entry]\nIcon={COMMAND}\nExec={COMMAND} %f\n"
-        (self.package / f"{COMMAND}.desktop").write_bytes(desktop.encode("utf-8"))
+        desktop = f"[Desktop Entry]\nIcon={APP_ID}\nExec={COMMAND} %f\n"
+        (self.package / f"{APP_ID}.desktop").write_bytes(desktop.encode("utf-8"))
 
         def check_build(args, **kwargs):
             self.assertTrue(kwargs["check"])
@@ -62,7 +62,7 @@ class InstallerTests(unittest.TestCase):
                 share = root / "usr/share"
                 for name in (COMMAND, CLI):
                     self.assertEqual((root / "usr/bin" / name).read_bytes(), name.encode("utf-8"))
-                self.assertEqual((share / f"applications/{COMMAND}.desktop").read_bytes(),
+                self.assertEqual((share / f"applications/{APP_ID}.desktop").read_bytes(),
                                  desktop.encode("utf-8"))
                 self.assertEqual((share / "doc" / COMMAND / "LICENSES/NOTICE.txt").read_bytes(),
                                  b"LICENSES/NOTICE.txt")

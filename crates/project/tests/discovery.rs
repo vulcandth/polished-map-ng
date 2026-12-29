@@ -69,11 +69,7 @@ fn group_requires_a_matching_constant_even_with_explicit_filename_dimensions() {
         "data/maps/maps.asm",
         "map Town, TILESET_JOHTO, TOWN, LANDMARK, 0, 0, PALETTE_NITE\n",
     );
-    for discover in [
-        discover_map,
-        polished_map_project::attributed::discover_map,
-        polished_map_project::discover_unified_map,
-    ] {
+    for discover in [discover_map, polished_map_project::attributed::discover_map] {
         let town = discover(&root.join("Town.3x2.blk"), Some(root)).unwrap();
         assert_eq!((town.group, town.dimensions), (2, Some((3, 2))));
         assert_eq!(town.tileset_hint.as_deref(), Some("johto"));
@@ -125,7 +121,7 @@ fn filename_overrides_metadata_and_explicit_dimensions_override_filename() {
 
 #[test]
 fn compound_save_hints_require_a_unique_current_discovery_match() {
-    use polished_map_project::{MapMetadata, discover_unified_map, map_path_with_context};
+    use polished_map_project::{MapMetadata, map_path_with_context};
     for (extra, expected) in [
         ("gfx/tilesets/johto.common.2bpp", Some("johto")),
         ("MAPDATA/johto.common.CHR", Some("johto")),
@@ -156,7 +152,7 @@ fn compound_save_hints_require_a_unique_current_discovery_match() {
         assert_eq!(hint, expected, "{extra}");
         if hint.is_some() {
             let path = map_path_with_context(&root.join("Town.ablk"), (2, 1), hint).unwrap();
-            let reopened = discover_unified_map(&path, Some(root)).unwrap();
+            let reopened = discover_map(&path, Some(root)).unwrap();
             assert_eq!(reopened.tileset, metadata.tileset);
         }
     }
@@ -223,7 +219,7 @@ fn compound_save_hints_do_not_guess_missing_or_invalid_context() {
 
 #[test]
 fn suggested_context_paths_roundtrip_hints_without_inventing_tileset_aliases() {
-    use polished_map_project::{discover_unified_map, map_path_with_context};
+    use polished_map_project::map_path_with_context;
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write(root, "gfx/tilesets/current-tiles.2bpp", "");
@@ -234,14 +230,14 @@ fn suggested_context_paths_roundtrip_hints_without_inventing_tileset_aliases() {
             suggested,
             root.join(format!("Town.2x1.current-tiles.{extension}"))
         );
-        let metadata = discover_unified_map(&suggested, Some(root)).unwrap();
+        let metadata = discover_map(&suggested, Some(root)).unwrap();
         assert_eq!(metadata.dimensions, Some((2, 1)));
         assert_eq!(metadata.tileset.as_deref(), Some("current-tiles"));
         assert!(!suggested.exists());
         for unsupported in ["a.b", "../escape", "", "é", "3x4"] {
             let suggested = map_path_with_context(&source, (2, 1), Some(unsupported)).unwrap();
             assert_eq!(suggested, root.join(format!("Town.2x1.{extension}")));
-            let metadata = discover_unified_map(&suggested, Some(root)).unwrap();
+            let metadata = discover_map(&suggested, Some(root)).unwrap();
             assert_eq!(metadata.dimensions, Some((2, 1)));
             assert!(metadata.tileset.is_none());
         }

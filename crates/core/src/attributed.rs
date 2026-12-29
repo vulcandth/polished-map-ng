@@ -1,7 +1,7 @@
 //! Per-occurrence block attributes and bank addressing, adapted from
 //! `tile.cpp`, `block-window.cpp` and `metatileset.cpp` at the plusplus revision
 //! in upstream.lock.toml. Copyright Rangi42 and Polished Map NG contributors.
-//! LGPL-3.0-only. Shared by the unified editor and fixed attributed launcher.
+//! LGPL-3.0-only. Each tile in a block has its own attributes.
 //!
 //! [`AttributeBlockset`] pairs each block's 16 offsets with 16 attribute bytes.
 //! [`TileReference`] interprets those bytes; [`RawTileset`] edits pixels without

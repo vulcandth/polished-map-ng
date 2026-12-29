@@ -6,7 +6,7 @@ use polished_map_core::{
 };
 use polished_map_project::{
     ClassicGraphicsOptions, ClassicTilesetDocument, ProjectError, ProjectFormat, attributed,
-    read_unified_tiles,
+    read_tiles_for_storage,
 };
 use std::{
     fs,
@@ -29,10 +29,10 @@ fn chr(tiles: usize) -> String {
 fn chr_capacity_follows_storage_through_all_entry_points() {
     let dir = tempfile::tempdir().unwrap();
     let path = file(dir.path(), "gfx/tilesets/demo.CHR", chr(512));
-    let tiles = read_unified_tiles(&path, Default::default(), ProjectFormat::PlusPlus).unwrap();
+    let tiles = read_tiles_for_storage(&path, Default::default(), ProjectFormat::PlusPlus).unwrap();
     assert_eq!(tiles.len(), 512);
     assert!(tiles.iter().all(|t| t.hues() == &[2; 64]));
-    assert!(read_unified_tiles(&path, Default::default(), ProjectFormat::Master).is_err());
+    assert!(read_tiles_for_storage(&path, Default::default(), ProjectFormat::Master).is_err());
     assert_eq!(
         attributed::read_tiles(&path, Default::default()).unwrap(),
         tiles
@@ -42,10 +42,12 @@ fn chr_capacity_follows_storage_through_all_entry_points() {
     assert_eq!(doc.loaded_tile_count(), 512);
     assert_eq!(doc.model().tiles(), tiles);
     fs::write(&path, chr(513)).unwrap();
-    assert!(read_unified_tiles(&path, Default::default(), ProjectFormat::PlusPlus).is_err());
+    assert!(read_tiles_for_storage(&path, Default::default(), ProjectFormat::PlusPlus).is_err());
     for invalid in ["\tdb 256\n", "\tdb MISSING\n", "\tdb 1\n"] {
         fs::write(&path, invalid).unwrap();
-        assert!(read_unified_tiles(&path, Default::default(), ProjectFormat::PlusPlus).is_err());
+        assert!(
+            read_tiles_for_storage(&path, Default::default(), ProjectFormat::PlusPlus).is_err()
+        );
     }
 }
 
@@ -55,8 +57,7 @@ fn attributed_chr_in_mapdata_edits_to_png_without_rewriting_source() {
     let root = dir.path();
     let source = file(root, "MAPDATA/demo.CHR", chr(257));
     let mut tiles =
-        attributed::TilesetDocument::open_unified_in_project(root, "demo", Default::default())
-            .unwrap();
+        attributed::TilesetDocument::open_in_project(root, "demo", Default::default()).unwrap();
     assert!(tiles.enables_512_tiles());
     assert_eq!(tiles.sources()[0].path(), source.canonicalize().unwrap());
     assert_eq!(
@@ -92,29 +93,25 @@ fn selected_asset_controls_directory_and_compound_layout() {
         ..Default::default()
     };
     let classic = ClassicTilesetDocument::open_in_project(root, name, &options).unwrap();
-    let master = ClassicTilesetDocument::open_unified_in_project(root, name, &options).unwrap();
-    assert_eq!(master.tileset().tiles()[16].hues(), &[2; 64]);
-    assert_eq!(classic.tileset().tiles(), master.tileset().tiles());
-    let plus = attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())
-        .unwrap();
-    assert_eq!(plus.loaded_tile_count(), 50); // before padded to 16, main to 32, after 2
+    let attributes =
+        attributed::TilesetDocument::open_in_project(root, name, Default::default()).unwrap();
+    assert_eq!(attributes.loaded_tile_count(), 50); // before padded to 16, main to 32, after 2
     for (index, hue) in [(0, 2), (1, 0), (16, 2), (32, 2), (33, 0), (48, 2), (49, 2)] {
-        assert_eq!(plus.model().tiles()[index].hues(), &[hue; 64]);
+        assert_eq!(classic.tileset().tiles()[index].hues(), &[hue; 64]);
+        assert_eq!(attributes.model().tiles()[index].hues(), &[hue; 64]);
     }
     assert!(
-        plus.outputs()
+        attributes
+            .outputs()
             .iter()
             .all(|p| p.path().parent().unwrap().ends_with("gfx/tilesets"))
     );
-    let names = polished_map_project::unified_tileset_choices(root).unwrap();
+    let names = polished_map_project::tileset_choices(root).unwrap();
     assert!(names.iter().any(|c| c.name == "unrelated"));
     assert!(names.iter().any(|c| c.name == name));
     file(root, "gfx/tilesets/demo.before,after.2bpp", [1]);
     // A preferred malformed file is an error, not permission to try the CHR.
-    assert!(
-        attributed::TilesetDocument::open_unified_in_project(root, name, Default::default())
-            .is_err()
-    );
+    assert!(attributed::TilesetDocument::open_in_project(root, name, Default::default()).is_err());
 }
 
 #[test]
@@ -129,21 +126,19 @@ fn collision_precedence_is_consistent_for_both_block_layouts() {
         "tilesets/demo_collision.asm",
         "\ttilecoll WALL, WALL, WALL, WALL\n",
     );
-    let union = attributed::BlocksetDocument::open_unified_in_project(root, "demo").unwrap();
-    assert_eq!(
-        union.collision_path().unwrap(),
-        binary.canonicalize().unwrap()
-    );
     let attributed = attributed::BlocksetDocument::open_in_project(root, "demo").unwrap();
     let classic = polished_map_project::BlocksetDocument::open_in_project(root, "demo").unwrap();
-    assert_eq!(attributed.collision_path(), union.collision_path());
+    assert_eq!(
+        attributed.collision_path().unwrap(),
+        binary.canonicalize().unwrap()
+    );
     assert_eq!(attributed.collision_path(), classic.collision_path());
     assert_ne!(
         attributed.collision_path().unwrap(),
         asm.canonicalize().unwrap()
     );
     fs::write(binary, [0]).unwrap();
-    assert!(attributed::BlocksetDocument::open_unified_in_project(root, "demo").is_err());
+    assert!(attributed::BlocksetDocument::open_in_project(root, "demo").is_err());
 }
 
 #[test]
@@ -151,11 +146,9 @@ fn chr_roof_keeps_nine_tile_contract_source_and_conflict_guard() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let source = file(root, "gfx/tilesets/roofs/demo.CHR", chr(9));
-    let raw = attributed::RoofDocument::open_in_project(root, "demo", Default::default()).unwrap();
-    assert_eq!(raw.source().path(), source.canonicalize().unwrap());
     let mut roof =
-        attributed::RoofDocument::open_unified_in_project(root, "demo", Default::default())
-            .unwrap();
+        attributed::RoofDocument::open_in_project(root, "demo", Default::default()).unwrap();
+    assert_eq!(roof.source().path(), source.canonicalize().unwrap());
     roof.apply_batch(&[RawTileCommand::Paint {
         tile: 8,
         points: vec![Point { x: 0, y: 0 }],
@@ -165,16 +158,12 @@ fn chr_roof_keeps_nine_tile_contract_source_and_conflict_guard() {
     fs::write(&source, chr(8)).unwrap();
     assert!(matches!(roof.save(), Err(ProjectError::Conflict(_))));
     assert!(!root.join("gfx/tilesets/roofs/demo.png").exists());
-    assert!(
-        attributed::RoofDocument::open_unified_in_project(root, "demo", Default::default())
-            .is_err()
-    );
+    assert!(attributed::RoofDocument::open_in_project(root, "demo", Default::default()).is_err());
     fs::write(&source, chr(9)).unwrap();
     roof.save().unwrap();
     assert_eq!(fs::read_to_string(source).unwrap(), chr(9));
     let reopened =
-        attributed::RoofDocument::open_unified_in_project(root, "demo", Default::default())
-            .unwrap();
+        attributed::RoofDocument::open_in_project(root, "demo", Default::default()).unwrap();
     assert_eq!(reopened.tiles()[8].hues()[0], 3);
 }
 
@@ -184,11 +173,7 @@ fn source_path_errors_never_fall_through_to_another_layout() {
     file(dir.path(), "gfx/tilesets", "not a directory");
     file(dir.path(), "MAPDATA/demo.CHR", chr(1));
     assert!(matches!(
-        attributed::TilesetDocument::open_unified_in_project(
-            dir.path(),
-            "demo",
-            Default::default()
-        ),
+        attributed::TilesetDocument::open_in_project(dir.path(), "demo", Default::default()),
         Err(ProjectError::Io { .. })
     ));
 }
@@ -214,7 +199,7 @@ fn contextual_palette_import_follows_the_selected_graphics_directory() {
         Some(root),
     )
     .unwrap();
-    let (mut tiles, mut plan) = ClassicTilesetDocument::begin_unified_for_map(
+    let (mut tiles, mut plan) = ClassicTilesetDocument::begin_for_map(
         &doc,
         "classic",
         &ClassicGraphicsOptions::default(),
@@ -231,8 +216,7 @@ fn contextual_palette_import_follows_the_selected_graphics_directory() {
         attributed::MapDocument::open_in_project(&attributed, &Default::default(), Some(root))
             .unwrap();
     let mut plan =
-        attributed::MapPalettePlan::for_unified_map(&doc, "attributed", &Default::default())
-            .unwrap();
+        attributed::MapPalettePlan::for_map(&doc, "attributed", &Default::default()).unwrap();
     plan.advance(&mut attributed::PaletteDocument::default(), false)
         .unwrap();
     assert_eq!(
@@ -260,7 +244,7 @@ fn classic_ng_map_open_keeps_last_palette_in_both_themes() {
         for selected in PaletteSet::ALL {
             let mut colors = polished_map_project::PaletteDocument::default();
             colors.select(selected);
-            let (mut tiles, mut plan) = ClassicTilesetDocument::begin_unified_for_map(
+            let (mut tiles, mut plan) = ClassicTilesetDocument::begin_for_map(
                 &doc,
                 "demo",
                 &ClassicGraphicsOptions {

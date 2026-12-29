@@ -57,13 +57,6 @@ impl MapDocument {
     pub(crate) fn from_inner(inner: crate::MapDocument) -> Self {
         Self { inner }
     }
-    /// Compatibility alias for [`Self::new_map`].
-    ///
-    /// # Errors
-    /// Invalid roots or dimensions outside 1..=255 blocks are rejected.
-    pub fn new_unified_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {
-        Self::new_map(root, width, height)
-    }
     /// Keep byte-map edits/history and require an explicit destination after a
     /// storage-model change. This does not convert tiles, palettes or attributes.
     pub fn with_classic_tileset(&self, name: &str) -> Result<crate::MapDocument, ProjectError> {
@@ -137,14 +130,6 @@ impl MapDocument {
             },
             trailing_blocks: report.trailing_blocks,
         })
-    }
-    /// Compatibility alias for [`Self::open_in_project_with_report`].
-    pub fn open_unified_in_project_with_report(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-    ) -> Result<MapOpenReport, ProjectError> {
-        Self::open_in_project_with_report(path, options, root)
     }
     /// Require a bounded ASM source import. Callers must choose an explicit
     /// binary Save As destination. The original source is never overwritten.

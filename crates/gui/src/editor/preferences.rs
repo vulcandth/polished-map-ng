@@ -5,8 +5,8 @@ use polished_map_core::PaletteSet;
 use polished_map_project::RoofPaletteLayout;
 use serde::{Deserialize, Serialize};
 
-// Keep the original NG store across upgrades.
-const KEY: &str = "polished-map-ng-unified.preferences";
+// One settings key covers both map formats. The application ID selects the folder.
+const KEY: &str = "editor.preferences";
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 pub(super) mod native_startup;
 #[cfg(test)]

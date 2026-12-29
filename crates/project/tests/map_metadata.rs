@@ -1,7 +1,7 @@
-//! Unified discovery combines pinned option-dialogs.cpp metadata syntax without
+//! Map discovery combines pinned option-dialogs.cpp metadata syntax without
 //! widening either parity adapter. No game assets are included.
 use polished_map_project::{
-    FormatDetectionError, ProjectFormat, attributed, detect_map_format, discover_unified_map,
+    FormatDetectionError, ProjectFormat, attributed, detect_map_format, discover_map,
 };
 use std::{
     fs,
@@ -40,13 +40,9 @@ fn legacy_dimensions_and_headers_apply_to_occurrence_attributes() {
     assert_eq!(detected.metadata().group, 1);
     assert_eq!(detected.metadata().header_source, Some(header));
     assert_eq!(detected.metadata().tileset.as_deref(), Some("overworld"));
-    let doc = attributed::MapDocument::open_unified_in_project_with_report(
-        &map,
-        &Default::default(),
-        None,
-    )
-    .unwrap()
-    .document;
+    let doc = attributed::MapDocument::open_in_project_with_report(&map, &Default::default(), None)
+        .unwrap()
+        .document;
     assert_eq!((doc.map().width(), doc.map().height()), (2, 1));
     assert_eq!(doc.metadata().tileset.as_deref(), Some("overworld"));
     let exact = attributed::MapDocument::open(&map, &Default::default()).unwrap();
@@ -80,13 +76,10 @@ fn ablk_filename_hint_overrides_only_its_own_fields_and_resolves_chr_inventory()
     assert!(detected.metadata().header_source.is_some());
     assert_eq!(detected.metadata().environment, "INDOOR");
     assert_eq!(detected.metadata().palette, "PALETTE_NITE");
-    let doc = attributed::MapDocument::open_unified_in_project_with_report(
-        &map,
-        &Default::default(),
-        Some(root),
-    )
-    .unwrap()
-    .document;
+    let doc =
+        attributed::MapDocument::open_in_project_with_report(&map, &Default::default(), Some(root))
+            .unwrap()
+            .document;
     assert_eq!(doc.metadata().tileset.as_deref(), Some("target"));
 }
 
@@ -104,7 +97,7 @@ fn conflicting_layout_aliases_require_a_real_tileset_choice() {
     file(root, "data/tilesets/01_metatiles.bin", [0; 16]);
     file(root, "data/tilesets/demo_attributes.bin", [0; 16]);
     let map = file(root, "Demo.1x1.demo.blk", [0]);
-    let metadata = discover_unified_map(&map, Some(root)).unwrap();
+    let metadata = discover_map(&map, Some(root)).unwrap();
     assert!(metadata.tileset.is_none());
     assert_eq!(metadata.dimensions, Some((1, 1)));
     assert!(matches!(
@@ -126,7 +119,7 @@ fn conflicting_layout_aliases_require_a_real_tileset_choice() {
 }
 
 #[test]
-fn unified_save_as_uses_union_roots_and_asm_still_needs_binary_destination() {
+fn save_as_uses_project_markers_and_asm_still_needs_binary_destination() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     file(root, "source/main.asm", "");
@@ -136,13 +129,10 @@ fn unified_save_as_uses_union_roots_and_asm_still_needs_binary_destination() {
         "\tmapconst DEMO, 1, 2\n",
     );
     let source = file(root, "source/maps/Demo.map", "\tdb 0, 1\n");
-    let mut doc = attributed::MapDocument::open_unified_in_project_with_report(
-        &source,
-        &Default::default(),
-        None,
-    )
-    .unwrap()
-    .document;
+    let mut doc =
+        attributed::MapDocument::open_in_project_with_report(&source, &Default::default(), None)
+            .unwrap()
+            .document;
     assert!(doc.save().is_err());
     file(root, "target/Makefile", "");
     let path = root.join("target/Demo.ablk");
@@ -166,7 +156,7 @@ fn signed_map_header_preserves_landmark_and_time_of_day() {
         "map Cave, TILESET_ROCK, CAVE, SIGN_CAVE, LANDMARK_CAVE, MUSIC, 1, PALETTE_NITE\n",
     );
     let path = file(root, "Cave.1x1.ablk", [0]);
-    let metadata = discover_unified_map(&path, Some(root)).unwrap();
+    let metadata = discover_map(&path, Some(root)).unwrap();
     assert_eq!(metadata.landmark, "landmark_cave");
     assert_eq!(metadata.palette, "PALETTE_NITE");
 }

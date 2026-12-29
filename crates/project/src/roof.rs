@@ -75,16 +75,6 @@ impl RoofDocument {
         let output = project.output(&directory.join(format!("{name}.png")), Some(&source))?;
         Self::from_source(name, png_platform, tiles, attributes, source, output)
     }
-    /// Compatibility alias for [`Self::open_in_project_with_png_platform`].
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        attributes: [u8; 9],
-        png_platform: crate::PngPlatform,
-    ) -> Result<Self, ProjectError> {
-        Self::open_in_project_with_png_platform(root, name, attributes, png_platform)
-    }
-
     fn from_source(
         name: &str,
         png_platform: crate::PngPlatform,

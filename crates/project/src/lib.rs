@@ -80,10 +80,6 @@ pub use discovery::{
     MapMetadata, TilesetChoice, TilesetOptions, discover_map, find_project_root, list_tilesets,
     map_constant, map_path_with_context, tileset_choices, tileset_options,
 };
-/// Compatibility aliases for the original NG discovery API.
-pub use discovery::{
-    discover_map as discover_unified_map, tileset_choices as unified_tileset_choices,
-};
 pub use error::ProjectError;
 pub use events::{
     EventDocument, EventScript, EventScriptError, event_script_for_map, event_script_path,
@@ -91,16 +87,14 @@ pub use events::{
 };
 pub use file_io::TilesetOutput;
 pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
-/// Compatibility alias for [`try_find_project_root`].
-pub use format::try_find_project_root as find_unified_project_root;
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
     MapEncoding, MapInspection, ProjectFormat, detect_map_format, detect_tileset_format,
     try_find_project_root,
 };
 pub use graphics::{
-    load_classic_graphics, load_classic_map_graphics, read_tiles_for_storage,
-    read_tiles_for_storage as read_unified_tiles, write_new_png, write_png, write_png_export,
+    load_classic_graphics, load_classic_map_graphics, read_tiles_for_storage, write_new_png,
+    write_png, write_png_export,
 };
 pub use legacy_preferences::{
     LegacyPreferenceError, LegacyPreferences, LegacyUserLocation, find_legacy_plusplus_preferences,

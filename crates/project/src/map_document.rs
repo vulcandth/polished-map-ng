@@ -170,14 +170,6 @@ impl MapDocument {
         Self::new_with_rules(root, width, height, Rules::Master)
     }
 
-    /// Compatibility alias for [`Self::new_map`].
-    ///
-    /// # Errors
-    /// Invalid roots or dimensions outside 1..=255 blocks are rejected.
-    pub fn new_unified_map(root: &Path, width: u16, height: u16) -> Result<Self, ProjectError> {
-        Self::new_map(root, width, height)
-    }
-
     /// Preserve byte-map history while changing the selected asset model.
     /// Companion assets must be loaded/validated before the caller adopts this candidate.
     ///
@@ -276,15 +268,6 @@ impl MapDocument {
         root: Option<&Path>,
     ) -> Result<MapOpenReport, ProjectError> {
         Self::read_in_project(path, options, root, true, Rules::Master)
-    }
-
-    /// Compatibility alias for [`Self::open_in_project_with_report`].
-    pub fn open_unified_in_project_with_report(
-        path: &Path,
-        options: &OpenOptions,
-        root: Option<&Path>,
-    ) -> Result<MapOpenReport, ProjectError> {
-        Self::open_in_project_with_report(path, options, root)
     }
 
     pub(crate) fn read_in_project(

@@ -5,7 +5,6 @@
 //! - [`Map`] and [`Command`] edit block IDs with bounded undo/redo history.
 //! - [`Blockset`], [`Tileset`] and [`Graphics`] implement classic per-tile palettes.
 //! - [`attributed`] stores palette/bank/flip/priority on each block occurrence.
-//!   It is used by the unified editor, not a separate application implementation.
 //! - [`Events`] and [`PaletteBank`] provide shared event and color edits.
 //! - [`PrintOptions`] and [`PrintTextMask`] compose CPU exports; callers supply fonts.
 //!

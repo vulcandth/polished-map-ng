@@ -181,11 +181,6 @@ pub struct EventScript {
     events: Events,
 }
 impl EventScript {
-    /// Compatibility alias for [`Self::parse`].
-    pub fn parse_unified(source: &str) -> Result<Self, EventScriptError> {
-        Self::parse(source)
-    }
-
     /// Parse all supported event macros, retaining other assembly verbatim.
     /// Four-argument map warps are distinct from three-argument script warps.
     ///
@@ -341,11 +336,6 @@ pub struct EventDocument {
     script: EventScript,
 }
 impl EventDocument {
-    /// Compatibility alias for [`Self::open`].
-    pub fn open_unified(path: &Path) -> Result<Self, ProjectError> {
-        Self::open(path)
-    }
-
     /// Discover and open a map's event script, or return `None` when absent.
     ///
     /// # Errors

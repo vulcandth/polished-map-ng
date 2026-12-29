@@ -14,6 +14,7 @@ from development_package import (archive_tree, common, copy_gui, notices,
                                  package_revision, package_stem, select_packages,
                                  source_commit, supplemental_notices, verify_windows_paths)
 from package_docs import LINK, USER_DOCS, rewrite_links
+from package_files import APP_ID
 
 COMMIT = "1234567890abcdef1234567890abcdef12345678"
 
@@ -39,7 +40,8 @@ class DevelopmentArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "too long"):
                 verify_windows_paths(stage, name + "x" * 100)
 
-    def test_launcher_and_mac_bundle_keep_ng_identity(self):
+    def test_desktop_packages_share_the_application_id(self):
+        self.assertEqual(APP_ID, "io.github.vulcandth.PolishedMapNG")
         for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu",
                        "aarch64-apple-darwin", "x86_64-apple-darwin"]:
             with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
@@ -65,15 +67,17 @@ class DevelopmentArchiveTests(unittest.TestCase):
                     self.assertEqual(plist["CFBundleIconFile"], "app.icns")
                     self.assertEqual((bundle / "Contents/Resources/app.icns").read_bytes(),
                                      Path("crates/gui/assets/application/app.icns").read_bytes())
-                    self.assertEqual(plist["CFBundleIdentifier"], "io.github.vulcandth.polished-map-ng.unified")
+                    self.assertEqual(plist["CFBundleIdentifier"], APP_ID)
                     output = bundle / "Contents/MacOS" / executable
                 else:
                     self.assertIsNone(bundle)
                     if "linux" in target:
-                        desktop = (destination / "polished-map-ng.desktop").read_text(encoding="utf-8")
+                        desktop = (destination / f"{APP_ID}.desktop").read_text(encoding="utf-8")
                         self.assertIn(f"Name={display}\n", desktop)
+                        self.assertIn(f"StartupWMClass={APP_ID}\n", desktop)
+                        self.assertIn(f"Icon={APP_ID}\n", desktop)
                         self.assertIn(f"Exec={executable} %f\n", desktop)
-                        self.assertEqual((destination / "polished-map-ng.png").read_bytes(),
+                        self.assertEqual((destination / f"{APP_ID}.png").read_bytes(),
                                          Path("crates/gui/assets/application/app.png").read_bytes())
                 source = binaries / (executable + suffix)
                 self.assertEqual(output.read_bytes(), source.read_bytes())

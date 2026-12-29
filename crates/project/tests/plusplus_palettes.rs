@@ -235,23 +235,17 @@ fn both_storage_formats_use_named_and_numeric_outdoor_roof_groups() {
     write(dir.path(), "Makefile", "");
     for environment in ["TOWN", "ROUTE", "1", "2", "INDOOR", "3"] {
         let doc = map(dir.path(), environment, "PALETTE_AUTO");
-        for unified in [false, true] {
-            let options = PaletteOptions::default();
-            let mut plan = if unified {
-                MapPalettePlan::for_unified_map(&doc, "demo", &options)
-            } else {
-                MapPalettePlan::for_map(&doc, "demo", &options)
-            }
-            .unwrap();
-            let mut colors = PaletteDocument::default();
-            plan.advance(&mut colors, false).unwrap(); // default import
-            plan.advance(&mut colors, false).unwrap(); // contextual selection
-            assert_eq!(
-                plan.next_is_roof_colors(),
-                matches!(environment, "TOWN" | "ROUTE" | "1" | "2"),
-                "environment {environment}, unified {unified}"
-            );
-        }
+        let options = PaletteOptions::default();
+        let mut plan = MapPalettePlan::for_map(&doc, "demo", &options).unwrap();
+        let mut colors = PaletteDocument::default();
+        plan.advance(&mut colors, false).unwrap();
+        plan.advance(&mut colors, false).unwrap();
+        let outdoor = matches!(environment, "TOWN" | "ROUTE" | "1" | "2");
+        assert_eq!(
+            plan.next_is_roof_colors(),
+            outdoor,
+            "attributed {environment}"
+        );
         let classic_path = write(dir.path(), "maps/Town.blk", [0]);
         let classic =
             polished_map_project::MapDocument::open(&classic_path, &OpenOptions::default())
@@ -262,10 +256,7 @@ fn both_storage_formats_use_named_and_numeric_outdoor_roof_groups() {
         let mut colors = polished_map_project::PaletteDocument::default();
         plan.advance(&mut colors, false).unwrap();
         plan.advance(&mut colors, false).unwrap();
-        assert_eq!(
-            plan.next_is_roof_colors(),
-            matches!(environment, "TOWN" | "ROUTE" | "1" | "2")
-        );
+        assert_eq!(plan.next_is_roof_colors(), outdoor, "classic {environment}");
     }
 }
 

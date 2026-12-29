@@ -7,16 +7,15 @@ import sys
 import tarfile
 import tempfile
 
-from package_files import COMMAND, stage_linux, write_checksum
+from package_files import APP_ID, COMMAND, stage_linux, write_checksum
 
-APP_ID = "io.github.vulcandth.PolishedMapNG"
 RUNTIME = "25.08"
 BRANCH = "development"
 
 
 def stage(package: Path, build: Path) -> None:
     """Prepare a precompiled Flatpak without installing a second compiler SDK."""
-    stage_linux(package, build / "files", APP_ID)
+    stage_linux(package, build / "files")
     (build / "metadata").write_text(
         f"[Application]\nname={APP_ID}\n"
         f"runtime=org.freedesktop.Platform/x86_64/{RUNTIME}\n"

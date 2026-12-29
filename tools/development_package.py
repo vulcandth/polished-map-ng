@@ -20,7 +20,7 @@ import tomllib
 import zipfile
 from installers import build_installer
 from package_docs import copy_documentation
-from package_files import COMMAND as EXECUTABLE, DISPLAY_NAME, write_checksum
+from package_files import APP_ID, COMMAND as EXECUTABLE, DISPLAY_NAME, write_checksum
 from windows_icon_resources import verify as verify_windows_icons
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,10 +49,9 @@ def verify_windows_paths(stage, archive_name):
 
 
 def copy_gui(destination, binaries, target, version):
-    """Keep the existing bundle identifier so upgrades retain preferences."""
+    """Copy the executable and prepare the desktop files for the target system."""
     executable = EXECUTABLE
     display_name = DISPLAY_NAME
-    identifier = "io.github.vulcandth.polished-map-ng.unified"
     suffix = ".exe" if "windows" in target else ""
     gui = destination / (executable + suffix)
     bundle = None
@@ -66,17 +65,17 @@ def copy_gui(destination, binaries, target, version):
         gui = contents / "MacOS" / executable
         with (contents / "Info.plist").open("wb") as file:
             plistlib.dump({"CFBundleName": display_name, "CFBundleDisplayName": display_name,
-                          "CFBundleIdentifier": identifier, "CFBundleExecutable": executable,
+                          "CFBundleIdentifier": APP_ID, "CFBundleExecutable": executable,
                           "CFBundlePackageType": "APPL", "CFBundleVersion": version,
                           "CFBundleShortVersionString": version, "LSMinimumSystemVersion": "11.0",
                           "NSHighResolutionCapable": True, "CFBundleIconFile": "app.icns"}, file)
     elif "linux" in target:
-        shutil.copy2(ROOT / "crates/gui/assets/application/app.png", destination / "polished-map-ng.png")
-        (destination / "polished-map-ng.desktop").write_text(
+        shutil.copy2(ROOT / "crates/gui/assets/application/app.png", destination / f"{APP_ID}.png")
+        (destination / f"{APP_ID}.desktop").write_text(
             "[Desktop Entry]\nType=Application\nName=" + display_name
             + "\nComment=Map and tileset editor\nExec=" + executable + " %f\n"
-            + "Icon=polished-map-ng\nTerminal=false\nCategories=Graphics;Development;\n"
-            + "StartupWMClass=polished-map-ng-unified\n",
+            + f"Icon={APP_ID}\nTerminal=false\nCategories=Graphics;Development;\n"
+            + f"StartupWMClass={APP_ID}\n",
             encoding="utf-8")
     shutil.copy2(binaries / (executable + suffix), gui)
     return bundle
@@ -263,7 +262,7 @@ def main():
         parser.error("--installer requires binary")
     source_info = (json.loads(Path("BUILD-INFO.json").read_text(encoding="utf-8"))
                    if Path("BUILD-INFO.json").is_file() else {})
-    if source_info and source_info.get("profile") not in ("ng", "unified"):
+    if source_info and source_info.get("profile") != "ng":
         raise ValueError("Expected Polished Map NG source archive")
     commit = package_revision(args.kind, source_info)
     version = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]

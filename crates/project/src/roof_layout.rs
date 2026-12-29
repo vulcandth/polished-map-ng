@@ -1,4 +1,4 @@
-//! Roof-table context for unified Open/New. The pinned colors.cpp readers use
+//! Roof table selection for Open and New. The pinned colors.cpp readers use
 //! two colors per palette set and include unused group zero. LGPL-3.0-only.
 use std::path::Path;
 

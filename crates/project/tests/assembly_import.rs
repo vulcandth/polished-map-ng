@@ -2,7 +2,7 @@ use polished_map_project::{OpenOptions, attributed};
 use std::fs;
 
 #[test]
-fn unified_asm_import_reports_trailing_bytes_and_requires_explicit_binary_save() {
+fn asm_import_reports_trailing_bytes_and_requires_explicit_binary_save() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Legacy.MAP");
     let source = b"MapData:\r\n\tdb $12, $34, $56 ; preserve assembly\r\n";
@@ -34,7 +34,7 @@ fn unified_asm_import_reports_trailing_bytes_and_requires_explicit_binary_save()
 }
 
 #[test]
-fn unified_asm_import_rejects_short_or_malformed_input_without_writes() {
+fn asm_import_rejects_short_or_malformed_input_without_writes() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Bad.map");
     let options = OpenOptions {

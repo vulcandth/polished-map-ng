@@ -6,8 +6,8 @@ mod color_tests;
 #[cfg(feature = "native-tests")]
 pub(crate) mod native_probe;
 
-// Persisted OS identity must survive launcher consolidation.
-const APP_ID: &str = "polished-map-ng-unified";
+// The desktop packages and the settings directory use the same application ID.
+const APP_ID: &str = include_str!("../../../app-id.txt").trim_ascii();
 // Allow for the font-dependent palette selector and both Roof actions.
 const INITIAL_SIZE: egui::Vec2 = egui::vec2(896.0, 600.0);
 

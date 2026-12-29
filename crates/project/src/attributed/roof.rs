@@ -19,14 +19,6 @@ pub struct RoofDocument {
 }
 
 impl RoofDocument {
-    /// Compatibility alias for [`Self::open_in_project`].
-    pub fn open_unified_in_project(
-        root: &Path,
-        name: &str,
-        platform: PngPlatform,
-    ) -> Result<Self, ProjectError> {
-        Self::open_in_project(root, name, platform)
-    }
     /// Discover and load exactly nine raw roof tiles.
     ///
     /// # Errors

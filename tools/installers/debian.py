@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from package_files import CLI, COMMAND, stage_linux
+from package_files import APP_ID, CLI, COMMAND, stage_linux
 
 
 def dependencies(root: Path, prefix: Path) -> str:
@@ -43,10 +43,10 @@ def build(package: Path, base: Path, info: dict) -> Path:
         root = Path(tmp)
         tree = root / "package"
         prefix = tree / "usr"
-        stage_linux(package, prefix, COMMAND)
+        stage_linux(package, prefix)
         docs = prefix / "share/doc" / COMMAND
         shutil.copy2(docs / "LICENSE.md", docs / "copyright")
-        subprocess.run(["desktop-file-validate", prefix / f"share/applications/{COMMAND}.desktop"],
+        subprocess.run(["desktop-file-validate", prefix / f"share/applications/{APP_ID}.desktop"],
                        check=True)
         size = sum((p.stat().st_size + 1023) // 1024 for p in prefix.rglob("*") if p.is_file())
         (tree / "DEBIAN").mkdir()

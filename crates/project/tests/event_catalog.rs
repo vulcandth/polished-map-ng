@@ -7,7 +7,7 @@ const MIXED: &str = "; mixed line endings\r\nTown_MapEvents:\n\twarp SCRIPT_MAP,
 
 #[test]
 fn all_entry_points_preserve_script_warps_and_agree_on_event_indices() {
-    let script = EventScript::parse_unified(MIXED).unwrap();
+    let script = EventScript::parse(MIXED).unwrap();
     let entries = script.events().entries();
     assert_eq!(
         entries
@@ -25,14 +25,9 @@ fn all_entry_points_preserve_script_warps_and_agree_on_event_indices() {
     assert_eq!(entries[0].warp_destination(), Some(("DestMap".into(), 3)));
     assert_eq!(entries[4].warp_id(), Some(2));
     assert_eq!(script.render(), MIXED);
-    for other in [
-        EventScript::parse(MIXED),
-        attributed::parse_event_script(MIXED),
-    ] {
-        let other = other.unwrap();
-        assert_eq!(other.events(), script.events());
-        assert_eq!(other.render(), MIXED);
-    }
+    let other = attributed::parse_event_script(MIXED).unwrap();
+    assert_eq!(other.events(), script.events());
+    assert_eq!(other.render(), MIXED);
 }
 
 #[test]
@@ -40,7 +35,7 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("Town.asm");
     fs::write(&path, MIXED).unwrap();
-    let mut document = EventDocument::open_unified(&path).unwrap();
+    let mut document = EventDocument::open(&path).unwrap();
     document.save().unwrap();
     assert_eq!(fs::read(&path).unwrap(), MIXED.as_bytes());
     document
@@ -80,7 +75,7 @@ fn mixed_macro_edits_save_only_owned_fields_and_keep_conflict_protection() {
 
 #[test]
 #[ignore = "requires all five pinned project fixture environment variables"]
-fn unified_catalog_reads_five_pinned_script_sets_without_changing_source() {
+fn catalog_reads_five_pinned_script_sets_without_changing_source() {
     // Independent counts of indented event declarations in the pinned sources,
     // excluding three-argument script warps. A byte-identical round trip alone
     // would also succeed if the parser silently skipped a whole macro family.

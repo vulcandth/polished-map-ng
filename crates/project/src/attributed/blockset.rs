@@ -121,11 +121,6 @@ impl BlocksetDocument {
         let collision = AssetKind::Collisions.existing(root, tileset)?;
         Self::load(Some(&project), &offsets, &attributes, collision.as_deref())
     }
-    /// Compatibility alias for [`Self::open_in_project`].
-    pub fn open_unified_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
-        Self::open_in_project(root, tileset)
-    }
-
     /// Observed path of the tile-offset/block-definition file.
     pub fn path(&self) -> &Path {
         &self.offsets.path

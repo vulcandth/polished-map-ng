@@ -47,12 +47,12 @@ fn storage_rebinding_keeps_edits_history_source_hash_and_explicit_save_boundary(
 }
 
 #[test]
-fn unified_new_map_keeps_union_root_policy_after_save_as() {
+fn new_map_keeps_project_root_after_save_as() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("target");
     fs::create_dir_all(&target).unwrap();
     fs::write(target.join("Makefile"), "").unwrap();
-    let mut doc = attributed::MapDocument::new_unified_map(dir.path(), 1, 1).unwrap();
+    let mut doc = attributed::MapDocument::new_map(dir.path(), 1, 1).unwrap();
     doc.save_as(&attributed::prepare_save_as(&target.join("Map.ablk")).unwrap())
         .unwrap();
     assert_eq!(
