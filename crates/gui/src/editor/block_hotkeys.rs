@@ -107,7 +107,6 @@ impl Editor {
         }
         let mac = ctx.os().is_mac();
         let mut after_button = false;
-        let mut pending_binding = false;
         ctx.input_mut(|input| {
             input.events.retain(|event| {
                 let (key, modifiers) = match *event {
@@ -138,12 +137,8 @@ impl Editor {
                 if !after_button {
                     return !self.apply_digit(digit, modifiers);
                 }
-                // Leave unbound Alt+digits for Open Recent unless a queued
-                // assignment or clear could change which command owns the key.
-                if !modifiers.ctrl && !pending_binding && self.block_hotkeys.0[digit].is_none() {
-                    return true;
-                }
-                pending_binding |= modifiers.ctrl;
+                // Even an unbound Alt+digit must wait for earlier edits and
+                // dialogs before deciding whether Open Recent can proceed.
                 batch.push(BlockInput::Digit(digit, modifiers));
                 modifiers.ctrl
             });

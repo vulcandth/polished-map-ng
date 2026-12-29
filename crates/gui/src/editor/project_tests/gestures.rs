@@ -223,6 +223,39 @@ fn assignment_after_a_pick_takes_precedence_over_open_recent() {
 }
 
 #[test]
+fn unbound_recent_shortcut_respects_earlier_edits_and_modals() {
+    for (storage, right) in [
+        (Storage::TilePaletteMap, false),
+        (Storage::BlockOccurrences, true),
+    ] {
+        let (dir, mut h) = gesture_map(storage, right);
+        let path = dir.path().join("Classic.2x1.classic.blk");
+        h.state_mut().recent_maps.remember(path.clone());
+        let pos = center(&h, 1);
+        batch_click(&mut h, pos, PointerButton::Primary);
+        digit(&mut h, Key::Num1, Modifiers::ALT);
+        h.run();
+        assert_map(&h, [0, 0, 0, 255], true);
+        assert!(
+            matches!(&h.state().pending_document, Some(DocumentAction::OpenPath(p)) if p == &path)
+        );
+        assert!(h.state().open_form.is_none());
+
+        let (dir, mut h) = gesture_map(storage, right);
+        h.state_mut()
+            .recent_maps
+            .remember(dir.path().join("Classic.2x1.classic.blk"));
+        let sidebar = h.state().workspace_layout(h.ctx.content_rect()).sidebar;
+        let pos = Pos2::new(sidebar.x + 48.0, sidebar.y + 16.0);
+        batch_click(&mut h, pos, PointerButton::Secondary);
+        digit(&mut h, Key::Num1, Modifiers::ALT);
+        h.run();
+        assert!(h.state().block_form.is_some());
+        assert!(h.state().open_form.is_none());
+    }
+}
+
+#[test]
 fn modified_map_presses_are_one_edit_even_after_modifier_release_and_motion() {
     for storage in [Storage::TilePaletteMap, Storage::BlockOccurrences] {
         let (_dir, mut h) = gesture_map(storage, false);

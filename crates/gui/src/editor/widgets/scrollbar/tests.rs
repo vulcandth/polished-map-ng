@@ -297,6 +297,12 @@ fn disabling_the_scrollbar_gates_arrows_pages_and_quick_drags_together() {
     h.get_by_label("Scroll down").click();
     h.run();
     assert_eq!(h.state().1, 16.0);
+
+    // Disable and click in the same frame, before the measured layout refreshes.
+    h.state_mut().0 = false;
+    h.get_by_label("Scroll down").click();
+    h.run();
+    assert_eq!(h.state().1, 16.0);
 }
 
 #[test]
