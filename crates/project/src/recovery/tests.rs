@@ -368,6 +368,47 @@ fn additional_export_folders_are_discoverable_but_do_not_authorize_unrelated_fil
     }
 }
 
+// Keep all the outputs from the first save. The next command must start from that state.
+fn consecutive_saves(root: &Path, alias: &Path) {
+    let changes = group(root);
+    let writer = interrupt(&changes, 1);
+    let path = writer.directory.path.clone();
+    blocked(root, &path);
+    blocked(alias, &path);
+    drop(writer);
+    let r = one(alias);
+    assert!(r.blocked().is_none(), "{r:?}");
+    r.apply(Action::Finish).unwrap();
+    assert!(!path.exists());
+    let next = changes
+        .iter()
+        .map(|saved| Change {
+            path: saved.path.clone(),
+            expected: file_io::optional_hash(&saved.path).unwrap(),
+            bytes: saved.bytes.iter().map(|byte| byte ^ 1).collect(),
+        })
+        .collect::<Vec<_>>();
+    stop(&next, 2);
+    let pending = one(alias);
+    assert!(pending.blocked().is_none(), "{pending:?}");
+    pending.apply(Action::Rollback).unwrap();
+    for saved in &changes {
+        assert_eq!(fs::read(&saved.path).unwrap(), saved.bytes);
+    }
+    transaction::persist_pair(&next).unwrap();
+    assert!(inspect_assets(alias).unwrap().is_empty());
+    for saved in &next {
+        assert_eq!(fs::read(&saved.path).unwrap(), saved.bytes);
+    }
+}
+
+#[test]
+fn rollback_a_second_save_restores_the_first_recovered_group() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().canonicalize().unwrap();
+    consecutive_saves(&root, &root);
+}
+
 #[cfg(windows)]
 #[test]
 #[ignore = "Set POLISHED_MAP_WSL_TEMP to a temporary directory on a WSL share."]
@@ -383,22 +424,6 @@ fn resume_with_the_other_wsl_share_name() {
         let temp = tempfile::tempdir_in(base).unwrap();
         let root = temp.path().canonicalize().unwrap();
         let alias = PathBuf::from(temp.path().to_str().unwrap().replace(original, other));
-        let changes = group(&root);
-        let writer = interrupt(&changes, 1);
-        let path = writer.directory.path.clone();
-        blocked(&root, &path);
-        blocked(&alias, &path);
-        drop(writer);
-        let r = one(&alias);
-        assert!(r.blocked().is_none(), "{r:?}");
-        r.apply(Action::Finish).unwrap();
-        assert!(!path.exists());
-        let rollback = group(&root);
-        stop(&rollback, 2);
-        one(&alias).apply(Action::Rollback).unwrap();
-        assert_eq!(fs::read(&rollback[0].path).unwrap(), [1; 16]);
-        let saved = group(&root);
-        transaction::persist_pair(&saved).unwrap();
-        assert!(inspect_assets(&alias).unwrap().is_empty());
+        consecutive_saves(&root, &alias);
     }
 }
