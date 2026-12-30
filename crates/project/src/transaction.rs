@@ -5,9 +5,10 @@ use crate::{
     ProjectError,
     file_io::{Destination, Directory},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
+    fs::File,
     io::Write,
     path::{Path, PathBuf},
 };
@@ -24,20 +25,35 @@ struct Pending<'a> {
     before: Option<Vec<u8>>,
 }
 
-#[derive(Serialize)]
-struct Manifest<'a> {
-    version: u8,
-    purpose: &'static str,
-    entries: Vec<Entry<'a>>,
+pub(crate) const PREFIX: &str = ".polished-map-recovery-";
+pub(crate) const MANIFEST: &str = "manifest.json";
+pub(crate) const VERSION: u8 = 1;
+pub(crate) const PURPOSE: &str = "multi-file editor save";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Manifest {
+    pub version: u8,
+    pub purpose: String,
+    pub entries: Vec<Entry>,
 }
 
-#[derive(Serialize)]
-struct Entry<'a> {
-    target: &'a Path,
-    before_sha256: Option<[u8; 32]>,
-    after_sha256: [u8; 32],
-    before_file: Option<String>,
-    after_file: String,
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Entry {
+    pub target: PathBuf,
+    // Version 1 requires an explicit null for each absent original.
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub before_sha256: Option<[u8; 32]>,
+    pub after_sha256: [u8; 32],
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub before_file: Option<String>,
+    pub after_file: String,
+}
+
+pub(crate) fn copy_name(index: usize, original: bool) -> String {
+    let side = if original { "before" } else { "after" };
+    format!("{side}-{index}.bin")
 }
 
 pub(crate) fn persist_pair(changes: &[Change]) -> Result<(), ProjectError> {
@@ -49,10 +65,7 @@ fn write_change(item: &Pending<'_>) -> Result<(), ProjectError> {
         .persist(item.change.expected, &item.change.bytes)
 }
 
-fn persist_with(
-    changes: &[Change],
-    write: impl FnMut(&Pending<'_>) -> Result<(), ProjectError>,
-) -> Result<(), ProjectError> {
+fn prepare(changes: &[Change]) -> Result<Vec<Pending<'_>>, ProjectError> {
     let mut pending = Vec::with_capacity(changes.len());
     for (i, change) in changes.iter().enumerate() {
         if changes[..i].iter().any(|c| c.path == change.path) {
@@ -69,18 +82,19 @@ fn persist_with(
             before,
         });
     }
+    Ok(pending)
+}
+
+fn persist_with(
+    changes: &[Change],
+    write: impl FnMut(&Pending<'_>) -> Result<(), ProjectError>,
+) -> Result<(), ProjectError> {
+    let pending = prepare(changes)?;
     let Some(first) = pending.first() else {
         return Ok(());
     };
     let parent = &first.destination.parent;
-    let name = format!(".polished-map-recovery-{:032x}", fastrand::u128(..));
-    let directory = parent
-        .create_dir(name.as_ref())
-        .map_err(|e| ProjectError::io(&parent.path, e))?;
-    let mut recovery = Recovery {
-        directory,
-        files: Vec::new(),
-    };
+    let mut recovery = Recovery::create(parent)?;
     let result = recovery
         .stage(&pending)
         .and_then(|()| publish(&pending, &recovery.directory.path, write));
@@ -88,47 +102,81 @@ fn persist_with(
     // Otherwise remove only the entries that this operation created through the original
     // directory handles.
     if !matches!(result, Err(ProjectError::RecoveryRequired { .. })) {
-        for file in recovery.files {
-            let _ = recovery.directory.remove_file(file.as_ref());
-        }
-        drop(recovery.directory);
-        let _ = parent.remove_dir(name.as_ref());
+        let _ = recovery.clean(parent);
     }
     result
 }
 
-struct Recovery {
-    directory: Directory,
-    files: Vec<String>,
+pub(crate) struct Recovery {
+    pub directory: Directory,
+    pub files: Vec<String>,
+    // Keep an exclusive lock from the first manifest byte until publication or recovery ends.
+    pub lease: Option<File>,
 }
 
 impl Recovery {
+    fn create(parent: &Directory) -> Result<Self, ProjectError> {
+        let name = format!("{PREFIX}{:032x}", fastrand::u128(..));
+        let directory = parent
+            .create_dir(name.as_ref())
+            .map_err(|e| ProjectError::io(&parent.path, e))?;
+        Ok(Self {
+            directory,
+            files: Vec::new(),
+            lease: None,
+        })
+    }
+    pub(crate) fn clean(self, parent: &Directory) -> Result<(), ProjectError> {
+        let path = self.directory.path.clone();
+        let check = |e| ProjectError::io(&path, e);
+        self.directory.check_binding().map_err(check)?;
+        let mut lease = self.lease;
+        for file in self.files {
+            if file == MANIFEST {
+                drop(lease.take());
+            }
+            self.directory.remove_file(file.as_ref()).map_err(check)?;
+        }
+        drop(lease);
+        drop(self.directory);
+        parent.check_binding().map_err(check)?;
+        parent
+            .remove_dir(path.file_name().expect("journal directory"))
+            .map_err(check)
+    }
+
     fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), ProjectError> {
         let path = self.directory.path.join(name);
-        let mut file = self
-            .directory
-            .create_file(name.as_ref())
-            .map_err(|e| ProjectError::io(&path, e))?;
+        let mut file = if name == MANIFEST {
+            self.directory.exclusive(name.as_ref(), true)
+        } else {
+            self.directory.create_file(name.as_ref())
+        }
+        .map_err(|e| ProjectError::io(&path, e))?;
         self.files.push(name.to_owned());
         file.write_all(bytes)
             .and_then(|()| file.sync_all())
-            .map_err(|e| ProjectError::io(&path, e))
+            .map_err(|e| ProjectError::io(&path, e))?;
+        if name == MANIFEST {
+            self.lease = Some(file);
+        }
+        Ok(())
     }
 
     fn stage(&mut self, pending: &[Pending<'_>]) -> Result<(), ProjectError> {
         let mut entries = Vec::with_capacity(pending.len());
         for (i, item) in pending.iter().enumerate() {
             let before_file = if let Some(bytes) = &item.before {
-                let name = format!("before-{i}.bin");
+                let name = copy_name(i, true);
                 self.write(&name, bytes)?;
                 Some(name)
             } else {
                 None
             };
-            let after_file = format!("after-{i}.bin");
+            let after_file = copy_name(i, false);
             self.write(&after_file, &item.change.bytes)?;
             entries.push(Entry {
-                target: &item.change.path,
+                target: item.change.path.clone(),
                 before_sha256: item.change.expected,
                 after_sha256: Sha256::digest(&item.change.bytes).into(),
                 before_file,
@@ -138,15 +186,15 @@ impl Recovery {
         // Serialize directly so that an invalid path returns an error and permits cleanup. The
         // json! macro can panic here.
         let manifest = serde_json::to_vec_pretty(&Manifest {
-            version: 1,
-            purpose: "multi-file editor save",
+            version: VERSION,
+            purpose: PURPOSE.into(),
             entries,
         })
         .map_err(|e| ProjectError::Format {
             path: self.directory.path.clone(),
             message: e.to_string(),
         })?;
-        self.write("manifest.json", &manifest)?;
+        self.write(MANIFEST, &manifest)?;
         #[cfg(unix)]
         self.directory
             .sync()
@@ -189,6 +237,18 @@ fn publish(
         }
     }
     Ok(())
+}
+
+/// Stop after a specified number of replacements. Return the actual journal with its lock.
+#[cfg(test)]
+pub(crate) fn interrupt(changes: &[Change], writes: usize) -> Recovery {
+    let pending = prepare(changes).unwrap();
+    let mut journal = Recovery::create(&pending[0].destination.parent).unwrap();
+    journal.stage(&pending).unwrap();
+    for item in &pending[..writes] {
+        write_change(item).unwrap();
+    }
+    journal
 }
 
 #[cfg(test)]

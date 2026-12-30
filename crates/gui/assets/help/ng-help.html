@@ -25,6 +25,7 @@
 </ul>
 <p>You can include the map size and tileset in its filename as <var>MapName</var>.<var>WIDTH</var>x<var>HEIGHT</var>.<var>TILESET</var>.blk. Examples are NewBarkTown.10x9.blk, UnionCave1F.cave.blk, or House1.4x4.house.blk. The same naming convention applies to .ablk files.</p>
 <p>Polished Map NG also looks for the map size and tileset in the assembly code. A filename can differ from the corresponding constant in the code. If the editor cannot find the size or tileset, enter the missing information.</p>
+<p>After an interrupted save, check the files in the warning. Finish Save completes the save. Roll Back restores the original files and removes verified new outputs. Skip keeps the files and the recovery folder. Cancel stops the open operation.</p>
 <p>When you create or open a map, examine the size, tileset, roof and Project options. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, bank, flips and priority for each use of a tile in a block.</p>
 <p>Tools → Change Tileset lets you switch between these formats. If you change the format, use File → Save As to save the map. The editor does not convert your tileset files or update map headers.</p>
 <p>The editor detects monochrome automatically. In Options, Tile Priority and 256 Tiles apply to classic tilesets. The 512 Tiles and bank-order settings apply to attributed blocksets. The editor disables the controls for the other format.</p>

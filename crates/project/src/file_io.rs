@@ -224,7 +224,11 @@ pub fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> 
     read_from(file, path, limit)
 }
 
-fn read_from(file: fs::File, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
+pub(crate) fn read_from(
+    file: impl Read,
+    path: &Path,
+    limit: usize,
+) -> Result<Vec<u8>, ProjectError> {
     let mut bytes = Vec::new();
     file.take((limit as u64).saturating_add(1))
         .read_to_end(&mut bytes)

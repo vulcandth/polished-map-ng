@@ -77,6 +77,21 @@ pub(crate) fn graphics_path(directory: &Path, name: &str) -> Result<PathBuf, Pro
     Ok(candidates[3].clone())
 }
 
+pub(crate) fn graphics_directories(
+    project: &crate::asset_paths::ProjectRoot,
+    format: crate::ProjectFormat,
+) -> Vec<PathBuf> {
+    let root = project.path();
+    if let Some(directory) = &project.config().paths.graphics {
+        return vec![root.join(directory)];
+    }
+    let mut paths = vec![root.join("MAPDATA"), root.join("gfx/tilesets")];
+    if format == crate::ProjectFormat::PlusPlus {
+        paths.reverse();
+    }
+    paths
+}
+
 /// Search for the selected asset in the preferred directory for the format first. Then try the
 /// other graphics directory.
 pub(crate) fn graphics_directory(
@@ -85,13 +100,10 @@ pub(crate) fn graphics_directory(
     format: crate::ProjectFormat,
 ) -> Result<PathBuf, ProjectError> {
     let root = project.path();
-    if let Some(directory) = &project.config().paths.graphics {
-        return Ok(root.join(directory));
+    let directories = graphics_directories(project, format);
+    if directories.len() == 1 {
+        return Ok(directories[0].clone());
     }
-    let directories = match format {
-        crate::ProjectFormat::Master => [root.join("MAPDATA"), root.join("gfx/tilesets")],
-        crate::ProjectFormat::PlusPlus => [root.join("gfx/tilesets"), root.join("MAPDATA")],
-    };
     for directory in &directories {
         if crate::asset_paths::is_file(&graphics_path(directory, name)?)? {
             return Ok(directory.clone());

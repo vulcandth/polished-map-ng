@@ -60,6 +60,21 @@ impl Directory {
         Ok(openat(&self.handle, name, flags, Mode::empty())?.into())
     }
 
+    pub(crate) fn exclusive(&self, name: &OsStr, create: bool) -> io::Result<File> {
+        let file = if create {
+            self.create_file(name)?
+        } else {
+            self.read(name)?.0
+        };
+        if let Err(error) = file.try_lock() {
+            if create {
+                let _ = self.remove_file(name);
+            }
+            return Err(error.into());
+        }
+        Ok(file)
+    }
+
     pub(crate) fn create_file(&self, name: &OsStr) -> io::Result<File> {
         let flags = NO_LINK | OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL;
         Ok(openat(&self.handle, name, flags, Mode::RUSR | Mode::WUSR)?.into())

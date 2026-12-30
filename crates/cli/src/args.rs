@@ -32,8 +32,40 @@ pub(crate) struct MapArgs {
     pub(crate) height: Option<u16>,
 }
 
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub(crate) enum RecoveryDecision {
+    /// Complete the interrupted save.
+    Finish,
+    /// Restore the originals. Remove verified new files.
+    Rollback,
+}
+
+impl From<RecoveryDecision> for polished_map_project::recovery::Action {
+    fn from(value: RecoveryDecision) -> Self {
+        match value {
+            RecoveryDecision::Finish => Self::Finish,
+            RecoveryDecision::Rollback => Self::Rollback,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    /// Inspect interrupted saves. An explicit action, preview hash and --apply permit recovery.
+    Recover {
+        /// Project directory to inspect.
+        root: PathBuf,
+        /// Relative directory from the report.
+        #[arg(long)]
+        journal: Option<PathBuf>,
+        #[arg(long, value_enum)]
+        action: Option<RecoveryDecision>,
+        /// Exact fingerprint from the report for this journal.
+        #[arg(long)]
+        expected_hash: Option<String>,
+        #[arg(long)]
+        apply: bool,
+    },
     /// Inspect event coordinates, source lines and warp destinations in assembly.
     InspectEvents { input: PathBuf },
     /// Preview event edits. Use the preview hash to apply them.

@@ -570,6 +570,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "After an interrupted save, check the files in the warning. Finish Save completes the save. Roll Back restores the original files and removes verified new outputs. Skip keeps the files and the recovery folder. Cancel stops the open operation.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "When you create or open a map, examine the size, tileset, roof and Project options. The tileset files determine how you edit colors. Classic tilesets assign one palette to each tile. Attributed blocksets store the palette, bank, flips and priority for each use of a tile in a block.",
         "bold": false,
         "italic": false,

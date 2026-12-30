@@ -1,6 +1,9 @@
 //! Project discovery must not grant write access to an unrelated project.
 #![cfg(any(unix, windows))]
 
+#[path = "common/journal.rs"]
+mod journal;
+
 use polished_map_core::{BlockCommand, attributed::AttributeCommand};
 use polished_map_project::{BlocksetDocument, ProjectError, attributed, prepare_blockset_save_as};
 use std::{
@@ -426,4 +429,37 @@ fn linked_assets_cannot_supply_format_evidence_or_automatic_palette_data() {
         &Default::default(),
     ));
     assert_eq!(fs::read_to_string(palette).unwrap(), "\ttilepal 0, GRAY\n");
+}
+
+#[test]
+fn a_replaced_parent_cannot_redirect_recovery_to_another_project() {
+    use polished_map_project::recovery::{self, Action};
+    let fixture = Fixture::new();
+    let journal = journal::interrupted(&fixture.root);
+    let reports = recovery::inspect_assets(&fixture.root).unwrap();
+    let [report] = reports.as_slice() else {
+        panic!("missing recovery report")
+    };
+    assert!(report.blocked().is_none());
+    let external = fixture.sibling.join("tilesets");
+    fs::rename(&fixture.assets, &external).unwrap();
+    link_dir(&external, &fixture.assets);
+    assert!(recovery::inspect(&fixture.root).unwrap().is_empty());
+    for action in [Action::Finish, Action::Rollback] {
+        assert!(report.apply(action).is_err());
+    }
+    assert_eq!(
+        fs::read(external.join("town_metatiles.bin")).unwrap(),
+        [1; 16]
+    );
+    assert_eq!(
+        fs::read(external.join("town_attributes.bin")).unwrap(),
+        [0; 16]
+    );
+    assert!(
+        external
+            .join(journal.file_name().unwrap())
+            .join("manifest.json")
+            .is_file()
+    );
 }

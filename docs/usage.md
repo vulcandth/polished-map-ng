@@ -462,10 +462,25 @@ For blockset and tileset saves, the editor can make a `.polished-map-recovery-*`
 It contains a manifest and copies of the data before and after the change.
 A successful save or rollback removes this folder.
 
-If a folder remains after an interruption, keep it.
+When you open or create a map, the editor checks the standard and configured output folders.
+It shows each interrupted save before Map Options.
+Check the project path, the file names and the state of each file.
+Close other programs that can change these files.
+
+- **Finish Save** writes the remaining files from this save.
+- **Roll Back** restores the original files. It removes new files only if their contents match this save.
+- **Skip** keeps the current files and the recovery folder. The files can be from different saves.
+- **Cancel** stops the open operation. It does not reverse previous recovery decisions.
+
+Each decision applies to one group of files.
+The editor checks the files again before a write.
+If a file changed or the editor cannot verify the group, it does not offer a write.
+Keep the recovery folder.
 Make a copy of the project before manual recovery.
-Compare the manifest and the files with your last backup.
-The editor does not automatically apply an interrupted save again.
+Compare the manifest and files with your last backup.
+
+The [CLI](cli.md#file-recovery) can also find recovery folders in other project directories.
+If the project configuration does not identify the files as a related group, inspect them manually.
 
 ### Exit
 

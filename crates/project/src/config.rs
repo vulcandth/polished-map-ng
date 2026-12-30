@@ -111,7 +111,7 @@ impl Paths {
 }
 
 // Apply the same path rules on all systems. Do not permit hidden directories or device names.
-fn component(name: &str) -> bool {
+pub(crate) fn component(name: &str) -> bool {
     if name.is_empty()
         || name.len() > 180
         || name.starts_with(['.', ' '])

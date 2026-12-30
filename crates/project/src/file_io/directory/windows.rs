@@ -73,6 +73,23 @@ impl Directory {
             .open(self.path.join(name))
     }
 
+    // WSL shares do not implement byte-range locks. Request exclusive access at open.
+    pub(crate) fn exclusive(&self, name: &OsStr, create: bool) -> io::Result<File> {
+        let _lock = create.then(|| self.lock()).transpose()?;
+        let path = crate::asset_paths::wsl::lock_path(&self.path.join(name));
+        let file = OpenOptions::new()
+            .read(true)
+            .write(create)
+            .create_new(create)
+            .share_mode(0)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(path)?;
+        if !checked_metadata(&file)?.is_file() {
+            return Err(io::Error::other("expected a regular file"));
+        }
+        Ok(file)
+    }
+
     pub(crate) fn create_file(&self, name: &OsStr) -> io::Result<File> {
         let _lock = self.lock()?;
         File::create_new(self.path.join(name))

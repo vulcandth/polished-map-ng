@@ -112,6 +112,8 @@ Windows uses directory handles and checks reparse points.
 A change to several related files uses a manifest and copies of the old and new bytes.
 The code checks the files before replacement and attempts to restore them after a failure.
 It keeps recovery data if a safe rollback fails.
+The [recovery module](../crates/project/src/recovery.rs) verifies journal contents, project paths and the current files.
+The [editor](../crates/gui/src/editor/recovery.rs) and the CLI use the same report and write checks.
 The code replaces one file at a time.
 A concurrent write can occur between the last check and replacement.
 

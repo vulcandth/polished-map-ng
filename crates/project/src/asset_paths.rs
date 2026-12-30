@@ -9,7 +9,7 @@ use std::{
 use crate::{ProjectError, SaveTarget, file_io};
 
 #[cfg(windows)]
-mod wsl;
+pub(crate) mod wsl;
 
 /// Resolve the project root before any asset search. Use only the checked physical path for a
 /// save.
@@ -51,11 +51,17 @@ impl ProjectRoot {
     /// Find a possible palette or event file beside a map. Validate the result against the
     /// project root before use.
     pub(crate) fn adjacent_asset(&self, map: &Path, extension: &str) -> PathBuf {
+        self.on_project_share(map).with_extension(extension)
+    }
+
+    /// Keep the selected WSL host spelling for files in the same distribution and project.
+    /// This step does not authorize file access.
+    pub(crate) fn on_project_share(&self, path: &Path) -> PathBuf {
         #[cfg(windows)]
-        if let Some(relative) = wsl::relative_map(self.path(), map) {
-            return self.path().join(relative).with_extension(extension);
+        if let Some(relative) = wsl::relative_map(self.path(), path) {
+            return self.path().join(relative);
         }
-        map.with_extension(extension)
+        path.to_owned()
     }
 
     pub(crate) fn read(&self, path: &Path, limit: usize) -> Result<Vec<u8>, ProjectError> {
@@ -149,7 +155,7 @@ pub(crate) enum AssetKind {
 }
 
 impl AssetKind {
-    fn candidates(self, project: &ProjectRoot, tileset: &str) -> Vec<PathBuf> {
+    pub(crate) fn candidates(self, project: &ProjectRoot, tileset: &str) -> Vec<PathBuf> {
         let root = project.path();
         let paths = &project.config().paths;
         let template = match self {

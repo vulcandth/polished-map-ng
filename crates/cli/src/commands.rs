@@ -56,6 +56,55 @@ impl TilesetArgs {
 
 pub(crate) fn run(cli: Cli) -> Result<Value, Failure> {
     match cli.action {
+        Action::Recover {
+            root,
+            journal,
+            action,
+            expected_hash,
+            apply,
+        } => {
+            let reports = polished_map_project::recovery::inspect(&root)?;
+            if !apply && journal.is_none() && action.is_none() && expected_hash.is_none() {
+                return serde_json::to_value(&reports)
+                    .map(|reports| json!({"applied":false,"journals":reports}))
+                    .map_err(|e| Failure::new("invalid_path", e));
+            }
+            let (Some(journal), Some(action)) = (journal, action) else {
+                return Err(Failure::new(
+                    "decision_required",
+                    "Specify --journal and --action together.",
+                ));
+            };
+            let report = reports
+                .into_iter()
+                .find(|r| r.journal() == journal)
+                .ok_or_else(|| {
+                    Failure::new(
+                        "conflict",
+                        "No matching recovery journal. Inspect the project again.",
+                    )
+                })?;
+            if let Some(reason) = report.blocked() {
+                return Err(Failure::new("recovery_blocked", reason));
+            }
+            if apply && expected_hash.is_none() {
+                return Err(Failure::new(
+                    "expected_hash_required",
+                    "Supply --expected-hash from the recovery report.",
+                ));
+            }
+            if expected_hash.is_some() && expected_hash.as_deref() != report.fingerprint() {
+                return Err(Failure::new(
+                    "conflict",
+                    "The recovery report changed. Inspect the project again.",
+                ));
+            }
+            let action: polished_map_project::recovery::Action = action.into();
+            if apply {
+                report.apply(action)?;
+            }
+            Ok(json!({"applied":apply,"action":action,"preview":report}))
+        }
         Action::InspectEvents { input } => Ok(event_summary(&EventDocument::open(&input)?)),
         Action::EditEvents {
             input,

@@ -5,7 +5,8 @@ use std::path::Path;
 
 impl OpenForm {
     pub(in crate::editor) fn ready(&self) -> bool {
-        self.root == self.choices_root
+        self.recovery.is_none()
+            && self.root == self.choices_root
             && self.detection_error.is_none()
             && self
                 .tilesets
@@ -14,6 +15,14 @@ impl OpenForm {
     }
 
     pub(in crate::editor) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
+        self.recovery = recovery::Review::begin(Path::new(&self.root))?;
+        if self.recovery.is_some() {
+            return Ok(());
+        }
+        self.read_choices()
+    }
+
+    pub(in crate::editor) fn read_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
         let inspection = MapInspection::read_target(
             &self.detection_path(),

@@ -280,6 +280,9 @@ Use the guarded export operations for conflict detection.
 The [transaction tests](../crates/project/src/transaction.rs) check a failed second write and recovery files.
 If the manifest cannot represent a path, the operation stops before it changes a destination.
 An external edit can prevent a safe rollback.
+The [recovery tests](../crates/project/src/recovery/tests.rs) interrupt a save at each file.
+They check the two recovery decisions, repeated requests, locks, conflicts and damaged copies.
+The [CLI tests](../crates/cli/tests/recovery.rs) check the preview hash and write decision.
 See [recovery files](usage.md#recovery-files) and [#179](https://github.com/vulcandth/polished-map-ng/issues/179).
 
 ### Project boundary checks

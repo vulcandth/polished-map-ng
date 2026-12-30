@@ -441,11 +441,9 @@ impl Editor {
         } else {
             self.prepare_open(path);
         }
-        if self
-            .open_form
-            .as_ref()
-            .is_some_and(|f| f.width > 0 && f.height > 0 && !f.tileset.is_empty())
-        {
+        if self.open_form.as_ref().is_some_and(|f| {
+            f.recovery.is_none() && f.width > 0 && f.height > 0 && !f.tileset.is_empty()
+        }) {
             let form = self.open_form.take().expect("checked open form");
             self.start_load(form, ctx);
         }

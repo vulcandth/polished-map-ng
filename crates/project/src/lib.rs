@@ -17,6 +17,7 @@
 //! | Event scripts | [`EventDocument`] |
 //! | Shared decoding and bounded reads | [`codecs`], [`read_bounded`] |
 //! | Observed destinations and guarded writes | [`SaveTarget`], [`prepare_save_as`] |
+//! | Interrupted saves | [`recovery`] |
 //! | CPU Print font adapters | [`PrintFonts`], [`NativeFonts`] |
 //!
 //! The `plusplus` module and the `Master*` types are compatibility names.
@@ -75,6 +76,7 @@ pub use attributed as plusplus;
 mod png_export;
 mod png_import;
 mod print_fonts;
+pub mod recovery;
 mod roof;
 mod roof_layout;
 mod tile_palettes;

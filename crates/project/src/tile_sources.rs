@@ -31,6 +31,15 @@ pub(crate) struct TileSources {
     pub sources: Vec<SaveTarget>,
 }
 
+/// The order of graphics files in a save and its recovery manifest.
+pub(crate) fn component_names(name: &str) -> [&str; 3] {
+    let (prefix, suffix) = name
+        .split_once('.')
+        .map(|(_, s)| s.split_once(',').unwrap_or((s, "")))
+        .unwrap_or(("", ""));
+    [prefix, name, suffix]
+}
+
 impl TileSources {
     pub fn open(
         project: &ProjectRoot,
@@ -39,10 +48,7 @@ impl TileSources {
         format: ProjectFormat,
     ) -> Result<Self, ProjectError> {
         let directory = graphics_directory(project, name, format)?;
-        let (prefix, suffix) = name
-            .split_once('.')
-            .map(|(_, s)| s.split_once(',').unwrap_or((s, "")))
-            .unwrap_or(("", ""));
+        let [prefix, _, suffix] = component_names(name);
         let load = |component: &str, optional: bool| -> Result<_, ProjectError> {
             if component.is_empty() {
                 return Ok((Vec::new(), None));

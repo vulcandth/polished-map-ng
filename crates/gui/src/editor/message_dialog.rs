@@ -41,10 +41,10 @@ pub(super) enum Action {
     Cancel,
 }
 
-struct Button<'a> {
+struct Button<'a, T = Action> {
     label: &'a str,
     name: &'a str,
-    action: Action,
+    action: T,
     tooltip: &'a str,
 }
 
@@ -117,6 +117,7 @@ pub(super) fn confirm(
         message,
         crate::editor::fonts::ui_size(windows),
         &buttons,
+        Keys::confirm(),
     );
     (
         action == Some(Action::Accept),
@@ -166,6 +167,10 @@ pub(super) fn confirm_exit(
         message,
         crate::editor::fonts::ui_size(windows),
         &buttons,
+        Keys {
+            enter: None,
+            cancel: Action::Cancel,
+        },
     )
     .0
 }
@@ -177,18 +182,96 @@ fn show_with_font(
     message: &str,
     font_size: f32,
 ) -> (bool, Rect) {
-    let (action, bounds) = render(ctx, id, kind, message, font_size, &[Button::ok("OK")]);
+    let (action, bounds) = render(
+        ctx,
+        id,
+        kind,
+        message,
+        font_size,
+        &[Button::ok("OK")],
+        Keys::confirm(),
+    );
     (action.is_some(), bounds)
 }
 
-fn render(
+struct Keys<T> {
+    enter: Option<T>,
+    cancel: T,
+}
+
+impl Keys<Action> {
+    fn confirm() -> Self {
+        Self {
+            enter: Some(Action::Accept),
+            cancel: Action::Cancel,
+        }
+    }
+}
+
+/// Each file change requires a selection. Enter alone must not start recovery.
+pub(super) fn recovery(
+    ctx: &egui::Context,
+    message: &str,
+    blocked: bool,
+) -> Option<super::recovery::Choice> {
+    use super::recovery::Choice;
+    use polished_map_project::recovery::Action::{Finish, Rollback};
+    let button = |label, action, tooltip| Button {
+        label,
+        name: label,
+        action,
+        tooltip,
+    };
+    let cancel = button("Cancel", Choice::Cancel, "Cancel opening the map");
+    let skip = button(
+        "Skip",
+        Choice::Skip,
+        "Continue without changing these files",
+    );
+    let finish = button(
+        "Finish Save",
+        Choice::Apply(Finish),
+        "Write the remaining saved files",
+    );
+    let restore = button(
+        "Roll Back",
+        Choice::Apply(Rollback),
+        "Restore the files from before this save",
+    );
+    let show = |buttons: &[Button<'_, Choice>]| {
+        render(
+            ctx,
+            "interrupted-save",
+            Kind::Warning,
+            message,
+            fonts::control_size(ctx),
+            buttons,
+            Keys {
+                enter: None,
+                cancel: Choice::Cancel,
+            },
+        )
+        .0
+    };
+    if blocked {
+        show(&actions::ordered(cfg!(windows), [skip, cancel]))
+    } else {
+        show(&actions::ordered(
+            cfg!(windows),
+            [finish, restore, skip, cancel],
+        ))
+    }
+}
+
+fn render<T: Copy + Eq>(
     ctx: &egui::Context,
     id: &'static str,
     kind: Kind,
     message: &str,
     font_size: f32,
-    buttons: &[Button<'_>],
-) -> (Option<Action>, Rect) {
+    buttons: &[Button<'_, T>],
+    keys: Keys<T>,
+) -> (Option<T>, Rect) {
     let mut action = None;
     let mut bounds = Rect::NOTHING;
     let modal = dialog_host::client(ctx, egui::Id::unique(id), |ui| {
@@ -236,7 +319,7 @@ fn render(
                 rect(area),
                 actions::button(egui::RichText::new(button.label).size(font_size)),
             );
-            let response = if button.action == Action::Cancel {
+            let response = if button.action == keys.cancel {
                 response.on_hover_text(actions::cancel_hint(ctx, button.tooltip))
             } else {
                 response.on_hover_text(button.tooltip)
@@ -249,11 +332,10 @@ fn render(
             x += width + actions::GAP;
         }
     });
-    // No default affirmative action on a three-way exit prompt.
-    let allow_enter = buttons.len() <= 2 && action.is_none();
+    let allow_enter = keys.enter.is_some() && action.is_none();
     match modal.decision(ctx, actions::Decision::Pending, allow_enter) {
-        actions::Decision::Accept => action = Some(Action::Accept),
-        actions::Decision::Cancel => action = Some(Action::Cancel),
+        actions::Decision::Accept => action = keys.enter,
+        actions::Decision::Cancel => action = Some(keys.cancel),
         actions::Decision::Pending => {}
     }
     (action, bounds)

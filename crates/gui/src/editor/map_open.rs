@@ -84,6 +84,10 @@ impl Editor {
     }
 
     pub(super) fn start_load(&mut self, mut form: OpenForm, ctx: &egui::Context) {
+        if form.recovery.is_some() {
+            self.open_form = Some(form);
+            return;
+        }
         form.resolve_storage();
         if let Some(error) = &form.detection_error {
             self.error = Some(error.clone());
@@ -136,6 +140,7 @@ impl Editor {
                 }
             }
         }
+        self.poll_recovery(ctx);
         self.poll_print(ctx);
     }
 }

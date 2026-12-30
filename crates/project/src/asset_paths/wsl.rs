@@ -20,6 +20,17 @@ fn distribution_path(path: &Path) -> Option<(&OsStr, &Path)> {
     Some((distro, components.as_path()))
 }
 
+/// Windows checks exclusive access separately for the two WSL host names.
+/// Use one host name for every handle that protects a journal.
+pub(crate) fn lock_path(path: &Path) -> std::path::PathBuf {
+    let Some((distribution, tail)) = distribution_path(path) else {
+        return path.to_owned();
+    };
+    let mut prefix = std::ffi::OsString::from(r"\\?\UNC\wsl$\");
+    prefix.push(distribution);
+    std::path::PathBuf::from(prefix).join(tail)
+}
+
 /// The two inputs are canonical paths. The distribution and each Linux path component must
 /// match.
 pub(super) fn relative_map<'a>(root: &Path, map: &'a Path) -> Option<&'a Path> {

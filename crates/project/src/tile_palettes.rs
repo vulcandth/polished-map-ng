@@ -128,9 +128,80 @@ pub(crate) fn encode(
     Ok(out.into_bytes())
 }
 
+/// Verify a saved table with the same encoder that protects the rest of the file.
+pub(crate) fn matches_save(path: &Path, original: &str, saved: &str) -> Result<bool, ProjectError> {
+    // The table contains at most 256 palette names. Limit the line index for other text.
+    if [original, saved]
+        .into_iter()
+        .any(|s| s.lines().take(65537).count() > 65536)
+    {
+        return Ok(false);
+    }
+    let names = codecs::parse_palette_map(saved).map_err(|e| ProjectError::codec(path, e))?;
+    if names.is_empty() {
+        return Ok(false);
+    }
+    let lines: Vec<_> = saved.lines().collect();
+    let mut canonical = String::new();
+    let mut gaps = 0;
+    for (i, line) in lines.iter().enumerate() {
+        if let Some((prefix, values, _)) = row(line) {
+            let Some(bank) = prefix
+                .trim()
+                .strip_prefix("tilepal")
+                .and_then(|s| s.trim().strip_suffix(','))
+            else {
+                return Ok(false);
+            };
+            let bank = bank.trim();
+            if !matches!(bank, "0" | "1") {
+                return Ok(false);
+            }
+            canonical.push_str(&format!("\ttilepal {bank}, {}\n", values.trim()));
+        } else if gap(&lines, i) {
+            gaps += 1;
+            if gaps > 2 {
+                return Ok(false);
+            }
+            canonical.push_str(&format!("\n{}\n\tdb $ff\nendr\n\n", line.trim()));
+        }
+    }
+    if !saved.ends_with('\n') {
+        canonical.pop();
+    }
+    Ok(encode(path, original, &canonical)? == saved.as_bytes())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_checks_the_complete_table_and_bank_gaps() {
+        let path = Path::new("town_palette_map.asm");
+        let before = "Map:\r\n\ttilepal 0, RED ; keep\r\n\r\nrept 16\r\n\tdb $ff\r\nendr\r\n\r\n\ttilepal 1, WATER\r\nOther:\r\n";
+        let canonical = "\ttilepal 0, GREEN\n\nrept 32\n\tdb $ff\nendr\n\n\ttilepal 1, WATER\n";
+        for table in [
+            canonical,
+            "\ttilepal 0, GREEN, RED\n",
+            "\ttilepal 0, RED, GRAY\n\nrept 16\n\tdb $ff\nendr\n\n\ttilepal 1, RED\n",
+        ] {
+            let after = String::from_utf8(encode(path, before, table).unwrap()).unwrap();
+            assert!(matches_save(path, before, &after).unwrap(), "{after:?}");
+        }
+        for attempt in [
+            before.replace("0, RED", "1, RED"),
+            before.replace("keep", "lost"),
+            before.replace("Other:", "\tendr\r\nOther:"),
+            before.replace("Other:", "\trept 16\r\n\tdb $ff\r\n\tendr\r\nOther:"),
+            before.replace("rept 16", "rept 42"),
+        ] {
+            assert!(
+                !matches_save(path, before, &attempt).unwrap(),
+                "{attempt:?}"
+            );
+        }
+    }
 
     #[test]
     fn commas_inside_comments_do_not_create_palette_rows() {

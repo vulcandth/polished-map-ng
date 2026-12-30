@@ -247,4 +247,31 @@ A save keeps unrelated assembly text, indentation and line endings.
 
 Each command has its own write checks.
 A series of commands does not have a common rollback.
-See [Recovery files](usage.md#recovery-files) for the files after an interrupted save.
+Use the following command to inspect a project after an interruption.
+
+```sh
+polished-map recover PROJECT
+```
+
+The `journals` array contains each recovery directory and its files.
+The search skips hidden subdirectories and links.
+The limits are 8,192 folders, 48 levels, 200,000 entries and 32 journals.
+The `state` field shows `original`, `saved`, `unchanged`, `absent` or `conflict`.
+For a new file, `before_sha256` is null.
+If `blocked` contains a message, examine the files manually.
+
+Select one verified report.
+Use its relative `journal` path and `fingerprint` in place of JOURNAL and HASH.
+Use `finish` to complete this save.
+Use `rollback` to restore the originals and remove verified new outputs.
+Omit `--apply` to check the decision without a write.
+
+```sh
+polished-map recover PROJECT --journal JOURNAL --action finish
+polished-map recover PROJECT --journal JOURNAL --action finish --expected-hash HASH --apply
+```
+
+The command checks the complete group again before it changes a file.
+If verification fails, keep the recovery folder.
+Use a new report after a conflict or an interruption.
+See [Recovery files](usage.md#recovery-files).

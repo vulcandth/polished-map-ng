@@ -73,8 +73,12 @@ impl Editor {
             Some("block-count")
         } else if self.resize_form.is_some() {
             Some("resize")
-        } else if self.open_form.is_some() {
-            Some("map-options")
+        } else if let Some(form) = &self.open_form {
+            if let Some(review) = &form.recovery {
+                review.ready().then_some("interrupted-save")
+            } else {
+                Some("map-options")
+            }
         } else if self.error.is_some() {
             Some("error")
         } else {
@@ -98,6 +102,14 @@ impl Editor {
             ) {
                 self.open_palette_warning = None;
             }
+            return;
+        }
+        if self
+            .open_form
+            .as_ref()
+            .is_some_and(|form| form.recovery.is_some())
+        {
+            self.recovery_dialog(ctx);
             return;
         }
         if let Some(mut about) = self.about.take() {

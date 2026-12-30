@@ -51,6 +51,7 @@ mod preferences;
 mod printing;
 mod priority;
 mod recent_maps;
+mod recovery;
 mod resize_dialog;
 mod roof_colors;
 mod roof_workflows;
@@ -161,6 +162,7 @@ type LoadResult = Result<Loaded, String>;
 
 #[derive(Default)]
 struct OpenForm {
+    recovery: Option<recovery::Review>,
     destination: Option<polished_map_project::MapDestination>,
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
     detected_context: String,
