@@ -82,14 +82,18 @@ impl Editor {
     }
 
     fn prepare_tileset_choice(&mut self) {
-        let Some((root, name)) = self.loaded.as_ref().and_then(|l| l.tileset_location()) else {
+        let Some(loaded) = self.loaded.as_ref() else {
+            return;
+        };
+        let Some((root, name)) = loaded.tileset_location() else {
             return;
         };
         let choices = polished_map_project::tileset_choices(root);
         match choices {
             Ok(choices) if !choices.is_empty() => {
                 let selected = choices.iter().position(|c| c.name == name).unwrap_or(0);
-                self.tileset_choice_form = Some(Form::new(Choices::Tileset(choices), selected));
+                self.tileset_choice_form =
+                    Some(Form::new(Choices::Tileset(choices), selected, loaded));
             }
             Ok(_) => self.error = Some("No tilesets were found in this project".into()),
             Err(e) => self.error = Some(e.to_string()),

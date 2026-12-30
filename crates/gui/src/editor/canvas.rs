@@ -54,27 +54,7 @@ impl Editor {
         let map = loaded.document.map();
         let size = layout.block_size;
         let mut event_action = None;
-        let mut scroll = egui::ScrollArea::both()
-            .auto_shrink([false, false])
-            // At minimum window size, zoom and rulers can leave less than the default 64
-            // points.
-            // Keep the scrollbars inside the available area.
-            .min_scrolled_width(0.0)
-            .min_scrolled_height(0.0)
-            .scroll_source(egui::scroll_area::ScrollSource {
-                drag: egui::scroll_area::DragScroll::Never,
-                ..Default::default()
-            });
-        let mut retained_scroll = self.canvas_scroll;
-        if let Some(offset) = pan.offset {
-            retained_scroll = offset;
-            scroll = scroll
-                .scroll_offset(offset)
-                .scroll_source(egui::scroll_area::ScrollSource {
-                    mouse_wheel: true,
-                    ..egui::scroll_area::ScrollSource::NONE
-                });
-        }
+        let mut retained_scroll = pan.offset.unwrap_or(self.canvas_scroll);
         if transitioning {
             // egui uses the previous frame bounds for scroll physics. Apply a zoom or reset
             // immediately, even beyond those bounds.
@@ -83,7 +63,6 @@ impl Editor {
         }
         if self.reset_canvas_scroll {
             retained_scroll = Vec2::ZERO;
-            scroll = scroll.scroll_offset(Vec2::ZERO);
             self.reset_canvas_scroll = false;
             self.initial_canvas_scroll = false;
         } else if self.initial_canvas_scroll {
@@ -101,7 +80,6 @@ impl Editor {
                     ui.spacing().scroll.bar_width,
                 ),
             );
-            scroll = scroll.scroll_offset(retained_scroll);
             self.initial_canvas_scroll = false;
         } else if self.canvas_zoom != self.zoom {
             retained_scroll = workspace_pan::zoom_offset(
@@ -112,6 +90,24 @@ impl Editor {
                 ui.max_rect().size(),
                 ui.spacing().scroll.bar_width,
             );
+        }
+        let source = if pan.offset.is_some() {
+            egui::scroll_area::ScrollSource {
+                mouse_wheel: true,
+                ..egui::scroll_area::ScrollSource::NONE
+            }
+        } else {
+            egui::scroll_area::ScrollSource {
+                drag: egui::scroll_area::DragScroll::Never,
+                ..Default::default()
+            }
+        };
+        let mut scroll = widgets::scrollbar::fixed(ui, content, retained_scroll)
+            // Zoom/rulers can leave less than egui's default 64-point viewport.
+            .min_scrolled_width(0.0)
+            .min_scrolled_height(0.0)
+            .scroll_source(source);
+        if transitioning || pan.offset.is_some() {
             scroll = scroll.scroll_offset(retained_scroll);
         }
         let viewport_origin = ui.max_rect().min;

@@ -4,6 +4,27 @@
 use super::*;
 use polished_map_project::TilesetChoice;
 
+const CLIENT_WIDTH: f32 = 280.0;
+const SIDE_MARGIN: f32 = 10.0;
+const PREVIEW_TOP: f32 = 44.0;
+// Gap before actions, button height and bottom margin.
+const PREVIEW_OVERHEAD: f32 = PREVIEW_TOP + 14.0 + 22.0 + 10.0;
+
+pub(super) fn tileset_client_size(image: Vec2, screen_height: f32) -> Vec2 {
+    // Reserve space for the heading, borders and native frame. On a short display,
+    // keep the vertical scrollbar beside the sheet to prevent a horizontal scrollbar.
+    let height = (image.y.max(256.0) + PREVIEW_OVERHEAD).min((screen_height - 96.0).max(180.0));
+    let gutter = if image.y > height - PREVIEW_OVERHEAD {
+        widgets::scrollbar::WIDTH
+    } else {
+        0.0
+    };
+    Vec2::new(
+        CLIENT_WIDTH.max(image.x + 2.0 * SIDE_MARGIN + gutter),
+        height,
+    )
+}
+
 pub(in crate::editor) enum Choices {
     Roof(Vec<String>),
     Tileset(Vec<TilesetChoice>),
@@ -15,7 +36,7 @@ struct Layout {
     label: &'static str,
     combo_id: &'static str,
     count: usize,
-    height: f32,
+    size: Vec2,
     menu_height: f32,
 }
 
@@ -28,19 +49,25 @@ impl Choices {
                 label: "Roof:",
                 combo_id: "roof-choice",
                 count: names.len() + 1,
-                height: 300.0,
+                size: Vec2::new(CLIENT_WIDTH, 300.0),
                 menu_height: 220.0,
             },
             Self::Tileset(choices) => {
-                let height = preview.tileset_client_height(ctx);
+                let screen_height = if ctx.embed_viewports() {
+                    ctx.content_rect().height()
+                } else {
+                    ctx.input(|i| i.viewport().monitor_size)
+                        .map_or(600.0, |s| s.y)
+                };
+                let size = tileset_client_size(preview.size, screen_height);
                 Layout {
                     id: "change-tileset",
                     title: "Change Tileset",
                     label: "Tileset:",
                     combo_id: "tileset-choice",
                     count: choices.len(),
-                    height,
-                    menu_height: height - 44.0,
+                    size,
+                    menu_height: size.y - PREVIEW_TOP,
                 }
             }
         }
@@ -73,11 +100,15 @@ pub(in crate::editor) struct Form {
 use actions::Decision as Action;
 
 impl Form {
-    pub(in crate::editor) fn new(choices: Choices, selected: usize) -> Self {
+    pub(in crate::editor) fn new(choices: Choices, selected: usize, loaded: &Loaded) -> Self {
+        let preview = match choices {
+            Choices::Tileset(_) => Preview::for_tileset(loaded),
+            Choices::Roof(_) => Preview::default(),
+        };
         Self {
             choices,
             selected,
-            preview: Default::default(),
+            preview,
             windows_buttons: cfg!(windows),
             #[cfg(test)]
             bounds: Rect::NOTHING,
@@ -115,11 +146,11 @@ impl Form {
     }
 
     fn show(&mut self, ctx: &egui::Context, editor: &Editor) -> Action {
+        self.preview.poll(ctx);
         let layout = self.choices.layout(ctx, &self.preview);
-        let height = layout.height;
         dialog_host::confirm(ctx, egui::Id::unique(layout.id), |ui| {
             dialog_host::heading(ui, layout.title);
-            let (area, _) = ui.allocate_exact_size(Vec2::new(280.0, height), Sense::hover());
+            let (area, _) = ui.allocate_exact_size(layout.size, Sense::hover());
             #[cfg(test)]
             {
                 self.bounds = area;
@@ -129,14 +160,14 @@ impl Form {
             let font = crate::editor::fonts::ui_font(self.windows_buttons);
             ui.style_mut().override_font_id = Some(font.clone());
             let width = |text: &str| crate::editor::fonts::width(ui, &font, text);
-            let offset = 10.0 + width(layout.label) + 4.0;
+            let offset = SIDE_MARGIN + width(layout.label) + 4.0;
             // Include the button padding and arrow in the width. Keep the right margin.
             let combo_width = ((0..layout.count)
                 .map(|i| width(self.choices.label(i)))
                 .fold(0.0, f32::max)
                 + 12.0
                 + 22.0)
-                .min(area.width() - 10.0 - offset);
+                .min(area.width() - SIDE_MARGIN - offset);
             widgets::label(ui, rect(11.0, 10.0, offset - 14.0, 22.0), layout.label);
             let current = self.choices.label(self.selected);
             ui.scope_builder(
@@ -163,7 +194,12 @@ impl Form {
                     .on_hover_text(current);
                 },
             );
-            let preview_area = rect(10.0, 44.0, 260.0, height - 90.0);
+            let preview_area = rect(
+                SIDE_MARGIN,
+                PREVIEW_TOP,
+                layout.size.x - 2.0 * SIDE_MARGIN,
+                layout.size.y - PREVIEW_OVERHEAD,
+            );
             ui.scope_builder(egui::UiBuilder::new().max_rect(preview_area), |ui| {
                 ui.set_clip_rect(preview_area.intersect(ui.clip_rect()));
                 let request = Request::new(

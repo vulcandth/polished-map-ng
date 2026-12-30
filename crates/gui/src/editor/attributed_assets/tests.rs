@@ -610,6 +610,7 @@ fn real_plusplus_tile_and_roof_gui_edits_save_and_reopen_copied_assets() {
     assert!(h.state().allow_512);
     // Change the tileset and roof in the project copy. Restore the selection before the save
     // tests.
+    h.set_size(Vec2::new(800.0, 768.0));
     for (item, from, to) in [
         ("Change Tileset…", name, alternate_name),
         ("Change Roof…", "new_bark", "violet"),
@@ -620,6 +621,20 @@ fn real_plusplus_tile_and_roof_gui_edits_save_and_reopen_copied_assets() {
         h.run();
         h.get_by_label(item).click();
         h.run();
+        choice_preview::wait_for_preview(&mut h);
+        let preview = h.get_by_label("Selected graphics preview").rect();
+        let bounds = if let Some(form) = &h.state().tileset_choice_form {
+            assert_eq!(preview.size(), Vec2::new(256.0, 512.0));
+            form.bounds
+        } else {
+            assert_eq!(preview.size(), Vec2::splat(144.0));
+            h.state().roof_choice_form.as_ref().unwrap().bounds
+        };
+        assert!(bounds.contains_rect(preview));
+        assert!(
+            h.get_all_by_role(egui::Role::ScrollBar)
+                .all(|bar| !bounds.intersects(bar.rect()))
+        );
         h.get_by_label(from).click();
         h.run();
         h.get_by_label(to).click();
@@ -648,6 +663,7 @@ fn real_plusplus_tile_and_roof_gui_edits_save_and_reopen_copied_assets() {
         }
         assert!(!h.state().is_modified());
     }
+    h.set_size(Vec2::new(800.0, 600.0));
     for roof in [false, true] {
         h.get_by_label("Tools").click();
         h.run();

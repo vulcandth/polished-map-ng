@@ -72,12 +72,11 @@ impl SheetScroll {
 /// Subtract the width or height of each visible scrollbar. One scrollbar can make the other
 /// necessary.
 fn viewport(content: Vec2, outer: Vec2, offset: Vec2, bar: f32, vertical_only: bool) -> Vec2 {
-    let mut horizontal = !vertical_only && (content.x > outer.x || offset.x > 0.0);
-    let mut vertical = vertical_only || content.y > outer.y || offset.y > 0.0;
-    for _ in 0..2 {
-        horizontal |= !vertical_only && content.x > outer.x - if vertical { bar } else { 0.0 };
-        vertical |= content.y > outer.y - if horizontal { bar } else { 0.0 };
-    }
+    let [horizontal, vertical] = if vertical_only {
+        [false, true]
+    } else {
+        widgets::scrollbar::axes(content, outer, offset, bar)
+    };
     (outer - Vec2::new(f32::from(vertical), f32::from(horizontal)) * bar).max(Vec2::ZERO)
 }
 

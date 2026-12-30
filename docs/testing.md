@@ -71,7 +71,8 @@ See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the proj
 | Map and sidebar | At each scale, Shift+right-click a map block that you cannot see in the sidebar. Examine the selected ID and the open dialog. |
 | Edit Block | Search for a collision. Enter a custom value. Test selection in each field after Tab and Shift+Tab. |
 | Lists and menus | Use a short window. Reach the last item with the mouse and keyboard. Compare a short list with a long list. |
-| Previews | Open Change Tileset for the first time. Test a full sheet and a small sheet. Examine the last row on a short display. |
+| Previews | Open Change Tileset for the first time. Watch both edges as the image loads. Open a long list. Only the list should scroll if the sheet fits. |
+| Scrollbars | On a short display, scroll to the last row of the sheet. Enlarge the window until the sheet fits. Check that the scrollbars disappear. Repeat with a map. |
 | Themes and focus | Try Light and Dark. Compare text, keyboard focus, button edges and long labels on two dialogs. |
 | Events | Follow a warp. Open a recent map. Examine the destination palette and event script. |
 | Print | Compare Copy and Export with the same grid, ID, priority and event options. Test each Print Blockset layout. |

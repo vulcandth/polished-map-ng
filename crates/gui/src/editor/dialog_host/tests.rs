@@ -8,6 +8,7 @@ struct Renderer {
     outputs: HashMap<ViewportId, egui::FullOutput>,
     sizes: HashMap<ViewportId, Vec2>,
     builders: HashMap<ViewportId, egui::ViewportBuilder>,
+    monitor_size: Option<Vec2>,
     scale: f32,
 }
 fn renderer(ctx: &egui::Context, scale: f32) -> Rc<RefCell<Renderer>> {
@@ -49,6 +50,7 @@ fn renderer(ctx: &egui::Context, scale: f32) -> Rc<RefCell<Renderer>> {
                     size + Vec2::new(20.0, 40.0),
                 )),
                 native_pixels_per_point: Some(scale),
+                monitor_size: copy.borrow().monitor_size,
                 events: if close {
                     vec![egui::ViewportEvent::Close]
                 } else {
@@ -197,6 +199,44 @@ fn native_startup_dialog_waits_for_the_parent_first_frame() {
     second.textures_delta.clear();
     assert_eq!(calls, 1);
     assert!(renderer.borrow().builders.contains_key(&id));
+}
+
+#[test]
+fn native_tileset_preview_uses_the_monitor_before_the_window_becomes_visible() {
+    for (height, expected) in [
+        (900.0, Vec2::new(280.0, 602.0)),
+        (600.0, Vec2::new(292.0, 504.0)),
+    ] {
+        let (_dir, mut h) = crate::editor::attributed_assets::tests::fixture();
+        let ctx = h.ctx.clone();
+        let mut editor = std::mem::take(h.state_mut());
+        let renderer = renderer(&ctx, 2.0);
+        renderer.borrow_mut().monitor_size = Some(Vec2::new(1440.0, height));
+        editor.request_tileset_change();
+        let id = main_id(editor.dialog_kind().unwrap());
+        let initial = frame(&ctx, &mut editor);
+        assert_eq!(renderer.borrow().builders[&id].visible, Some(false));
+        assert!(
+            initial.viewport_output[&id]
+                .commands
+                .contains(&ViewportCommand::InnerSize(expected))
+        );
+        for _ in 0..4 {
+            let output = frame(&ctx, &mut editor);
+            let state = renderer.borrow();
+            assert_eq!(state.builders[&id].visible, Some(true));
+            assert_eq!(state.builders[&id].inner_size, Some(expected));
+            assert!(
+                !output.viewport_output[&id]
+                    .commands
+                    .iter()
+                    .any(|cmd| matches!(cmd, ViewportCommand::InnerSize(_)))
+            );
+        }
+        renderer.borrow_mut().inputs.insert(id, close(id));
+        frame(&ctx, &mut editor);
+        assert!(editor.tileset_choice_form.is_none());
+    }
 }
 
 #[test]

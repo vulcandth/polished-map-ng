@@ -329,7 +329,20 @@ The [scrollbar tests](../crates/gui/src/editor/widgets/scrollbar/tests.rs) cover
 The [dropdown tests](../crates/gui/src/editor/widgets/dropdown.rs) include the edge between a row and an arrow.
 The [Change dialogs](../crates/gui/src/editor/choice_preview.rs) have tests with 200 choices.
 Scrolling must keep the list open and the selection unchanged.
-Native display acceptance remains with human testers.
+
+The earlier tests missed the first frame that showed the full sheet.
+**Change Tileset** reserves space for the current tileset before the image loads.
+The editor measures the new image before it draws the preview.
+The [preview tests](../crates/gui/src/editor/choice_preview.rs) check consecutive frames at 1×, 1.5× and 2×.
+The [window tests](../crates/gui/src/editor/dialog_host/tests.rs) check the initial size at two monitor heights.
+The window must have the correct size before it becomes visible.
+
+On a short display, the width increases from 280 to 292 points.
+The 256-point sheet and a vertical scrollbar fit between the margins.
+The [map tests](../crates/gui/src/editor/workspace_pan/tests.rs) also check an exact fit after a resize.
+The editor checks both dimensions before it reserves space for either scrollbar.
+The scroll position after a scale change can still make a scrollbar necessary.
+See the [desktop tests](testing.md#desktop-tests) for native verification.
 
 ### Document navigation
 

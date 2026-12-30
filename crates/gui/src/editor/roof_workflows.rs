@@ -34,7 +34,7 @@ impl Editor {
                     .roof_name()
                     .and_then(|r| names.iter().position(|n| n == r))
                     .map_or(0, |i| i + 1);
-                self.roof_choice_form = Some(Form::new(Choices::Roof(names), selected));
+                self.roof_choice_form = Some(Form::new(Choices::Roof(names), selected, loaded));
             }
             Err(e) => self.error = Some(e.to_string()),
         }

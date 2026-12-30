@@ -280,6 +280,32 @@ fn workspace_limits_account_for_coupled_bars_and_retained_blank_space() {
 }
 
 #[test]
+fn resizing_the_canvas_to_an_exact_fit_releases_both_gutters() {
+    let (_dir, mut h) = large_map();
+    h.state_mut().apply(Command::Resize {
+        width: 14,
+        height: 10,
+        anchor: ResizeAnchor::TopLeft,
+    });
+    h.state_mut().rulers = false;
+    h.state_mut().reset_canvas_scroll = true;
+    // Including the three-block margin, this map occupies 640 by 512 points.
+    let fit = Vec2::new(784.0, 585.0);
+    h.set_size(fit - Vec2::splat(1.0));
+    h.run();
+    h.get_by_label("Scroll right");
+    assert_eq!(h.state().canvas_scroll, Vec2::ZERO);
+    h.set_size(fit);
+    h.run();
+    let bars: Vec<_> = h
+        .get_all_by_role(egui::Role::ScrollBar)
+        .map(|bar| bar.rect())
+        .filter(|r| r.left() >= 144.0)
+        .collect();
+    assert!(bars.is_empty(), "unneeded canvas bars: {bars:?}");
+}
+
+#[test]
 fn minimum_window_pan_uses_the_actual_narrow_viewport() {
     for (rulers, expected) in [
         (false, Vec2::new(2897.0, 2771.0)),

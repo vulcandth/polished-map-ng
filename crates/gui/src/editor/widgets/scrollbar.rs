@@ -5,6 +5,26 @@ use eframe::egui::{self, Event, PointerButton, Pos2, Rect, ScrollArea, Ui, Vec2}
 
 pub(in crate::editor) const WIDTH: f32 = 16.0;
 
+/// Start with the full viewport. A necessary scrollbar can make the other one necessary.
+/// If the image fits, ignore the space that the two bars used in the previous frame.
+pub(in crate::editor) fn axes(content: Vec2, outer: Vec2, offset: Vec2, bar: f32) -> [bool; 2] {
+    let horizontal = content.x > outer.x || offset.x > 0.0;
+    let vertical = content.y > outer.y || offset.y > 0.0;
+    [
+        horizontal || (vertical && content.x > outer.x - bar),
+        vertical || (horizontal && content.y > outer.y - bar),
+    ]
+}
+
+/// Reserve scrollbar space when the dimensions are available before layout.
+/// Lists with different row heights still use the measurements from egui.
+pub(in crate::editor) fn fixed(ui: &Ui, content: Vec2, offset: Vec2) -> ScrollArea {
+    let directions = axes(content, ui.available_size_before_wrap(), offset, WIDTH);
+    ScrollArea::new(directions)
+        .auto_shrink([false, false])
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+}
+
 /// Reserve the scrollbar width before the caller measures the available space.
 pub(super) fn configure(style: &mut egui::Style) {
     let scroll = &mut style.spacing.scroll;
