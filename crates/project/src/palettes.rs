@@ -177,15 +177,16 @@ pub(crate) fn apply_roofs(
     path: &Path,
     group: usize,
     layout: RoofPaletteLayout,
+    order: Option<&[PaletteSet]>,
 ) -> Result<(), ProjectError> {
     use PaletteSet::*;
-    let sets: &[PaletteSet] = match layout {
+    let sets: &[PaletteSet] = order.unwrap_or(match layout {
         RoofPaletteLayout::Custom => &[Custom],
         RoofPaletteLayout::DayNite => &[Day, Nite],
         RoofPaletteLayout::MornDayNite => &[Morn, Day, Nite],
         RoofPaletteLayout::DayNiteCustom => &[Day, Nite, Custom],
         RoofPaletteLayout::MornDayNiteCustom => &[Morn, Day, Nite, Custom],
-    };
+    });
     let colors = parse_rgb_colors(&text(path)?).map_err(|message| ProjectError::Format {
         path: path.into(),
         message,
@@ -206,10 +207,12 @@ pub(crate) fn apply_roofs(
     for (i, &set) in sets.iter().enumerate() {
         bank.set_roof(set, colors[2 * i], colors[2 * i + 1]);
     }
-    if matches!(
-        layout,
-        RoofPaletteLayout::DayNite | RoofPaletteLayout::DayNiteCustom
-    ) {
+    if order.is_none()
+        && matches!(
+            layout,
+            RoofPaletteLayout::DayNite | RoofPaletteLayout::DayNiteCustom
+        )
+    {
         bank.set_roof(Morn, colors[0], colors[1]);
     }
     Ok(())

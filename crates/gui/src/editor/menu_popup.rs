@@ -491,8 +491,17 @@ fn menu_with_specs<R>(
 
 pub(super) use mnemonics::begin;
 
-pub(super) fn submenu<R>(ui: &mut egui::Ui, name: &str, contents: impl FnOnce(&mut egui::Ui) -> R) {
-    submenu_with(ui, name, specs::group(name), contents);
+pub(super) fn submenu<R>(
+    ui: &mut egui::Ui,
+    enabled: bool,
+    name: &str,
+    contents: impl FnOnce(&mut egui::Ui) -> R,
+) {
+    if enabled {
+        submenu_with(ui, name, specs::group(name), contents);
+    } else {
+        row(ui, false, name, None);
+    }
 }
 
 pub(super) fn submenu_with<R>(

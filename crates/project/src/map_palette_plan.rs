@@ -31,7 +31,7 @@ impl ImportPath {
 /// a prompt can delay it.
 #[derive(Clone, Debug)]
 pub struct RoofColorImport {
-    project: ProjectRoot,
+    pub(crate) project: ProjectRoot,
     path: ImportPath,
     pub(crate) group: usize,
     pub(crate) layout: RoofPaletteLayout,
@@ -60,7 +60,14 @@ impl RoofColorImport {
     fn new(doc: &MapDocument, project: &ProjectRoot, layout: RoofPaletteLayout) -> Self {
         Self {
             project: project.clone(),
-            path: ImportPath::new(doc, project, crate::roof_palette_path(project.path())),
+            path: ImportPath::new(
+                doc,
+                project,
+                project.config().paths.roofs.as_ref().map_or_else(
+                    || crate::roof_palette_path(project.path()),
+                    |p| project.path().join(p),
+                ),
+            ),
             group: doc.metadata().group,
             layout,
         }
@@ -80,6 +87,7 @@ impl RoofColorImport {
 enum Step {
     File {
         path: ImportPath,
+        background: bool,
         missing_ok: bool,
     },
     Select {
@@ -122,17 +130,23 @@ impl MapPalettePlan {
             root.join("gfx/tilesets/bg_tiles.pal"),
             root.join("tilesets/bg.pal"),
         ];
-        let path = default_paths
-            .iter()
-            .find(|p| p.is_file())
-            .unwrap_or(&default_paths[1])
-            .clone();
+        let path = project.config().paths.background.as_ref().map_or_else(
+            || {
+                default_paths
+                    .iter()
+                    .find(|p| p.is_file())
+                    .unwrap_or(&default_paths[1])
+                    .clone()
+            },
+            |p| root.join(p),
+        );
         let mut steps = VecDeque::from([Step::File {
+            background: true,
             path: ImportPath::new(doc, &project, path),
-            missing_ok: true,
+            missing_ok: project.config().paths.background.is_none(),
         }]);
         if options.special_palettes {
-            let gfx = crate::graphics::graphics_directory(root, tileset, doc.rules())?;
+            let gfx = crate::graphics::graphics_directory(&project, tileset, doc.rules())?;
             let base = tileset.split('.').next().unwrap_or(tileset);
             let mut paths = Vec::new();
             if doc.has_backing_file() {
@@ -147,6 +161,7 @@ impl MapPalettePlan {
             ]);
             if let Some(path) = paths.into_iter().find(|p| p.is_file()) {
                 steps.push_back(Step::File {
+                    background: false,
                     path: ImportPath::new(doc, &project, path),
                     missing_ok: false,
                 });
@@ -218,7 +233,11 @@ impl MapPalettePlan {
         };
         let mut draft = palettes.clone();
         match step {
-            Step::File { path, missing_ok } if load => {
+            Step::File {
+                path,
+                missing_ok,
+                background,
+            } if load => {
                 let path = &path.source;
                 if *missing_ok && !path.try_exists().map_err(|e| ProjectError::io(path, e))? {
                     draft.accept_missing_import();
@@ -226,9 +245,19 @@ impl MapPalettePlan {
                     self.prefer_custom |= self
                         .project
                         .resolve(path)
-                        .and_then(|resolved| draft.load_resolved(resolved, self.rules))
+                        .and_then(|resolved| {
+                            draft.load_resolved(
+                                resolved,
+                                self.rules,
+                                if *background {
+                                    self.project.config().background_sets.as_deref()
+                                } else {
+                                    None
+                                },
+                            )
+                        })
                         .map_err(|error| {
-                            if *missing_ok {
+                            if *background {
                                 error
                             } else {
                                 ProjectError::AutomaticSpecialPalette(Box::new(error))

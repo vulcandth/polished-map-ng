@@ -4,8 +4,12 @@ use polished_map_core::{
 };
 
 #[test]
-fn bank_boundaries_are_not_contiguous_vram_banks() {
+fn each_bank_order_round_trips_every_tile() {
     for (order, cases) in [
+        (
+            BankOrder::Contiguous,
+            [(0, 0), (0x80, 0), (0, 8), (0x80, 8)],
+        ),
         (
             BankOrder::Bank1First,
             [(0x00, 0), (0x00, 8), (0x80, 8), (0x80, 0)],

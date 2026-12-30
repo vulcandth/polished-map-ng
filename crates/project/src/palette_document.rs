@@ -99,7 +99,13 @@ impl PaletteDocument {
         &mut self,
         source: &crate::RoofColorImport,
     ) -> Result<(), ProjectError> {
-        self.load_resolved_roof_colors(&source.resolve()?, source.group, source.layout)
+        crate::palettes::apply_roofs(
+            &mut self.bank,
+            &source.resolve()?,
+            source.group,
+            source.layout,
+            source.project.config().roof_sets.as_deref(),
+        )
     }
 
     fn load_resolved_roof_colors(
@@ -108,7 +114,7 @@ impl PaletteDocument {
         group: usize,
         layout: crate::RoofPaletteLayout,
     ) -> Result<(), ProjectError> {
-        crate::palettes::apply_roofs(&mut self.bank, path, group, layout)
+        crate::palettes::apply_roofs(&mut self.bank, path, group, layout, None)
     }
     /// Apply all commands as one edit. A nonempty batch marks the bank as modified.
     ///
@@ -151,6 +157,7 @@ impl PaletteDocument {
         self.load_resolved(
             path.canonicalize().map_err(|e| ProjectError::io(path, e))?,
             rules,
+            None,
         )
     }
 
@@ -158,6 +165,7 @@ impl PaletteDocument {
         &mut self,
         path: std::path::PathBuf,
         rules: crate::discovery::Rules,
+        order: Option<&[PaletteSet]>,
     ) -> Result<bool, ProjectError> {
         let (source, (palettes, evening_fourth)) =
             read_verified_text(path, 4 * 1024 * 1024, |path, text| {
@@ -168,7 +176,25 @@ impl PaletteDocument {
             })?;
         // Only classic maps use one to six monochrome palettes. Keep the colors and selection
         // of an attributed map unchanged.
-        if evening_fourth {
+        if let Some(order) = order {
+            if palettes.len() != order.len() * 8 {
+                return Err(ProjectError::Format {
+                    path: source.path().into(),
+                    message: format!(
+                        "background_sets expects {} palettes but the file contains {}",
+                        order.len() * 8,
+                        palettes.len()
+                    ),
+                });
+            }
+            for (&set, chunk) in order.iter().zip(palettes.chunks_exact(8)) {
+                self.bank
+                    .set_background(set, chunk.try_into().expect("eight palettes in one set"));
+            }
+            if order.len() == 1 {
+                self.selected = order[0];
+            }
+        } else if evening_fourth {
             self.selected = self.bank.apply_evening_table(&palettes, self.selected);
         } else if rules == crate::discovery::Rules::Master || palettes.len() > 6 {
             self.selected = self.bank.apply(&palettes, self.selected);
@@ -176,7 +202,10 @@ impl PaletteDocument {
         self.source = Some(source);
         self.modified = false;
         self.edited_tables = [false; 2];
-        Ok(palettes.len() == 8 || palettes.len() == 1 && rules == crate::discovery::Rules::Master)
+        Ok(
+            order.map_or(palettes.len() == 8, |sets| sets == [PaletteSet::Custom])
+                || palettes.len() == 1 && rules == crate::discovery::Rules::Master,
+        )
     }
     /// Hash the RGB8 bank, selection and optional import source.
     /// Export reduces the colors to RGB5, so a later import can give a different hash.

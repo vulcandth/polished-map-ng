@@ -478,7 +478,14 @@ fn project_tileset_options(
 ) -> Result<TilesetOptions, ProjectError> {
     let mut options = TilesetOptions::default();
     let constants = tileset_constant_names(project)?;
-    for directory in ["MAPDATA", "gfx/tilesets"] {
+    let custom = project.config().paths.graphics.as_deref();
+    let directories = custom.as_slice();
+    let directories = if directories.is_empty() {
+        &["MAPDATA", "gfx/tilesets"][..]
+    } else {
+        directories
+    };
+    for directory in directories {
         let names = crate::asset_names::graphics_stems(
             project,
             &project.path().join(directory),

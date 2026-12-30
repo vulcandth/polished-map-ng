@@ -17,6 +17,8 @@ pub(super) struct Draft {
     x_flip: bool,
     y_flip: bool,
     priority: bool,
+    bit4: Option<bool>,
+    custom: bool,
     count: u16,
     reveal: bool,
     scroll: workspace_pan::SheetScroll,
@@ -44,12 +46,17 @@ impl Draft {
             x_flip: brush[0],
             y_flip: brush[1],
             priority: brush[2],
+            bit4: None,
+            custom: assets.blocks.blockset().supports_bit4(),
             count,
             reveal: false,
             scroll: Default::default(),
         }
     }
 
+    pub(super) fn extra_height(&self) -> f32 {
+        if self.custom { 26. } else { 0. }
+    }
     pub fn brush_attributes(&self) -> [bool; 3] {
         [self.x_flip, self.y_flip, self.priority]
     }
@@ -94,6 +101,7 @@ impl Draft {
         self.x_flip = t.x_flip();
         self.y_flip = t.y_flip();
         self.priority = t.priority();
+        self.bit4 = self.custom.then_some(self.attributes[slot] & 0x10 != 0);
         self.reveal = true;
         t.index(self.order)
     }
@@ -105,20 +113,23 @@ impl Draft {
         at: Point,
         brush: BlockBrush,
     ) -> Result<(), String> {
-        let mut model =
-            AttributeBlockset::from_bytes(tiles, &self.attributes).map_err(|e| e.to_string())?;
+        let mut model = AttributeBlockset::from_project_bytes(tiles, &self.attributes, self.custom)
+            .map_err(|e| e.to_string())?;
         model
-            .apply(&AttributeCommand::Paint {
-                block: 0,
-                at,
-                tile,
-                palette: self.palette,
-                x_flip: self.x_flip,
-                y_flip: self.y_flip,
-                priority: self.priority,
-                brush,
-                order: self.order,
-            })
+            .apply_with_brush_bit(
+                &AttributeCommand::Paint {
+                    block: 0,
+                    at,
+                    tile,
+                    palette: self.palette,
+                    x_flip: self.x_flip,
+                    y_flip: self.y_flip,
+                    priority: self.priority,
+                    brush,
+                    order: self.order,
+                },
+                self.bit4,
+            )
             .map_err(|e| e.to_string())?;
         *tiles = model.offsets().blocks()[0];
         self.attributes = model.attributes()[0];
@@ -299,7 +310,35 @@ impl BlockForm {
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| ui.checkbox(&mut occurrence.priority, "Priority (above sprites)"),
         );
-        widgets::label(ui, rect(293.0, 253.0, 174.0, 22.0), "Collision:");
+        if occurrence.custom {
+            ui.scope_builder(
+                egui::UiBuilder::new()
+                    .max_rect(rect(293.0, 253., 174., 22.))
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                |ui| {
+                    let mut enabled = occurrence.bit4.unwrap_or(false);
+                    let response = ui
+                        .add(
+                            egui::Checkbox::new(&mut enabled, "Custom bit 4")
+                                .indeterminate(occurrence.bit4.is_none()),
+                        )
+                        .on_hover_text(
+                            "A dash keeps the bit on each tile. Right-click to keep existing bits.",
+                        );
+                    if response.changed() {
+                        occurrence.bit4 = Some(enabled);
+                    }
+                    if response.secondary_clicked() {
+                        occurrence.bit4 = None;
+                    }
+                },
+            );
+        }
+        widgets::label(
+            ui,
+            rect(293.0, 253.0 + occurrence.extra_height(), 174.0, 22.0),
+            "Collision:",
+        );
         let t = occurrence.reference(self.selected, true);
         let preview = rect(294.0, 37.0, 32.0, 32.0);
         occurrence.paint(&self.atlas, ui, preview, t.offset(), t.attribute());

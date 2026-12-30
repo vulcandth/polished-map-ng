@@ -95,7 +95,7 @@ On macOS, Command+digit does not change the block assignments.
 | File | Open Recent, Clear Recent, Save Map, Save Blockset, Save Tileset, Save Roof, Print Blockset…, Export Tilemap… |
 | Data | Export Palettes…, Load Roof Colors |
 | View | Zoom, Map Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles |
-| Options | Tile Priority, 256 Tiles, 512 Tiles, bank order, Roof Palettes, Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size… |
+| Options | Tile Priority, 256 Tiles, 512 Tiles, VRAM Bank Order, Roof Palettes, Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size… |
 | Help | Check for Updates… |
 
 See the [editing guide](usage.md) for clipboard commands, mouse controls, exports and the save sequence.
@@ -109,7 +109,7 @@ The selected tileset determines the available group.
 - **Classic** — **256 Tiles** changes the tile range. **Tile Priority** permits priority changes on color tilesets.
   Monochrome tilesets have no priority controls available.
 - **Attributed** — **512 Tiles** permits the full range.
-  With this option on, `$0:80-FF Before $1:80-FF` changes the upper bank order.
+  **VRAM Bank Order** selects the [sequence of tile groups](project-configuration.md#tile-attributes).
   Each tile in a block has a priority bit. **Tile Priority** stays on.
 
 **View → Show Priority** changes the overlay where priority data exists.

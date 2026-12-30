@@ -280,21 +280,22 @@ impl Editor {
                 self.request_tile_mode_reload(&ctx);
             }
             use polished_map_core::attributed::BankOrder;
-            let mut first = self.bank_order == BankOrder::Bank0First;
-            if ui.checkbox(
-                has_context && attributed && self.allow_512,
-                &mut first,
-                "$0:80-FF Before $1:80-FF",
-            ) {
-                let order = if first {
-                    BankOrder::Bank0First
-                } else {
-                    BankOrder::Bank1First
-                };
-                if let Err(e) = self.change_bank_order(&ctx, order) {
-                    self.error = Some(e);
+            ui.child_enabled(has_context && attributed, "VRAM Bank Order", |ui| {
+                for (order, label) in [
+                    (BankOrder::Bank1First, "A-C-D-B (Polished Crystal)"),
+                    (BankOrder::Bank0First, "A-C-B-D"),
+                    (BankOrder::Contiguous, "A-B-C-D (Contiguous)"),
+                ] {
+                    if ui.radio(self.bank_order == order, label) {
+                        if order != self.bank_order
+                            && let Err(e) = self.change_bank_order(&ctx, order)
+                        {
+                            self.error = Some(e);
+                        }
+                        ui.close();
+                    }
                 }
-            }
+            });
             self.roof_palette_menu(ui);
             ui.checkbox(true, &mut self.event_ui.auto_load, "Auto-Load Events");
             ui.checkbox(

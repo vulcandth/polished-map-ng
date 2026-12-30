@@ -31,7 +31,17 @@ fn open(h: &mut Harness<'_, Editor>, path: &Path, roof: bool) {
     wait(h);
 }
 pub(crate) fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
+    configured_fixture(false)
+}
+pub(crate) fn configured_fixture(custom: bool) -> (tempfile::TempDir, Harness<'static, Editor>) {
     let dir = tempfile::tempdir().unwrap();
+    if custom {
+        fs::write(
+            dir.path().join("polished-map.cfg"),
+            r#"{"version":1,"tile_attribute_bit4":true}"#,
+        )
+        .unwrap();
+    }
     let root = dir.path();
     for name in ["gfx/tilesets/roofs", "data/tilesets", "maps", "tilesets"] {
         fs::create_dir_all(root.join(name)).unwrap();

@@ -437,11 +437,12 @@ fn raw_tile_and_roof_dialogs_match_geometry_keep_dirty_domains_and_save() {
 }
 
 #[test]
-fn expanded_raw_sheet_selects_high_ids_and_clips_image_paste_in_both_bank_orders() {
+fn expanded_raw_sheet_selects_high_ids_and_clips_image_paste_in_all_bank_orders() {
     for (extended, order) in [
         (false, BankOrder::Bank1First),
         (true, BankOrder::Bank1First),
         (true, BankOrder::Bank0First),
+        (true, BankOrder::Contiguous),
     ] {
         let (_dir, mut h) = fixture();
         let assets = h

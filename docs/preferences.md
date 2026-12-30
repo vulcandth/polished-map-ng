@@ -25,7 +25,7 @@ The two map formats use the same application settings.
 | Resize anchor | Center |
 | Classic Tile Priority, 256 Tiles | Off |
 | Attributed 512 Tiles | Off |
-| Attributed upper bank order | Bank 1 first |
+| VRAM Bank Order | A-C-D-B (Polished Crystal) |
 | Recent maps | Empty, maximum of ten paths |
 | Warning for more than 128 blocks | On for classic blocksets with collisions |
 | Overworld Map Size | 1300 bytes |

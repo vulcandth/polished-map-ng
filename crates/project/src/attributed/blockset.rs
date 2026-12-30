@@ -84,7 +84,11 @@ impl BlocksetDocument {
     ) -> Result<Self, ProjectError> {
         let (offsets, bytes) = read_binary(project, offsets)?;
         let (attributes, attrs) = read_binary(project, attributes)?;
-        let mut blockset = AttributeBlockset::from_bytes(&bytes, &attrs)?;
+        let mut blockset = AttributeBlockset::from_project_bytes(
+            &bytes,
+            &attrs,
+            project.is_some_and(|p| p.config().tile_attribute_bit4),
+        )?;
         let collisions = collisions
             .map(|p| CollisionDocument::open(project, p, blockset.offsets().blocks().len()))
             .transpose()?;
@@ -115,7 +119,7 @@ impl BlocksetDocument {
     /// inconsistent data.
     pub fn open_in_project(root: &Path, tileset: &str) -> Result<Self, ProjectError> {
         let project = ProjectRoot::new(root)?;
-        let root = project.path();
+        let root = &project;
         let offsets = AssetKind::AttributedBlocks.path(root, tileset)?;
         let attributes = AssetKind::Attributes.path(root, tileset)?;
         let collision = AssetKind::Collisions.existing(root, tileset)?;

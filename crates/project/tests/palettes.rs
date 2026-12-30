@@ -482,3 +482,57 @@ fn special_palette_precedence_and_roof_group_colors_are_isolated() {
         PaletteBank::default().colors(PaletteSet::Day)[6][2]
     );
 }
+
+#[test]
+fn project_configuration_maps_evening_and_roofs_independently() {
+    use polished_map_project::{MapPalettePlan, PaletteDocument};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "polished-map.cfg",
+        r#"{
+        "version":1,
+        "background_sets":["morn","nite","day","custom","indoor"],
+        "roof_sets":["custom","nite","day"],
+        "paths":{"background":"colors/base.pal","roofs":"colors/roof.pal"}
+    }"#,
+    );
+    let doc = setup(root, "TOWN", "PALETTE_AUTO", 1);
+    let table: String = (1..=5)
+        .map(|n| format!("\tRGB {n}, 0, 0\n").repeat(32))
+        .collect();
+    write(root, "colors/base.pal", &table);
+    write(
+        root,
+        "colors/roof.pal",
+        "\tRGB 0,0,0\n".repeat(6)
+            + "\tRGB 0,31,0, 0,12,0\n\tRGB 0,6,0, 0,3,0\n\tRGB 0,1,0, 0,2,0\n",
+    );
+    let options = ClassicGraphicsOptions {
+        palette: Some(PaletteSet::Custom),
+        ..Default::default()
+    };
+    let mut plan = MapPalettePlan::for_map(&doc, "demo", &options).unwrap();
+    let mut colors = PaletteDocument::default();
+    let dark = colors.bank().colors(PaletteSet::Darkness).to_owned();
+    while !plan.is_finished() {
+        plan.advance(&mut colors, true).unwrap();
+    }
+    assert_eq!(colors.selected(), PaletteSet::Custom);
+    assert_eq!(colors.bank().colors(PaletteSet::Custom)[0][1], [33, 0, 0]);
+    assert_eq!(colors.bank().colors(PaletteSet::Custom)[6][2], [0, 255, 0]);
+    assert_eq!(colors.bank().colors(PaletteSet::Nite)[6][2], [0, 49, 0]);
+    assert_eq!(colors.bank().colors(PaletteSet::Day)[0][2], [24, 0, 0]);
+    assert_eq!(colors.bank().colors(PaletteSet::Darkness), &dark);
+    let snapshot = colors.clone();
+    write(root, "colors/base.pal", &table[..table.len() / 5]);
+    let mut plan = MapPalettePlan::for_map(&doc, "demo", &options).unwrap();
+    assert!(
+        plan.advance(&mut colors, true)
+            .unwrap_err()
+            .to_string()
+            .contains("background_sets")
+    );
+    assert_eq!(colors.content_hash(), snapshot.content_hash());
+}

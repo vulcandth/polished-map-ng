@@ -141,6 +141,10 @@ impl PaletteBank {
         }
     }
 
+    /// Set the eight game palettes. Keep the monochrome palette for this set.
+    pub fn set_background(&mut self, set: PaletteSet, colors: &[Palette; 8]) {
+        self.colors[set as usize][..8].copy_from_slice(colors);
+    }
     /// Replace the two middle roof hues. Keep white and black from the base palette.
     pub fn set_roof(&mut self, set: PaletteSet, light: [u8; 3], dark: [u8; 3]) {
         self.colors[set as usize][6][2] = light;

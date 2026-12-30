@@ -99,3 +99,68 @@ fn selector_empty_and_numeric_equivalent_names_are_deterministic() {
         ["02a", "2a", "2b", "Z", "a", "猫2", "猫10"]
     );
 }
+
+#[test]
+fn configured_paths_are_shared_by_detection_rendering_edit_and_save() {
+    use polished_map_project::{
+        BlocksetDocument, ClassicGraphicsOptions, MapDocument, OpenOptions, detect_map_format,
+        load_classic_map_graphics,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let file = |path: &str, data: &[u8]| {
+        write(root, path);
+        fs::write(root.join(path), data).unwrap();
+    };
+    file(
+        "polished-map.cfg",
+        br#"{"version":1,"paths":{
+        "graphics":"art","blocks":"data/{tileset}.bin",
+        "palette_map":"colors/{tileset}.asm","collisions":"data/{tileset}.solid.bin"
+    }}"#,
+    );
+    file("art/demo.2bpp", &[0; 32]);
+    file("colors/demo.asm", b"\ttilepal 0, RED, WATER\n");
+    file("data/demo.bin", &[0; 16]);
+    file("data/demo.solid.bin", &[0, 1, 2, 3]);
+    file("data/tilesets/demo_metatiles.bin", &[7; 16]);
+    file("gfx/tilesets/other.2bpp", &[0; 16]);
+    file("maps/Demo.1x1.demo.blk", &[0]);
+    let map = root.join("maps/Demo.1x1.demo.blk");
+    assert_eq!(tileset_options(root, None).unwrap().choices().len(), 1);
+    let detection = detect_map_format(&map, None, Some("demo")).unwrap();
+    assert!(
+        detection
+            .evidence()
+            .iter()
+            .any(|e| e.path.ends_with("colors/demo.asm"))
+    );
+    let map = MapDocument::open_in_project(&map, &OpenOptions::default(), None).unwrap();
+    load_classic_map_graphics(&map, "demo", &ClassicGraphicsOptions::default()).unwrap();
+    let mut blocks = BlocksetDocument::open_in_project(root, "demo").unwrap();
+    assert!(
+        blocks
+            .collision_path()
+            .unwrap()
+            .ends_with("data/demo.solid.bin")
+    );
+    blocks
+        .blockset_mut()
+        .apply(&polished_map_core::BlockCommand::Set {
+            block: 0,
+            tiles: [1; 16],
+        })
+        .unwrap();
+    blocks.save().unwrap();
+    assert_eq!(
+        BlocksetDocument::open_in_project(root, "demo")
+            .unwrap()
+            .blockset()
+            .bytes(),
+        [1; 16]
+    );
+    assert_eq!(
+        fs::read(root.join("data/tilesets/demo_metatiles.bin")).unwrap(),
+        [7; 16]
+    );
+}

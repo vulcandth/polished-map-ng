@@ -117,22 +117,23 @@ The preference can apply to the next load.
 Each block has 16 offset bytes and one row of 16 bytes in the attribute file.
 An attribute file can end early at a row boundary. The missing values are zero.
 A partial row or a row beyond the block count causes an error.
-A save of edited blocks writes all rows and clears bit 4.
+A save of edited blocks writes all rows. By default, the editor clears bit 4.
+A [project setting](project-configuration.md#tile-attributes) can keep this bit.
 
 | Attribute bits | Meaning |
 |---|---|
 | 0 to 2 | Palette |
 | 3 | Bank |
-| 4 | Unused |
+| 4 | Optional project flag |
 | 5 and 6 | Horizontal and vertical flip |
 | 7 | Priority |
 
-| Tile position | Normal bank and offset | Bank 0 first |
-|---|---|---|
-| `$000–07f` | `$0:00–7f` | `$0:00–7f` |
-| `$080–0ff` | `$1:00–7f` | `$1:00–7f` |
-| `$100–17f` | `$1:80–ff` | `$0:80–ff` |
-| `$180–1ff` | `$0:80–ff` | `$1:80–ff` |
+| Tile position | A-C-D-B | A-C-B-D | A-B-C-D |
+|---|---|---|---|
+| `$000–07f` | `$0:00–7f` | `$0:00–7f` | `$0:00–7f` |
+| `$080–0ff` | `$1:00–7f` | `$1:00–7f` | `$0:80–ff` |
+| `$100–17f` | `$1:80–ff` | `$0:80–ff` | `$1:00–7f` |
+| `$180–1ff` | `$0:80–ff` | `$1:80–ff` | `$1:80–ff` |
 
 A change to the bank order changes the interpretation only.
 An attribute reference above `$100` enables **512 Tiles** automatically.

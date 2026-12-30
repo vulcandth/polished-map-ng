@@ -113,8 +113,13 @@ fn compound_resolution_is_shared_with_actual_loaders() {
     let detected = detect_map_format(&map, Some(root), Some("demo.extra")).unwrap();
     assert_eq!(detected.evidence()[0].path, preferred);
     assert_eq!(
-        AssetKind::Attributes.path(root, "demo.extra").unwrap(),
-        preferred
+        AssetKind::Attributes
+            .path(
+                &crate::asset_paths::ProjectRoot::new(root).unwrap(),
+                "demo.extra"
+            )
+            .unwrap(),
+        preferred.canonicalize().unwrap()
     );
     crate::attributed::BlocksetDocument::open_in_project(root, "demo.extra").unwrap();
     // An error in the preferred attribute file must stop the search even if the base file is

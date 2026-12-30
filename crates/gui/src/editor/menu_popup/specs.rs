@@ -73,6 +73,16 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                 ]
             }
         }
+        "VRAM Bank Order" => {
+            const {
+                &[
+                    Spec::new("A-C-D-B (Polished Crystal)", Radio, "", false)
+                        .mnemonic(egui::Key::Num1),
+                    Spec::new("A-C-B-D", Radio, "", false).mnemonic(egui::Key::Num2),
+                    Spec::new("A-B-C-D (Contiguous)", Radio, "", false).mnemonic(egui::Key::Num3),
+                ]
+            }
+        }
         "Map Scale" => {
             const {
                 &[
@@ -126,7 +136,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Tile Priority", Check, "", false).mnemonic(egui::Key::P),
                     Spec::new("256 Tiles", Check, "", true).mnemonic(egui::Key::T),
                     Spec::new("512 Tiles", Check, "", false).mnemonic(egui::Key::T),
-                    Spec::new("$0:80-FF Before $1:80-FF", Check, "", true).mnemonic(egui::Key::B),
+                    Spec::new("VRAM Bank Order", Submenu, "", true).mnemonic(egui::Key::B),
                     Spec::new("Roof Palettes", Submenu, "", true).mnemonic(egui::Key::F),
                     Spec::new("Auto-Load Events", Check, "", false).mnemonic(egui::Key::E),
                     Spec::new("Auto-Load Special Palettes", Check, "", false)

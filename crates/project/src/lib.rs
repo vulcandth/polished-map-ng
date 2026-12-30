@@ -51,6 +51,7 @@ pub mod attributed;
 mod blockset;
 pub mod codecs;
 mod collisions;
+mod config;
 mod discovery;
 mod error;
 mod events;

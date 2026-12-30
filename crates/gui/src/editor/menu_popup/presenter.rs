@@ -33,19 +33,33 @@ impl Menu<'_> {
         if let Self::Window(ui) = self {
             menu(ui, name, |ui| contents(&mut Menu::Window(ui)));
         } else {
-            self.collect(name, specs::group(name), contents);
+            self.collect(name, true, specs::group(name), contents);
         }
     }
 
     pub fn child(&mut self, name: &str, contents: impl FnOnce(&mut Menu<'_>)) {
+        self.child_enabled(true, name, contents);
+    }
+    pub fn child_enabled(
+        &mut self,
+        available: bool,
+        name: &str,
+        contents: impl FnOnce(&mut Menu<'_>),
+    ) {
         if let Self::Window(ui) = self {
-            submenu(ui, name, |ui| contents(&mut Menu::Window(ui)));
+            submenu(ui, available, name, |ui| contents(&mut Menu::Window(ui)));
         } else {
-            self.collect(name, specs::group(name), contents);
+            self.collect(name, available, specs::group(name), contents);
         }
     }
 
-    fn collect(&mut self, name: &str, rows: &[Spec<'_>], contents: impl FnOnce(&mut Menu<'_>)) {
+    fn collect(
+        &mut self,
+        name: &str,
+        available: bool,
+        rows: &[Spec<'_>],
+        contents: impl FnOnce(&mut Menu<'_>),
+    ) {
         let Self::System {
             ctx,
             items,
@@ -62,7 +76,7 @@ impl Menu<'_> {
         let row = specs.iter().find(|s| s.name == name);
         let mut branch = MenuItem {
             title: name.into(),
-            enabled: *enabled,
+            enabled: *enabled && available,
             divider: row.is_some_and(|s| s.divider),
             ..Default::default()
         };
@@ -72,7 +86,7 @@ impl Menu<'_> {
             specs: rows,
             items: &mut branch.children,
             selection: *selection,
-            enabled: *enabled,
+            enabled: *enabled && available,
         });
         items.push(branch);
     }
@@ -155,7 +169,7 @@ impl Menu<'_> {
                 }
             });
         } else {
-            self.collect("Open Recent", rows, |menu| {
+            self.collect("Open Recent", true, rows, |menu| {
                 for (index, row) in rows.iter().enumerate() {
                     if menu.record(row.name, true, false) {
                         chosen = Some(index);

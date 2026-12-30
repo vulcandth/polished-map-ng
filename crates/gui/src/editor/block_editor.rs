@@ -183,8 +183,12 @@ impl Editor {
                 dialog_host::heading(ui, &format!("Edit Block - {hint}"));
             }
             let expanded = form.occurrence.is_some();
+            let extra = form
+                .occurrence
+                .as_ref()
+                .map_or(0., |draft| draft.extra_height());
             let size = if expanded {
-                Vec2::new(477.0, 432.0)
+                Vec2::new(477.0, 432.0 + extra)
             } else {
                 Vec2::new(466.0, 304.0)
             };
@@ -339,7 +343,8 @@ impl Editor {
                     for (i, value) in values.iter_mut().enumerate() {
                         let x = if expanded { 313.0 } else { 300.0 }
                             + (i % 2) as f32 * (if expanded { 34.0 } else { 32.0 } + width);
-                        let y = if expanded { 279.0 } else { 144.0 } + (i / 2) as f32 * 26.0;
+                        let y =
+                            if expanded { 279.0 + extra } else { 144.0 } + (i / 2) as f32 * 26.0;
                         quadrant_icon(ui, rect(x, y, width, 22.0), i, true);
                         let response = ui.put(
                             rect(x, y, width, 22.0),
@@ -364,7 +369,7 @@ impl Editor {
                         .as_ref()
                         .map_or(&[][..], |loaded| loaded.collision_catalog.names());
                     for (i, value) in fields.iter_mut().enumerate() {
-                        let y = if expanded { 279.0 } else { 144.0 } + i as f32 * 26.0;
+                        let y = if expanded { 279.0 + extra } else { 144.0 } + i as f32 * 26.0;
                         let x = if expanded { 313.0 } else { 300.0 };
                         let width = if expanded { 154.0 } else { 156.0 };
                         let field = rect(x, y, width, 22.0);

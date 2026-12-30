@@ -43,8 +43,8 @@ struct Preferences {
     allow_256: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_512: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    bank0_first: Option<bool>,
+    #[serde(alias = "bank0_first", deserialize_with = "read_bank_order")]
+    bank_order: polished_map_core::attributed::BankOrder,
     drag_and_drop: bool,
     overworld_map_size: u16,
     meta128: bool,
@@ -126,9 +126,7 @@ impl Preferences {
             monochrome: false,
             allow_256: editor.allow_256,
             allow_512: Some(editor.allow_512),
-            bank0_first: Some(
-                editor.bank_order == polished_map_core::attributed::BankOrder::Bank0First,
-            ),
+            bank_order: editor.bank_order,
             drag_and_drop: editor.drag_and_drop,
             overworld_map_size: editor.overworld_map_size,
             meta128: editor.meta128,
@@ -162,11 +160,7 @@ impl Preferences {
         editor.allow_priority = self.allow_priority;
         editor.allow_256 = self.allow_256;
         editor.allow_512 = self.allow_512.unwrap_or(false);
-        editor.bank_order = if self.bank0_first.unwrap_or(false) {
-            polished_map_core::attributed::BankOrder::Bank0First
-        } else {
-            polished_map_core::attributed::BankOrder::Bank1First
-        };
+        editor.bank_order = self.bank_order;
         editor.drag_and_drop = self.drag_and_drop;
         editor.overworld_map_size = self.overworld_map_size;
         editor.meta128 = self.meta128;
@@ -380,11 +374,11 @@ mod tests {
             serde_json::json!({
                 "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
                 "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
-                "game_boy": true, "show_events": false, "show_warp_ids": false,
+                "layers":{"swaps":true,"overcast":false}, "game_boy": true, "show_events": false, "show_warp_ids": false,
                 "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
                 "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
                 "allow_priority": true,
-                "monochrome": false, "allow_256": true, "bank0_first": false, "allow_512": false,
+                "monochrome": false, "allow_256": true, "bank_order": "bank1_first", "allow_512": false,
                 "drag_and_drop": false,
                 "overworld_map_size": 4096, "meta128": false,
                 "show_priority": false,
@@ -612,5 +606,41 @@ mod tests {
         eframe::App::save(&mut editor, &mut storage);
         let next = restore(&storage);
         assert_eq!(next.state().recent_maps, recent_maps::RecentMaps::default());
+    }
+}
+
+fn read_bank_order<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<polished_map_core::attributed::BankOrder, D::Error> {
+    use polished_map_core::attributed::BankOrder;
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Order(BankOrder),
+        Legacy(Option<bool>),
+    }
+    Ok(match Stored::deserialize(deserializer)? {
+        Stored::Order(order) => order,
+        Stored::Legacy(Some(true)) => BankOrder::Bank0First,
+        Stored::Legacy(_) => BankOrder::Bank1First,
+    })
+}
+#[test]
+fn previous_bank_settings_and_contiguous_order_round_trip() {
+    use polished_map_core::attributed::BankOrder;
+    for (record, expected) in [
+        (r#"{"bank0_first":true}"#, BankOrder::Bank0First),
+        (r#"{"bank0_first":false}"#, BankOrder::Bank1First),
+        (r#"{"bank_order":"contiguous"}"#, BankOrder::Contiguous),
+    ] {
+        let prefs: Preferences = serde_json::from_str(record).unwrap();
+        assert_eq!(prefs.bank_order, expected);
+        let json = serde_json::to_string(&prefs).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Preferences>(&json)
+                .unwrap()
+                .bank_order,
+            expected
+        );
     }
 }

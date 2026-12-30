@@ -214,7 +214,13 @@ pub fn try_find_project_root(map: &Path) -> Result<Option<PathBuf>, ProjectError
             .join(map)
     };
     for ancestor in absolute.ancestors().skip(1) {
-        for marker in ["Makefile", "makefile", "main.asm", "layout.link"] {
+        for marker in [
+            "Makefile",
+            "makefile",
+            "main.asm",
+            "layout.link",
+            crate::config::NAME,
+        ] {
             if is_file(&ancestor.join(marker))? {
                 return Ok(Some(ancestor.into()));
             }
@@ -370,7 +376,7 @@ fn collect_asset_evidence(
     evidence: &mut Vec<FormatEvidence>,
 ) -> Result<(), ProjectError> {
     let evidence_path = |kind: AssetKind| -> Result<_, ProjectError> {
-        let Some(path) = kind.existing(project.path(), tileset)? else {
+        let Some(path) = kind.existing(project, tileset)? else {
             return Ok(None);
         };
         project.resolve(&path)?;

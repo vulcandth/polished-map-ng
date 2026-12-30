@@ -38,7 +38,7 @@ impl TileSources {
         platform: PngPlatform,
         format: ProjectFormat,
     ) -> Result<Self, ProjectError> {
-        let directory = graphics_directory(project.path(), name, format)?;
+        let directory = graphics_directory(project, name, format)?;
         let (prefix, suffix) = name
             .split_once('.')
             .map(|(_, s)| s.split_once(',').unwrap_or((s, "")))

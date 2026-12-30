@@ -80,10 +80,14 @@ pub(crate) fn graphics_path(directory: &Path, name: &str) -> Result<PathBuf, Pro
 /// Search for the selected asset in the preferred directory for the format first. Then try the
 /// other graphics directory.
 pub(crate) fn graphics_directory(
-    root: &Path,
+    project: &crate::asset_paths::ProjectRoot,
     name: &str,
     format: crate::ProjectFormat,
 ) -> Result<PathBuf, ProjectError> {
+    let root = project.path();
+    if let Some(directory) = &project.config().paths.graphics {
+        return Ok(root.join(directory));
+    }
     let directories = match format {
         crate::ProjectFormat::Master => [root.join("MAPDATA"), root.join("gfx/tilesets")],
         crate::ProjectFormat::PlusPlus => [root.join("gfx/tilesets"), root.join("MAPDATA")],
@@ -101,7 +105,10 @@ pub(crate) fn graphics_directory(
     }
 }
 
-pub(crate) fn palette_map_path(root: &Path, tileset: &str) -> Result<PathBuf, ProjectError> {
+pub(crate) fn palette_map_path(
+    root: &crate::asset_paths::ProjectRoot,
+    tileset: &str,
+) -> Result<PathBuf, ProjectError> {
     crate::asset_paths::AssetKind::PaletteMap.path(root, tileset)
 }
 

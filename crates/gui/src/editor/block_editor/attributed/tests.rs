@@ -261,8 +261,12 @@ fn attributes_collisions_cancel_accept_and_save_use_shared_block_dialog() {
 }
 
 #[test]
-fn pick_high_bank_tile_reveals_selection_and_mirrors_brush_in_both_orders() {
-    for order in [BankOrder::Bank1First, BankOrder::Bank0First] {
+fn pick_high_bank_tile_reveals_selection_and_mirrors_brush_in_all_orders() {
+    for order in [
+        BankOrder::Bank1First,
+        BankOrder::Bank0First,
+        BankOrder::Contiguous,
+    ] {
         let (_dir, mut h) = fixture();
         let ctx = h.ctx.clone();
         h.state_mut()
@@ -592,4 +596,38 @@ fn rendered_block_atlas_preserves_palette_bank_flips_and_roof_pixels() {
         &image.get_pixel(roof.x as u32 + 12, roof.y as u32 + 12).0[..3],
         &colors[0]
     );
+}
+
+#[test]
+fn custom_bit_is_opt_in_and_a_brush_can_change_it_independently() {
+    for enabled in [false, true] {
+        let (_temp, mut h) = crate::editor::attributed_assets::tests::configured_fixture(enabled);
+        crate::editor::block_workflow_tests::open_block(&mut h, 0);
+        assert_eq!(h.query_by_label("Custom bit 4").is_some(), enabled);
+        if !enabled {
+            continue;
+        }
+        let custom = h.get_by_label("Custom bit 4");
+        assert!(custom.rect().bottom() < h.get_by_label("Collision top left").rect().top());
+        custom.click();
+        h.run();
+        h.get_by_label("Block tile 0, 0").click();
+        h.run();
+        h.get_by_label("Custom bit 4").click();
+        h.run();
+        h.get_by_label("Block tile 1, 0").click();
+        h.run();
+        h.get_by_label("OK").click();
+        h.run();
+        assert!(blocks(&h).block(0).unwrap()[0].custom_bit4());
+        assert!(!blocks(&h).block(0).unwrap()[1].custom_bit4());
+        crate::editor::block_workflow_tests::open_block(&mut h, 0);
+        h.get_by_label("X flip").click();
+        h.run();
+        h.get_by_label("Block tile 0, 0").click();
+        h.run();
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(blocks(&h).attributes()[0][0], 0x30);
+    }
 }

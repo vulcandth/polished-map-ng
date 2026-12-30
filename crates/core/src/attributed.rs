@@ -30,8 +30,8 @@ mod graphics;
 pub use crate::event_catalog::{EVENT_KINDS, event_kind_from_macro};
 pub use graphics::{Graphics, RawTileCommand, RawTileSnapshot, RawTileset};
 
-/// Sequence of the upper halves of the two VRAM banks. The two sequences start with `$0:00–7f`
-/// and then `$1:00–7f`.
+/// Sequence of four 128-tile groups in a graphics sheet.
+/// A and B are the two halves of bank 0. C and D are the two halves of bank 1.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BankOrder {
@@ -40,6 +40,8 @@ pub enum BankOrder {
     Bank1First,
     /// This order gives positions `0x100–0x17f` to bank 0.
     Bank0First,
+    /// Store bank 0 first, then all of bank 1.
+    Contiguous,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -65,7 +67,7 @@ pub enum Error {
     Palette(u8),
 }
 
-/// A tile reference at one position in a block. The original reader and writer clear bit 4.
+/// A tile reference at one position in a block. Custom bit 4 has no effect on graphics.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TileReference {
     offset: u8,
@@ -93,10 +95,11 @@ impl TileReference {
     // The original brush can step outside 0–511. Use the signed `Tile::bank_offset`
     // calculation. A remainder modulo 512 gives different results.
     fn from_brush_index(index: i32, order: BankOrder) -> Self {
-        let offset = (index & 0x7f) as u8 | if index >= 0x100 { 0x80 } else { 0 };
-        let bank1 = match order {
-            BankOrder::Bank0First => index & 0xff >= 0x80,
-            BankOrder::Bank1First => (0x80..0x180).contains(&index),
+        let upper = (index & 0x7f) as u8 | if index >= 0x100 { 0x80 } else { 0 };
+        let (offset, bank1) = match order {
+            BankOrder::Contiguous => (index as u8, index >= 256),
+            BankOrder::Bank0First => (upper, index & 0xff >= 0x80),
+            BankOrder::Bank1First => (upper, (0x80..0x180).contains(&index)),
         };
         Self::from_bytes(offset, if bank1 { 8 } else { 0 })
     }
@@ -104,7 +107,11 @@ impl TileReference {
     pub fn offset(self) -> u8 {
         self.offset
     }
-    /// Stored attribute byte. Bit 4 is always clear.
+    /// True if the project uses bit 4 and this occurrence has the bit set.
+    pub fn custom_bit4(self) -> bool {
+        self.attribute & 0x10 != 0
+    }
+    /// Stored attribute byte.
     pub fn attribute(self) -> u8 {
         self.attribute
     }
@@ -132,6 +139,7 @@ impl TileReference {
     pub fn index(self, order: BankOrder) -> u16 {
         let offset = u16::from(self.offset);
         match order {
+            BankOrder::Contiguous => offset + if self.bank1() { 256 } else { 0 },
             BankOrder::Bank0First => {
                 offset + if self.bank1() { 0x80 } else { 0 } + if offset >= 0x80 { 0x80 } else { 0 }
             }
@@ -155,6 +163,7 @@ impl TileReference {
 pub struct AttributeBlockset {
     offsets: Blockset,
     attributes: Vec<[u8; 16]>,
+    custom_bit4: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -162,7 +171,7 @@ pub struct AttributeBlockset {
 /// Block operations that keep offsets, attributes and collisions in the same order. Use
 /// [`AttributeBlockset::apply`] or [`AttributeBlockset::apply_batch`].
 pub enum AttributeCommand {
-    /// Replace all 16 tile references. The operation clears bit 4 in each attribute.
+    /// Replace all 16 tile references. Only configured projects keep bit 4.
     Set {
         /// Destination block ID.
         block: u8,
@@ -229,18 +238,41 @@ impl AttributeBlockset {
     /// Read complete rows of attributes. Missing rows at the end get zero attributes. A
     /// partial row or a row beyond the block count causes an error.
     pub fn from_bytes(offsets: &[u8], attributes: &[u8]) -> Result<Self, Error> {
+        Self::from_project_bytes(offsets, attributes, false)
+    }
+    /// Decode complete attribute rows. Enable custom bit 4 only for projects that use it.
+    ///
+    /// # Errors
+    /// Invalid offsets, partial rows and extra rows cause an error.
+    pub fn from_project_bytes(
+        offsets: &[u8],
+        attributes: &[u8],
+        custom_bit4: bool,
+    ) -> Result<Self, Error> {
         let offsets = Blockset::from_bytes(offsets)?;
         if !attributes.len().is_multiple_of(16) || attributes.len() > offsets.blocks().len() * 16 {
             return Err(Error::AttributeLength);
         }
         let mut rows = vec![[0; 16]; offsets.blocks().len()];
         for (row, source) in rows.iter_mut().zip(attributes.as_chunks::<16>().0) {
-            *row = source.map(|a| a & 0xef);
+            *row = Self::normalize(*source, custom_bit4);
         }
         Ok(Self {
             offsets,
             attributes: rows,
+            custom_bit4,
         })
+    }
+    fn normalize(attributes: [u8; 16], custom_bit4: bool) -> [u8; 16] {
+        if custom_bit4 {
+            attributes
+        } else {
+            attributes.map(|a| a & 0xef)
+        }
+    }
+    /// True if the blockset keeps and permits changes to bit 4.
+    pub fn supports_bit4(&self) -> bool {
+        self.custom_bit4
     }
     /// Read-only block offsets and collisions. Changes must keep the attribute rows in order.
     pub fn offsets(&self) -> &Blockset {
@@ -250,7 +282,7 @@ impl AttributeBlockset {
     pub fn attributes(&self) -> &[[u8; 16]] {
         &self.attributes
     }
-    /// Write complete rows in block order with bit 4 clear.
+    /// Write complete rows in block order. Keep custom bits only for configured projects.
     pub fn attribute_bytes(&self) -> Vec<u8> {
         self.attributes.iter().flatten().copied().collect()
     }
@@ -276,8 +308,9 @@ impl AttributeBlockset {
     /// Returns a blockset index error if `id` is not loaded.
     pub fn block(&self, id: u8) -> Result<[TileReference; 16], Error> {
         let offsets = self.offsets.block(id)?;
-        Ok(std::array::from_fn(|i| {
-            TileReference::from_bytes(offsets[i], self.attributes[usize::from(id)][i])
+        Ok(std::array::from_fn(|i| TileReference {
+            offset: offsets[i],
+            attribute: self.attributes[usize::from(id)][i],
         }))
     }
     /// Test for an index above `0x100`. An index of `0x100` does not enable 512 tiles. The
@@ -308,6 +341,18 @@ impl AttributeBlockset {
     }
     /// Validate the full command before a change to the blockset.
     pub fn apply(&mut self, command: &AttributeCommand) -> Result<(), Error> {
+        self.apply_with_brush_bit(command, None)
+    }
+    /// Apply one command. For a paint command, an explicit brush value changes custom bit 4.
+    /// An omitted value keeps each destination bit. Other commands use the normal codec.
+    ///
+    /// # Errors
+    /// The validation rules of [`Self::apply`] apply to this operation.
+    pub fn apply_with_brush_bit(
+        &mut self,
+        command: &AttributeCommand,
+        bit4: Option<bool>,
+    ) -> Result<(), Error> {
         match command {
             AttributeCommand::Set {
                 block,
@@ -318,7 +363,8 @@ impl AttributeBlockset {
                     block: *block,
                     tiles: *offsets,
                 })?;
-                self.attributes[usize::from(*block)] = attributes.map(|a| a & 0xef);
+                self.attributes[usize::from(*block)] =
+                    Self::normalize(*attributes, self.custom_bit4);
             }
             AttributeCommand::Copy { from, to } => {
                 self.offsets.apply(&BlockCommand::Copy {
@@ -373,7 +419,10 @@ impl AttributeBlockset {
                         );
                         let slot = usize::from(y * 4 + x);
                         offsets[slot] = reference.offset();
+                        let custom =
+                            self.custom_bit4 && bit4.unwrap_or(attributes[slot] & 0x10 != 0);
                         attributes[slot] = reference.attribute()
+                            | if custom { 0x10 } else { 0 }
                             | palette
                             | if *x_flip { 0x20 } else { 0 }
                             | if *y_flip { 0x40 } else { 0 }

@@ -73,9 +73,9 @@ impl PaletteSwaps {
             return Ok(None);
         };
         let files = Files::read(root, &rows)?;
-        let normal = files.compile(&rows, group, false)?;
+        let normal = files.compile(&rows, group, false, root.config())?;
         let overcast = if files.clouds.is_some() && files.cloud_roofs.is_some() {
-            Some(files.compile(&rows, group, true)?)
+            Some(files.compile(&rows, group, true, root.config())?)
         } else {
             None
         };
@@ -224,7 +224,12 @@ impl Files {
         };
         let bg = |path| parse_rgb_palettes(&read(path)?);
         let roofs = |path| parse_rgb_colors(&read(path)?);
-        let normal = bg("gfx/tilesets/bg_tiles.pal")?;
+        let normal = bg(root
+            .config()
+            .paths
+            .background
+            .as_deref()
+            .unwrap_or("gfx/tilesets/bg_tiles.pal"))?;
         let cloudy = "gfx/tilesets/bg_tiles_overcast.pal";
         let roof_cloudy = "gfx/tilesets/roofs_overcast.pal";
         let clouds = root
@@ -256,7 +261,13 @@ impl Files {
                     }
                 }
             }
-            roofs("gfx/tilesets/roofs.pal")?
+            roofs(
+                root.config()
+                    .paths
+                    .roofs
+                    .as_deref()
+                    .unwrap_or("gfx/tilesets/roofs.pal"),
+            )?
         } else {
             Vec::new()
         };
@@ -307,16 +318,35 @@ impl Files {
         rows: &[Row<'_>],
         group: usize,
         cloudy: bool,
+        config: &crate::config::Config,
     ) -> Result<[PalettePreview; 4], String> {
         let mut result = std::array::from_fn(|_| PalettePreview::default());
         for (time, preview) in result.iter_mut().enumerate() {
+            let set = [
+                PaletteSet::Morn,
+                PaletteSet::Day,
+                PaletteSet::Nite,
+                PaletteSet::Custom,
+            ][time];
+            let index = |sets: &[PaletteSet]| {
+                sets.iter()
+                    .position(|&s| s == set)
+                    .ok_or_else(|| format!("No palette swap table for {set:?}"))
+            };
+            let background = config
+                .background_sets
+                .as_deref()
+                .map(index)
+                .transpose()?
+                .unwrap_or(time);
+            let roof_sets = config.roof_sets.as_deref();
             let bg = if cloudy {
                 self.clouds.as_ref().ok_or("Missing overcast palettes")?
             } else {
                 &self.normal
             };
             let mut base: [Palette; 8] = bg
-                .get(time * 8..time * 8 + 8)
+                .get(background * 8..background * 8 + 8)
                 .and_then(|p| p.try_into().ok())
                 .ok_or("Incomplete background palettes")?;
             let roof = |id: usize| -> Result<_, String> {
@@ -325,9 +355,13 @@ impl Files {
                 } else {
                     &self.roofs
                 };
+                let period = roof_sets
+                    .map(index)
+                    .transpose()?
+                    .unwrap_or_else(|| time.saturating_sub(1));
                 let start = id
-                    .checked_mul(6)
-                    .and_then(|v| v.checked_add(time.saturating_sub(1) * 2))
+                    .checked_mul(roof_sets.map_or(3, <[_]>::len) * 2)
+                    .and_then(|v| v.checked_add(period * 2))
                     .ok_or("Invalid roof group")?;
                 Ok((
                     *table.get(start).ok_or("Missing roof color")?,
@@ -347,7 +381,7 @@ impl Files {
                     return Ok(SwapColor::Keep);
                 }
                 if let Some(index) = slot(name) {
-                    return Ok(SwapColor::Full(bg[time * 8 + usize::from(index)]));
+                    return Ok(SwapColor::Full(bg[background * 8 + usize::from(index)]));
                 }
                 if let Some(map) = name.strip_prefix("GROUP_") {
                     let (light, dark) = roof(

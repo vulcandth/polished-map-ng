@@ -93,9 +93,9 @@ impl BlocksetDocument {
         let project = ProjectRoot::new(root)?;
         Self::load(
             Some(&project),
-            &AssetKind::ClassicBlocks.path(project.path(), tileset)?,
+            &AssetKind::ClassicBlocks.path(&project, tileset)?,
             AssetKind::Collisions
-                .existing(project.path(), tileset)?
+                .existing(&project, tileset)?
                 .as_deref(),
         )
     }

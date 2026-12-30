@@ -45,7 +45,10 @@ mod tests {
     fn adjacent_assets_use_the_selected_share_for_both_wsl_spellings() {
         for (a, b) in [("wsl$", "wsl.localhost"), ("wsl.localhost", "WSL$")] {
             for prefix in [r"\\", r"\\?\UNC\"] {
-                let root = ProjectRoot(format!(r"{prefix}{a}\Ubuntu\home\user\my project").into());
+                let root = ProjectRoot(
+                    format!(r"{prefix}{a}\Ubuntu\home\user\my project").into(),
+                    Default::default(),
+                );
                 let map = format!(r"{prefix}{b}\Ubuntu\home\user\my project\maps\Town.blk");
                 for ext in ["pal", "asm"] {
                     let candidate = root.adjacent_asset(Path::new(&map), ext);

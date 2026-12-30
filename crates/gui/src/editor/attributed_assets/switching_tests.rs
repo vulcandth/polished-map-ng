@@ -336,13 +336,10 @@ fn mode_options_are_profile_specific_reload_guarded_and_bank_order_only_redraws(
         assert!(h.get_by_label(label).accesskit_node().is_disabled());
     }
     assert!(
-        h.get_by_label("$0:80-FF Before $1:80-FF")
+        !h.get_by_label("VRAM Bank Order")
             .accesskit_node()
             .is_disabled()
     );
-    h.key_press(egui::Key::B);
-    h.run();
-    assert_eq!(h.state().bank_order, BankOrder::Bank1First);
     h.key_press(egui::Key::Escape);
     h.run();
     menu(&mut h, "Options", "512 Tiles");
@@ -363,7 +360,7 @@ fn mode_options_are_profile_specific_reload_guarded_and_bank_order_only_redraws(
             attributes: [0; 16],
         }])
         .unwrap();
-    for (id, hue) in [(256, 1), (384, 2)] {
+    for (id, hue) in [(128, 3), (256, 1), (384, 2)] {
         a.tiles
             .apply_batch(&[RawTileCommand::Set {
                 tile: id,
@@ -379,11 +376,17 @@ fn mode_options_are_profile_specific_reload_guarded_and_bank_order_only_redraws(
         a.blocks.blockset().attribute_bytes(),
         a.palettes.content_hash(),
     );
-    for (order, hue) in [(BankOrder::Bank0First, 1), (BankOrder::Bank1First, 2)] {
+    for (order, hue, label) in [
+        (BankOrder::Bank0First, 1, "A-C-B-D"),
+        (BankOrder::Contiguous, 3, "A-B-C-D (Contiguous)"),
+        (BankOrder::Bank1First, 2, "A-C-D-B (Polished Crystal)"),
+    ] {
         // The B shortcut must activate the same menu item as a click.
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::O);
         h.run();
         h.key_press(egui::Key::B);
+        h.run();
+        h.get_by_label(label).click();
         h.run();
         assert!(h.state().error.is_none(), "{:?}", h.state().error);
         assert_eq!(h.state().bank_order, order);

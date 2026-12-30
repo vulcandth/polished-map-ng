@@ -14,7 +14,7 @@ mod wsl;
 /// Resolve the project root before any asset search. Use only the checked physical path for a
 /// save.
 #[derive(Clone, Debug)]
-pub(crate) struct ProjectRoot(PathBuf);
+pub(crate) struct ProjectRoot(PathBuf, std::sync::Arc<crate::config::Config>);
 
 impl ProjectRoot {
     pub(crate) fn new(root: &Path) -> Result<Self, ProjectError> {
@@ -25,7 +25,13 @@ impl ProjectRoot {
                 message: "project root must be a directory".into(),
             });
         }
-        Ok(Self(root))
+        let mut project = Self(root, Default::default());
+        project.1 = crate::config::Config::read(&project)?.into();
+        Ok(project)
+    }
+
+    pub(crate) fn config(&self) -> &crate::config::Config {
+        &self.1
     }
 
     /// For a map without project markers, search the physical directory of the selected map.
@@ -37,6 +43,7 @@ impl ProjectRoot {
                     .parent()
                     .ok_or(ProjectError::DestinationRequired)?
                     .to_owned(),
+                Default::default(),
             )),
         }
     }
@@ -142,7 +149,18 @@ pub(crate) enum AssetKind {
 }
 
 impl AssetKind {
-    fn candidates(self, root: &Path, tileset: &str) -> Vec<PathBuf> {
+    fn candidates(self, project: &ProjectRoot, tileset: &str) -> Vec<PathBuf> {
+        let root = project.path();
+        let paths = &project.config().paths;
+        let template = match self {
+            Self::ClassicBlocks | Self::AttributedBlocks => &paths.blocks,
+            Self::Attributes => &paths.attributes,
+            Self::PaletteMap => &paths.palette_map,
+            Self::Collisions => &paths.collisions,
+        };
+        if let Some(template) = template {
+            return vec![root.join(template.replace("{tileset}", tileset))];
+        }
         std::iter::once(tileset)
             .chain(tileset.split_once('.').map(|(base, _)| base))
             .flat_map(|name| match self {
@@ -182,10 +200,10 @@ impl AssetKind {
 
     pub(crate) fn existing(
         self,
-        root: &Path,
+        root: &ProjectRoot,
         tileset: &str,
     ) -> Result<Option<PathBuf>, ProjectError> {
-        crate::graphics::validate_tileset(root, tileset)?;
+        crate::graphics::validate_tileset(root.path(), tileset)?;
         for path in self.candidates(root, tileset) {
             if is_file(&path)? {
                 return Ok(Some(path));
@@ -194,7 +212,7 @@ impl AssetKind {
         Ok(None)
     }
 
-    pub(crate) fn path(self, root: &Path, tileset: &str) -> Result<PathBuf, ProjectError> {
+    pub(crate) fn path(self, root: &ProjectRoot, tileset: &str) -> Result<PathBuf, ProjectError> {
         Ok(self.existing(root, tileset)?.unwrap_or_else(|| {
             // Each asset type has at least one candidate. If none exists, use the final Config
             // path as the output.

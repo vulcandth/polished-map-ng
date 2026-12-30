@@ -397,3 +397,78 @@ fn real_graphics_edit_save_reopen_preserves_rendering_and_roofs() {
     }
     assert_eq!(roofs, 6);
 }
+
+#[test]
+fn configured_attributes_and_contiguous_tiles_survive_png_save_and_reopen() {
+    use polished_map_core::attributed::{AttributeCommand, TileReference};
+    use polished_map_project::attributed::BlocksetDocument;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(
+        root.join("polished-map.cfg"),
+        br#"{
+        "version":1,"tile_attribute_bit4":true,
+        "paths":{"attributes":"{tileset}.attr.bin","blocks":"{tileset}.offset.bin"}
+    }"#,
+    )
+    .unwrap();
+    let order = BankOrder::Contiguous;
+    let ids = [0, 127, 128, 255, 256, 383, 384, 511];
+    let refs = ids.map(|id| TileReference::from_index(id, order).unwrap());
+    let offsets = std::array::from_fn::<_, 16, _>(|i| refs[i % 8].offset());
+    let attrs = std::array::from_fn::<_, 16, _>(|i| {
+        refs[i % 8].attribute() | if i % 2 == 0 { 0x10 } else { 0 }
+    });
+    let path = root.join("demo.attr.bin");
+    fs::write(&path, attrs).unwrap();
+    fs::write(root.join("demo.offset.bin"), offsets).unwrap();
+    let mut blocks = BlocksetDocument::open_in_project(root, "demo").unwrap();
+    let mut changed = attrs;
+    changed[1] |= 0x10;
+    changed[10] |= 0x20;
+    blocks
+        .blockset_mut()
+        .apply(&AttributeCommand::Set {
+            block: 0,
+            offsets,
+            attributes: changed,
+        })
+        .unwrap();
+    blocks.save().unwrap();
+    let blocks = BlocksetDocument::open_in_project(root, "demo").unwrap();
+    assert_eq!(blocks.blockset().attribute_bytes(), changed);
+    component(root, "demo", 512, 0);
+    let mut sheet = TilesetDocument::open_in_project(root, "demo", PngPlatform::Unix).unwrap();
+    for (i, tile) in ids.into_iter().enumerate() {
+        sheet
+            .apply_batch(&[C::Paint {
+                tile,
+                points: vec![Point { x: 0, y: 0 }],
+                hue: (i % 3 + 1) as u8,
+            }])
+            .unwrap();
+    }
+    sheet.save(blocks.blockset(), order).unwrap();
+    let sheet = TilesetDocument::open_in_project(root, "demo", PngPlatform::Unix).unwrap();
+    let graphics = sheet.graphics(
+        blocks.blockset(),
+        [[[0; 3], [1; 3], [2; 3], [3; 3]]; 8],
+        order,
+    );
+    let raster = graphics.render_block(0).unwrap();
+    for (i, tile) in ids.into_iter().enumerate() {
+        let expected = (i % 3 + 1) as u8;
+        assert_eq!(sheet.model().tiles()[tile as usize].hues()[0], expected);
+        let pixel = 3 * ((i / 4) * 32 * 8 + (i % 4) * 8);
+        assert_eq!(raster.pixels[pixel], expected);
+    }
+    assert_eq!(fs::read(path).unwrap(), changed);
+    fs::write(root.join("polished-map.cfg"),br#"{"version":1,"paths":{"attributes":"{tileset}.attr.bin","blocks":"{tileset}.offset.bin"}}"#).unwrap();
+    assert_eq!(
+        BlocksetDocument::open_in_project(root, "demo")
+            .unwrap()
+            .blockset()
+            .attribute_bytes(),
+        changed.map(|a| a & 0xef)
+    );
+}

@@ -7,6 +7,7 @@
 | Download, install or update | [Installation](../INSTALL.md) |
 | Open a map, edit assets and save files | [Editing guide](usage.md) |
 | Find a command or keyboard shortcut | [Menus and shortcuts](menus.md) |
+| Set project paths, palette order and custom attributes | [Project configuration](project-configuration.md) |
 | Read or reset settings | [Preferences](preferences.md) |
 | Use the editor data without a window | [Experimental command line](cli.md) |
 

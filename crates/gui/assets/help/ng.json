@@ -773,7 +773,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "$0:80-FF Before $1:80-FF:",
+        "text": "VRAM Bank Order:",
         "bold": true,
         "italic": false,
         "mono": false,
@@ -781,7 +781,7 @@
         "link": null
       },
       {
-        "text": " The first 128 tiles in the tileset graphic load into $0:00-7F. The next 128 load into $1:00-7F. The next 128 load into $1:80-FF. The last 128 load into $0:80-FF. Polished Crystal uses this sequence. This option puts $0:80-FF before $1:80-FF.",
+        "text": " A and B are the two halves of bank 0. C and D are the two halves of bank 1. Each group has 128 tiles. Polished Crystal uses A-C-D-B. Select A-C-B-D to put B before D. Select A-B-C-D for two complete banks in sequence. The selection does not change the files.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -2000,6 +2000,19 @@
     "spans": [
       {
         "text": "For attributed assets, the block editor controls the palette, flips and priority of each tile in a block. A palette selection in the tileset editor changes only the preview.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "If the project enables Custom bit 4, a dash in the checkbox keeps each tile flag. Check or clear the box to change the flag on the tiles that you paint.",
         "bold": false,
         "italic": false,
         "mono": false,
