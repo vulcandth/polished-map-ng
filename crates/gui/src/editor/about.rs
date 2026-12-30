@@ -3,11 +3,7 @@
 use super::*;
 
 const TITLE: &str = "About Polished Map NG";
-const SUBJECT: &str = concat!(
-    "Polished Map NG ",
-    env!("CARGO_PKG_VERSION"),
-    " — development"
-);
+const SUBJECT: &str = identity::ABOUT;
 const MESSAGE: &str = concat!(
     "Rust port of Polished Map 4.7.1 and Polished Map++ 2.7.1 by Rangi42.\n",
     "Original: Copyright © 2021 Rangi.\n",

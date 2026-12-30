@@ -105,7 +105,7 @@ impl Default for Editor {
             pending_document: None,
             discard_windows_buttons: cfg!(target_os = "windows"),
             exit_approved: false,
-            status: "Open a map to begin. Polished Map NG development build.".into(),
+            status: identity::WELCOME.into(),
         }
     }
 }

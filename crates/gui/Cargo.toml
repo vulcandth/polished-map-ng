@@ -33,7 +33,7 @@ tempfile.workspace = true
 rfd.workspace = true
 arboard.workspace = true
 dark-light = "3.0.0"
-polished-map-platform = { version = "0.1.0", path = "../platform" }
+polished-map-platform.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true

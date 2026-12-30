@@ -7,10 +7,11 @@ use std::{
     process::{Command as Process, Stdio},
 };
 
-const API: &str = "https://api.github.com/repos/vulcandth/polished-map-ng/releases";
+use identity::{DEV_COMMIT as COMMIT, VERSION};
+
+const DEVELOPMENT_API: &str = "https://api.github.com/repos/vulcandth/polished-map-ng/releases";
+const STABLE_API: &str = "https://api.github.com/repos/vulcandth/polished-map-ng/releases/latest";
 const RELEASES: &str = "https://github.com/vulcandth/polished-map-ng/releases";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-const COMMIT: Option<&str> = option_env!("POLISHED_MAP_DEV_COMMIT");
 const TITLE: &str = "Check for Updates";
 const MAX_ARCHIVE: usize = 128 * 1024 * 1024;
 
@@ -52,13 +53,14 @@ fn safe_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
 }
 fn version(tag: &str) -> Option<[u32; 3]> {
-    let mut parts = tag.trim_start_matches('v').split('.');
+    let number = tag.strip_prefix('v').unwrap_or(tag);
+    let mut parts = number.split('.');
     let triple = [
         parts.next()?.parse().ok()?,
         parts.next()?.parse().ok()?,
         parts.next()?.parse().ok()?,
     ];
-    parts.next().is_none().then_some(triple)
+    (number == format!("{}.{}.{}", triple[0], triple[1], triple[2])).then_some(triple)
 }
 struct Report {
     text: String,
@@ -67,13 +69,13 @@ struct Report {
 }
 
 fn select(bytes: &[u8], commit: Option<&str>, suffix: Option<&str>) -> Result<Report, String> {
-    let releases: Vec<Release> =
-        serde_json::from_slice(bytes).map_err(|_| "Invalid GitHub release response.")?;
-    let releases = releases
-        .into_iter()
-        .filter(|r| !r.draft && safe_name(&r.tag_name) && r.published_at.is_some());
+    let published = |r: &Release| !r.draft && safe_name(&r.tag_name) && r.published_at.is_some();
+    let invalid = "Invalid GitHub release response.";
     let latest = if commit.is_some() {
+        let releases: Vec<Release> = serde_json::from_slice(bytes).map_err(|_| invalid)?;
         releases
+            .into_iter()
+            .filter(published)
             .filter(|r| {
                 r.prerelease
                     && r.tag_name.starts_with("dev-")
@@ -83,9 +85,10 @@ fn select(bytes: &[u8], commit: Option<&str>, suffix: Option<&str>) -> Result<Re
             })
             .max_by(|a, b| a.published_at.cmp(&b.published_at))
     } else {
-        releases
-            .filter(|r| !r.prerelease && version(&r.tag_name).is_some())
-            .max_by_key(|r| version(&r.tag_name))
+        // The stable release can be older than the first page of development builds.
+        let release: Release = serde_json::from_slice(bytes).map_err(|_| invalid)?;
+        (published(&release) && !release.prerelease && version(&release.tag_name).is_some())
+            .then_some(release)
     }
     .ok_or("No published builds found for this channel.")?;
     let tag = latest.tag_name;
@@ -100,19 +103,23 @@ fn select(bytes: &[u8], commit: Option<&str>, suffix: Option<&str>) -> Result<Re
     } else {
         version(&tag) <= version(VERSION)
     };
-    let download = latest.assets.into_iter().find(|a| {
-        !current
-            && safe_name(&a.name)
-            && a.name.starts_with(if commit.is_some() {
-                "polished-map-ng-dev-"
+    let download = suffix.filter(|_| !current).and_then(|suffix| {
+        let stable_name = format!("polished-map-ng-{}-{suffix}", tag.trim_start_matches('v'));
+        latest.assets.into_iter().find(|a| {
+            let matches = if commit.is_some() {
+                a.name.starts_with("polished-map-ng-dev-")
+                    && a.name.ends_with(&format!("-{suffix}"))
             } else {
-                "polished-map-ng-"
-            })
-            && suffix.is_some_and(|s| a.name.ends_with(&format!("-{s}")))
-            && (1..=MAX_ARCHIVE).contains(&a.size)
-            && a.digest
-                .as_ref()
-                .is_some_and(|s| s.starts_with("sha256:") && s.len() == 71)
+                a.name == stable_name
+            };
+            matches
+                && safe_name(&a.name)
+                && (1..=MAX_ARCHIVE).contains(&a.size)
+                && a.digest
+                    .as_deref()
+                    .and_then(|s| s.strip_prefix("sha256:"))
+                    .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        })
     });
     let text = if current {
         "You’re up to date."
@@ -241,7 +248,12 @@ impl Updates {
         self.open = true;
         if self.worker.is_none() {
             self.start(ctx, "Checking GitHub Releases…", || {
-                let bytes = fetch(API, 4 * 1024 * 1024)?;
+                let api = if COMMIT.is_some() {
+                    DEVELOPMENT_API
+                } else {
+                    STABLE_API
+                };
+                let bytes = fetch(api, 4 * 1024 * 1024)?;
                 select(
                     &bytes,
                     COMMIT,
@@ -496,7 +508,7 @@ mod tests {
             {"tag_name":"dev-new","prerelease":true,"draft":false,"target_commitish":"aabbccdd","published_at":"2026-12-12","assets":assets},
             {"tag_name":"v1.0.0","prerelease":false,"draft":false,"target_commitish":"stable","published_at":"2026-12-11","assets":[]}
         ])).unwrap();
-        assert_eq!(select(&data, None, None).unwrap().tag, "v1.0.0");
+        assert!(select(&data, None, None).is_err());
         assert!(
             select(&data, Some("aabbccdd"), Some("windows-x64.zip"))
                 .unwrap()
@@ -517,6 +529,71 @@ mod tests {
             assert!(select(input, None, None).is_err());
         }
     }
+    #[test]
+    fn stable_updates_require_the_versioned_asset_for_this_target() {
+        let suffixes = [
+            "windows-x64.zip",
+            "macos-arm64.zip",
+            "macos-x64.zip",
+            "linux-x64.tar.gz",
+            "linux-x64.flatpak",
+        ];
+        let mut next = version(VERSION).unwrap();
+        next[2] += 1;
+        let newer = format!("{}.{}.{}", next[0], next[1], next[2]);
+        let asset = |name: String| {
+            serde_json::json!({
+                "name": name, "size": 3, "digest": format!("sha256:{:x}", Sha256::digest(b"abc"))
+            })
+        };
+        let mut assets = vec![
+            asset("polished-map-ng-dev-aabbccdd-windows-x64.zip".into()),
+            asset(format!("polished-map-ng-{VERSION}-windows-x64.zip")),
+        ];
+        assets.extend(suffixes.map(|s| asset(format!("polished-map-ng-{newer}-{s}"))));
+        let mut release = serde_json::json!({
+            "tag_name":format!("v{newer}"), "prerelease":false, "draft":false,
+            "target_commitish":"main", "published_at":"2026-12-30", "assets":assets
+        });
+        let check = |value: &serde_json::Value, suffix| {
+            select(&serde_json::to_vec(value).unwrap(), None, Some(suffix))
+        };
+        for suffix in suffixes {
+            let report = check(&release, suffix).unwrap();
+            assert_eq!(
+                report.download.unwrap().name,
+                format!("polished-map-ng-{newer}-{suffix}")
+            );
+        }
+        let windows = suffixes[0];
+        assert!(check(&release, "missing").unwrap().download.is_none());
+        for field in ["draft", "prerelease"] {
+            let mut rejected = release.clone();
+            rejected[field] = true.into();
+            assert!(check(&rejected, windows).is_err());
+        }
+        for invalid in [
+            "v1.0.0-rc.1",
+            "dev-1",
+            "vv2.0.0",
+            "v2.0",
+            "v02.0.0",
+            "v2.0.0.0",
+        ] {
+            let mut rejected = release.clone();
+            rejected["tag_name"] = invalid.into();
+            assert!(check(&rejected, windows).is_err());
+        }
+        release["assets"][2]["digest"] = format!("sha256:{}", "g".repeat(64)).into();
+        assert!(check(&release, windows).unwrap().download.is_none());
+        for tag in [VERSION, "v0.0.1"] {
+            release["tag_name"] = tag.into();
+            let report = check(&release, windows).unwrap();
+            assert_eq!(report.text, "You’re up to date.");
+            assert!(report.download.is_none());
+        }
+    }
+
     #[test]
     fn download_is_verified_and_never_clobbers() {
         let dir = tempfile::tempdir().unwrap();

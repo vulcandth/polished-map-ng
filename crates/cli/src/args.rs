@@ -6,8 +6,14 @@ use polished_map_project::PngPlatform;
 use serde_json::Value;
 use std::path::PathBuf;
 
+const VERSION: &str = if option_env!("POLISHED_MAP_DEV_COMMIT").is_some() {
+    concat!(env!("CARGO_PKG_VERSION"), "-dev")
+} else {
+    env!("CARGO_PKG_VERSION")
+};
+
 #[derive(Parser)]
-#[command(version, about = "Polished Map NG experimental headless editor")]
+#[command(name = "polished-map", version = VERSION, about = "Polished Map NG experimental headless editor")]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) action: Action,

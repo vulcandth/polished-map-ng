@@ -31,6 +31,7 @@ mod graphics_setup;
 mod help;
 mod history;
 mod icons;
+mod identity;
 mod map_buttons;
 mod map_labels;
 mod map_loading;
@@ -131,8 +132,7 @@ use polished_map_project::{
     prepare_blockset_save_as, prepare_collision_save_as,
 };
 
-/// Title of the development build before you open a map.
-pub const WINDOW_TITLE: &str = "Polished Map NG — development";
+pub use identity::WINDOW_TITLE;
 
 /// Map and graphics data for the current document or a proposed replacement.
 /// Attributed maps use `attributed_assets`. Classic maps use `blockset` and `tileset`.
