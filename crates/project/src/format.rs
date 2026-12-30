@@ -258,6 +258,18 @@ impl MapInspection {
     /// # Errors
     /// Returns an error for unsupported map names or unreadable project data.
     pub fn read(map: &Path, root: Option<&Path>) -> Result<Self, ProjectError> {
+        Self::read_target(map, root, None)
+    }
+
+    /// Inspect the intended map when a connection or warp uses shared block data.
+    ///
+    /// # Errors
+    /// Returns a discovery error if the project changed or the file association is invalid.
+    pub fn read_target(
+        map: &Path,
+        root: Option<&Path>,
+        target: Option<&crate::MapDestination>,
+    ) -> Result<Self, ProjectError> {
         let extension = map
             .extension()
             .and_then(|s| s.to_str())
@@ -278,7 +290,7 @@ impl MapInspection {
             map: map.into(),
             encoding,
             extension_format,
-            discovered: discover_context(map, root)?,
+            discovered: discover_context(map, root, target)?,
         })
     }
 

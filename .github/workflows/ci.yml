@@ -280,5 +280,6 @@ jobs:
       - run: cargo test -p polished-map-gui --locked --lib real_plusplus_ -- --ignored
       - run: cargo test -p polished-map-gui --locked --lib review_real_palette_warp_destinations -- --ignored
       - run: cargo test -p polished-map-gui --locked --lib pinned_projects -- --ignored
+      - run: cargo test -p polished-map-project --locked --test map_links -- --ignored
       - run: cargo test -p polished-map-project --locked --lib palette_swaps -- --ignored
       - run: cargo test -p polished-map-gui --locked --lib real_swap_preview -- --ignored

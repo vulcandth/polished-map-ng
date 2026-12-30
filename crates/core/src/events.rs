@@ -279,11 +279,11 @@ impl Event {
             d.suffix.as_deref().unwrap_or_default()
         )
     }
-    /// Get the destination map name and signed warp ID.
-    ///
-    /// Returns `None` for other event types or missing arguments. The parser reads the numeric
-    /// prefix of the ID. A symbolic ID gives zero.
-    pub fn warp_destination(&self) -> Option<(String, i32)> {
+    /// Get the original map constant before the filename conversion.
+    pub fn warp_constant(&self) -> Option<&str> {
+        self.warp_arguments().map(|(map, _)| map)
+    }
+    fn warp_arguments(&self) -> Option<(&str, &str)> {
         if !self.definition.kind.is_warp() {
             return None;
         }
@@ -293,9 +293,17 @@ impl Event {
         if self.definition.kind.id_before_map() {
             std::mem::swap(&mut map, &mut id);
         }
+        Some((map.split(';').next()?.trim(), id))
+    }
+    /// Get the destination map name and signed warp ID.
+    ///
+    /// Returns `None` for other event types or missing arguments. The parser reads the numeric
+    /// prefix of the ID. A symbolic ID gives zero.
+    pub fn warp_destination(&self) -> Option<(String, i32)> {
+        let (map, mut id) = self.warp_arguments()?;
         let mut name = String::new();
         let (mut letter, mut digit, mut digit_underscore) = (false, false, false);
-        for mut c in map.split(';').next()?.trim().chars() {
+        for mut c in map.chars() {
             if c != '_' {
                 if digit_underscore && c.is_ascii_digit() {
                     name.push('_');

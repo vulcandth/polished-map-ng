@@ -13,7 +13,7 @@ pub(super) enum DocumentAction {
     New,
     Open,
     OpenPath(PathBuf),
-    Warp(PathBuf),
+    Warp(polished_map_project::MapDestination),
     Close,
     Exit,
 }
@@ -190,6 +190,7 @@ impl Editor {
         // The original editor keeps colors and the selected set outside Tileset::clear.
         self.unloaded_palettes = self.palette_document().to_owned();
         self.loaded = None;
+        self.layers.reset();
         self.roof_choices_available = false;
         self.textures.clear();
         self.reset_block_input();
@@ -284,7 +285,7 @@ impl Editor {
             }
             DocumentAction::Close => "Close it anyway?".into(),
             DocumentAction::New => "Create a new map anyway?".into(),
-            DocumentAction::Warp(path) => format!("Warp to {} anyway?", basename(path)),
+            DocumentAction::Warp(path) => format!("Warp to {} anyway?", basename(path.path())),
             DocumentAction::Open | DocumentAction::OpenPath(_) => "Open another map anyway?".into(),
         };
         let message = format!(

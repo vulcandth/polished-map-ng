@@ -54,6 +54,15 @@ impl Editor {
         let map = loaded.document.map();
         let size = layout.block_size;
         let mut event_action = None;
+        let mut destination = None;
+        let settings = map_loading::LoadSettings {
+            graphics: self.graphics_options(),
+            bank_order: self.bank_order,
+            auto_events: self.event_ui.auto_load,
+        };
+        self.layers
+            .neighbors
+            .prepare(ui.ctx(), loaded, settings, self.layers.options.connections);
         let mut retained_scroll = pan.offset.unwrap_or(self.canvas_scroll);
         if transitioning {
             // egui uses the previous frame bounds for scroll physics. Apply a zoom or reset
@@ -122,6 +131,22 @@ impl Editor {
             let clip = ui.clip_rect();
             // Visit only rows and columns in the viewport, including the map margin.
             let origin = rect.min + Vec2::splat(geometry::MAP_MARGIN * size);
+            destination = self.layers.neighbors.show(
+                ui,
+                map_layers::Scene {
+                    map,
+                    origin,
+                    size,
+                    options: self.layers.options,
+                    set: loaded
+                        .palette_view()
+                        .map_or_else(Default::default, |p| p.selected()),
+                    order: self.bank_order,
+                    events: self.event_ui.mode || self.event_ui.show,
+                    warp_ids: self.event_ui.warp_ids,
+                    interact: !pan.handled && ui.is_enabled() && self.event_ui.drag.is_none(),
+                },
+            );
             let min_x = ((clip.left() - origin.x) / size).floor().max(0.0) as usize;
             let min_y = ((clip.top() - origin.y) / size).floor().max(0.0) as usize;
             let max_x = (((clip.right() - origin.x) / size).ceil().max(0.0) as usize)
@@ -246,6 +271,10 @@ impl Editor {
         self.apply_block_input(ui.ctx(), input);
         if let Some(action) = event_action {
             self.event_action(action, ui.ctx());
+        } else if let Some(target) = destination
+            && !self.interaction_blocked()
+        {
+            self.request_document(ui.ctx(), file_workflows::DocumentAction::Warp(target));
         }
     }
     /// Look up each source block after any earlier edits in this same frame.

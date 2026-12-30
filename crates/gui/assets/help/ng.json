@@ -1384,7 +1384,7 @@
     "kind": "bullet",
     "spans": [
       {
-        "text": "Hold Shift and left-click a warp event to open its destination map. The editor uses the warp constant and the current map extension to find the file. For example, a warp to UNION_CAVE_B1F can open UnionCaveB1F.blk or UnionCaveB1F.ablk.",
+        "text": "Hold Shift and left-click a warp event to open its destination map. The editor checks the map label and the block file for the warp constant. It can also find a map by its file name. For example, a warp to UNION_CAVE_B1F can open UnionCaveB1F.blk or UnionCaveB1F.ablk.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1489,6 +1489,19 @@
     "spans": [
       {
         "text": "Use Show Warp IDs ({{warp-ids}}) to label warps and Hexadecimal ({{hex}}) to switch the number display.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Use View → Connections to see up to three blocks of each connected map in the margin. Hold Shift and left-click a dim strip to open that map. If strips overlap, the last visible connection has priority.",
         "bold": false,
         "italic": false,
         "mono": false,

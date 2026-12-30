@@ -356,13 +356,13 @@ fn attributed_automatic_events_and_warp_paths_follow_the_owning_document() {
             .is_none()
     );
     assert!(
-        document
-            .warp_path("NextMap")
+        polished_map_project::map_destination(document, "NextMap")
             .unwrap()
+            .path()
             .ends_with("NextMap.ablk")
     );
     for bad in ["../Other", "Other/Map", "C:\\Other", ""] {
-        assert!(document.warp_path(bad).is_err());
+        assert!(polished_map_project::map_destination(document, bad).is_err());
     }
     let new: MapDocument = attributed::MapDocument::new_map(dir.path(), 2, 1)
         .unwrap()

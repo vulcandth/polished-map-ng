@@ -1,8 +1,6 @@
 //! Project and map detection for Open and New in the two formats.
 use super::*;
-use polished_map_project::{
-    DetectedFormat, FormatDetectionError, MapInspection, ProjectError, detect_map_format,
-};
+use polished_map_project::{DetectedFormat, FormatDetectionError, MapInspection, ProjectError};
 use std::path::Path;
 
 impl OpenForm {
@@ -17,7 +15,11 @@ impl OpenForm {
 
     pub(in crate::editor) fn refresh_choices(&mut self) -> Result<(), ProjectError> {
         let root = Path::new(&self.root);
-        let inspection = MapInspection::read(&self.detection_path(), Some(root))?;
+        let inspection = MapInspection::read_target(
+            &self.detection_path(),
+            Some(root),
+            self.destination.as_ref(),
+        )?;
         // Only New can select the first item by default if the map has no hint.
         let selected = if self.new_map {
             inspection
@@ -69,11 +71,13 @@ impl OpenForm {
     }
 
     pub(in crate::editor) fn resolve_storage(&mut self) {
-        let detection = detect_map_format(
+        let detection = MapInspection::read_target(
             &self.detection_path(),
             Some(Path::new(&self.root)),
-            (!self.tileset.is_empty()).then_some(self.tileset.as_str()),
-        );
+            self.destination.as_ref(),
+        )
+        .map_err(FormatDetectionError::from)
+        .and_then(|scan| scan.detect((!self.tileset.is_empty()).then_some(self.tileset.as_str())));
         self.apply_detection(detection);
     }
 

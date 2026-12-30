@@ -187,9 +187,8 @@ impl PaletteDocument {
                     ),
                 });
             }
-            for (&set, chunk) in order.iter().zip(palettes.chunks_exact(8)) {
-                self.bank
-                    .set_background(set, chunk.try_into().expect("eight palettes in one set"));
+            for (&set, chunk) in order.iter().zip(palettes.as_chunks::<8>().0) {
+                self.bank.set_background(set, chunk);
             }
             if order.len() == 1 {
                 self.selected = order[0];

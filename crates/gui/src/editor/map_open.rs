@@ -38,7 +38,7 @@ impl Editor {
     /// Prepare New Map options for a project directory. This step creates no files. The usual
     /// dialog and document checks also apply.
     pub fn prepare_new_in(&mut self, root: PathBuf) {
-        self.prepare_map_options(root, None);
+        self.prepare_map_options(root, None, None);
     }
 
     /// Prepare Open options for the selected path. Keep the active map until confirmation.
@@ -51,12 +51,18 @@ impl Editor {
                 return;
             }
         };
-        self.prepare_map_options(root, Some(path));
+        self.prepare_map_options(root, Some(path), None);
     }
 
-    fn prepare_map_options(&mut self, root: PathBuf, path: Option<PathBuf>) {
+    pub(super) fn prepare_map_options(
+        &mut self,
+        root: PathBuf,
+        path: Option<PathBuf>,
+        destination: Option<polished_map_project::MapDestination>,
+    ) {
         let storage = self.storage();
         let mut form = OpenForm {
+            destination,
             roof_layout: Some(self.roof_palette_layout),
             storage,
             allow_512: self.allow_512,

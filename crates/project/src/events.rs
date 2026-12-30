@@ -23,6 +23,15 @@ const LIMIT: usize = 4 * 1024 * 1024;
 /// # Errors
 /// Rejects invalid names, multiple matches, symbolic links and directory read errors.
 pub fn resolve_warp_path(current: &Path, destination: &str) -> Result<PathBuf, ProjectError> {
+    let root = crate::try_find_project_root(current)?;
+    Ok(
+        crate::map_links::destination(current, root.as_deref(), destination, destination)?
+            .path()
+            .to_owned(),
+    )
+}
+
+pub(crate) fn sibling_map_path(current: &Path, destination: &str) -> Result<PathBuf, ProjectError> {
     validate_map_name(current, destination)?;
     let extension = current
         .extension()
@@ -140,6 +149,16 @@ pub fn event_script_for_map(
     {
         return project.resolve(&path).map(Some);
     }
+    if map
+        .path()
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .and_then(|name| name.split('.').next())
+        .is_some_and(|base| !base.eq_ignore_ascii_case(&map.metadata().name))
+    {
+        // A shared file does not identify an event script for this particular map.
+        return Ok(None);
+    }
     let path = project.adjacent_asset(map.path(), "asm");
     if !is_file(&path)? {
         return Ok(None);
@@ -147,7 +166,7 @@ pub fn event_script_for_map(
     project.resolve(&path).map(Some)
 }
 
-fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
+pub(crate) fn validate_map_name(root: &Path, map_name: &str) -> Result<(), ProjectError> {
     if map_name.is_empty()
         || !map_name
             .bytes()

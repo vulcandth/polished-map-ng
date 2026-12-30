@@ -192,6 +192,22 @@ The writer checks row lengths and field delimiters.
 It keeps unrelated source, comments, line endings and binary data after the rows.
 The [field tests](../crates/gui/src/editor/project_tests/collisions.rs) include long lists and manual expressions.
 
+## Map destinations
+
+The editor uses map attributes and block labels to find the file for a warp or connection.
+It reads `map_attributes` and the earlier `map_header_2` declarations.
+It can follow `_BlockData` and `_Blocks` labels to a literal `INCBIN` path.
+It also checks split `maps/blockdata_*.asm` tables.
+A shared file keeps the script and dimensions of the requested map.
+For a direct file open, only a unique association can supply an alternate map name.
+
+Connections use the declared direction and offset.
+An optional distance on `fake_connection` can leave a gap or put part of the neighbor below the active map.
+The editor accepts signed whole and half blocks.
+It checks the first 16 connections and omits unsupported or ambiguous destinations.
+It does not load a second set of neighbors from the previews.
+The map image for Print excludes the margin.
+
 ## Events
 
 The two storage formats share the [event catalog](../crates/core/src/event_catalog.rs).

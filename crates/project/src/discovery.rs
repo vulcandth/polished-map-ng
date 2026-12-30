@@ -16,9 +16,9 @@ pub(crate) use crate::ProjectFormat as Rules;
 pub struct MapMetadata {
     /// Explicit or discovered project directory.
     pub root: Option<PathBuf>,
-    /// Map name derived from the filename before its first dot.
+    /// Script label or the part of the filename before its first dot.
     pub name: String,
-    /// Assembly map constant derived from the name.
+    /// Assembly map constant from a declaration or the name.
     pub constant: String,
     /// Discovered width and height in blocks, if available.
     pub dimensions: Option<(u16, u16)>,
@@ -85,7 +85,7 @@ pub fn find_project_root(map: &Path) -> Option<PathBuf> {
 /// # Errors
 /// Rejects unreadable or oversized metadata and directory errors.
 pub fn discover_map(map: &Path, root: Option<&Path>) -> Result<MapMetadata, ProjectError> {
-    Ok(discover_context(map, root)?.metadata)
+    Ok(discover_context(map, root, None)?.metadata)
 }
 
 pub(crate) struct Discovery {
@@ -95,7 +95,11 @@ pub(crate) struct Discovery {
     pub conflicting_tilesets: Option<(String, String)>,
 }
 
-pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discovery, ProjectError> {
+pub(crate) fn discover_context(
+    map: &Path,
+    root: Option<&Path>,
+    target: Option<&crate::MapDestination>,
+) -> Result<Discovery, ProjectError> {
     let root = match root {
         Some(root) => Some(root.to_path_buf()),
         None => crate::try_find_project_root(map)?,
@@ -123,6 +127,7 @@ pub(crate) fn discover_context(map: &Path, root: Option<&Path>) -> Result<Discov
         });
     };
     let project = ProjectRoot::new(&root)?;
+    crate::map_links::associate(&project, map, &mut metadata, target)?;
     if let Some(path) = first_file(
         &root,
         &[
@@ -301,7 +306,7 @@ fn read_text(project: &ProjectRoot, path: &Path) -> Result<String, ProjectError>
     })
 }
 
-fn macro_args(line: &str, indented: bool) -> Option<(&str, Vec<&str>)> {
+pub(crate) fn macro_args(line: &str, indented: bool) -> Option<(&str, Vec<&str>)> {
     if indented && !line.starts_with([' ', '\t']) {
         return None;
     }

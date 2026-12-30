@@ -60,6 +60,7 @@ mod format;
 mod graphics;
 mod legacy_preferences;
 mod map_document;
+mod map_links;
 mod map_palette_plan;
 mod map_sizes;
 mod native_fonts;
@@ -107,6 +108,9 @@ pub use legacy_preferences::{
     find_legacy_preferences,
 };
 pub use map_document::{MapDocument, MapOpenReport, MapSummary, OpenOptions, prepare_save_as};
+pub use map_links::{
+    Connection, Edge, MapDestination, map_connections, map_destination, warp_target,
+};
 pub use map_palette_plan::{MapPalettePlan, RoofColorImport};
 pub use map_sizes::{MapSizeOptions, inspect_map_sizes};
 pub use native_fonts::{FontPlatform, NativeFontFace, NativeFonts};

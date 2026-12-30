@@ -7,7 +7,7 @@ mod dialog;
 pub(super) use canvas::drag_coordinate;
 #[cfg(all(test, feature = "visual-tests"))]
 pub(super) use canvas::draw_warp_label;
-pub(super) use canvas::{canvas_events, draw_event_cursor};
+pub(super) use canvas::{canvas_events, draw_event_cursor, draw_marker};
 #[cfg(test)]
 pub(super) use dialog::measured_field_lines;
 
@@ -387,25 +387,31 @@ impl Editor {
         let Some(loaded) = &self.loaded else {
             return;
         };
-        let Some((name, _)) = loaded
+        let Some(event) = loaded
             .events
             .as_ref()
             .and_then(|d| d.script().events().entries().get(index))
-            .and_then(|e| e.warp_destination())
         else {
             return;
         };
-        if name.is_empty() {
+        let Some(name) = event.warp_constant().filter(|n| !n.is_empty()) else {
             return;
-        }
-        let path = match loaded.document.warp_path(&name) {
+        };
+        let target = match polished_map_project::warp_target(&loaded.document, event)
+            .map_err(|e| e.to_string())
+        {
             Ok(path) => path,
             Err(error) => {
                 self.error = Some(error);
                 return;
             }
         };
-        if path == loaded.document.path() {
+        let path = target.path();
+        if path == loaded.document.path()
+            && target
+                .constant()
+                .is_none_or(|id| id == loaded.document.as_ref().metadata().constant)
+        {
             self.error = Some(format!("{name} is already open"));
             return;
         }
@@ -413,11 +419,26 @@ impl Editor {
             self.error = Some(format!("Could not warp to {}", path.display()));
             return;
         }
-        self.request_document(ctx, DocumentAction::Warp(path));
+        self.request_document(ctx, DocumentAction::Warp(target));
     }
 
-    pub(super) fn open_warp(&mut self, path: PathBuf, ctx: &egui::Context) {
-        self.prepare_open(path);
+    pub(super) fn open_warp(
+        &mut self,
+        target: impl Into<polished_map_project::MapDestination>,
+        ctx: &egui::Context,
+    ) {
+        let target = target.into();
+        let path = target.path().to_owned();
+        if let Some(root) = self
+            .loaded
+            .as_ref()
+            .and_then(|l| l.document.as_ref().metadata().root.clone())
+            && target.constant().is_some()
+        {
+            self.prepare_map_options(root, Some(path), Some(target));
+        } else {
+            self.prepare_open(path);
+        }
         if self
             .open_form
             .as_ref()

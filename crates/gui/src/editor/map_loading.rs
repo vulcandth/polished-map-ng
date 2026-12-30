@@ -120,7 +120,7 @@ impl OpenForm {
         }
     }
 
-    fn read_document(
+    pub(super) fn read_document(
         &self,
         root: &std::path::Path,
     ) -> Result<(documents::MapDocument, usize), ProjectError> {
@@ -136,19 +136,21 @@ impl OpenForm {
                 0,
             ),
             (Storage::TilePaletteMap, false) => {
-                let report = MapDocument::open_in_project_with_report(
+                let report = MapDocument::open_target_with_report(
                     &self.path,
                     &self.dimensions(),
                     Some(root),
+                    self.destination.as_ref(),
                 )
                 .map_err(|e| self.size_error(e))?;
                 (report.document.into(), report.trailing_blocks)
             }
             (Storage::BlockOccurrences, false) => {
-                let report = attributed::MapDocument::open_in_project_with_report(
+                let report = attributed::MapDocument::open_target_with_report(
                     &self.path,
                     &self.dimensions(),
                     Some(root),
+                    self.destination.as_ref(),
                 )
                 .map_err(|e| self.size_error(e))?;
                 (report.document.into(), report.trailing_blocks)
@@ -196,16 +198,13 @@ impl Loaded {
         loaded.recent_path = (!form.new_map).then_some(form.path);
         (loaded.events, loaded.event_warning) =
             event_workflows::auto_load_events(&loaded.document, auto_events);
-        match map_layers::Data::load(&loaded.document) {
-            Ok(layers) => loaded.layers = layers,
-            Err(e) => {
-                let mut msg = loaded
-                    .event_warning
-                    .take()
-                    .map_or_else(String::new, |m| format!("{m}\n\n"));
-                msg.push_str(&format!("Palette swaps are unavailable.\n{e}"));
-                loaded.event_warning = Some(msg);
-            }
+        if let Err(e) = loaded.layers.load(&loaded.document) {
+            let mut msg = loaded
+                .event_warning
+                .take()
+                .map_or_else(String::new, |m| format!("{m}\n\n"));
+            msg.push_str(&format!("Palette swaps are unavailable.\n{e}"));
+            loaded.event_warning = Some(msg);
         }
         // Use the options that the user confirmed for the document and its assets. Include new
         // maps without a file.

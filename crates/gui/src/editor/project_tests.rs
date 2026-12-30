@@ -1345,16 +1345,7 @@ fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
 #[ignore = "requires pinned POLISHED_CRYSTAL_FIXTURE"]
 fn review_real_palette_warp_destinations() {
     let source = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
-    let copy = tempfile::tempdir().unwrap();
-    let root = copy.path();
-    real_assets::copy_inputs(&source, root);
-    // Five destinations share a block file at this revision. Use the map name for the copy to
-    // test palette import independently of aliases (#153).
-    fs::copy(
-        root.join("maps/SafariZoneRestHouse.ablk"),
-        root.join("maps/SafariZoneWestRestHouse2.ablk"),
-    )
-    .unwrap();
+    let root = source;
     let mut h = editor();
     for (map, expected) in [
         ("DragonsDenB1F", PaletteSet::Nite),
@@ -1363,7 +1354,6 @@ fn review_real_palette_warp_destinations() {
         ("CeladonCity", PaletteSet::Day),
         ("CeladonUniversity1F", PaletteSet::Day),
         ("CeladonCity", PaletteSet::Day),
-        ("SafariZoneWestRestHouse2", PaletteSet::Day),
     ] {
         open(
             &mut h,
@@ -1372,6 +1362,17 @@ fn review_real_palette_warp_destinations() {
         );
         assert_eq!(h.state().palette_document().selected(), expected, "{map}");
     }
+    let doc = &h.state().loaded.as_ref().unwrap().document;
+    let target =
+        polished_map_project::map_destination(doc, "SAFARI_ZONE_WEST_REST_HOUSE_2").unwrap();
+    assert!(target.path().ends_with("maps/SafariZoneRestHouse.ablk"));
+    let ctx = h.ctx.clone();
+    h.state_mut().open_warp(target, &ctx);
+    map_loading::wait_for_load(&mut h);
+    assert!(h.state().error.is_none(), "{:?}", h.state().error);
+    let meta = h.state().loaded.as_ref().unwrap().document.metadata();
+    assert_eq!(meta.name, "SafariZoneWestRestHouse2");
+    assert_eq!(h.state().palette_document().selected(), PaletteSet::Day);
     // The test project uses the same Facility, Safari Zone and Day options as
     // SafariZoneWestSecretHouse.
     let palettes = h.state().palette_document();
@@ -1516,4 +1517,20 @@ fn real_swap_preview_matches_print_and_keeps_source_data() {
         assert_eq!(e.palette_document().color_snapshot(), colors);
         assert_eq!(fs::read(script).unwrap(), original);
     }
+}
+
+#[test]
+#[ignore = "requires pinned POLISHED_CRYSTAL_SWAPS"]
+fn real_swap_preview_loads_goldenrod_connections_without_recursive_previews() {
+    let mut h = editor();
+    let root = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_SWAPS").unwrap());
+    open(
+        &mut h,
+        &root.join("maps/GoldenrodCity.ablk"),
+        Storage::BlockOccurrences,
+    );
+    map_loading::wait_for_project_worker(&mut h, "Goldenrod connections", |e| {
+        e.layers.neighbors.ready().is_some()
+    });
+    assert_eq!(h.state().layers.neighbors.ready(), Some(4));
 }

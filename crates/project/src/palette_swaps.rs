@@ -107,7 +107,7 @@ fn symbol(value: &str) -> bool {
             .all(|x| x.is_ascii_alphanumeric() || x == b'_')
 }
 
-fn block<'s>(lines: &[&'s str], name: &str) -> Result<usize, String> {
+fn block(lines: &[&str], name: &str) -> Result<usize, String> {
     let mut matches = lines
         .iter()
         .enumerate()

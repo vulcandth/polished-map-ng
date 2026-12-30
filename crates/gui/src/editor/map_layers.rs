@@ -1,27 +1,33 @@
 //! Map previews stay with the open document. Only view preferences survive a project change.
 use super::*;
+mod connections;
+pub(super) use connections::Scene;
 use polished_map_core::palette_swaps::PalettePreview;
 use polished_map_project::palette_swaps::PaletteSwaps;
 
 #[derive(Default)]
 pub(super) struct Data {
+    pub connections: Vec<polished_map_project::Connection>,
     pub swaps: Option<PaletteSwaps>,
 }
 
 impl Data {
-    pub fn load(document: &documents::MapDocument) -> Result<Self, String> {
+    pub fn load(&mut self, document: &documents::MapDocument) -> Result<(), String> {
+        self.connections = polished_map_project::map_connections(document).unwrap_or_default();
         let swaps = if document.storage() == documents::Storage::BlockOccurrences {
             PaletteSwaps::for_map(document)?
         } else {
             None
         };
-        Ok(Self { swaps })
+        self.swaps = swaps;
+        Ok(())
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Options {
+    pub connections: bool,
     pub swaps: bool,
     pub overcast: bool,
 }
@@ -29,6 +35,7 @@ pub(super) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            connections: true,
             swaps: true,
             overcast: false,
         }
@@ -38,6 +45,7 @@ impl Default for Options {
 #[derive(Default)]
 pub(super) struct View {
     pub options: Options,
+    pub neighbors: connections::Neighbors,
     player: Option<[u16; 2]>,
     // Texture IDs change when the editor replaces the source graphics.
     cache: std::collections::HashMap<(egui::TextureId, [u8; 4], bool), egui::TextureHandle>,
@@ -47,6 +55,7 @@ impl View {
     pub fn reset(&mut self) {
         self.player = None;
         self.cache.clear();
+        self.neighbors = Default::default();
     }
     pub fn track_player(
         &mut self,

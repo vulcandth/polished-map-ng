@@ -205,36 +205,8 @@ pub(in crate::editor) fn canvas_events(
         if !ui.is_rect_visible(area) {
             continue;
         }
-        let (inside, border) = marker_colors(d.kind);
         let painter = ui.painter();
-        painter.rect_filled(area.shrink(1.0), 0.0, inside);
-        for edge in [
-            Rect::from_min_size(area.min, Vec2::new(cell, 1.0)),
-            Rect::from_min_size(
-                Pos2::new(area.left(), area.bottom() - 1.0),
-                Vec2::new(cell, 1.0),
-            ),
-            Rect::from_min_size(area.min + Vec2::new(0.0, 1.0), Vec2::new(1.0, cell - 2.0)),
-            Rect::from_min_size(
-                area.min + Vec2::new(cell - 1.0, 1.0),
-                Vec2::new(1.0, cell - 2.0),
-            ),
-        ] {
-            painter.rect_filled(edge, 0.0, border);
-        }
-        painter.text(
-            area.center(),
-            egui::Align2::CENTER_CENTER,
-            d.kind.symbol(),
-            fonts::sans_bold(painter.ctx(), (cell * 0.75).max(14.0)),
-            Color32::WHITE,
-        );
-        if state.warp_ids
-            && let Some(id) = event.warp_id()
-            && let Some(label) = polished_map_core::WarpIdLabel::new(id, d.hex_coordinates)
-        {
-            draw_warp_label(painter, area, label, enlarged_cell(cell));
-        }
+        draw_marker(painter, area, event, state.warp_ids);
         if hovered == Some(index) || destination == Some(index) {
             let accent = if destination == Some(index) {
                 Color32::YELLOW
@@ -266,11 +238,7 @@ pub(in crate::editor) fn canvas_events(
             if response.secondary_clicked() {
                 action = Some(EventAction::Options(index));
             }
-            // Use the modifiers from the release event. The user can release Shift before this
-            // frame.
-            let shift_click = ui.input(|i| i.events.iter().any(|event| matches!(event,
-                egui::Event::PointerButton {button:egui::PointerButton::Primary,pressed:false,modifiers,..} if modifiers.shift)));
-            if response.clicked() && shift_click {
+            if pointer::shift_click(ui, &response) {
                 action = Some(EventAction::Warp(index));
             } else if response.double_clicked() {
                 action = Some(EventAction::ViewScript(index));
@@ -290,4 +258,44 @@ pub(in crate::editor) fn canvas_events(
         }
     }
     action
+}
+
+/// Paint an event in either a read-only strip or the active map.
+pub(in crate::editor) fn draw_marker(
+    painter: &egui::Painter,
+    area: Rect,
+    event: &polished_map_core::Event,
+    warp_ids: bool,
+) {
+    let cell = area.width();
+    let d = event.definition();
+    let (inside, border) = marker_colors(d.kind);
+    painter.rect_filled(area.shrink(1.0), 0.0, inside);
+    for edge in [
+        Rect::from_min_size(area.min, Vec2::new(cell, 1.0)),
+        Rect::from_min_size(
+            Pos2::new(area.left(), area.bottom() - 1.0),
+            Vec2::new(cell, 1.0),
+        ),
+        Rect::from_min_size(area.min + Vec2::new(0.0, 1.0), Vec2::new(1.0, cell - 2.0)),
+        Rect::from_min_size(
+            area.min + Vec2::new(cell - 1.0, 1.0),
+            Vec2::new(1.0, cell - 2.0),
+        ),
+    ] {
+        painter.rect_filled(edge, 0.0, border);
+    }
+    painter.text(
+        area.center(),
+        egui::Align2::CENTER_CENTER,
+        d.kind.symbol(),
+        fonts::sans_bold(painter.ctx(), (cell * 0.75).max(14.0)),
+        Color32::WHITE,
+    );
+    if warp_ids
+        && let Some(id) = event.warp_id()
+        && let Some(label) = polished_map_core::WarpIdLabel::new(id, d.hex_coordinates)
+    {
+        draw_warp_label(painter, area, label, enlarged_cell(cell));
+    }
 }

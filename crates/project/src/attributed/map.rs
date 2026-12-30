@@ -136,8 +136,20 @@ impl MapDocument {
         options: &OpenOptions,
         root: Option<&Path>,
     ) -> Result<MapOpenReport, ProjectError> {
+        Self::open_target_with_report(path, options, root, None)
+    }
+    /// Open the selected destination with its script label and shared block data.
+    ///
+    /// # Errors
+    /// Rejects invalid files, dimensions and associations that changed after selection.
+    pub fn open_target_with_report(
+        path: &Path,
+        options: &OpenOptions,
+        root: Option<&Path>,
+        target: Option<&crate::MapDestination>,
+    ) -> Result<MapOpenReport, ProjectError> {
         let report =
-            crate::MapDocument::read_in_project(path, options, root, true, Rules::PlusPlus)?;
+            crate::MapDocument::read_target(path, options, root, true, Rules::PlusPlus, target)?;
         Ok(MapOpenReport {
             document: Self {
                 inner: report.document,

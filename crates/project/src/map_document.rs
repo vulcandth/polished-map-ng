@@ -300,6 +300,30 @@ impl MapDocument {
         allow_trailing: bool,
         rules: Rules,
     ) -> Result<MapOpenReport, ProjectError> {
+        Self::read_target(path, options, root, allow_trailing, rules, None)
+    }
+
+    /// Open a selected destination. Preserve its label when maps share a block file.
+    ///
+    /// # Errors
+    /// Rejects invalid files, dimensions and associations that changed after selection.
+    pub fn open_target_with_report(
+        path: &Path,
+        options: &OpenOptions,
+        root: Option<&Path>,
+        target: Option<&crate::MapDestination>,
+    ) -> Result<MapOpenReport, ProjectError> {
+        Self::read_target(path, options, root, true, Rules::Master, target)
+    }
+
+    pub(crate) fn read_target(
+        path: &Path,
+        options: &OpenOptions,
+        root: Option<&Path>,
+        allow_trailing: bool,
+        rules: Rules,
+        target: Option<&crate::MapDestination>,
+    ) -> Result<MapOpenReport, ProjectError> {
         let resolved = resolve_source(path)?;
         if !is_assembly(path) {
             rules.validate_binary_path(path)?;
@@ -307,7 +331,7 @@ impl MapDocument {
         }
         let path = resolved;
         let bytes = read_resolved(&path, 4 * 1024 * 1024)?;
-        let discovery = discover_context(&path, root)?;
+        let discovery = discover_context(&path, root, target)?;
         let metadata = discovery.metadata;
         let dimensions = metadata.dimensions;
         let width = options

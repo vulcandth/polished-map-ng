@@ -26,6 +26,7 @@ Each [native adapter](dependencies.md) has its own source and patch records.
 |---|---|
 | Project root, format and metadata | [Discovery](../crates/project/src/discovery.rs), [format](../crates/project/src/format.rs), [map options](../crates/gui/src/editor/map_options/context.rs) |
 | Project conventions | [Configuration](../crates/project/src/config.rs), [palette imports](../crates/project/src/map_palette_plan.rs) |
+| Map destinations | [File associations](../crates/project/src/map_links.rs), [connections](../crates/project/src/map_links/connections.rs), [neighbor display](../crates/gui/src/editor/map_layers/connections.rs) |
 | Map previews | [Scripts](../crates/project/src/palette_swaps.rs), [cell colors](../crates/core/src/palette_swaps.rs), [editor layers](../crates/gui/src/editor/map_layers.rs) |
 | Automatic assets | [Paths](../crates/project/src/asset_paths.rs), [WSL shares](../crates/project/src/asset_paths/wsl.rs), [graphics sources](../crates/project/src/tile_sources.rs) |
 | Map commands and file state | [Map](../crates/core/src/map.rs), [map document](../crates/project/src/map_document.rs) |

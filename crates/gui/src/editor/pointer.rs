@@ -200,3 +200,9 @@ pub(super) const MAC_COMMAND: Modifiers = Modifiers {
     command: true,
     ..Modifiers::NONE
 };
+
+/// Read Shift from the release event. It can be up by the end of the frame.
+pub(super) fn shift_click(ui: &egui::Ui, response: &egui::Response) -> bool {
+    response.clicked() &&ui.input(|i|i.events.iter().any(|event|matches!(event,
+        egui::Event::PointerButton{button:egui::PointerButton::Primary,pressed:false,modifiers,pos} if modifiers.shift&&response.rect.contains(*pos))))
+}

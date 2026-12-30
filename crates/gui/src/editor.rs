@@ -160,6 +160,7 @@ type LoadResult = Result<Loaded, String>;
 
 #[derive(Default)]
 struct OpenForm {
+    destination: Option<polished_map_project::MapDestination>,
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
     detected_context: String,
     roof_layout_note: String,

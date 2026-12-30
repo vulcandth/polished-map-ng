@@ -456,3 +456,106 @@ fn scaled_map_brush_and_picker_hit_the_painted_cells_in_both_formats() {
         }
     }
 }
+
+#[test]
+fn connected_strips_use_declared_offsets_overlap_and_the_unsaved_guard() {
+    for (storage, ext, tiles) in [
+        (Storage::TilePaletteMap, "blk", "CLASSIC"),
+        (Storage::BlockOccurrences, "ablk", "MODERN"),
+    ] {
+        let dir = fixture();
+        let root = dir.path();
+        for folder in ["constants", "data/maps"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        let here = root.join(format!("maps/Here.{ext}"));
+        let shared = root.join(format!("maps/Shared.{ext}"));
+        fs::write(&here, [0; 4]).unwrap();
+        fs::write(&shared, [1; 8]).unwrap();
+        fs::write(root.join("maps/Here.asm"), "\twarp_event 0, 0, STOP_B, 1\n").unwrap();
+        fs::write(
+            root.join("maps/Second.asm"),
+            "\tbg_event 0, 0, BGEVENT_READ, Sign\n",
+        )
+        .unwrap();
+        fs::write(root.join("data/maps/attributes.asm"),
+            "map_attributes Here,HERE,0\nconnection east, First, STOP_A, 0\nfake_connection east, Second, STOP_B, 0.5, -1\nconnection east, Unknown, UNKNOWN, 0\nmap_attributes First,STOP_A,0\nmap_attributes Second,STOP_B,0\n").unwrap();
+        fs::write(root.join("data/maps/blocks.asm"),format!("Here_BlockData: INCBIN \"maps/Here.{ext}\"\nFirst_BlockData:\nSecond_BlockData:\n INCBIN \"maps/Shared.{ext}\"\n")).unwrap();
+        let table:String=["Here","First","Second"].into_iter().map(|label|format!("\tmap {label}, TILESET_{tiles}, TOWN, LANDMARK_TOWN, MUSIC, FALSE, PALETTE_AUTO\n")).collect();
+        fs::write(root.join("data/maps/maps.asm"), table).unwrap();
+        fs::write(root.join("constants/map_constants.asm"),"\tnewgroup\n\tmap_const HERE, 2, 2\n\tmap_const STOP_A, 2, 4\n\tmap_const STOP_B, 4, 2\n").unwrap();
+        let mut h = editor();
+        h.state_mut().auto_roof_colors = false;
+        open(&mut h, &here, storage);
+        map_loading::wait_for_project_worker(&mut h, "neighbors", |e| {
+            e.layers.neighbors.ready().is_some()
+        });
+        assert_eq!(h.state().layers.neighbors.ready(), Some(2));
+        let a = h.get_by_label("Connected map First").rect();
+        let b = h.get_by_label("Connected map Second").rect();
+        assert!(a.intersects(b));
+        assert_eq!(
+            b.width(),
+            3. * h.state().workspace_layout(h.ctx.content_rect()).block_size
+        );
+        click_at(&mut h, b.center());
+        assert!(!h.state().is_modified());
+        assert!(h.state().pending_document.is_none());
+        h.state_mut().rulers = true;
+        h.state_mut().zoom = MapZoom::Double;
+        h.run();
+        h.state_mut().selected = 1;
+        // A full run between press and release can exceed the click time limit.
+        let shift = |h: &mut Harness<'_, Editor>, pos| {
+            for pressed in [true, false] {
+                send(h, pos, PointerButton::Primary, pressed, Modifiers::SHIFT);
+                h.step();
+            }
+            h.run();
+        };
+        let pos = center(&h, 0);
+        shift(&mut h, pos);
+        assert_eq!(
+            h.state().loaded.as_ref().unwrap().document.map().blocks(),
+            [1; 4]
+        );
+        let pos = h
+            .get_by_label("Connected map First")
+            .rect()
+            .intersect(h.get_by_label("Connected map Second").rect())
+            .center();
+        assert!(h.state().is_modified());
+        shift(&mut h, pos);
+        assert!(
+            h.state().pending_document.is_some(),
+            "pos {pos:?}, error {:?}, dirty {}, blocked {}",
+            h.state().error,
+            h.state().is_modified(),
+            h.state().interaction_blocked()
+        );
+        h.get_by_label("Cancel").click();
+        h.run();
+        assert!(h.state().is_modified());
+        h.state_mut().event_ui.mode = true;
+        h.run();
+        shift(&mut h, pos);
+        h.get_by_label("OK").click();
+        h.step();
+        map_loading::wait_for_load(&mut h);
+        assert!(h.state().error.is_none(), "{:?}", h.state().error);
+        let map = &h.state().loaded.as_ref().unwrap().document;
+        assert_eq!(map.metadata().name, "Second");
+        assert_eq!(map.map().width(), 4);
+        assert_eq!(fs::read(&shared).unwrap(), [1; 8]);
+        assert_eq!(fs::read(&here).unwrap(), [0; 4]);
+        open(&mut h, &here, storage);
+        let ctx = h.ctx.clone();
+        h.state_mut()
+            .event_action(event_workflows::EventAction::Warp(0), &ctx);
+        map_loading::wait_for_load(&mut h);
+        assert_eq!(
+            h.state().loaded.as_ref().unwrap().document.metadata().name,
+            "Second"
+        );
+    }
+}

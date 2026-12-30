@@ -298,12 +298,25 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 | Show Events | Shows markers in Blocks mode. Events mode always shows them. |
 | Show Warp IDs | Shows the numbers of warps. |
 | Game Boy Screen | Shows a 160 × 144 pixel guide at 100% in Events mode. The guide follows the event cell under the pointer. |
+| Connections | Shows a dim strip of each connected map in the margin. |
 | Palette Swaps | Shows the colors from the palette swap rectangles in the map script. |
 | Overcast | Uses the overcast tables for a map with palette swaps. |
 | Rulers | Shows event coordinates. Blocks mode highlights a block. Events mode highlights one event cell. |
 | Hexadecimal | Changes the number base for coordinates and IDs. The script keeps its number formats. |
 | Block IDs | Shows IDs on the map and in the sidebar. |
 | Grid | Shows the bottom and right edges of the blocks. |
+
+### Examine a connection
+
+Select **View → Connections**.
+The editor shows up to three blocks of each connected map.
+You can compare a path on the active map with the path across the boundary.
+
+The editor cannot change a connected map in this view.
+To open that map, Shift+click its strip.
+If two strips overlap, the last visible declaration has priority.
+To keep the current map and its changes, select **Cancel** at the confirmation.
+On the active map, Shift+click still fills blocks or follows a warp.
 
 ### Preview palette swaps
 

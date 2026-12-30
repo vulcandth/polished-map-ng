@@ -161,9 +161,6 @@ impl MapDocument {
     pub fn auto_load_events(&self) -> Result<Option<EventDocument>, ProjectError> {
         EventDocument::open_for_map(self)
     }
-    pub fn warp_path(&self, destination: &str) -> Result<PathBuf, String> {
-        polished_map_project::resolve_warp_path(self.path(), destination).map_err(|e| e.to_string())
-    }
 }
 
 #[cfg(test)]
