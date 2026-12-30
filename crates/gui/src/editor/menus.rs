@@ -174,6 +174,14 @@ impl Editor {
                     }
                 }
             });
+            ui.child("Interface Scale", |ui| {
+                for scale in interface::Scale::ALL {
+                    if ui.radio(self.interface_scale == scale, scale.label()) {
+                        self.select_scale(&ctx, scale);
+                        ui.close();
+                    }
+                }
+            });
             ui.checkbox(true, &mut self.ids, "Block IDs");
             ui.checkbox(true, &mut self.hex, "Hexadecimal");
             let mut visible = self.priority_visible();

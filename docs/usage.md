@@ -80,6 +80,15 @@ It moves the loaded events by two event cells for each block of movement.
 Event coordinates stay within their permitted limits.
 Also update the dimension constants and any dimensions in the filename.
 
+### Interface scale
+
+Select **View → Interface Scale**.
+Select **Normal (100%)**, **Large (125%)** or **Extra Large (150%)**.
+The setting changes text, controls and the block picker.
+The map keeps its magnification.
+The editor keeps the interface setting for the next session.
+If a dialog is larger than the available area, use its scrollbars to reach the other controls.
+
 ### Map scale
 
 Select **View → Map Scale** for 100%, 200%, 300% or 400%.

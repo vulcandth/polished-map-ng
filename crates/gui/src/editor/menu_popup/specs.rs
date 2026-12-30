@@ -1,6 +1,6 @@
 //! Menu entries and shortcuts from `Main_Window::initialize` for the current editor.
 use super::{Mark::*, Spec};
-use crate::editor::{MapZoom, commands, egui};
+use crate::editor::{MapZoom, commands, egui, interface::Scale};
 
 pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
     match name {
@@ -56,6 +56,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::RULERS, Check, false).mnemonic(egui::Key::R),
                     Spec::new("Zoom", Check, "", false).mnemonic(egui::Key::Z),
                     Spec::new("Map Scale", Submenu, "", false).mnemonic(egui::Key::C),
+                    Spec::new("Interface Scale", Submenu, "", false).mnemonic(egui::Key::F),
                     Spec::command(commands::IDS, Check, false).mnemonic(egui::Key::I),
                     Spec::command(commands::HEX, Check, false).mnemonic(egui::Key::H),
                     Spec::command(commands::PRIORITY, Check, false).mnemonic(egui::Key::P),
@@ -82,6 +83,15 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                         .mnemonic(egui::Key::Num1),
                     Spec::new("A-C-B-D", Radio, "", false).mnemonic(egui::Key::Num2),
                     Spec::new("A-B-C-D (Contiguous)", Radio, "", false).mnemonic(egui::Key::Num3),
+                ]
+            }
+        }
+        "Interface Scale" => {
+            const {
+                &[
+                    Spec::new(Scale::Normal.label(), Radio, "", false).mnemonic(egui::Key::Num1),
+                    Spec::new(Scale::Large.label(), Radio, "", false).mnemonic(egui::Key::Num2),
+                    Spec::new(Scale::Largest.label(), Radio, "", false).mnemonic(egui::Key::Num3),
                 ]
             }
         }

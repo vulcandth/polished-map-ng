@@ -12,8 +12,10 @@ impl Editor {
         blocks: &map_buttons::BlockStyle,
         mut input: Vec<BlockInput>,
     ) {
-        let transitioning =
-            self.reset_canvas_scroll || self.initial_canvas_scroll || self.canvas_zoom != self.zoom;
+        let transitioning = std::mem::take(&mut self.scale_changed)
+            || self.reset_canvas_scroll
+            || self.initial_canvas_scroll
+            || self.canvas_zoom != self.zoom;
         if transitioning {
             self.canvas_pan.reset();
             self.stroke.clear();

@@ -937,3 +937,31 @@ fn edit_block_keeps_selected_tile_while_the_native_title_tracks_the_brush() {
         }
     }
 }
+
+#[test]
+fn interface_scale_keeps_large_dialogs_on_the_monitor_and_restores_full_size() {
+    for scale in [1., 1.5, 2.] {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        let ctx = h.ctx.clone();
+        let mut editor = std::mem::take(h.state_mut());
+        let renderer = renderer(&ctx, scale);
+        editor.select_scale(&ctx, interface::Scale::Largest);
+        renderer.borrow_mut().monitor_size = Some(Vec2::new(400., 310.));
+        editor.prepare_tileset();
+        let id = main_id(editor.dialog_kind().unwrap());
+        for _ in 0..5 {
+            frame(&ctx, &mut editor);
+        }
+        let size = renderer.borrow().sizes[&id];
+        assert!(size.x <= 379. && size.y <= 257., "{size:?}");
+        assert_eq!(ctx.zoom_factor(), 1.5);
+        renderer.borrow_mut().monitor_size = Some(Vec2::new(1000., 700.));
+        for _ in 0..5 {
+            frame(&ctx, &mut editor);
+        }
+        assert_eq!(renderer.borrow().sizes[&id], Vec2::new(466., 304.));
+        renderer.borrow_mut().inputs.insert(id, close(id));
+        frame(&ctx, &mut editor);
+        assert!(!editor.interaction_blocked());
+    }
+}

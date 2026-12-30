@@ -667,3 +667,54 @@ fn sprite_and_unknown_object_keep_their_hit_order_drag_anchor_and_script() {
         assert_eq!(fs::read(sheet).unwrap(), [255; 128]);
     }
 }
+
+#[test]
+fn interface_scale_keeps_physical_map_size_and_pointer_hits_independent() {
+    for (storage, right) in [
+        (Storage::TilePaletteMap, false),
+        (Storage::BlockOccurrences, true),
+    ] {
+        let (_dir, mut h) = gesture_map(storage, right);
+        h.state_mut().rulers = true;
+        h.state_mut().selected = 42;
+        h.run();
+        let initial = h.get_by_label("View").rect().height();
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("Interface Scale").hover();
+        h.run();
+        h.get_by_label("Large (125%)").click();
+        h.run();
+        assert_eq!(h.ctx.zoom_factor(), 1.25);
+        for scale in [1.25, 1.5, 1.] {
+            if scale != 1.25 {
+                h.key_combination_modifiers(Modifiers::ALT, &[Key::V]);
+                h.run();
+                h.key_press(Key::F);
+                h.run();
+                h.key_press(if scale == 1. { Key::Num1 } else { Key::Num3 });
+                h.run();
+            }
+            assert_eq!(h.ctx.zoom_factor(), scale);
+            assert_eq!(h.state().zoom, MapZoom::Normal);
+            for dpi in [1., 1.25, 2.] {
+                h.input_mut()
+                    .viewports
+                    .get_mut(&egui::ViewportId::ROOT)
+                    .unwrap()
+                    .native_pixels_per_point = Some(dpi);
+                h.run();
+                let layout = h.state().workspace_layout(h.ctx.content_rect());
+                let ppp = h.ctx.pixels_per_point();
+                assert!((layout.block_size * ppp - 32. * dpi).abs() < 0.001);
+                assert!(h.get_by_label("View").rect().height() * ppp >= initial * dpi * scale - 1.);
+                let pos = center(&h, 2);
+                click_at(&mut h, pos);
+                assert_map(&h, [0, 1, 42, 255], true);
+                h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+                h.run();
+                assert_map(&h, [0, 1, 0, 255], false);
+            }
+        }
+    }
+}

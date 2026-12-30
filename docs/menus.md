@@ -38,6 +38,7 @@ Command+H hides the application.
 |  | Rulers | Ctrl+Shift+R | Command+Shift+R |
 |  | Map Scale → Zoom In | Ctrl+Plus | Command+Plus |
 |  | Map Scale → Zoom Out | Ctrl+Minus | Command+Minus |
+|  | Interface Scale |  |  |
 |  | Block IDs | Ctrl+I | Command+I |
 |  | Hexadecimal | Ctrl+Shift+4 | Command+4 |
 |  | Show Priority | Ctrl+Shift+P | Command+Shift+P |
@@ -96,7 +97,7 @@ On macOS, Command+digit does not change the block assignments.
 |---|---|
 | File | Open Recent, Clear Recent, Save Map, Save Blockset, Save Tileset, Save Roof, Print Blockset…, Export Tilemap… |
 | Data | Export Palettes…, Load Roof Colors |
-| View | Zoom, Map Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles |
+| View | Zoom, Map Scale, Interface Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles |
 | Options | Tile Priority, 256 Tiles, 512 Tiles, VRAM Bank Order, Roof Palettes, Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size… |
 | Help | Check for Updates… |
 

@@ -70,10 +70,11 @@ pub(in crate::editor) fn draw_warp_label(
         // The egui tessellator can skip filled rectangles of 1 × 1 pixel. Explicit quads keep
         // each opaque pixel.
         let mut mesh = egui::Mesh::default();
+        let scale = (area.width() / 16.).min(1.);
         for digit in label.digits() {
-            let origin = area.min + Vec2::new(f32::from(digit.x()), f32::from(digit.y()));
+            let origin = area.min + Vec2::new(f32::from(digit.x()), f32::from(digit.y())) * scale;
             mesh.add_colored_rect(
-                Rect::from_min_size(origin, Vec2::new(5.0, 7.0)),
+                Rect::from_min_size(origin, Vec2::new(5.0, 7.0) * scale),
                 Color32::WHITE,
             );
             for (y, row) in digit.rows().iter().enumerate() {
@@ -81,8 +82,8 @@ pub(in crate::editor) fn draw_warp_label(
                     if row & (1 << (4 - x)) != 0 {
                         mesh.add_colored_rect(
                             Rect::from_min_size(
-                                origin + Vec2::new(x as f32, y as f32),
-                                Vec2::splat(1.0),
+                                origin + Vec2::new(x as f32, y as f32) * scale,
+                                Vec2::splat(scale),
                             ),
                             Color32::BLACK,
                         );
@@ -308,7 +309,10 @@ pub(in crate::editor) fn draw_marker(
         area.center(),
         egui::Align2::CENTER_CENTER,
         d.kind.symbol(),
-        fonts::sans_bold(painter.ctx(), (cell * 0.75).max(14.0)),
+        fonts::sans_bold(
+            painter.ctx(),
+            (cell * 0.75).max(14.0 * (cell / 16.).min(1.)),
+        ),
         Color32::WHITE,
     );
     if warp_ids

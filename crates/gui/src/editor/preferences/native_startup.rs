@@ -28,7 +28,7 @@ impl NativeStartup {
             .with_app_id(APP_ID)
             .with_icon(crate::editor::artwork::viewport_icon())
             .with_inner_size(INITIAL_SIZE)
-            .with_min_inner_size([335.0, 262.0])
+            .with_min_inner_size(interface::MINIMUM)
     }
 
     /// Install native fonts. If the editor has no saved preferences, detect the system theme.

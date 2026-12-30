@@ -5,7 +5,7 @@ impl Editor {
     /// File drops and paint operations must use the same coordinates for each sidebar position
     /// and with system menus.
     pub(super) fn workspace_layout(&self, bounds: Rect) -> geometry::Layout {
-        geometry::Layout::for_zoom(
+        let mut layout = geometry::Layout::for_zoom(
             bounds.width(),
             bounds.height(),
             self.zoom,
@@ -13,7 +13,10 @@ impl Editor {
             widgets::scrollbar::WIDTH,
         )
         .sidebar_on_right(self.sidebar_right)
-        .system_menu(self.uses_system_menu())
+        .system_menu(self.uses_system_menu());
+        // The sidebar is a control. Only the editable map keeps its physical block size.
+        layout.block_size /= self.canvas_scale;
+        layout
     }
 
     pub(super) fn workspace_rect(bounds: Rect, r: geometry::Rect) -> Rect {
@@ -127,6 +130,7 @@ impl Editor {
     /// input directly.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        self.sync_scale(&ctx);
         self.poll_workers(&ctx);
         self.poll_event_scripts();
         self.poll_save(&ctx);

@@ -98,6 +98,9 @@ impl Default for Editor {
             ruler_cursor: None,
             grid: true,
             dark: false,
+            interface_scale: Default::default(),
+            canvas_scale: 1.,
+            scale_changed: false,
             transparency: Default::default(),
             pending_document: None,
             discard_windows_buttons: cfg!(target_os = "windows"),
@@ -143,8 +146,8 @@ impl Editor {
             // Send all exit requests through the document checks.
             options.quit_shortcuts.clear();
         });
-        // Reset the stored egui zoom so that only the map scale changes.
-        cc.egui_ctx.set_zoom_factor(1.0);
+        // The application setting takes priority over the egui memory from a previous session.
+        cc.egui_ctx.set_zoom_factor(editor.interface_scale.factor());
         cc.egui_ctx.set_theme(if editor.dark {
             egui::Theme::Dark
         } else {

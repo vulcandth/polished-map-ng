@@ -82,3 +82,26 @@ fn last_palette_survives_theme_changes_restart_and_cached_storage_switches() {
 
 const CLASSIC_KEY: &str = "polished-map-ng.preferences";
 const PLUSPLUS_KEY: &str = "polished-map-ng-plusplus.preferences";
+
+#[test]
+fn interface_scale_round_trips_without_changing_zoom_or_project_colors() {
+    let storage = tests::MemoryStorage::default();
+    let original = restore(&storage);
+    assert_eq!(original.state().interface_scale, interface::Scale::Normal);
+    drop(original);
+    for scale in interface::Scale::ALL {
+        let mut h = restore(&storage);
+        h.state_mut().zoom = MapZoom::Double;
+        let ctx = h.ctx.clone();
+        h.state_mut().select_scale(&ctx, scale);
+        h.run();
+        let mut saved = tests::MemoryStorage::default();
+        h.state_mut().store_preferences(&mut saved);
+        let mut h = restore(&saved);
+        h.run();
+        assert_eq!(h.state().interface_scale, scale);
+        assert_eq!(h.ctx.zoom_factor(), scale.factor());
+        assert_eq!(h.state().zoom, MapZoom::Double);
+        assert_eq!(h.state().palette_document().selected(), PaletteSet::Day);
+    }
+}

@@ -32,6 +32,7 @@ mod help;
 mod history;
 mod icons;
 mod identity;
+mod interface;
 mod map_buttons;
 mod map_labels;
 mod map_layers;
@@ -298,6 +299,9 @@ pub struct Editor {
     ruler_cursor: Option<geometry::EventCursor>,
     grid: bool,
     dark: bool,
+    interface_scale: interface::Scale,
+    canvas_scale: f32,
+    scale_changed: bool,
     transparency: transparency::Transparency,
     pending_document: Option<DocumentAction>,
     discard_windows_buttons: bool,

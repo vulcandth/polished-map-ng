@@ -1397,6 +1397,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "To increase the size of text and controls, use View → Interface Scale. The settings are 100%, 125% and 150%. The map keeps its magnification.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}). The map scale goes from 100% to 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar has a maximum scale of 200%.",
         "bold": false,
         "italic": false,

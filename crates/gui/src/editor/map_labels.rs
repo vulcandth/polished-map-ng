@@ -21,10 +21,12 @@ pub(super) fn draw_id(
     hovered: bool,
 ) {
     let z = if zoom { 2.0 } else { 1.0 };
-    let position = area.min + Vec2::new(z + 2.0, z);
+    let scale = (area.width() / 32.).min(1.);
+    let position = area.min + Vec2::new(z + 2.0, z) * scale;
     let text = id_text(id, hex);
-    outlined_number(
+    number(
         painter,
+        scale,
         position,
         egui::Align2::LEFT_TOP,
         &text,
@@ -46,15 +48,32 @@ pub(super) fn outlined_number(
     outline: Color32,
     color: Color32,
 ) {
-    // The source uses Courier Bold at 14 in the two zoom modes.
-    let font = fonts::mono_bold(painter.ctx(), 14.0);
+    number(painter, 1., position, anchor, text, outline, color)
+}
+
+fn number(
+    painter: &egui::Painter,
+    scale: f32,
+    position: Pos2,
+    anchor: egui::Align2,
+    text: &str,
+    outline: Color32,
+    color: Color32,
+) {
+    let font = fonts::mono_bold(painter.ctx(), 14.0 * scale);
     for delta in [
         Vec2::new(-1.0, -1.0),
         Vec2::new(-1.0, 1.0),
         Vec2::new(1.0, -1.0),
         Vec2::new(1.0, 1.0),
     ] {
-        painter.text(position + delta, anchor, text, font.clone(), outline);
+        painter.text(
+            position + delta * scale,
+            anchor,
+            text,
+            font.clone(),
+            outline,
+        );
     }
     painter.text(position, anchor, text, font, color);
 }

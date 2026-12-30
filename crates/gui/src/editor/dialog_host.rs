@@ -2,6 +2,7 @@
 //! reference source.
 //! Measure the client area independently of the native window frame. LGPL-3.0-only.
 use super::*;
+mod fit;
 
 #[derive(Clone, Default)]
 struct State {
@@ -257,7 +258,11 @@ pub(super) fn show(
             .data(|d| d.get_temp::<State>(state_key(id)))
             .unwrap_or_default();
         if let Some(size) = measured.size {
-            if child_ctx.content_rect().size() != size {
+            // At a fractional scale, a whole number of physical pixels can give a fractional client size.
+            if (child_ctx.content_rect().size() - size).abs().max_elem()
+                * child_ctx.pixels_per_point()
+                > 0.75
+            {
                 child_ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
             }
             if !measured.positioned {
@@ -373,7 +378,7 @@ pub(super) fn client(
     content: impl FnOnce(&mut egui::Ui),
 ) -> ClientResponse {
     if !native(ctx) {
-        let response = egui::Modal::new(id).show(ctx, content);
+        let response = egui::Modal::new(id).show(ctx, |ui| fit::show(ui, id, content));
         return ClientResponse {
             #[cfg(test)]
             response: response.response,
@@ -403,7 +408,7 @@ pub(super) fn client(
     );
     // egui limits a list to its native viewport. Allow space for the list in the Open dialog.
     if id == egui::Id::unique("open-options") {
-        ui.set_min_height(300.0);
+        ui.set_min_height(300.0_f32.min(fit::limit(ctx).y));
     }
     ui.painter()
         .rect_filled(ui.max_rect(), 0.0, ui.visuals().panel_fill);
@@ -418,8 +423,13 @@ pub(super) fn client(
             state.client = Some(id);
         }
     });
-    content(&mut ui);
-    let size = ui.min_rect().size().ceil().max(Vec2::splat(1.0));
+    fit::show(&mut ui, id, content);
+    let size = ui
+        .min_rect()
+        .size()
+        .ceil()
+        .max(Vec2::splat(1.0))
+        .min(fit::limit(ctx));
     ctx.data_mut(|d| d.get_temp_mut_or_default::<State>(key).size = Some(size));
     ClientResponse {
         #[cfg(test)]

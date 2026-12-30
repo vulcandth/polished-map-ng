@@ -895,7 +895,7 @@ fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
             unit: egui::MouseWheelUnit::Point,
             phase: egui::TouchPhase::Move,
             source: egui::MouseWheelSource::Unknown,
-            delta: Vec2::new(0.0, -150.0),
+            delta: Vec2::new(0.0, -end.bottom()),
             modifiers: egui::Modifiers::NONE,
         });
         h.run();
