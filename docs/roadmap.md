@@ -4,6 +4,18 @@
 [Releases](https://github.com/vulcandth/polished-map-ng/releases) lists the available packages and their changes.
 Use this index to find the issues for each release decision.
 
+## Version 1.1.0
+
+See the [1.1.0 milestone](https://github.com/vulcandth/polished-map-ng/milestone/1) for the scope and status of the next release.
+
+| Area | Issues |
+|---|---|
+| Palette swaps, palette tables and color selection | [#40](https://github.com/vulcandth/polished-map-ng/issues/40) [#52](https://github.com/vulcandth/polished-map-ng/issues/52) [#182](https://github.com/vulcandth/polished-map-ng/issues/182) |
+| Map labels, connections and NPC sprites | [#153](https://github.com/vulcandth/polished-map-ng/issues/153) [#7](https://github.com/vulcandth/polished-map-ng/issues/7) [#35](https://github.com/vulcandth/polished-map-ng/issues/35) |
+| Project configuration, VRAM bank order and tile attributes | [#29](https://github.com/vulcandth/polished-map-ng/issues/29) [#9](https://github.com/vulcandth/polished-map-ng/issues/9) [#2](https://github.com/vulcandth/polished-map-ng/issues/2) |
+| Interface scale, control states and themes | [#102](https://github.com/vulcandth/polished-map-ng/issues/102) [#167](https://github.com/vulcandth/polished-map-ng/issues/167) [#36](https://github.com/vulcandth/polished-map-ng/issues/36) |
+| Interrupted saves and performance measurements | [#179](https://github.com/vulcandth/polished-map-ng/issues/179) [#181](https://github.com/vulcandth/polished-map-ng/issues/181) |
+
 ## Version 1.0.0
 
 Polished Map NG has one editor for classic and attributed projects.
@@ -31,12 +43,10 @@ The interface work follows the desktop tests.
 | Area | Issues |
 |---|---|
 | Rust and JSON | Versioned contracts [#177](https://github.com/vulcandth/polished-map-ng/issues/177) |
-| File operations | Preview and conflict checks [#178](https://github.com/vulcandth/polished-map-ng/issues/178), recovery [#179](https://github.com/vulcandth/polished-map-ng/issues/179) |
+| File operations | Preview and conflict checks [#178](https://github.com/vulcandth/polished-map-ng/issues/178) |
 | Headless use | Executable examples for the two formats [#180](https://github.com/vulcandth/polished-map-ng/issues/180) |
-| Measured improvements | Memory and executable size [#181](https://github.com/vulcandth/polished-map-ng/issues/181) |
 
 Use the [post-release list](https://github.com/vulcandth/polished-map-ng/issues?q=is%3Aissue+is%3Aopen+label%3Apost-release) for proposals.
-The list includes interface consistency [#167](https://github.com/vulcandth/polished-map-ng/issues/167), font tests [#183](https://github.com/vulcandth/polished-map-ng/issues/183) and a graphical color selector [#182](https://github.com/vulcandth/polished-map-ng/issues/182).
-Other proposals cover compound tileset export [#185](https://github.com/vulcandth/polished-map-ng/issues/185) and package signatures [#176](https://github.com/vulcandth/polished-map-ng/issues/176).
+Proposals include font tests [#183](https://github.com/vulcandth/polished-map-ng/issues/183), compound tileset export [#185](https://github.com/vulcandth/polished-map-ng/issues/185) and package signatures [#176](https://github.com/vulcandth/polished-map-ng/issues/176).
 Classify functional defects independently of optional changes to appearance.
 The [contributor guide](../CONTRIBUTING.md) applies to structural improvements at any stage.

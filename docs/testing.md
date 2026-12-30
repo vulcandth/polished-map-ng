@@ -52,6 +52,19 @@ Examine the map history, events and colors at each change.
 Save the map with **Save As**. Examine the dimensions and tileset after a fresh open.
 See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the project checks and [#169](https://github.com/vulcandth/polished-map-ng/issues/169) for Polished Map and Polished Map++.
 
+### Map previews and colors
+
+1. Open Goldenrod City in pokecrystal and Polished Crystal.
+2. Select **View → Connections**. Compare the three blocks at each connected edge with the adjacent map.
+3. Change a block. Shift-click a visible neighbor. Cancel the change of map. Examine the edit and the history.
+4. In Events mode, switch **NPC Sprites** off and on. Select an object at each setting.
+5. In a project with palette swaps, compare the preview with **File → Print**. Check each edge of a rectangle.
+6. Use **Choose Color** with the keyboard and with the pointer. Compare the RGB, HSV and hexadecimal values.
+7. Cancel a color change. Repeat the change and accept it. Examine the palette and the original script.
+
+See [project configuration](project-configuration.md) for custom file names, palette tables and tile attributes.
+Use a copy of each project for changes to files.
+
 ## Test cases for errors
 
 | Test | Expected result |
@@ -67,6 +80,8 @@ See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the proj
 
 | Area | Checks |
 |---|---|
+| Interface scale | At each setting, compare the map pixels with the toolbar and sidebar. Try a short display and a second monitor. |
+| Theme Style | Compare each style in Light and Dark. Check pointer and keyboard feedback in the toolbar, menus and two dialogs. |
 | Dialogs | Test Cancel, Escape, Enter, Tab and Shift+Tab. Examine the focus and draft after a return from a file dialog. |
 | Map and sidebar | At each scale, Shift+right-click a map block that you cannot see in the sidebar. Examine the selected ID and the open dialog. |
 | Edit Block | Search for a collision. Enter a custom value. Test selection in each field after Tab and Shift+Tab. |
@@ -96,6 +111,56 @@ Record the actual memory metric and display backend for a memory comparison.
 - Test Command+period with a list open, with an edited field and at an exit prompt ([#163](https://github.com/vulcandth/polished-map-ng/issues/163)).
 - Test trackpad movement at the end of a scrollbar ([#158](https://github.com/vulcandth/polished-map-ng/issues/158)).
   Test each step of the toolbar zoom controls ([#159](https://github.com/vulcandth/polished-map-ng/issues/159)).
+
+## Measure memory and response time on Windows
+
+Use one computer for both builds.
+Use the same maps, graphics driver, window dimensions, display scale and graphics backend.
+Close other development tools.
+Check that each map opens without extra input.
+
+1. Use PowerShell in the repository root.
+2. Build the release executable and the test executable.
+3. Replace the two sample paths with paths to local projects.
+4. Run the test once before you collect the results.
+5. Run the test three times for each revision. Alternate the revisions.
+6. Give each output file a different name. Compare the median values.
+
+```powershell
+New-Item -ItemType Directory -Force .scratch | Out-Null
+cargo build --release --locked -p polished-map-gui
+cargo build --release --locked -p polished-map-gui --features native-tests --example native_performance
+./tools/measure_windows.ps1 -Probe target/release/examples/native_performance.exe `
+    -Editor target/release/polished-map-ng.exe `
+    -Maps 'C:\projects\pokecrystal\maps\GoldenrodCity.blk','C:\projects\polishedcrystal\maps\GoldenrodCity.ablk' `
+    | Set-Content -Encoding utf8 .scratch/run1.json
+```
+
+The [test program](../crates/gui/examples/native_performance.rs) uses a temporary settings file.
+It opens each map four times. It returns to the first map after the last cycle.
+It changes the map scale after each open. It restores the scale before a two-second idle interval.
+The test program does not save a map.
+
+The [Windows script](../tools/measure_windows.ps1) measures the file size of the regular editor.
+It samples the test process approximately every 125 ms.
+Compare the same part of each idle interval.
+For example, use the samples from 900 ms to 150 ms before each **idle** event.
+Use the **device** record to compare graphics adapters and drivers.
+
+| JSON field | Measurement |
+|---|---|
+| `executable_bytes` | Size of the editor executable on disk |
+| `private_bytes` | Private committed memory of the process |
+| `working_set_bytes` | Resident process memory, including shared pages |
+| `dedicated_bytes`, `shared_bytes` | Windows GPU Process Memory counters for this process |
+| `allocated_bytes`, `reserved_bytes` | Allocated and reserved memory from the wgpu device report, if available |
+| `texture_bytes` | Size of the active egui texture data |
+| `cpu_ms` | Total process CPU time in milliseconds |
+| `duration_ms` | Time to the first UI frame, map open or next UI frame after zoom, in milliseconds |
+
+The UI frame times exclude final display on the monitor.
+The memory counters can include the same data. Do not add them together.
+If `gpu_counter_error` contains a message, check the Windows counters before you compare GPU memory.
 
 ## Report a problem
 

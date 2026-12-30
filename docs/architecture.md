@@ -32,7 +32,7 @@ Each [native adapter](dependencies.md) has its own source and patch records.
 | Map destinations | [File associations](../crates/project/src/map_links.rs), [connections](../crates/project/src/map_links/connections.rs), [neighbor display](../crates/gui/src/editor/map_layers/connections.rs) |
 | Map previews | [Scripts](../crates/project/src/palette_swaps.rs), [cell colors](../crates/core/src/palette_swaps.rs), [editor layers](../crates/gui/src/editor/map_layers.rs) |
 | Automatic assets | [Paths](../crates/project/src/asset_paths.rs), [WSL shares](../crates/project/src/asset_paths/wsl.rs), [graphics sources](../crates/project/src/tile_sources.rs) |
-| Map commands and file state | [Map](../crates/core/src/map.rs), [map document](../crates/project/src/map_document.rs) |
+| Map commands and file state | [Map](../crates/core/src/map.rs), [map input](../crates/project/src/format/input.rs), [map document](../crates/project/src/map_document.rs) |
 | Tile and block attributes | [Model](../crates/core/src/attributed.rs), [paired files](../crates/project/src/attributed/blockset.rs), [asset adapters](../crates/project/src/attributed) |
 | Collision values | [Project catalog](../crates/project/src/collisions/catalog.rs) |
 | Event macros and file edits | [Catalog](../crates/core/src/event_catalog.rs), [event source](../crates/project/src/events.rs) |
@@ -73,6 +73,10 @@ A root marker alone cannot identify the storage format.
 The selected tileset and metadata supply the evidence.
 Missing or conflicting evidence can stop an open.
 A malformed preferred file causes an error.
+
+When you confirm Open, the editor reads the project data again.
+The editor and the connection preview use the same procedure to find the format and the map data.
+This procedure checks the file and the project root before it reads the map.
 
 Each document keeps the resolved paths and the state of the source files.
 A project asset must stay within the project.
@@ -172,6 +176,12 @@ The user interface sends the result to the clipboard.
 A successful send does not show that another application can paste the data.
 The GUI asks before replacement of an existing PNG.
 The CLI requires a new output path.
+
+## Native tests
+
+The [performance example](../crates/gui/examples/native_performance.rs) runs the [editor measurement sequence](../crates/gui/src/editor/performance.rs).
+Use the [Windows test procedure](testing.md#measure-memory-and-response-time-on-windows) for process memory, GPU memory and frame times.
+The test requires the `native-tests` feature.
 
 ## Native operations
 

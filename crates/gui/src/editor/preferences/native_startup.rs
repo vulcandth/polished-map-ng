@@ -46,7 +46,7 @@ impl NativeStartup {
         editor
     }
 
-    fn options(&self) -> eframe::NativeOptions {
+    pub(in crate::editor) fn options(&self) -> eframe::NativeOptions {
         eframe::NativeOptions {
             viewport: self.viewport(),
             persist_window: true,

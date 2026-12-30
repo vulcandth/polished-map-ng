@@ -30,13 +30,13 @@ class HelpAdaptationTests(unittest.TestCase):
                         yield ('gesture', text)
 
         additions = {('label', name) for name in [
-            '512 Tiles', '$0:80-FF Before $1:80-FF', 'Blocks on Right',
+            '512 Tiles', 'VRAM Bank Order', 'Blocks on Right',
             'X flip', 'Y flip', 'Priority', 'Color',
         ]}
         additions.add(('gesture', 'Hold Shift and right-click a block to select it and open Edit Block.'))
         actual = list(outline(current.blocks))
         for item in additions:
-            self.assertEqual(actual.count(item), 1)
+            self.assertEqual(actual.count(item), 1, item)
         retained = [item for item in actual if item not in additions]
         expected = list(outline(original.blocks))
         self.assertEqual(len(expected), len(retained))
@@ -72,6 +72,14 @@ class HelpAdaptationTests(unittest.TestCase):
                        'maps/IcePath1F.pal', 'gfx/tilesets/ice_path.pal',
                        'bg_tiles.pal', 'ice_path.pal']:
             self.assertIn(phrase, joined)
+        # Keep the selection names and the file order in the same paragraph.
+        order, = [p for p in prose if p.startswith("VRAM Bank Order:")]
+        for name in ("A-C-D-B", "A-C-B-D", "A-B-C-D"):
+            self.assertEqual(order.count(name), 1, name)
+        for label in ("Palette Swaps", "Overcast", "Connections", "NPC Sprites",
+                      "Interface Scale", "Theme Style", "Choose Color", "Custom bit 4",
+                      "Finish Save", "Roll Back"):
+            self.assertIn(label, joined.replace('\xa0', ' '), label)
         # The original manual gave the wrong shortcut for Events. Test the action with each
         # shortcut.
         self.assertIn('Events mode (Ctrl+Shift+E', joined)

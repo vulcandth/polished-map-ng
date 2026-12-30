@@ -46,6 +46,8 @@ mod message_dialog;
 mod overworld;
 mod palette_editor;
 mod palette_session;
+#[cfg(feature = "native-tests")]
+mod performance;
 mod pointer;
 mod preferences;
 mod printing;
