@@ -329,7 +329,7 @@ fn held_alt_prefers_open_items_and_submenus_fall_back_to_the_parent() {
 #[test]
 fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
     for dark in [false, true] {
-        for size in [12.0, 13.0] {
+        for size in crate::editor::fonts::TEST_SIZES {
             for dpi in [1_u32, 2] {
                 let mut h = Harness::builder()
                     .with_size(Vec2::new(800.0, 600.0))
@@ -469,8 +469,8 @@ fn shortcut_columns_keep_shift_command_and_function_keys() {
 }
 
 #[test]
-fn popup_rows_reserve_images_and_align_shortcuts_at_both_font_sizes_and_dpi_scales() {
-    for size in [12.0, 13.0] {
+fn popup_rows_reserve_images_and_align_shortcuts_across_font_sizes_and_dpi_scales() {
+    for size in crate::editor::fonts::TEST_SIZES {
         for dpi in [1.0, 2.0] {
             let mut h = Harness::builder()
                 .with_size(Vec2::new(800.0, 600.0))
@@ -743,7 +743,7 @@ fn installed_native_fonts_align_mac_menu_and_hint_ink() {
 fn check_mac_shortcut_ink(install: fn(&egui::Context)) {
     for dark in [false, true] {
         for dpi in [1., 1.5, 2.] {
-            for size in [12., 13.] {
+            for size in crate::editor::fonts::TEST_SIZES {
                 let mut h = Harness::builder()
                     .with_pixels_per_point(dpi)
                     .with_theme(if dark {
@@ -754,8 +754,7 @@ fn check_mac_shortcut_ink(install: fn(&egui::Context)) {
                     .with_os(egui::os::OperatingSystem::Mac)
                     .with_context_setup(move |ctx| {
                         install(ctx);
-                        fonts::configure_text(ctx, size == 12.);
-                        fonts::test_control_size(ctx, size);
+                        fonts::test_text(ctx, size);
                     })
                     .build_ui(|ui| {
                         let items = [

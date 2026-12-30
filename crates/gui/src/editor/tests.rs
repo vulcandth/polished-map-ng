@@ -548,6 +548,15 @@ fn resize_dialog_anchor_accept_and_cancel_use_shared_command() {
 
 #[test]
 fn new_map_dialog_creates_in_memory_and_cancel_preserves_it() {
+    for os in [
+        egui::os::OperatingSystem::Mac,
+        egui::os::OperatingSystem::Windows,
+    ] {
+        check_new_map(os);
+    }
+}
+
+fn check_new_map(os: egui::os::OperatingSystem) {
     let directory = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(directory.path().join("gfx/tilesets/roofs")).unwrap();
     std::fs::create_dir_all(directory.path().join("data/tilesets")).unwrap();
@@ -564,7 +573,10 @@ fn new_map_dialog_creates_in_memory_and_cancel_preserves_it() {
     .unwrap();
     let mut harness = Harness::builder()
         .with_size(Vec2::new(800.0, 600.0))
+        .with_os(os)
         .build_eframe(|cc| Editor::new(cc));
+    let size = fonts::for_os(os);
+    fonts::test_text(&harness.ctx, size);
     harness
         .state_mut()
         .prepare_new_in(directory.path().to_path_buf());
@@ -575,6 +587,8 @@ fn new_map_dialog_creates_in_memory_and_cancel_preserves_it() {
         .get_by_role_and_label(egui::Role::ComboBox, "Roof")
         .click();
     harness.run();
+    let list = harness.get_by_role(egui::Role::ListBox);
+    assert!(list.query_by_role(egui::Role::ScrollBar).is_none());
     harness.get_by_label("test").click();
     harness.run();
     harness.get_by_label("Create map").click();

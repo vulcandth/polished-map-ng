@@ -72,10 +72,12 @@ fn list<R>(
     reveal: Option<usize>,
     contents: impl FnOnce(&mut Ui, egui::ScrollArea, f32) -> R,
 ) -> R {
-    let bounds = ui
-        .available_rect_before_wrap()
-        .round_to_pixels(ui.pixels_per_point())
-        .round_ui();
+    let available = ui.available_rect_before_wrap();
+    let scale = ui.pixels_per_point();
+    let mut bounds = available.round_to_pixels(scale).round_ui();
+    // A popup can end on a partial row pixel. Round that edge outwards so a short list
+    // does not lose part of the last row and acquire a scrollbar.
+    bounds.max.y = ((available.max.y * scale).ceil() / scale).round_ui();
     ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
         ui.set_min_width(ui.available_width());
         let row = row_height(ui);
@@ -198,13 +200,23 @@ mod tests {
 
     #[test]
     fn placement_casts_the_shadow_away_from_the_field_in_both_themes() {
+        use egui::os::OperatingSystem::{Mac, Windows};
+        for (os, scale) in [(Windows, 1.), (Mac, 1.), (Mac, 1.25), (Mac, 1.5)] {
+            check_shadow_placement(os, scale);
+        }
+    }
+
+    fn check_shadow_placement(os: egui::os::OperatingSystem, scale: f32) {
         for dark in [false, true] {
             for above in [false, true] {
                 for editable in [false, true] {
                     let mut h = Harness::builder()
                         .with_size(egui::vec2(360.0, 260.0))
+                        .with_os(os)
+                        .with_pixels_per_point(scale)
                         .with_context_setup(move |ctx| {
                             crate::editor::widgets::configure(ctx);
+                            crate::editor::fonts::test_text(ctx, crate::editor::fonts::for_os(os));
                             ctx.set_theme(if dark {
                                 egui::Theme::Dark
                             } else {
@@ -254,6 +266,10 @@ mod tests {
                         );
                     h.get_by_label("Choice").click();
                     h.run();
+                    assert!(
+                        h.query_by_role(egui::Role::ScrollBar).is_none(),
+                        "{os:?} at {scale}, above {above}, editable {editable}"
+                    );
                     let field = h.get_by_label("Choice").rect();
                     let row = h.get_by_label("FLOOR").rect();
                     let (shadow, frame) = h
@@ -365,6 +381,58 @@ mod tests {
         }
     }
 
+    fn choices(
+        ui: &mut egui::Ui,
+        selected: &mut usize,
+        name: &str,
+        size: egui::Vec2,
+        count: usize,
+    ) {
+        combo(ui, name, name, size.x, Some(size.y), |ui| {
+            for i in 0..count {
+                value(ui, selected, i, format!("Item {i}"));
+            }
+        })
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, name));
+    }
+
+    #[test]
+    fn complete_rows_do_not_need_a_scrollbar_at_fractional_scales() {
+        use crate::editor::{fonts, widgets};
+        use egui::os::OperatingSystem::{Mac, Windows};
+        for os in [Mac, Windows] {
+            for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                for count in [2, 3, 5] {
+                    let mut h = Harness::builder()
+                        .with_os(os)
+                        .with_size(egui::vec2(320.0, 260.0))
+                        .with_pixels_per_point(scale)
+                        .with_context_setup(move |ctx| {
+                            widgets::configure(ctx);
+                            fonts::test_text(ctx, fonts::for_os(os));
+                        })
+                        .build_ui_state(
+                            move |ui, selected: &mut usize| {
+                                choices(ui, selected, "Roof", egui::vec2(70., 158.), count);
+                            },
+                            0_usize,
+                        );
+                    h.get_by_label("Roof").click();
+                    h.run();
+                    assert!(
+                        h.query_by_role(egui::Role::ScrollBar).is_none(),
+                        "{os:?} at {scale} with {count} choices"
+                    );
+                    let last = format!("Item {}", count - 1);
+                    h.get_by_label(&last).click();
+                    h.run();
+                    assert_eq!(*h.state(), count - 1);
+                    assert!(!h.ctx.any_popup_open());
+                }
+            }
+        }
+    }
+
     #[test]
     fn popup_scroll_controls_move_the_list_without_choosing_a_row() {
         for theme in [egui::Theme::Light, egui::Theme::Dark] {
@@ -377,14 +445,7 @@ mod tests {
                     .build_ui_state(
                         |ui, selected: &mut usize| {
                             for (name, count) in [("Long", 60), ("Short", 2)] {
-                                combo(ui, name, name, 205.0, Some(134.0), |ui| {
-                                    for i in 0..count {
-                                        value(ui, selected, i, format!("Item {i}"));
-                                    }
-                                })
-                                .widget_info(|| {
-                                    egui::WidgetInfo::labeled(egui::Role::ComboBox, true, name)
-                                });
+                                choices(ui, selected, name, egui::vec2(205., 134.), count);
                             }
                         },
                         0,

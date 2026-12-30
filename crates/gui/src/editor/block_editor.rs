@@ -482,9 +482,8 @@ mod tests {
             form.selected = 0x28;
             form.tiles[0] = 0xaa;
             let prefix = if attributed { "Tile: $0:" } else { "Tile: $" };
-            for size in [13., 12.] {
-                fonts::configure_text(&h.ctx, size == 12.);
-                fonts::test_control_size(&h.ctx, size);
+            for size in crate::editor::fonts::TEST_SIZES {
+                fonts::test_text(&h.ctx, size);
                 for dpi in [1., 1.5, 2.] {
                     h.input_mut()
                         .viewports

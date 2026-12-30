@@ -154,9 +154,8 @@ impl Editor {
         } else {
             egui::Theme::Light
         });
-        // Embedded tests use the same font sizes on all hosts. Native startup installs
-        // platform fonts.
-        fonts::configure_text(&cc.egui_ctx, false);
+        // Use the desktop text size before the first frame, including with fallback fonts.
+        fonts::configure_text(&cc.egui_ctx);
         widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.add_plugin(pointer::ControlClick::default());
         if editor.appearance != interface::Appearance::Standard {

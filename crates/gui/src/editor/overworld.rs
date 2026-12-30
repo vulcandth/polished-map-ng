@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn explanation_tracks_the_dialog_font_including_inline_symbols() {
-        for size in [12.0, 13.0] {
+        for size in crate::editor::fonts::TEST_SIZES {
             let font = egui::FontId::proportional(size);
             let job = description_job(Color32::BLACK, &font);
             assert_eq!(job.text, DESCRIPTION);

@@ -85,6 +85,7 @@ Use a copy of each project for changes to files.
 | Dialogs | Test Cancel, Escape, Enter, Tab and Shift+Tab. Examine the focus and draft after a return from a file dialog. |
 | Map and sidebar | At each scale, Shift+right-click a map block that you cannot see in the sidebar. Examine the selected ID and the open dialog. |
 | Edit Block | Search for a collision. Enter a custom value. Test selection in each field after Tab and Shift+Tab. |
+| Short lists | Open a two-item Roof list in New Map at 125%, 150% and 175% display scale. Check for an unnecessary scrollbar. Repeat with a short list of collision suggestions. |
 | Lists and menus | Use a short window. Reach the last item with the mouse and keyboard. Compare a short list with a long list. |
 | Previews | Open Change Tileset for the first time. Watch both edges as the image loads. Open a long list. Only the list should scroll if the sheet fits. |
 | Scrollbars | On a short display, scroll to the last row of the sheet. Enlarge the window until the sheet fits. Check that the scrollbars disappear. Repeat with a map. |

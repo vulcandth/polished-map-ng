@@ -212,7 +212,7 @@ fn help_geometry_scrolling_links_and_close_without_a_native_window() {
     h.remove_cursor();
     h.run();
     #[cfg(feature = "visual-tests")]
-    h.snapshot("help-document-top");
+    crate::editor::snapshot::check(&mut h, "help-document-top").unwrap();
     h.get_by_role_and_label(
         egui::Role::Link,
         "https://github.com/vulcandth/polished-map-ng",
@@ -244,7 +244,7 @@ fn help_geometry_scrolling_links_and_close_without_a_native_window() {
     h.remove_cursor();
     h.run();
     #[cfg(feature = "visual-tests")]
-    h.snapshot("help-document-bottom");
+    crate::editor::snapshot::check(&mut h, "help-document-bottom").unwrap();
     h.get_by_label("OK").click();
     h.run();
     assert!(!h.state().open);

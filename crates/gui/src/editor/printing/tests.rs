@@ -11,16 +11,7 @@ fn installed_native_fonts_are_captured_for_the_print_worker() {
     h.state_mut().native_fonts = Some(selected.clone());
     h.state_mut().print_options.ids = true;
     open(&mut h);
-    let font = egui::FontId::proportional(crate::editor::fonts::ui_size(cfg!(windows)));
-    let measure = |text: &str| {
-        h.ctx.fonts_mut(|fonts| {
-            fonts
-                .layout_no_wrap(text.into(), font.clone(), Color32::BLACK)
-                .size()
-                .x
-                .ceil()
-        })
-    };
+    let measure = |label| label_width(&h.ctx, label);
     let expected_width = 10.0
         + measure("Show:")
         + 8.0
@@ -75,6 +66,17 @@ fn installed_native_fonts_are_captured_for_the_print_worker() {
     );
 }
 
+fn label_width(ctx: &egui::Context, label: &str) -> f32 {
+    let font = egui::TextStyle::Body.resolve(&ctx.global_style());
+    ctx.fonts_mut(|fonts| {
+        fonts
+            .layout_no_wrap(label.into(), font, Color32::BLACK)
+            .size()
+            .x
+            .ceil()
+    })
+}
+
 fn open(h: &mut Harness<'_, Editor>) {
     h.get_by_label("File").click();
     h.run();
@@ -87,8 +89,11 @@ fn open(h: &mut Harness<'_, Editor>) {
 fn geometry_independent_flags_cancel_and_reopen_match_source() {
     #[cfg(feature = "visual-tests")]
     let mut snapshots = egui_kittest::SnapshotResults::new();
-    for windows in [false, true] {
+    use egui::os::OperatingSystem::{Mac, Nix, Windows};
+    for os in [Nix, Windows, Mac] {
+        let windows = os == Windows;
         let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        fonts::test_text(&h.ctx, fonts::for_os(os));
         h.state_mut().allow_priority = false;
         open(&mut h);
         assert_eq!(
@@ -113,16 +118,7 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
             assert_eq!(rect.top() - area.top(), 48.0);
             assert_eq!(area.bottom() - rect.bottom(), 10.0);
         }
-        let font = egui::FontId::proportional(13.0);
-        let measure = |label: &str| {
-            h.ctx.fonts_mut(|fonts| {
-                fonts
-                    .layout_no_wrap(label.into(), font.clone(), Color32::BLACK)
-                    .size()
-                    .x
-                    .ceil()
-            })
-        };
+        let measure = |label| label_width(&h.ctx, label);
         let mut x = 10.0 + measure("Show:") + 8.0 + 4.0;
         for label in ["Grid", "IDs", "Priority", "Events", "Warp IDs"] {
             let rect = h.get_by_role_and_label(egui::Role::CheckBox, label).rect();
@@ -133,11 +129,13 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
         }
         assert_eq!(area.width(), (x - 4.0 + 10.0).max(288.0));
         #[cfg(feature = "visual-tests")]
-        snapshots.add(h.try_snapshot(if windows {
-            "print-options-windows"
-        } else {
-            "print-options-unix"
-        }));
+        if os != Mac {
+            snapshots.add(h.try_snapshot(if windows {
+                "print-options-windows"
+            } else {
+                "print-options-unix"
+            }));
+        }
         // Test Warp IDs and priority independently with Events and Allow Priority off.
         for label in ["Warp IDs", "Priority"] {
             h.get_by_role_and_label(egui::Role::CheckBox, label).click();

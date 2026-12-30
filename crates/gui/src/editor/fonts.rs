@@ -47,6 +47,21 @@ pub(super) fn test_control_size(ctx: &egui::Context, size: f32) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("test-control-size"), size));
 }
 
+/// Check the previous small size and each current desktop size.
+#[cfg(test)]
+pub(super) const TEST_SIZES: [f32; 3] = [
+    12.,
+    for_os(egui::os::OperatingSystem::Windows),
+    for_os(egui::os::OperatingSystem::Mac),
+];
+
+/// Use the same size for the form, labels, menus and alerts in a layout test.
+#[cfg(test)]
+pub(super) fn test_text(ctx: &egui::Context, size: f32) {
+    set_text_size(ctx, size);
+    test_control_size(ctx, size);
+}
+
 pub(super) fn ui_font(windows: bool) -> egui::FontId {
     egui::FontId::proportional(ui_size(windows))
 }
@@ -65,10 +80,16 @@ pub(super) fn measured_width(painter: &egui::Painter, font: &egui::FontId, text:
         .ceil()
 }
 
-pub(super) fn configure_text(ctx: &egui::Context, windows: bool) {
+pub(super) fn configure_text(ctx: &egui::Context) {
+    set_text_size(ctx, ui_size(cfg!(windows)));
+}
+
+fn set_text_size(ctx: &egui::Context, size: f32) {
     ctx.all_styles_mut(|style| {
         for role in [egui::TextStyle::Body, egui::TextStyle::Button] {
-            style.text_styles.insert(role, ui_font(windows));
+            style
+                .text_styles
+                .insert(role, egui::FontId::proportional(size));
         }
     });
 }
@@ -182,7 +203,7 @@ fn install(ctx: &egui::Context, faces: &NativeFonts) {
     }
     ctx.set_fonts(definitions);
     ctx.data_mut(|data| data.insert_temp(key(), installed));
-    configure_text(ctx, cfg!(windows));
+    configure_text(ctx);
 }
 
 fn prepend(
