@@ -247,7 +247,5 @@ impl eframe::App for Editor {
                 polished_map_platform::set_window_opacity(_frame, opacity)
             });
         }
-        #[cfg(windows)]
-        self.choose_palette_color(ui.ctx(), _frame);
     }
 }

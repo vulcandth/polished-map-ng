@@ -258,10 +258,6 @@ pub struct Editor {
     show_priority: bool,
     preferences_writable: bool,
     recent_maps: recent_maps::RecentMaps,
-    #[cfg(windows)]
-    native_color_request: Option<polished_map_core::ColorSlot>,
-    #[cfg(windows)]
-    native_color_picker: polished_map_platform::ColorPicker,
 
     startup_theme: Option<mpsc::Receiver<Option<bool>>>,
     block_count_form: Option<u16>,

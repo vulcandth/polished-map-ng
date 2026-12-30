@@ -60,10 +60,6 @@ impl Default for Editor {
             show_priority: true,
             preferences_writable: true,
             recent_maps: recent_maps::RecentMaps::default(),
-            #[cfg(windows)]
-            native_color_request: None,
-            #[cfg(windows)]
-            native_color_picker: polished_map_platform::ColorPicker::default(),
             startup_theme: None,
             block_count_form: None,
             block_count_default: default_value::DefaultValue::new(1),

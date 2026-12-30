@@ -535,3 +535,164 @@ fn palette_separators_and_preview_remain_visible_in_both_themes() {
         }
     }
 }
+
+#[test]
+fn graphical_picker_preserves_exact_rgb_until_commit_and_history_is_atomic() {
+    for (mode, scale) in [(0, 1.), (1, 1.5), (2, 2.)] {
+        let (_temp, mut h) = if mode == 2 {
+            super::attributed_assets::tests::fixture()
+        } else {
+            super::tileset_editor_tests::fixture(false, mode == 1)
+        };
+        let ctx = h.ctx.clone();
+        h.set_size(Vec2::new(528., 320.));
+        h.set_pixels_per_point(scale);
+        h.state_mut().dark = mode != 0;
+        let initial = h.state().palette_document().color_snapshot();
+        let slot = ColorSlot {
+            set: h.state().palette_document().selected(),
+            palette: if mode == 1 { 8 } else { 0 },
+            hue: 0,
+        };
+        let value = |h: &Harness<'_, Editor>| {
+            h.state()
+                .palette_form
+                .as_ref()
+                .unwrap()
+                .draft
+                .color(slot)
+                .unwrap()
+        };
+        h.state_mut().prepare_palettes();
+        h.run();
+        hex(&mut h, "037FF9");
+        let sample = "Color preview";
+        h.get_by_label(sample).click();
+        h.run();
+        let field = "Saturation and value";
+        let pad = h.get_by_label(field).rect();
+        let spin = h.get_by_label("Value (%)").rect();
+        assert!(pad.right() < spin.left());
+        assert!(
+            ctx.content_rect()
+                .contains_rect(pad.union(spin).union(h.get_by_label("OK").rect()))
+        );
+        assert!(h.get_by_label(field).is_focused());
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(value(&h), [3, 127, 249]);
+        assert!(h.get_by_label(sample).is_focused());
+        h.get_by_label(sample).click();
+        h.run();
+        h.get_by_label("Red (0–255)").set_value_accesskit(182.);
+        h.run();
+        h.key_press(egui::Key::Escape);
+        h.run();
+        assert_eq!(value(&h), [3, 127, 249]);
+        h.get_by_label(sample).click();
+        h.run();
+        h.get_by_label("Red (0–255)").set_value_accesskit(182.);
+        h.run();
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(value(&h), [182, 127, 249]);
+        h.get_by_label(sample).click();
+        h.run();
+        for (title, n) in [
+            ("Hue (degrees)", 120.),
+            ("Saturation (%)", 100.),
+            ("Value (%)", 100.),
+        ] {
+            h.get_by_label(title).set_value_accesskit(n);
+            h.run();
+        }
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(value(&h), [0, 255, 0]);
+        assert_eq!(initial, h.state().palette_document().color_snapshot());
+        h.get_by_label("OK").click();
+        h.run();
+        let after = h.state().palette_document().color_snapshot();
+        assert_ne!(initial, after);
+        h.state_mut().navigate_history(&ctx, false);
+        h.run();
+        assert_eq!(initial, h.state().palette_document().color_snapshot());
+        h.state_mut().navigate_history(&ctx, true);
+        h.run();
+        assert_eq!(after, h.state().palette_document().color_snapshot());
+    }
+}
+
+#[test]
+fn graphical_picker_pointer_keyboard_restore_and_outer_cancel() {
+    let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+    let original = h.state().palette_document().color_snapshot();
+    open(&mut h);
+    hex(&mut h, "FF0000");
+    for action in ["Hue strip", "Saturation and value"] {
+        h.get_by_label("Color preview").click();
+        h.run();
+        h.get_by_label(action).click();
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
+        assert_ne!(color(&h, 0, 0), [255, 0, 0]);
+        hex(&mut h, "FF0000");
+    }
+    h.get_by_label("Color preview").click();
+    h.run();
+    h.get_by_label("Hue strip").click();
+    h.run();
+    h.get_by_label("Restore original color").click();
+    h.run();
+    h.get_by_label("OK").click();
+    h.run();
+    assert_eq!(color(&h, 0, 0), [255, 0, 0]);
+    h.get_by_label("Color preview").click();
+    h.run();
+    h.key_press(egui::Key::ArrowLeft);
+    h.run();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(color(&h, 0, 0), [255, 3, 3]);
+    h.get_by_label("Cancel").click();
+    h.run();
+    assert_eq!(h.state().palette_document().color_snapshot(), original);
+}
+
+#[cfg(feature = "visual-tests")]
+#[test]
+fn graphical_picker_renders_srgb_gradients_and_current_sample() {
+    for (dark, scale) in [(false, 1.), (true, 2.)] {
+        let (_temp, mut h) = super::tileset_editor_tests::fixture(false, false);
+        h.set_size(Vec2::new(536., 320.));
+        h.set_pixels_per_point(scale);
+        h.state_mut().dark = dark;
+        h.ctx.set_theme(if dark {
+            egui::Theme::Dark
+        } else {
+            egui::Theme::Light
+        });
+        h.state_mut().prepare_palettes();
+        h.run();
+        hex(&mut h, "FF0000");
+        h.get_by_label("Color preview").click();
+        h.remove_cursor();
+        h.run();
+        let pad = h.get_by_label("Saturation and value").rect();
+        let hue = h.get_by_label("Hue strip").rect();
+        let image = h.render().unwrap();
+        let pixel = |p: Pos2| {
+            image
+                .get_pixel((p.x * scale).round() as u32, (p.y * scale).round() as u32)
+                .0
+        };
+        let [r, g, b, _] = pixel(pad.center());
+        assert!(
+            r.abs_diff(128) < 5 && g.abs_diff(64) < 5 && b.abs_diff(64) < 5,
+            "{r} {g} {b}"
+        );
+        let [r, g, b, _] = pixel(hue.center());
+        assert!(r < 10 && g > 245 && b > 245, "{r} {g} {b}");
+    }
+}

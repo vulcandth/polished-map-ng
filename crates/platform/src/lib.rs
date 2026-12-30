@@ -50,8 +50,6 @@ pub use script::{ScriptOpenError, ScriptOpenRequest};
 mod script_windows;
 #[cfg(windows)]
 mod win32;
-#[cfg(windows)]
-pub use win32::ColorPicker;
 
 /// Return the Windows message box font family or the macOS system control font family.
 /// If the query fails or the system has no adapter, return `None`. The caller can select a

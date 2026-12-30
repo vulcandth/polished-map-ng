@@ -40,10 +40,23 @@ pub(in crate::editor) fn swatch(
     rgb: [u8; 3],
     label: &str,
 ) -> egui::Response {
-    use egui::Color32;
     let cell = egui::Rect::from_min_size(origin, egui::Vec2::splat(SWATCH_SIZE));
     let response = ui.put(cell, egui::Button::new("").frame(false));
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    paint_swatch(ui, cell, rgb);
+    if response.has_focus() || response.hovered() {
+        ui.painter().rect_stroke(
+            cell.expand(1.),
+            1.,
+            ui.visuals().selection.stroke,
+            egui::StrokeKind::Outside,
+        );
+    }
+    response
+}
+
+pub(in crate::editor) fn paint_swatch(ui: &egui::Ui, cell: egui::Rect, rgb: [u8; 3]) {
+    use egui::Color32;
     // Keep a contrasting edge even for pure white or black samples.
     for (inset, color) in [
         (0.0, Color32::BLACK),
@@ -52,5 +65,4 @@ pub(in crate::editor) fn swatch(
     ] {
         ui.painter().rect_filled(cell.shrink(inset), 0.0, color);
     }
-    response
 }

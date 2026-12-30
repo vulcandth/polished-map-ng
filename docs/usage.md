@@ -232,7 +232,19 @@ A special palette file with one set selects Custom for that map.
 | R, G, B | 0 to 31, or `00` to `1F` in hexadecimal mode |
 | Hex | Six hexadecimal digits for red, green and blue |
 | Game Boy | Four hexadecimal digits from `0000` to `7FFF` |
-| Color sample beside Hex on Windows | The system color selector |
+| Color sample beside Hex | The RGB and HSV color selector |
+
+Select the color sample to open **Choose Color**.
+Drag on the vertical strip to change the hue.
+Drag in the square to change saturation and value.
+You can also use the arrow keys or type the values.
+The RGB inputs have a range of 0 to 255.
+The hue uses degrees. Saturation and value use percentages.
+
+Select the first sample to restore the original color.
+Select **OK** to put the new color in the palette draft.
+To keep the previous color, press Escape.
+To apply the complete draft, select **OK** in Edit Current Palettes.
 
 The Game Boy value uses bits 0 to 4 for red, 5 to 9 for green and 10 to 14 for blue.
 The display of this value does not change the eight-bit channels.

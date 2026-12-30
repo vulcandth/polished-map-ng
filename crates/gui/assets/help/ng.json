@@ -2275,6 +2275,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "Select the sample beside Hex to open Choose Color. Use the square for saturation and value. Use the vertical strip for hue. You can also use the arrow keys or enter the RGB or HSV values. Select OK to apply the color to the palette draft.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "You can enter a four-digit Game Boy color from $0000 to $7FFF. For example, $001F is red. This sets five bits per channel. The display of this value does not change your six-digit RGB color.",
         "bold": false,
         "italic": false,

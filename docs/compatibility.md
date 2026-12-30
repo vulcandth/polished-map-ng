@@ -373,7 +373,7 @@ The [native probes](../tools/README.md) and the [adapter tests](../vendor/NOTICE
 | Area | Automated evidence | Desktop check |
 |---|---|---|
 | File drops | Windows OLE, X11 selections and Wayland transfers | File manager, cancellation and different display scales |
-| Dialogs | Ownership, parent input and window lifetime | Focus, placement and native file or color choices |
+| Dialogs | Ownership, parent input and window lifetime | Focus, placement and native file selection and the RGB and HSV controls |
 | Opacity | Windows calls, X11 property and Wayland surface resources | Visible result, title bar and restart |
 | Clipboard | X11 PNG and BMP, Wayland transfers and time limits | Paste in another application after a draft closes |
 | Preferences | [Different processes](../crates/gui/examples/native_preferences.rs) and [restart tests](../crates/gui/src/editor/preferences/restart_tests.rs) | Actual settings path, full screen and movement between displays |

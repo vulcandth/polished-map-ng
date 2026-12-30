@@ -10,7 +10,11 @@ use polished_map_project::{SaveTarget, prepare_palette_export};
 use widgets::palette::{HUES, NAMES};
 const SET_NAMES: [&str; 6] = ["Morn", "Day", "Night", "Dark", "Indoor", "Custom"];
 
+mod picker;
+
 pub(super) struct PaletteForm {
+    picker: Option<picker::Picker>,
+    return_focus: bool,
     pub(super) draft: PaletteDocument,
     monochrome: bool,
     selected: ColorSlot,
@@ -127,31 +131,6 @@ impl PaletteForm {
 }
 
 impl Editor {
-    #[cfg(windows)]
-    pub(super) fn choose_palette_color(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
-        let Some(slot) = self.native_color_request.take() else {
-            return;
-        };
-        let Some(form) = &mut self.palette_form else {
-            return;
-        };
-        let rgb = form.draft.color(slot).expect("validated color button");
-        let result = egui_winit::modal_windows::with_window(
-            ctx,
-            dialog_host::main_id("palette"),
-            |window| self.native_color_picker.choose(window, rgb),
-        )
-        .unwrap_or_else(|| self.native_color_picker.choose(frame, rgb));
-        match result {
-            Ok(Some(rgb)) => {
-                if let Err(e) = form.apply(PaletteCommand::SetRgb { slot, rgb }) {
-                    self.error = Some(e);
-                }
-            }
-            Ok(None) => {}
-            Err(e) => self.error = Some(e),
-        }
-    }
     pub(super) fn palette_document(&self) -> PaletteRef<'_> {
         self.loaded
             .as_ref()
@@ -176,6 +155,8 @@ impl Editor {
             hue: 0,
         };
         let mut form = PaletteForm {
+            picker: None,
+            return_focus: false,
             draft,
             monochrome,
             selected,
@@ -402,6 +383,28 @@ impl Editor {
         let Some(mut form) = self.palette_form.take() else {
             return;
         };
+        if let Some(mut picker) = form.picker.take() {
+            match picker.show(ctx, form.windows_buttons) {
+                actions::Decision::Pending => form.picker = Some(picker),
+                actions::Decision::Cancel => form.return_focus = true,
+                actions::Decision::Accept => {
+                    form.return_focus = true;
+                    if picker.changed()
+                        && let Err(error) = form.apply(PaletteCommand::SetRgb {
+                            slot: form.selected,
+                            rgb: picker.rgb(),
+                        })
+                    {
+                        self.error = Some(error);
+                    }
+                }
+            }
+            if form.return_focus {
+                ctx.request_repaint();
+            }
+            self.palette_form = Some(form);
+            return;
+        }
         if !self.drag_and_drop {
             form.drag = None;
         }
@@ -411,6 +414,7 @@ impl Editor {
         let mut command = None;
         let mut clicked = actions::Decision::Pending;
         let mut hex_enter = false;
+        let mut open_picker = false;
         let modal = dialog_host::client(ctx, egui::Id::unique("edit-palettes"), |ui| {
             dialog_host::heading(ui, "Edit Current Palettes");
             let font = egui::TextStyle::Body.resolve(ui.style());
@@ -681,14 +685,11 @@ impl Editor {
                 rgb,
                 "Color preview",
             );
-            if preview.clicked() {
-                #[cfg(windows)]
-                {
-                    self.native_color_request = Some(form.selected);
-                }
-                #[cfg(not(windows))]
-                form.refresh_hex();
+            if std::mem::take(&mut form.return_focus) {
+                preview.request_focus();
             }
+            let preview = preview.on_hover_text("Choose a color with RGB or HSV");
+            open_picker = preview.clicked();
             let (ok, no) = actions::pair(ui, actions::row(area, form.windows_buttons));
             clicked = actions::Decision::clicked(&ok, &no);
         });
@@ -705,6 +706,18 @@ impl Editor {
             if decision != actions::Decision::Cancel {
                 decision = actions::Decision::Pending;
             }
+        }
+        if open_picker && self.error.is_none() && decision != actions::Decision::Cancel {
+            // A click can commit the pending Hex or Game Boy field in this frame.
+            let rgb = form
+                .draft
+                .color(form.selected)
+                .expect("validated palette slot");
+            form.picker = Some(picker::Picker::new(rgb));
+            form.drag = None;
+            form.drag_press = None;
+            ctx.request_repaint();
+            decision = actions::Decision::Pending;
         }
         if decision == actions::Decision::Accept {
             if self.palette_document().same_colors(form.draft.view()) {
