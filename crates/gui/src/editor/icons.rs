@@ -234,11 +234,15 @@ impl egui::Widget for Button<'_> {
         });
         if ui.is_rect_visible(rect) {
             let selected = self.selected.unwrap_or(false);
-            if selected || response.hovered() || response.is_pointer_button_down_on() {
+            if selected
+                || response.hovered()
+                || response.has_focus()
+                || response.is_pointer_button_down_on()
+            {
                 let visuals = ui.style().interact_selectable(&response, selected);
                 ui.painter().rect(
                     rect,
-                    0.0,
+                    visuals.corner_radius,
                     visuals.weak_bg_fill,
                     visuals.bg_stroke,
                     egui::StrokeKind::Inside,
@@ -247,7 +251,7 @@ impl egui::Widget for Button<'_> {
             if response.has_focus() {
                 ui.painter().rect_stroke(
                     rect.shrink(1.0),
-                    0.0,
+                    ui.visuals().widgets.active.corner_radius,
                     ui.visuals().selection.stroke,
                     egui::StrokeKind::Inside,
                 );

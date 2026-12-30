@@ -21,6 +21,7 @@ struct Preferences {
     version: u32,
     dark: bool,
     interface_scale: interface::Scale,
+    appearance: interface::Appearance,
     transparent: bool,
     event_mode: bool,
     grid: bool,
@@ -105,6 +106,7 @@ impl Preferences {
             version: 1,
             dark: editor.dark,
             interface_scale: editor.interface_scale,
+            appearance: editor.appearance,
             transparent: editor.transparency.preferred(),
             event_mode: editor.event_ui.mode,
             grid: editor.grid,
@@ -143,6 +145,7 @@ impl Preferences {
     fn apply(self, editor: &mut Editor) {
         editor.dark = self.dark;
         editor.interface_scale = self.interface_scale;
+        editor.appearance = self.appearance;
         editor.transparency.restore(self.transparent);
         editor.event_ui.mode = self.event_mode;
         editor.grid = self.grid;
@@ -377,7 +380,7 @@ mod tests {
             serde_json::json!({
                 "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
                 "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
-                "interface_scale":"normal","layers":{"swaps":true,"overcast":false,"connections":true,"sprites":true}, "game_boy": true, "show_events": false, "show_warp_ids": false,
+                "appearance":"standard","interface_scale":"normal","layers":{"swaps":true,"overcast":false,"connections":true,"sprites":true}, "game_boy": true, "show_events": false, "show_warp_ids": false,
                 "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
                 "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
                 "allow_priority": true,

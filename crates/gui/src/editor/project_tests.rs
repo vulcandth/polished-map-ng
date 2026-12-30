@@ -1146,6 +1146,9 @@ fn project_options_align_labels_controls_and_keep_roof_override_on_cancel() {
         }
         let original = h.state().roof_palette_layout;
         h.get_by_role_and_label(egui::Role::ComboBox, "Roof palettes")
+            .scroll_to_me();
+        h.run();
+        h.get_by_role_and_label(egui::Role::ComboBox, "Roof palettes")
             .click();
         h.run();
         h.get_by_label("Custom").click();

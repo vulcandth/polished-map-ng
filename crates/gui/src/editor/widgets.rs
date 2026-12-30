@@ -99,23 +99,14 @@ impl StyleProvider<TextEditStyle> for Controls {
     }
 }
 
-// The egui menu style removes button borders. Keep the form outline for menu marks and the
-// scrollbar thumb.
-pub(super) fn outline(dark: bool) -> egui::Stroke {
-    egui::Stroke::new(
-        1.0,
-        egui::Color32::from_gray(if dark { 0x66 } else { 0xaa }),
-    )
-}
-
-/// Use the same normal outline for Light and Dark. Keep the egui focus and pointer effects.
+/// Use the same form colors in dialogs, popup rows and toolbars.
 pub(super) fn configure(ctx: &egui::Context) {
     ctx.add_plugin(field_input::TabEdits::default());
     ctx.add_widget_theme::<CheckboxStyle>(Controls);
     ctx.add_widget_theme::<TextEditStyle>(Controls);
     ctx.all_styles_mut(|style| {
         scrollbar::configure(style);
-        style.visuals.widgets.inactive.bg_stroke = outline(style.visuals.dark_mode);
+        super::interface::Appearance::Standard.apply(&mut style.visuals);
     });
 }
 

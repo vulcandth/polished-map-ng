@@ -1,20 +1,6 @@
 use super::*;
 
 #[test]
-fn disabled_and_selected_colors_keep_source_contrast_rules() {
-    assert_eq!(foreground(false, false, false), Color32::from_gray(157));
-    assert_eq!(foreground(true, false, false), Color32::from_gray(139));
-    assert_eq!(foreground(false, true, true), Color32::WHITE);
-    assert_eq!(foreground(true, true, true), Color32::BLACK);
-    for dark in [false, true] {
-        assert_eq!(
-            foreground(dark, false, true),
-            foreground(dark, false, false)
-        );
-    }
-}
-
-#[test]
 fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
     use egui_kittest::{
         Harness,
@@ -43,12 +29,9 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 .build_ui(|ui| {
                     fonts::test_control_size(ui.ctx(), 13.0);
                     // A menu clears the ambient button border even when forms have one.
-                    egui::containers::menu::menu_style(ui.style_mut());
-                    ui.painter().rect_filled(
-                        ui.max_rect(),
-                        0.0,
-                        Color32::from_gray(if dark { 83 } else { 206 }),
-                    );
+                    popup_style(ui.style_mut());
+                    ui.painter()
+                        .rect_filled(ui.max_rect(), 0.0, ui.visuals().window_fill);
                     scope(ui, "", &specs, |ui| {
                         for (index, spec) in specs.iter().enumerate() {
                             row_at(
@@ -61,6 +44,12 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                     });
                 });
             widgets::configure(&h.ctx);
+            let style = h.ctx.style_of(if dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            });
+            let v = &style.visuals;
             h.remove_cursor();
             h.run();
             // A new painter must keep the calculated colors unchanged.
@@ -68,10 +57,7 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 if let egui::Shape::Text(text) = &shape.shape
                     && text.galley.text().contains("disabled")
                 {
-                    assert_eq!(
-                        text.override_text_color,
-                        Some(foreground(dark, false, false))
-                    );
+                    assert_eq!(text.override_text_color, Some(v.weak_text_color()));
                 }
             }
             for name in ["Check disabled", "Radio disabled"] {
@@ -82,8 +68,8 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 .shapes
                 .iter()
                 .filter(|s| match &s.shape {
-                    egui::Shape::Rect(r) => r.stroke == widgets::outline(dark),
-                    egui::Shape::Circle(c) => c.stroke == widgets::outline(dark),
+                    egui::Shape::Rect(r) => r.stroke == v.window_stroke,
+                    egui::Shape::Circle(c) => c.stroke == v.window_stroke,
                     _ => false,
                 })
                 .count();
@@ -100,15 +86,17 @@ fn menu_rows_preserve_disabled_colors_marks_and_interaction_at_both_scales() {
                 "menu-marks-{}-{dpi}x",
                 if dark { "dark" } else { "light" }
             )));
-            // A pointer over a row changes the label contrast only. The indicator keeps its
-            // color.
+            // The focus color must keep the text visible.
             h.get_by_label("Check on").focus();
             h.run();
             for shape in &h.output().shapes {
                 if let egui::Shape::Text(text) = &shape.shape
                     && text.galley.text() == " Check on         "
                 {
-                    assert_eq!(text.override_text_color, Some(foreground(dark, true, true)));
+                    assert_eq!(
+                        text.override_text_color,
+                        Some(v.widgets.hovered.fg_stroke.color)
+                    );
                 }
             }
         }

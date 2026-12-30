@@ -10,12 +10,15 @@ The two map formats use the same application settings.
 | Setting | Initial value |
 |---|---|
 | Theme | System theme if available, otherwise Light |
+| Theme Style | Standard |
+| [Interface Scale](usage.md#interface-scale) | Normal (100%) |
 | Transparent, Full Screen | Off |
 | Mode | Blocks |
 | Grid | On |
 | Rulers, Block IDs, Hexadecimal, Game Boy Screen | Off |
 | [Map Scale](usage.md#map-scale) | 100% |
 | Show Events, Show Warp IDs, Show Priority | On |
+| NPC Sprites, Connections | On |
 | Palette Swaps | On for supported maps |
 | Overcast | Off |
 | Blocks on Right | Off |
@@ -33,6 +36,8 @@ The two map formats use the same application settings.
 | Print | Grid, IDs, Priority, Events and Warp IDs off |
 | Print Blockset | 16 per row, Grid and IDs off |
 
+Use **View → Theme Style** to select Standard, Cool or High Contrast.
+**View → Dark Theme** (F9) changes between the light and dark versions of each style.
 A manual theme selection stops the initial search for a system theme.
 The editor uses the saved theme on the next start.
 A change of theme does not change the palette.

@@ -105,3 +105,46 @@ fn interface_scale_round_trips_without_changing_zoom_or_project_colors() {
         assert_eq!(h.state().palette_document().selected(), PaletteSet::Day);
     }
 }
+
+#[test]
+fn theme_styles_apply_to_both_modes_and_survive_a_restart() {
+    use egui_kittest::kittest::Queryable;
+    let mut storage = tests::MemoryStorage::default();
+    for appearance in interface::Appearance::ALL.into_iter().rev() {
+        let mut h = restore(&storage);
+        h.run();
+        let colors = h.state().palette_document().color_snapshot();
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("Theme Style").hover();
+        h.run();
+        h.get_by_label(appearance.label()).click();
+        h.run();
+        assert_eq!(h.state().appearance, appearance);
+        assert_eq!(
+            interface::high_contrast(&h.ctx),
+            appearance == interface::Appearance::HighContrast
+        );
+        assert!(!h.ctx.any_popup_open());
+        let mut next = tests::MemoryStorage::default();
+        for _ in 0..2 {
+            h.key_press(egui::Key::F9);
+            h.run();
+            assert_eq!(h.state().palette_document().color_snapshot(), colors);
+            h.state_mut().store_preferences(&mut next);
+            let mut restarted = restore(&next);
+            restarted.run();
+            assert_eq!(restarted.state().appearance, appearance);
+            assert_eq!(restarted.state().dark, h.state().dark);
+            // The harness applies its own theme after construction. Check both installed styles.
+            for theme in [egui::Theme::Light, egui::Theme::Dark] {
+                assert_eq!(
+                    h.ctx.style_of(theme).visuals,
+                    restarted.ctx.style_of(theme).visuals
+                );
+            }
+        }
+        drop(h);
+        storage = next;
+    }
+}

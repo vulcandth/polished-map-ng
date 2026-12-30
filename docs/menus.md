@@ -49,6 +49,7 @@ Command+H hides the application.
 |  | Connections |  |  |
 |  | Palette Swaps |  |  |
 |  | Overcast |  |  |
+|  | Theme Style |  |  |
 |  | Dark Theme | F9 | F9 |
 |  | Transparent | F10 | F10 |
 |  | Full Screen | F11 | Control+Command+F |

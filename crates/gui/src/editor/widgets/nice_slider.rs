@@ -247,8 +247,14 @@ impl NiceSlider<'_> {
             rect.center(),
             Vec2::new(rect.width(), ui.spacing().slider_rail_height.max(0.0)),
         );
+        // The palette slider keeps rounded ends even when a theme uses square controls.
+        let rail_color = if crate::editor::interface::high_contrast(ui.ctx()) {
+            inactive.bg_stroke.color
+        } else {
+            ui.visuals().faint_bg_color
+        };
         ui.painter()
-            .rect_filled(rail, inactive.corner_radius, inactive.bg_fill);
+            .rect_filled(rail, rail.height() * 0.5, rail_color);
         let radius = rect.height() / 2.5;
         let half_width = match ui.visuals().handle_shape {
             egui::style::HandleShape::Circle => radius,
@@ -265,7 +271,7 @@ impl NiceSlider<'_> {
             let mut fill = rail;
             fill.max.x = (center.x + f32::from(inactive.corner_radius.nw)).min(rail.right());
             ui.painter()
-                .rect_filled(fill, inactive.corner_radius, ui.visuals().selection.bg_fill);
+                .rect_filled(fill, rail.height() * 0.5, ui.visuals().selection.bg_fill);
         }
         match ui.visuals().handle_shape {
             egui::style::HandleShape::Circle => {
@@ -280,7 +286,7 @@ impl NiceSlider<'_> {
                 ui.painter().rect(
                     Rect::from_center_size(center, 2.0 * Vec2::new(half_width, radius))
                         .expand(visuals.expansion),
-                    visuals.corner_radius,
+                    half_width.min(radius),
                     visuals.bg_fill,
                     visuals.fg_stroke,
                     egui::StrokeKind::Inside,

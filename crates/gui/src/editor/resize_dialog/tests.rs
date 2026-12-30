@@ -55,7 +55,7 @@ fn rendered_source_client_and_all_anchor_choices_at_both_scales() {
             assert_eq!(cancel.size(), ok.size());
             assert_eq!(ok.top() - bounds.top(), 100.0);
             assert_eq!(ok.left() < cancel.left(), windows);
-            let expected_font = if windows { 12.0 } else { 13.0 };
+            let expected_font = crate::editor::fonts::ui_size(windows);
             for text in ["Width:", "Height:", "2", "1"] {
                 let glyphs = h
                     .output()

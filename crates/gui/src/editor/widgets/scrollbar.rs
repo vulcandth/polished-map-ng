@@ -120,8 +120,12 @@ fn with_controls<R>(
         egui::Theme::Light
     };
     let controls = ui.ctx().style_of(theme);
+    // Only the thumb uses the solid edge color. The content keeps its own control states.
     let widgets = &mut ui.visuals_mut().widgets;
     widgets.clone_from(&controls.visuals.widgets);
+    widgets.inactive.bg_fill = controls.visuals.window_stroke.color;
+    widgets.hovered.bg_fill = controls.visuals.hyperlink_color;
+    widgets.active.bg_fill = controls.visuals.hyperlink_color;
     widgets.inactive.corner_radius = super::FIELD_RADIUS.into();
     widgets.hovered.corner_radius = super::FIELD_RADIUS.into();
     widgets.active.corner_radius = super::FIELD_RADIUS.into();
@@ -225,6 +229,10 @@ fn with_controls<R>(
                     &layout,
                     &input,
                 );
+            } else {
+                // A full track has no movable thumb. Keep the gutter visible in fixed sidebars.
+                ui.painter()
+                    .rect_filled(track, 0., ui.visuals().faint_bg_color);
             }
         }
     }
@@ -466,7 +474,7 @@ fn page_track(
     ui.painter().rect_stroke(
         handle,
         super::FIELD_RADIUS,
-        super::outline(ui.visuals().dark_mode),
+        ui.visuals().widgets.noninteractive.bg_stroke,
         egui::StrokeKind::Inside,
     );
     if !layout.bars[axis].is_some_and(|track| track.enabled) {

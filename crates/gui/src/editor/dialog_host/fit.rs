@@ -43,9 +43,11 @@ pub(super) fn show(ui: &mut egui::Ui, id: egui::Id, draw: impl FnOnce(&mut egui:
             .min_scrolled_height(0.)
             .auto_shrink([false, false])
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible);
+        // Keep the form IDs when a section opens and adds a scrollbar.
+        let scope = ui.scope_id();
         widgets::scrollbar::show(ui, area, "dialog", 24., |child, _| {
             child.set_max_size(previous);
-            draw(child);
+            child.scope_builder(egui::UiBuilder::new().scope_id(scope), draw);
             child.min_rect().size()
         })
         .inner

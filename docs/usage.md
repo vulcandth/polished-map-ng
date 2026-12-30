@@ -80,6 +80,14 @@ It moves the loaded events by two event cells for each block of movement.
 Event coordinates stay within their permitted limits.
 Also update the dimension constants and any dimensions in the filename.
 
+### Theme
+
+Select **View → Theme Style**.
+**Standard** uses neutral grays. **Cool** uses blue-gray surfaces.
+**High Contrast** uses stronger outlines and opaque event markers.
+To change between light and dark colors, press F9.
+The style does not change the map palettes or the exported image.
+
 ### Interface scale
 
 Select **View → Interface Scale**.

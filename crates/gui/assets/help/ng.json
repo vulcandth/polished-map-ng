@@ -1397,6 +1397,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "Use View → Theme Style to select Standard, Cool or High Contrast. Use F9 to change between light and dark colors. These settings have no effect on map palettes.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "To increase the size of text and controls, use View → Interface Scale. The settings are 100%, 125% and 150%. The map keeps its magnification.",
         "bold": false,
         "italic": false,

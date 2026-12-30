@@ -54,10 +54,7 @@ fn menubar_labels_have_six_point_side_padding_and_adjacent_menu_navigation() {
 
 #[test]
 fn palettes_stays_highlighted_while_the_pointer_is_over_day() {
-    for (theme, highlight) in [
-        (egui::Theme::Light, Color32::from_rgb(61, 123, 187)),
-        (egui::Theme::Dark, Color32::from_gray(214)),
-    ] {
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
         let mut h = Harness::builder()
             .with_size(Vec2::new(800.0, 600.0))
             .build_eframe(|cc| Editor::new(cc));
@@ -71,6 +68,7 @@ fn palettes_stays_highlighted_while_the_pointer_is_over_day() {
         h.get_by_role_and_label(egui::Role::RadioButton, "Day")
             .hover();
         h.run();
+        let highlight = h.ctx.style_of(theme).visuals.widgets.hovered.weak_bg_fill;
         let parent = h.get_by_label("Palettes").rect().center();
         assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
             egui::Shape::Rect(r) if r.rect.contains(parent) && r.fill == highlight)));
@@ -366,7 +364,7 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                         last.max + Vec2::splat(1.0),
                     );
                     let image = h.render().unwrap();
-                    let pixel = |x: f32, y: f32, gray: u8| {
+                    let pixel = |x: f32, y: f32, color: Color32| {
                         // Examine each physical pixel in a logical pixel. Include the outer
                         // edge at 2×.
                         for dx in 0..dpi {
@@ -378,7 +376,7 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                                             (y * dpi as f32) as u32 + dy
                                         )
                                         .0,
-                                    [gray, gray, gray, 255],
+                                    color.to_array(),
                                     "{group}, dark={dark}, font={size}, dpi={dpi}, ({x},{y})"
                                 );
                             }
@@ -389,7 +387,7 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                     } else {
                         egui::Theme::Light
                     });
-                    let border = style.visuals.widgets.noninteractive.bg_stroke.color.r();
+                    let border = style.visuals.widgets.noninteractive.bg_stroke.color;
                     pixel(bounds.left(), bounds.top() + 2.0, border);
                     pixel(bounds.right() - 1.0, bounds.top() + 2.0, border);
                     pixel(bounds.left() + 2.0, bounds.bottom() - 1.0, border);
@@ -400,19 +398,14 @@ fn popup_panels_and_reviewed_divider_gaps_are_pixel_aligned_at_both_scales() {
                             Mark::Blank | Mark::Submenu => egui::Role::MenuItem,
                         };
                         let row = h.get_by_role_and_label(role, item.name).rect();
-                        let (upper, lower) = if dark { (56, 116) } else { (186, 218) };
-                        // The row already has space below the text. Move the bevel two points
-                        // into the gap to center it between rows.
+                        let fill = style.visuals.window_fill;
                         for column in 3..row.width() as u32 - 3 {
                             let x = row.left() + column as f32;
-                            pixel(x, row.bottom() + 2.0, upper);
-                            pixel(x, row.bottom() + 3.0, lower);
+                            pixel(x, row.bottom() + 1.0, fill);
+                            pixel(x, row.bottom() + 2.0, border);
+                            pixel(x, row.bottom() + 3.0, fill);
                         }
-                        pixel(
-                            row.left() + 2.0,
-                            row.bottom() + 2.0,
-                            style.visuals.window_fill.r(),
-                        );
+                        pixel(row.left() + 2.0, row.bottom() + 2.0, fill);
                     }
                 };
                 h.get_by_label("File").click();

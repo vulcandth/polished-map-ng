@@ -14,7 +14,12 @@ fn enlarged_cell(cell: f32) -> bool {
     cell > MapZoom::Normal.block_size() / 2.0
 }
 
-fn marker_colors(kind: EventKind) -> (Color32, Color32) {
+fn marker_colors(kind: EventKind, contrast: bool) -> (Color32, Color32) {
+    if contrast {
+        // Keep the event class color. A dark opaque center keeps the white letter legible on any map.
+        let [r, g, b] = kind.marker_rgb().0;
+        return (Color32::from_rgb(r / 3, g / 3, b / 3), Color32::WHITE);
+    }
     // The original PNG has a one-pixel border and a solid center. The border and center use
     // alpha 128.
     // Draw the shapes to avoid a copy of the bitmap.
@@ -289,7 +294,7 @@ pub(in crate::editor) fn draw_marker(
     }
     let cell = area.width();
     let d = event.definition();
-    let (inside, border) = marker_colors(d.kind);
+    let (inside, border) = marker_colors(d.kind, interface::high_contrast(painter.ctx()));
     painter.rect_filled(area.shrink(1.0), 0.0, inside);
     for edge in [
         Rect::from_min_size(area.min, Vec2::new(cell, 1.0)),

@@ -430,12 +430,15 @@ pub(super) fn config() -> egui::containers::menu::MenuConfig {
         // Close the menu only for a command. A scrollbar press must keep it open.
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .submenu_gap(0.0)
-        .style(|style: &mut egui::Style| {
-            egui::containers::menu::menu_style(style);
-            style.spacing.menu_margin = egui::Margin::ZERO;
-            style.visuals.menu_corner_radius = egui::CornerRadius::ZERO;
-            style.visuals.window_stroke = egui::Stroke::new(1.0, Color32::TRANSPARENT);
-        })
+        .style(popup_style)
+}
+
+fn popup_style(style: &mut egui::Style) {
+    egui::containers::menu::menu_style(style);
+    style.spacing.menu_margin = egui::Margin::ZERO;
+    style.visuals.menu_corner_radius = egui::CornerRadius::ZERO;
+    // The popup and its controls use the panel outline. This disables the extra egui frame.
+    style.visuals.window_stroke = egui::Stroke::new(1.0, Color32::TRANSPARENT);
 }
 
 pub(super) fn menu<R>(ui: &mut egui::Ui, name: &str, contents: impl FnOnce(&mut egui::Ui) -> R) {
@@ -597,7 +600,6 @@ pub(super) fn row_at(
                 node.set_keyboard_shortcut(item.shortcut.label.clone());
             });
         }
-        let dark = ui.visuals().dark_mode;
         use egui::containers::menu::{MenuState, SubMenu};
         let submenu_open = item.mark == Mark::Submenu
             && MenuState::from_ui(ui, |state, _| {
@@ -605,7 +607,7 @@ pub(super) fn row_at(
             });
         let hovered =
             ui.is_enabled() && (response.hovered() || response.has_focus() || submenu_open);
-        let fg = marks::foreground(dark, ui.is_enabled(), hovered);
+        let fg = marks::foreground(ui.visuals(), ui.is_enabled(), hovered);
         // Apply the disabled colors to labels, shortcuts and arrows. Keep the indicator
         // colors.
         // Use a new painter to prevent a second tint from egui.
@@ -617,10 +619,10 @@ pub(super) fn row_at(
                     Vec2::new(m.width - 5.0, m.row - 2.0),
                 ),
                 0.0,
-                if dark {
-                    Color32::from_gray(214)
+                if response.is_pointer_button_down_on() {
+                    ui.visuals().widgets.active.weak_bg_fill
                 } else {
-                    Color32::from_rgb(61, 123, 187)
+                    ui.visuals().widgets.hovered.weak_bg_fill
                 },
             );
         }
@@ -662,20 +664,13 @@ pub(super) fn row_at(
         if item.divider {
             let (gap, _) =
                 ui.allocate_exact_size(Vec2::new(m.width - 2.0, SEPARATOR_HEIGHT), Sense::hover());
-            let y = gap.center().y - 2.0;
-            for (dy, gray) in [
-                (0.0, if dark { 56 } else { 186 }),
-                (1.0, if dark { 116 } else { 218 }),
-            ] {
-                painter.rect_filled(
-                    Rect::from_min_size(
-                        Pos2::new(gap.left() + 3.0, y + dy),
-                        Vec2::new(gap.width() - 6.0, 1.0),
-                    ),
-                    0.0,
-                    Color32::from_gray(gray),
-                );
-            }
+            // The row includes two points of space below the text.
+            let start = gap.min + Vec2::new(3., 2.);
+            painter.rect_filled(
+                Rect::from_min_size(start, Vec2::new(gap.width() - 6., 1.)),
+                0.,
+                ui.visuals().widgets.noninteractive.bg_stroke.color,
+            );
         }
         if response.clicked() && response.has_focus() {
             // Enter can open a dialog in this frame. Consume the key so that it cannot close

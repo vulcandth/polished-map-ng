@@ -100,3 +100,29 @@ A difference in several dialogs can come from one change to the background windo
 
 Record automated results independently from [desktop tests](testing.md).
 Embedded tests cannot show the behavior of native title bars, system menus or display changes between monitors.
+
+## Control states and display scale
+
+Use the shared egui colors for buttons, menu rows, fields and dropdowns.
+The editor defines the colors for Standard, Cool and High Contrast.
+It does not load an external theme.
+Use 13 points for control text on Windows and Linux.
+Use 14 points on macOS.
+Measure the text with the installed font.
+
+The following controls have additional requirements.
+
+- Keep the menu row highlighted while a submenu is open.
+  Keep a visible outline on the menu indicators and scrollbar thumbs.
+- Keep round ends on the palette slider.
+  The handle position uses the input range of the palette editor.
+- Use the project colors on the canvas.
+  Keep map labels inside the cells when the interface scale increases.
+  High Contrast uses opaque event markers to keep the letters legible.
+- Use the system menu behavior on macOS.
+
+For each theme style, test both light and dark colors.
+Use the same project, display scale and window size for a comparison.
+Move the pointer across enabled and disabled controls.
+Use Tab to move the focus between controls.
+Check for clipped text and obscured action buttons at each interface scale.

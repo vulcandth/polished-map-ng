@@ -300,6 +300,7 @@ pub struct Editor {
     grid: bool,
     dark: bool,
     interface_scale: interface::Scale,
+    appearance: interface::Appearance,
     canvas_scale: f32,
     scale_changed: bool,
     transparency: transparency::Transparency,

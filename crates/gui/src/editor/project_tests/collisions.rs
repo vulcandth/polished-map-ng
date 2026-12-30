@@ -286,6 +286,8 @@ fn collision_list_stays_on_screen_when_the_field_extends_past_the_host() {
     h.set_size(Vec2::new(400.0, 300.0));
     h.run();
     open_block(&mut h, 0);
+    h.get_by_label(QUADRANTS[0]).scroll_to_me();
+    h.run();
     h.get_by_label(QUADRANTS[0]).click();
     h.run();
     let first = h.get_by_label("FLOOR");

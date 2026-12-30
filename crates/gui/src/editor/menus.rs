@@ -217,6 +217,14 @@ impl Editor {
                 &mut self.unused_tiles,
                 "Mark Unused Tiles",
             );
+            ui.child("Theme Style", |ui| {
+                for style in interface::Appearance::ALL {
+                    if ui.radio(self.appearance == style, style.label()) {
+                        self.select_appearance(&ctx, style);
+                        ui.close();
+                    }
+                }
+            });
             if ui.checkbox(true, &mut self.dark, "Dark Theme") {
                 self.apply_theme_choice(&ctx);
             }

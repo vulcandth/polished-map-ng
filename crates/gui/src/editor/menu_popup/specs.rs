@@ -1,5 +1,6 @@
 //! Menu entries and shortcuts from `Main_Window::initialize` for the current editor.
 use super::{Mark::*, Spec};
+use crate::editor::interface::Appearance;
 use crate::editor::{MapZoom, commands, egui, interface::Scale};
 
 pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
@@ -70,6 +71,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::new("Palettes", Submenu, "", true).mnemonic(egui::Key::L),
                     Spec::new("Mark Unused Blocks", Check, "", false).mnemonic(egui::Key::M),
                     Spec::new("Mark Unused Tiles", Check, "", true).mnemonic(egui::Key::U),
+                    Spec::new("Theme Style", Submenu, "", false).mnemonic(egui::Key::Y),
                     Spec::new("Dark Theme", Check, "F9", false).mnemonic(egui::Key::T),
                     Spec::new("Transparent", Check, "F10", false).mnemonic(egui::Key::A),
                     Spec::command(commands::FULL_SCREEN, Check, false).mnemonic(egui::Key::S),
@@ -83,6 +85,17 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                         .mnemonic(egui::Key::Num1),
                     Spec::new("A-C-B-D", Radio, "", false).mnemonic(egui::Key::Num2),
                     Spec::new("A-B-C-D (Contiguous)", Radio, "", false).mnemonic(egui::Key::Num3),
+                ]
+            }
+        }
+        "Theme Style" => {
+            const {
+                &[
+                    Spec::new(Appearance::Standard.label(), Radio, "", false)
+                        .mnemonic(egui::Key::S),
+                    Spec::new(Appearance::Cool.label(), Radio, "", false).mnemonic(egui::Key::C),
+                    Spec::new(Appearance::HighContrast.label(), Radio, "", false)
+                        .mnemonic(egui::Key::H),
                 ]
             }
         }

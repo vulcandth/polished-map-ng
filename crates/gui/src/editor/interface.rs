@@ -1,5 +1,7 @@
 //! Interface magnification is independent of the display scale and the map zoom.
 use super::*;
+mod appearance;
+pub(super) use appearance::{Appearance, high_contrast};
 use serde::{Deserialize, Serialize};
 
 pub(super) const MINIMUM: Vec2 = Vec2::new(335., 262.);
@@ -39,7 +41,7 @@ impl Editor {
 
     pub(super) fn sync_scale(&mut self, ctx: &egui::Context) {
         // egui applies a new factor at the start of the next pass.
-        let factor = ctx.zoom_factor();
+        let factor = self.interface_scale.factor();
         if self.canvas_scale == factor {
             return;
         }

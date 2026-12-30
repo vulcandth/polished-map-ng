@@ -11,7 +11,7 @@ fn installed_native_fonts_are_captured_for_the_print_worker() {
     h.state_mut().native_fonts = Some(selected.clone());
     h.state_mut().print_options.ids = true;
     open(&mut h);
-    let font = egui::FontId::proportional(if cfg!(windows) { 12.0 } else { 13.0 });
+    let font = egui::FontId::proportional(crate::editor::fonts::ui_size(cfg!(windows)));
     let measure = |text: &str| {
         h.ctx.fonts_mut(|fonts| {
             fonts

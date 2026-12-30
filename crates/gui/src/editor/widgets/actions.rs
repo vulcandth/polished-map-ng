@@ -15,25 +15,7 @@ pub(in crate::editor) fn width(label_width: f32) -> f32 {
 pub(in crate::editor) fn button<'a>(
     label: impl egui::IntoAtoms<'a> + 'a,
 ) -> impl egui::Widget + 'a {
-    move |ui: &mut Ui| {
-        // egui uses Active for a press and for keyboard focus. Apply the focus style only to
-        // standard dialog actions.
-        let mut button = egui::Button::new(label);
-        let id = ui.next_auto_id();
-        if ui.is_enabled() && ui.memory(|m| m.has_focus(id)) && !ui.input(|i| i.pointer.any_down())
-        {
-            let (fill, edge) = if ui.visuals().dark_mode {
-                (
-                    ui.visuals().widgets.active.weak_bg_fill,
-                    egui::Color32::from_rgb(0, 187, 255),
-                )
-            } else {
-                (egui::Color32::WHITE, egui::Color32::from_rgb(0, 119, 170))
-            };
-            button = button.fill(fill).stroke((1.0, edge));
-        }
-        ui.add(button)
-    }
+    egui::Button::new(label)
 }
 
 pub(in crate::editor) fn add(ui: &mut Ui, label: &str) -> egui::Response {
@@ -149,15 +131,15 @@ mod tests {
     #[test]
     fn focus_border_moves_between_fixed_and_measured_actions() {
         use egui_kittest::{Harness, kittest::Queryable};
-        for (dark, edge) in [
-            (false, egui::Color32::from_rgb(0, 119, 170)),
-            (true, egui::Color32::from_rgb(0, 187, 255)),
-        ] {
-            let mut h = Harness::builder().build_ui(|ui| {
-                ui.visuals_mut().dark_mode = dark;
-                ui.add_sized(SIZE, button("OK"));
-                add(ui, "A wider action");
-            });
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let mut h = Harness::builder()
+                .with_theme(theme)
+                .with_context_setup(crate::editor::widgets::configure)
+                .build_ui(|ui| {
+                    ui.add_sized(SIZE, button("OK"));
+                    add(ui, "A wider action");
+                });
+            let edge = h.ctx.style_of(theme).visuals.widgets.active.bg_stroke.color;
             for name in ["OK", "A wider action"] {
                 h.get_by_label(name).focus();
                 h.run();

@@ -13,9 +13,23 @@ struct Installed {
     sans_bold: bool,
 }
 
+pub(super) const fn for_os(os: egui::os::OperatingSystem) -> f32 {
+    if matches!(os, egui::os::OperatingSystem::Mac) {
+        14.
+    } else {
+        13.
+    }
+}
+
 /// Body text, fields and command labels use the same size with system and fallback fonts.
 pub(super) const fn ui_size(windows: bool) -> f32 {
-    if windows { 12.0 } else { 13.0 }
+    for_os(if windows {
+        egui::os::OperatingSystem::Windows
+    } else if cfg!(target_os = "macos") {
+        egui::os::OperatingSystem::Mac
+    } else {
+        egui::os::OperatingSystem::Nix
+    })
 }
 
 /// Menus and alerts use the same platform size, including in embedded previews.
@@ -291,7 +305,7 @@ mod tests {
             installed(&h.ctx).mono_bold,
             "desktop startup must install the dedicated label family"
         );
-        let size = if cfg!(windows) { 12.0 } else { 13.0 };
+        let size = ui_size(cfg!(windows));
         for theme in [egui::Theme::Light, egui::Theme::Dark] {
             assert_eq!(
                 h.ctx.style_of(theme).text_styles[&egui::TextStyle::Body].size,

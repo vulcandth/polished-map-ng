@@ -218,9 +218,9 @@ fn operation_feedback_remains_available_on_status_hover() {
 #[test]
 fn field_widgets_use_platform_font_metrics_and_keep_their_bounds_at_both_dpi() {
     for (os, size) in [
-        (egui::os::OperatingSystem::Windows, 12.0),
+        (egui::os::OperatingSystem::Windows, 13.0),
         (egui::os::OperatingSystem::Nix, 13.0),
-        (egui::os::OperatingSystem::Mac, 13.0),
+        (egui::os::OperatingSystem::Mac, 14.0),
     ] {
         for dpi in [1.0, 2.0] {
             let labels = [

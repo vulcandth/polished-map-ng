@@ -99,6 +99,7 @@ impl Default for Editor {
             grid: true,
             dark: false,
             interface_scale: Default::default(),
+            appearance: Default::default(),
             canvas_scale: 1.,
             scale_changed: false,
             transparency: Default::default(),
@@ -158,41 +159,14 @@ impl Editor {
         fonts::configure_text(&cc.egui_ctx, false);
         widgets::configure(&cc.egui_ctx);
         cc.egui_ctx.add_plugin(pointer::ControlClick::default());
+        if editor.appearance != interface::Appearance::Standard {
+            editor.select_appearance(&cc.egui_ctx, editor.appearance);
+        }
         cc.egui_ctx.all_styles_mut(|s| {
-            set_surfaces(&mut s.visuals);
             s.spacing.item_spacing = Vec2::new(4.0, 2.0);
             s.spacing.button_padding = Vec2::new(4.0, 2.0);
             s.interaction.selectable_labels = false;
         });
         editor
-    }
-}
-
-// Change window colors only. Keep project colors, print output and control states independent.
-fn set_surfaces(v: &mut egui::Visuals) {
-    let (panel, field) = if v.dark_mode {
-        (Color32::from_gray(35), Color32::from_rgb(22, 22, 29))
-    } else {
-        (Color32::from_gray(240), Color32::from_gray(250))
-    };
-    v.panel_fill = panel;
-    v.window_fill = panel;
-    v.extreme_bg_color = field;
-}
-
-#[test]
-fn softened_surfaces_retain_text_and_selection_contrast() {
-    for mut v in [egui::Visuals::light(), egui::Visuals::dark()] {
-        let text = v.text_color();
-        let selection = v.selection;
-        set_surfaces(&mut v);
-        assert_ne!(v.extreme_bg_color, v.panel_fill);
-        assert_eq!(selection, v.selection);
-        assert_eq!(text, v.text_color());
-        for bg in [v.panel_fill, v.extreme_bg_color] {
-            let luminance = |c: Color32| egui::Rgba::from(c).intensity() + 0.05;
-            let (a, b) = (luminance(text), luminance(bg));
-            assert!(a.max(b) / a.min(b) >= 4.5);
-        }
     }
 }
