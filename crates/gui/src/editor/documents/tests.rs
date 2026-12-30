@@ -40,6 +40,7 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, Editor>) {
     let loaded = crate::editor::Loaded {
         roof_layout: None,
         recent_path: Some(path),
+        layers: Default::default(),
         collision_catalog: Default::default(),
         trailing_blocks: 0,
         events: None,

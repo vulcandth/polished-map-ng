@@ -1452,3 +1452,68 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
         assert!(!h.state().is_modified());
     }
 }
+
+#[test]
+#[ignore = "requires pinned POLISHED_CRYSTAL_SWAPS"]
+fn real_swap_preview_matches_print_and_keeps_source_data() {
+    let mut h = editor();
+    let root = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_SWAPS").unwrap());
+    for name in ["GoldenrodCity", "FuchsiaCity"] {
+        let map = root.join(format!("maps/{name}.ablk"));
+        let script = map.with_extension("asm");
+        let original = fs::read(&script).unwrap();
+        h.state_mut().preferred_palette = Some(PaletteSet::Day);
+        open(&mut h, &map, Storage::BlockOccurrences);
+        let e = h.state_mut();
+        let loaded = e.loaded.as_ref().unwrap();
+        let swaps = loaded
+            .layers
+            .swaps
+            .as_ref()
+            .expect("expected a swap callback");
+        assert!(swaps.has_overcast());
+        let colors = e.palette_document().color_snapshot();
+        let neutral = loaded.graphics.render_map(loaded.document.map()).unwrap();
+        let neutral = egui::ColorImage::from_rgb(
+            [neutral.width as usize, neutral.height as usize],
+            &neutral.pixels,
+        );
+        let print = |e: &mut Editor| {
+            e.print_options = Default::default();
+            e.queue_print(printing::Destination::Clipboard, None);
+            let job = e.print_request.take().unwrap();
+            let printing::PrintOutput::Copied(image) = printing::run(job).unwrap() else {
+                panic!()
+            };
+            image
+        };
+        e.layers.options.swaps = false;
+        assert!(print(e) == neutral);
+        e.layers.options.swaps = true;
+        e.layers.options.overcast = false;
+        let day = print(e);
+        assert!(day != neutral, "{name}: swaps had no effect");
+        e.layers.options.overcast = true;
+        let loaded = e.loaded.as_ref().unwrap();
+        let mut graphics = loaded.graphics.clone();
+        let MapGraphics::Attributed(ref mut g) = graphics else {
+            panic!()
+        };
+        g.set_preview(e.layers.preview(loaded));
+        let cloudy = graphics.render_map(loaded.document.map()).unwrap();
+        let cloudy = egui::ColorImage::from_rgb(neutral.size, &cloudy.pixels);
+        assert!(cloudy != day);
+        assert!(cloudy == print(e));
+        e.layers.options.overcast = false;
+        let follow = |e: &mut Editor, pos: Option<Vec2>| {
+            let map = e.loaded.as_ref().unwrap().document.map();
+            e.layers.track_player(true, pos, 32., map);
+            print(e)
+        };
+        let inside = follow(e, Some(Vec2::new(22. * 16., 7. * 16.)));
+        assert!(inside == follow(e, None));
+        assert!(inside != follow(e, Some(Vec2::new(39. * 16., 7. * 16.))));
+        assert_eq!(e.palette_document().color_snapshot(), colors);
+        assert_eq!(fs::read(script).unwrap(), original);
+    }
+}

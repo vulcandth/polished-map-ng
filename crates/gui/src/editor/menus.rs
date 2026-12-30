@@ -183,6 +183,19 @@ impl Editor {
             ui.checkbox(true, &mut self.event_ui.game_boy, "Game Boy Screen");
             ui.checkbox(true, &mut self.event_ui.show, "Show Events");
             ui.checkbox(true, &mut self.event_ui.warp_ids, "Show Warp IDs");
+            let swaps = self
+                .loaded
+                .as_ref()
+                .and_then(|l| l.attributed_assets.as_ref().and(l.layers.swaps.as_ref()));
+            let mut enabled = swaps.is_some() && self.layers.options.swaps;
+            if ui.checkbox(swaps.is_some(), &mut enabled, "Palette Swaps") {
+                self.layers.options.swaps = enabled;
+            }
+            let available = enabled && swaps.is_some_and(|p| p.has_overcast());
+            let mut overcast = available && self.layers.options.overcast;
+            if ui.checkbox(available, &mut overcast, "Overcast") {
+                self.layers.options.overcast = overcast;
+            }
             ui.child("Palettes", |ui| self.palette_set_menu(ui, true));
             ui.checkbox(
                 self.loaded.is_some(),

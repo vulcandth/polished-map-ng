@@ -62,6 +62,8 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::SCREEN, Check, false).mnemonic(egui::Key::B),
                     Spec::command(commands::EVENTS_VISIBLE, Check, false).mnemonic(egui::Key::E),
                     Spec::command(commands::WARPS, Check, true).mnemonic(egui::Key::W),
+                    Spec::new("Palette Swaps", Check, "", false),
+                    Spec::new("Overcast", Check, "", false).mnemonic(egui::Key::O),
                     Spec::new("Palettes", Submenu, "", true).mnemonic(egui::Key::L),
                     Spec::new("Mark Unused Blocks", Check, "", false).mnemonic(egui::Key::M),
                     Spec::new("Mark Unused Tiles", Check, "", true).mnemonic(egui::Key::U),

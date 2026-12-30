@@ -54,6 +54,7 @@ pub(super) fn fixture(
     tx.send(Ok(Loaded {
         roof_layout: None,
         recent_path: None,
+        layers: Default::default(),
         collision_catalog: Default::default(),
         trailing_blocks: 0,
         palette_plan: None,

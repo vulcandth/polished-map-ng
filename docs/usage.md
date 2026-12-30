@@ -286,10 +286,38 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 | Show Events | Shows markers in Blocks mode. Events mode always shows them. |
 | Show Warp IDs | Shows the numbers of warps. |
 | Game Boy Screen | Shows a 160 × 144 pixel guide at 100% in Events mode. The guide follows the event cell under the pointer. |
+| Palette Swaps | Shows the colors from the palette swap rectangles in the map script. |
+| Overcast | Uses the overcast tables for a map with palette swaps. |
 | Rulers | Shows event coordinates. Blocks mode highlights a block. Events mode highlights one event cell. |
 | Hexadecimal | Changes the number base for coordinates and IDs. The script keeps its number formats. |
 | Block IDs | Shows IDs on the map and in the sidebar. |
 | Grid | Shows the bottom and right edges of the blocks. |
+
+### Preview palette swaps
+
+If the map has a static palette swap list, select **View → Palette Swaps**.
+Select Morn, Day, Nite or Custom (evening).
+To use the overcast tables, select **View → Overcast**.
+
+The overview shows each 16 × 16 pixel cell with the colors for that position.
+To simulate one player position, select Events mode and **View → Game Boy Screen**.
+Move the pointer over the map.
+The last cell sets the colors for the whole map.
+Print and Copy use the same colors.
+The preview does not change the palette editor, the block sheet or the map script.
+
+The editor reads one unconditional `usepaletteswap` list in a `MAPCALLBACK_CMDQUEUE` callback.
+The list can have up to eight `paletteswap` entries and ends with `db -1`.
+Each entry specifies X limits, Y limits, a background slot, an outside color and an inside color.
+Use decimal or `$` hexadecimal coordinates.
+The lower limits are inclusive. The upper limits are exclusive.
+
+The editor reads the entries in file order.
+`NULL` keeps the previous result.
+`PAL_BG_*` selects a background palette.
+`GROUP_*` replaces the two middle roof colors for the specified group.
+A palette label selects a file in `data/tileset_palettes.asm` with four normal sets and four overcast sets.
+If the script uses an unsupported expression, the editor reports the problem and omits the preview.
 
 ## Workspace and exports
 

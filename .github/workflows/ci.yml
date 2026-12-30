@@ -264,12 +264,13 @@ jobs:
       POLISHED_MAP_POKEYELLOW: ${{ github.workspace }}/.reference/pokeyellow
       POLISHED_MAP_POKEGOLD: ${{ github.workspace }}/.reference/pokegold
       POLISHED_MAP_POKECRYSTAL: ${{ github.workspace }}/.reference/pokecrystal
+      POLISHED_CRYSTAL_SWAPS: ${{ github.workspace }}/.reference/polishedcrystal-swaps
       POLISHED_CRYSTAL_FIXTURE: ${{ github.workspace }}/.reference/polishedcrystal
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Headless GUI build dependencies
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev pkg-config
-      - name: Fetch five immutable project fixtures
+      - name: Fetch immutable project fixtures
         run: python3 tools/fetch_project_fixtures.py
       - run: cargo test -p polished-map-project --locked --test format_detection --test event_catalog --test collisions -- --ignored --nocapture
       - run: cargo test -p polished-map-project --locked --test real_project --test real_print -- --ignored --nocapture
@@ -279,3 +280,5 @@ jobs:
       - run: cargo test -p polished-map-gui --locked --lib real_plusplus_ -- --ignored
       - run: cargo test -p polished-map-gui --locked --lib review_real_palette_warp_destinations -- --ignored
       - run: cargo test -p polished-map-gui --locked --lib pinned_projects -- --ignored
+      - run: cargo test -p polished-map-project --locked --lib palette_swaps -- --ignored
+      - run: cargo test -p polished-map-gui --locked --lib real_swap_preview -- --ignored

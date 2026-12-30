@@ -354,6 +354,7 @@ pub struct Graphics {
     raw: RawTileset,
     blocks: AttributeBlockset,
     palettes: [Palette; 8],
+    preview: Option<crate::palette_swaps::PalettePreview>,
     order: BankOrder,
     roof: Option<[Tile; 9]>,
 }
@@ -371,12 +372,17 @@ impl Graphics {
             palettes,
             order,
             roof: None,
+            preview: None,
         }
     }
     /// Overlay nine roof tiles at raw indices 0x0a–0x12 during rendering.
     pub fn with_roof(mut self, roof: [Tile; 9]) -> Self {
         self.roof = Some(roof);
         self
+    }
+    /// Set the map and Print preview. The block editor and sidebar retain their original colors.
+    pub fn set_preview(&mut self, preview: Option<crate::palette_swaps::PalettePreview>) {
+        self.preview = preview;
     }
     /// Number of block definitions available to the renderer.
     pub fn block_count(&self) -> usize {
@@ -394,12 +400,25 @@ impl Graphics {
     /// The shared renderer interface permits errors. This implementation always returns an
     /// image.
     pub fn render_block(&self, id: u8) -> Result<RgbImage, RasterError> {
+        self.render_cells(id, None, [0; 4])
+    }
+    /// Render one block with an explicit preview and cell states from that preview.
+    ///
+    /// # Errors
+    /// Propagates raster errors. A missing block uses the empty block image.
+    pub fn render_cells(
+        &self,
+        id: u8,
+        preview: Option<&crate::palette_swaps::PalettePreview>,
+        states: [u8; 4],
+    ) -> Result<RgbImage, RasterError> {
         let Ok(tiles) = self.blocks.block(id) else {
             return Ok(crate::raster::empty_block());
         };
         let mut pixels = vec![0; 32 * 32 * 3];
         for (slot, t) in tiles.into_iter().enumerate() {
-            let tile = self.tile_pixels(t);
+            let state = states[slot / 8 * 2 + slot % 4 / 2];
+            let tile = self.tile_pixels(t, preview, state);
             for y in 0..8 {
                 let at = ((slot / 4 * 8 + y) * 32 + slot % 4 * 8) * 3;
                 pixels[at..at + 24].copy_from_slice(&tile[y * 24..y * 24 + 24]);
@@ -417,10 +436,15 @@ impl Graphics {
         RgbImage {
             width: 8,
             height: 8,
-            pixels: self.tile_pixels(tile).to_vec(),
+            pixels: self.tile_pixels(tile, None, 0).to_vec(),
         }
     }
-    fn tile_pixels(&self, t: TileReference) -> [u8; 192] {
+    fn tile_pixels(
+        &self,
+        t: TileReference,
+        preview: Option<&crate::palette_swaps::PalettePreview>,
+        state: u8,
+    ) -> [u8; 192] {
         let mut pixels = [0; 192];
         let index = usize::from(t.index(self.order));
         let roof = self
@@ -430,7 +454,8 @@ impl Graphics {
         let tile = roof.or_else(|| self.raw.tiles.get(index));
         let defined = roof.is_some() || self.raw.defined.get(index).copied().unwrap_or(false);
         let palette = if defined {
-            self.palettes[usize::from(t.palette())]
+            let p = self.palettes[usize::from(t.palette())];
+            preview.map_or(p, |v| v.resolve(t.palette(), p, state))
         } else {
             UNDEFINED_COLORS
         };
@@ -480,6 +505,12 @@ impl Graphics {
     }
 }
 impl crate::raster::BlockRaster for Graphics {
+    fn preview(&self) -> Option<&crate::palette_swaps::PalettePreview> {
+        self.preview.as_ref()
+    }
+    fn render_variant(&self, id: u8, states: [u8; 4]) -> Result<RgbImage, RasterError> {
+        self.render_cells(id, self.preview.as_ref(), states)
+    }
     fn render_block(&self, id: u8) -> Result<RgbImage, RasterError> {
         self.render_block(id)
     }

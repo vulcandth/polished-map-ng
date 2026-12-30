@@ -8,8 +8,14 @@ use super::*;
 /// target.
 /// It can also mark unused blocks below the grid.
 pub(super) enum Highlight {
-    Map { hovered: bool },
-    Picker { outlined: bool, unused: bool },
+    Map {
+        hovered: bool,
+        preview: Option<egui::TextureId>,
+    },
+    Picker {
+        outlined: bool,
+        unused: bool,
+    },
 }
 
 /// Use the same display options in the two views for each frame.
@@ -45,7 +51,12 @@ impl BlockStyle {
         let painter = ui.painter();
         if let Some(texture) = textures.get(usize::from(id)) {
             painter.image(
-                texture.id(),
+                match highlight {
+                    Highlight::Map {
+                        preview: Some(id), ..
+                    } => id,
+                    _ => texture.id(),
+                },
                 cell,
                 Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                 Color32::WHITE,
@@ -57,7 +68,7 @@ impl BlockStyle {
             priority.block(painter, cell, graphics.block_priorities(id));
         }
         let (outlined, hovered) = match highlight {
-            Highlight::Map { hovered } => (hovered, hovered),
+            Highlight::Map { hovered, .. } => (hovered, hovered),
             Highlight::Picker { outlined, unused } => {
                 if unused {
                     usage::flag(ui, cell);

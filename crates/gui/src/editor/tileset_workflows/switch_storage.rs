@@ -40,6 +40,7 @@ impl Editor {
         // The map, script and their histories stay active during a tileset change.
         let loaded = self.loaded.as_mut().expect("validated active document");
         *loaded = Loaded {
+            layers: std::mem::take(&mut loaded.layers),
             events: loaded.events.take(),
             event_warning: loaded.event_warning.take(),
             recent_path: loaded.recent_path.take(),

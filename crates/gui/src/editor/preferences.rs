@@ -29,6 +29,7 @@ struct Preferences {
     zoom: MapZoom,
     ids: bool,
     hex: bool,
+    layers: map_layers::Options,
     game_boy: bool,
     show_events: bool,
     show_warp_ids: bool,
@@ -110,6 +111,7 @@ impl Preferences {
             zoom: editor.zoom,
             ids: editor.ids,
             hex: editor.hex,
+            layers: editor.layers.options,
             game_boy: editor.event_ui.game_boy,
             show_events: editor.event_ui.show,
             show_warp_ids: editor.event_ui.warp_ids,
@@ -148,6 +150,7 @@ impl Preferences {
         editor.zoom = self.zoom;
         editor.ids = self.ids;
         editor.hex = self.hex;
+        editor.layers.options = self.layers;
         editor.event_ui.game_boy = self.game_boy;
         editor.event_ui.show = self.show_events;
         editor.event_ui.warp_ids = self.show_warp_ids;

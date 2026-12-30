@@ -1498,6 +1498,19 @@
     ]
   },
   {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "For a map with palette swap rectangles, use View → Palette Swaps. Select Overcast to see the overcast colors. In Events mode, enable Game Boy Screen to preview one player position. Move the pointer to the applicable cell. Print uses the same colors.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
     "kind": "rule",
     "spans": []
   },

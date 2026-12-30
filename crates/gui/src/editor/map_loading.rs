@@ -196,6 +196,17 @@ impl Loaded {
         loaded.recent_path = (!form.new_map).then_some(form.path);
         (loaded.events, loaded.event_warning) =
             event_workflows::auto_load_events(&loaded.document, auto_events);
+        match map_layers::Data::load(&loaded.document) {
+            Ok(layers) => loaded.layers = layers,
+            Err(e) => {
+                let mut msg = loaded
+                    .event_warning
+                    .take()
+                    .map_or_else(String::new, |m| format!("{m}\n\n"));
+                msg.push_str(&format!("Palette swaps are unavailable.\n{e}"));
+                loaded.event_warning = Some(msg);
+            }
+        }
         // Use the options that the user confirmed for the document and its assets. Include new
         // maps without a file.
         if !form.tileset.is_empty() {
@@ -271,6 +282,7 @@ impl Loaded {
             }
         };
         Ok(Self {
+            layers: Default::default(),
             collision_catalog: Self::collision_suggestions(root),
             roof_layout: None,
             recent_path: None,

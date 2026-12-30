@@ -128,6 +128,16 @@ impl Editor {
                 .min(usize::from(map.width()));
             let max_y = (((clip.bottom() - origin.y) / size).ceil().max(0.0) as usize)
                 .min(usize::from(map.height()));
+            let pointer = ui
+                .input(|i| i.pointer.hover_pos())
+                .filter(|p| ui.is_enabled() && clip.contains(*p) && ui.rect_contains_pointer(clip));
+            self.layers.track_player(
+                self.event_ui.mode && self.event_ui.game_boy,
+                pointer.map(|p| p - origin),
+                size,
+                map,
+            );
+            let palette_preview = self.layers.preview(loaded);
             for y in min_y..max_y {
                 for x in min_x..max_x {
                     let point = Point {
@@ -153,7 +163,17 @@ impl Editor {
                         id,
                         &self.textures,
                         &loaded.graphics,
-                        map_buttons::Highlight::Map { hovered },
+                        map_buttons::Highlight::Map {
+                            hovered,
+                            preview: self.layers.texture(
+                                ui.ctx(),
+                                loaded,
+                                palette_preview.as_ref(),
+                                self.textures.get(usize::from(id)),
+                                id,
+                                [x, y],
+                            ),
+                        },
                     );
                 }
             }

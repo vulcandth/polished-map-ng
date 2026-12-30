@@ -215,7 +215,7 @@ impl Editor {
         });
     }
 
-    fn queue_print(&mut self, destination: Destination, form: Option<&PrintForm>) {
+    pub(super) fn queue_print(&mut self, destination: Destination, form: Option<&PrintForm>) {
         let sheet = form.and_then(|f| f.sheet);
         let Some(loaded) = &self.loaded else {
             return;
@@ -229,7 +229,15 @@ impl Editor {
             },
             fonts: self.native_fonts.clone(),
             map: loaded.document.map().clone(),
-            graphics: loaded.graphics.clone(),
+            graphics: {
+                let mut graphics = loaded.graphics.clone();
+                if sheet.is_none()
+                    && let MapGraphics::Attributed(g) = &mut graphics
+                {
+                    g.set_preview(self.layers.preview(loaded));
+                }
+                graphics
+            },
             events: loaded.events.as_ref().map(|d| d.script().events().clone()),
             options: form.map_or(self.print_options, |f| f.options),
             style: PrintStyle {

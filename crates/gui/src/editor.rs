@@ -34,6 +34,7 @@ mod icons;
 mod identity;
 mod map_buttons;
 mod map_labels;
+mod map_layers;
 mod map_loading;
 mod map_open;
 mod map_options;
@@ -138,6 +139,7 @@ pub use identity::WINDOW_TITLE;
 /// Attributed maps use `attributed_assets`. Classic maps use `blockset` and `tileset`.
 /// Open and Change Tileset replace the document and graphics together.
 struct Loaded {
+    layers: map_layers::Data,
     collision_catalog: polished_map_project::CollisionCatalog,
     roof_layout: Option<polished_map_project::RoofPaletteLayout>,
     // Keep the path that the user chose for the title and history. File operations can use a
@@ -200,6 +202,7 @@ struct ResizeForm {
 /// The core and project libraries apply edits. Private fields keep the draft and save checks
 /// in effect.
 pub struct Editor {
+    layers: map_layers::View,
     inactive_palettes: Option<documents::PaletteDocument>,
     allow_512: bool,
     bank_order: polished_map_core::attributed::BankOrder,

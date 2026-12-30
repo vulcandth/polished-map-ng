@@ -209,6 +209,12 @@ impl Graphics {
 }
 
 pub(crate) trait BlockRaster {
+    fn preview(&self) -> Option<&crate::palette_swaps::PalettePreview> {
+        None
+    }
+    fn render_variant(&self, id: u8, _states: [u8; 4]) -> Result<RgbImage, RasterError> {
+        self.render_block(id)
+    }
     fn render_block(&self, id: u8) -> Result<RgbImage, RasterError>;
     fn block_priorities(&self, id: u8) -> Option<[bool; 16]>;
 }
@@ -227,7 +233,48 @@ pub(crate) fn empty_block() -> RgbImage {
         pixels: [0xab, 0xcd, 0xef].repeat(32 * 32),
     }
 }
+/// Limit the number of decoded blocks even on maps with many rectangle intersections.
+#[derive(Default)]
+pub(crate) struct BlockCache(std::collections::BTreeMap<(u8, [u8; 4]), RgbImage>);
+impl BlockCache {
+    pub(crate) fn get(
+        &mut self,
+        source: &impl BlockRaster,
+        id: u8,
+        x: usize,
+        y: usize,
+    ) -> Result<&RgbImage, RasterError> {
+        let states = source.preview().map_or([0; 4], |p| p.block_states(x, y));
+        if self.0.len() >= 1024 {
+            self.0.clear();
+        }
+        if let std::collections::btree_map::Entry::Vacant(slot) = self.0.entry((id, states)) {
+            slot.insert(source.render_variant(id, states)?);
+        }
+        Ok(&self.0[&(id, states)])
+    }
+}
 pub(crate) fn render_map(source: &impl BlockRaster, map: &Map) -> Result<RgbImage, RasterError> {
+    if source.preview().is_some() {
+        let mut cache = BlockCache::default();
+        let width = usize::from(map.width()) * 32;
+        let height = usize::from(map.height()) * 32;
+        let mut pixels = vec![0; width * height * 3];
+        for (i, &id) in map.blocks().iter().enumerate() {
+            let x = i % usize::from(map.width());
+            let y = i / usize::from(map.width());
+            let block = cache.get(source, id, x, y)?;
+            for line in 0..32 {
+                let at = ((y * 32 + line) * width + x * 32) * 3;
+                pixels[at..at + 96].copy_from_slice(&block.pixels[line * 96..line * 96 + 96]);
+            }
+        }
+        return Ok(RgbImage {
+            width: width as u32,
+            height: height as u32,
+            pixels,
+        });
+    }
     let blocks: Vec<_> = (0..256)
         .map(|i| source.render_block(i as u8))
         .collect::<Result<_, _>>()?;

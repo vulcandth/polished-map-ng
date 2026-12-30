@@ -63,6 +63,7 @@ mod map_palette_plan;
 mod map_sizes;
 mod native_fonts;
 mod palette_document;
+pub mod palette_swaps;
 mod palettes;
 
 /// Compatibility name for [`attributed`].

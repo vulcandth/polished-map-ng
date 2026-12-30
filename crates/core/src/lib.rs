@@ -36,6 +36,7 @@ mod blockset;
 pub mod event_catalog;
 mod events;
 mod map;
+pub mod palette_swaps;
 mod palettes;
 mod pixel_edit;
 mod tilemap;

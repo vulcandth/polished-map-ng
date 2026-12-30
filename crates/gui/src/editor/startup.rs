@@ -20,6 +20,7 @@ impl Default for Editor {
             pending_map_warning: None,
             pending_palette_warnings: Vec::new(),
             open_palette_warning: None,
+            layers: Default::default(),
             textures: Vec::new(),
             loading: None,
             print_worker: None,

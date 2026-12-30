@@ -16,6 +16,8 @@ The two map formats use the same application settings.
 | Rulers, Block IDs, Hexadecimal, Game Boy Screen | Off |
 | [Map Scale](usage.md#map-scale) | 100% |
 | Show Events, Show Warp IDs, Show Priority | On |
+| Palette Swaps | On for supported maps |
+| Overcast | Off |
 | Blocks on Right | Off |
 | Palette | Day |
 | Roof Palettes | Morn + Day, Night |

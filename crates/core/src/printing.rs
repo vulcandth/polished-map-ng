@@ -306,7 +306,7 @@ where
         height: height as u32,
         pixels: vec![0; width * height * 3],
     };
-    let mut blocks = BTreeMap::new();
+    let mut blocks = crate::raster::BlockCache::default();
     let mut masks = BTreeMap::new();
     let priority = options.priority.then(|| PriorityPattern::Small.rgba());
     for index in 0..count {
@@ -316,10 +316,11 @@ where
         };
         let x = (column * 32) as i32;
         let y = (row * 32) as i32;
-        if let std::collections::btree_map::Entry::Vacant(entry) = blocks.entry(id) {
-            entry.insert(source.render_block(id)?);
-        }
-        let block = &blocks[&id];
+        let block = if matches!(page, Page::Map(_)) {
+            blocks.get(source, id, column, row)?
+        } else {
+            &source.render_block(id)?
+        };
         // A glyph can extend into the adjacent block. Finish one block at a time to keep the
         // order of `Block::print`.
         for row in 0..32 {
