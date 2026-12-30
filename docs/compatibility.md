@@ -22,10 +22,11 @@ The example maps have automated editor tests.
 | [pokeyellow](https://github.com/pret/pokeyellow/tree/b452f2ab07185075140061c5084ab866d5e4a794) | 203 | 23 | 224 / 1,964 | PalletTown |
 | [pokegold](https://github.com/pret/pokegold/tree/f2cde36f49b994c143bfd18582182302fdc76492) | 205 | 34 | 368 / 3,447 | NewBarkTown |
 | [pokecrystal](https://github.com/pret/pokecrystal/tree/bd983395006298e976ae1871ef092e87f3385506) | 236 | 18 | 388 / 3,684 | NewBarkTown |
-| [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/1226ea17bb0bdf5de1bad706a688fe89af573981) | 418 | 34 | 607 / 6,518 | NewBarkTown |
+| [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/1226ea17bb0bdf5de1bad706a688fe89af573981) | 420 | 32 | 607 / 6,518 | NewBarkTown |
 
 The [format tests](../crates/project/tests/format_detection.rs) check each count of maps.
-They exercise the 846 resolved classic maps and check the companions of 418 attributed maps.
+They exercise the 846 resolved classic maps and check the companions of 420 attributed maps.
+The [block label tests](../crates/project/tests/map_links.rs) check the direct associations for `JohtoPokeCenter2F.ablk` and `KantoNorthSouthGate1F.ablk`.
 The [catalog tests](../crates/project/tests/event_catalog.rs) count events and compare the bytes of 1,810 scripts with the source files.
 The [editor tests](../crates/gui/src/editor/project_tests.rs) alternate between projects and use temporary copies.
 

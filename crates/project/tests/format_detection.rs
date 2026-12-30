@@ -111,7 +111,7 @@ fn both_pinned_projects_detect_using_actual_map_context() {
     let master_count = check_project(&master, "blk", ProjectFormat::Master);
     let plusplus_count = check_project(&plusplus, "ablk", ProjectFormat::PlusPlus);
     assert_eq!(master_count, (236, 18));
-    assert_eq!(plusplus_count, (418, 34));
+    assert_eq!(plusplus_count, (420, 32));
     eprintln!(
         "detected (ready, needs tileset) {master_count:?} master maps and {plusplus_count:?} plusplus maps"
     );

@@ -117,6 +117,40 @@ fn reverse_lookup_requires_one_label_and_tracks_the_declared_spelling() {
 }
 
 #[test]
+#[ignore = "requires pinned POLISHED_CRYSTAL_FIXTURE"]
+fn pinned_unambiguous_block_labels_supply_metadata_for_direct_opens() {
+    let root = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_FIXTURE").unwrap());
+    // The block table refers to the compressed outputs. The editor opens the source files.
+    for (file, label, constant, tileset, size) in [
+        (
+            "JohtoPokeCenter2F",
+            "PokeCenter2F",
+            "POKECENTER_2F",
+            "pokecenter",
+            (8, 4),
+        ),
+        (
+            "KantoNorthSouthGate1F",
+            "Route12Gate",
+            "ROUTE_12_GATE",
+            "gate",
+            (5, 5),
+        ),
+    ] {
+        let path = root.join(format!("maps/{file}.ablk"));
+        let original = fs::read(&path).unwrap();
+        let detected = MapInspection::read(&path, None).unwrap();
+        let metadata = detected.metadata();
+        assert_eq!(metadata.name, label);
+        assert_eq!(metadata.constant, constant);
+        assert_eq!(metadata.tileset.as_deref(), Some(tileset));
+        assert_eq!(metadata.dimensions, Some(size));
+        assert_eq!(usize::from(size.0) * usize::from(size.1), original.len());
+        assert_eq!(fs::read(&path).unwrap(), original);
+    }
+}
+
+#[test]
 #[ignore = "requires pinned POLISHED_MAP_POKECRYSTAL"]
 fn pinned_shared_house_resolves_the_requested_identity() {
     let root = PathBuf::from(std::env::var_os("POLISHED_MAP_POKECRYSTAL").unwrap());
