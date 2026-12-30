@@ -339,6 +339,44 @@ fn tileset_change_adapts_both_ways_preserving_map_events_and_palette_sessions() 
 }
 
 #[test]
+fn palette_swap_data_follows_the_storage_and_the_destination_project() {
+    let source = fixture();
+    let root = source.path();
+    fs::write(
+        root.join("gfx/tilesets/bg_tiles.pal"),
+        "\tRGB 31,31,31\n\tRGB 16,16,16\n\tRGB 8,8,8\n\tRGB 0,0,0\n".repeat(32),
+    )
+    .unwrap();
+    let script = "\tcallback MAPCALLBACK_CMDQUEUE, Setup\nSetup:\n\tusepaletteswap .List\n\tendcallback\n.List:\n\tpaletteswap 0,2,0,1,PAL_BG_RED,PAL_BG_WATER,NULL\n\tdb -1\n";
+    fs::write(root.join("maps/Classic.asm"), script).unwrap();
+    let mut h = editor();
+    open(
+        &mut h,
+        &root.join("Classic.2x1.classic.blk"),
+        Storage::TilePaletteMap,
+    );
+    let active =
+        |h: &Harness<'_, Editor>| h.state().loaded.as_ref().unwrap().layers.swaps.is_some();
+    assert!(!active(&h));
+    choose_tileset(&mut h, "classic", "modern");
+    assert!(active(&h), "{:?}", h.state().open_palette_warning);
+    choose_tileset(&mut h, "modern", "classic");
+    assert!(!active(&h));
+    choose_tileset(&mut h, "classic", "modern");
+    assert!(active(&h));
+    let other = fixture();
+    let output = other.path().join("Classic.2x1.modern.ablk");
+    h.state_mut().save_as_path(output.clone());
+    assert!(h.state().error.is_none(), "{:?}", h.state().error);
+    assert!(!active(&h));
+    assert_eq!(fs::read(&output).unwrap(), [0, 1]);
+    assert_eq!(
+        fs::read_to_string(root.join("maps/Classic.asm")).unwrap(),
+        script
+    );
+}
+
+#[test]
 fn storage_change_save_suggestion_reopens_with_the_selected_assets() {
     let dir = fixture();
     let mut h = editor();

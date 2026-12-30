@@ -59,7 +59,12 @@ fn half_blocks(token: &str) -> Option<i32> {
     Some(if negative { -amount } else { amount })
 }
 
-fn parse(line: &str, root: &ProjectRoot, index: &Index, doc: &MapDocument) -> Option<Connection> {
+fn parse(
+    line: &str,
+    root: &ProjectRoot,
+    index: &Index<'_>,
+    doc: &MapDocument,
+) -> Option<Connection> {
     let (command, args) = macro_args(line, false)?;
     let preview_only = match command {
         "connection" => false,
@@ -85,7 +90,7 @@ fn parse(line: &str, root: &ProjectRoot, index: &Index, doc: &MapDocument) -> Op
         _ => return None,
     };
     let offset = half_blocks(along)?;
-    let target = if index.labels.contains_key(*constant) {
+    let target = if index.labels.iter().any(|(key, _)| key == constant) {
         let target = index.target(root, doc.path(), constant, label).ok()?;
         if target.label() != Some(*label) {
             return None;
@@ -118,8 +123,9 @@ pub fn map_connections(map: &impl AsRef<MapDocument>) -> Result<Vec<Connection>,
         return Ok(Vec::new());
     }
     let root = doc.project()?;
-    let source = if let Some(path) = attributes_path(root)? {
-        path
+    let attributes = attributes_path(root)?;
+    let source = if let Some(path) = &attributes {
+        path.clone()
     } else {
         let name = &doc.metadata().name;
         if !symbol(name) {
@@ -151,7 +157,7 @@ pub fn map_connections(map: &impl AsRef<MapDocument>) -> Result<Vec<Connection>,
                 Some("connection" | "fake_connection")
             )
         {
-            lines.push(line);
+            lines.push(line.to_owned());
             if lines.len() >= 16 {
                 break;
             }
@@ -160,9 +166,10 @@ pub fn map_connections(map: &impl AsRef<MapDocument>) -> Result<Vec<Connection>,
     if lines.is_empty() {
         return Ok(Vec::new());
     }
-    let index = Index::read(root)?;
+    let tables = Tables::with_headers(root, attributes.map(|path| (path, data)))?;
+    let index = tables.index()?;
     Ok(lines
         .into_iter()
-        .filter_map(|line| parse(line, root, &index, doc))
+        .filter_map(|line| parse(&line, root, &index, doc))
         .collect())
 }

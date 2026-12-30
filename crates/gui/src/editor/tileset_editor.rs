@@ -387,8 +387,8 @@ impl Editor {
             }
         };
         self.history.record(previous);
-        self.textures = textures;
         loaded.graphics = graphics;
+        self.replace_block_textures(textures);
         self.status = if form.roof {
             "Roof changed"
         } else {

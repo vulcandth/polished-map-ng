@@ -176,7 +176,7 @@ impl Editor {
         loaded.blockset = blockset;
         loaded.attributed_assets = attributed;
         loaded.graphics = graphics;
-        self.textures = textures;
+        self.replace_block_textures(textures);
         self.cancel_sidebar_gesture();
         self.stroke.clear();
         Ok(())

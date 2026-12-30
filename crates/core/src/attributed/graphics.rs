@@ -358,6 +358,11 @@ pub struct Graphics {
     order: BankOrder,
     roof: Option<[Tile; 9]>,
 }
+// A map cell contains two rows of two tiles in a four-tile row.
+fn block_cell(slot: usize) -> usize {
+    slot / 8 * 2 + slot % 4 / 2
+}
+
 impl Graphics {
     /// Combine validated raw tiles, block references and eight RGB palettes for rendering.
     pub fn new(
@@ -402,6 +407,22 @@ impl Graphics {
     pub fn render_block(&self, id: u8) -> Result<RgbImage, RasterError> {
         self.render_cells(id, None, [0; 4])
     }
+    /// True if a preview changes a palette that this block uses.
+    /// If the result is false, the renderer can use the normal block image.
+    pub fn uses_preview(
+        &self,
+        id: u8,
+        preview: &crate::palette_swaps::PalettePreview,
+        states: [u8; 4],
+    ) -> bool {
+        self.blocks.block(id).is_ok_and(|tiles| {
+            tiles.into_iter().enumerate().any(|(slot, tile)| {
+                let palette = self.palettes[usize::from(tile.palette())];
+                preview.resolve(tile.palette(), palette, states[block_cell(slot)]) != palette
+            })
+        })
+    }
+
     /// Render one block with an explicit preview and cell states from that preview.
     ///
     /// # Errors
@@ -417,7 +438,7 @@ impl Graphics {
         };
         let mut pixels = vec![0; 32 * 32 * 3];
         for (slot, t) in tiles.into_iter().enumerate() {
-            let state = states[slot / 8 * 2 + slot % 4 / 2];
+            let state = states[block_cell(slot)];
             let tile = self.tile_pixels(t, preview, state);
             for y in 0..8 {
                 let at = ((slot / 4 * 8 + y) * 32 + slot % 4 * 8) * 3;

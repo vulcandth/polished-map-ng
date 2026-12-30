@@ -174,7 +174,7 @@ impl Editor {
                 let old = std::mem::replace(doc.blockset_mut(), draft);
                 self.history.record(history::Step::Blocks(Box::new(old)));
                 loaded.graphics = graphics;
-                self.textures = textures;
+                self.replace_block_textures(textures);
                 self.blocks_changed();
                 true
             }
@@ -227,7 +227,7 @@ impl Editor {
                 self.history
                     .record(history::Step::Attributes(Box::new(old)));
                 loaded.graphics = graphics;
-                self.textures = textures;
+                self.replace_block_textures(textures);
                 self.blocks_changed();
                 true
             }

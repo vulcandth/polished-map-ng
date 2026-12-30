@@ -72,7 +72,7 @@ impl Editor {
             self.history.graphics_changed();
             assets.roof = roof;
             loaded.graphics = graphics;
-            self.textures = textures;
+            self.replace_block_textures(textures);
             self.status = format!("Roof: {}", name.unwrap_or("(none)"));
             return Ok(());
         }
@@ -94,7 +94,7 @@ impl Editor {
         self.history.graphics_changed();
         loaded.tileset = Some(draft);
         loaded.graphics = graphics;
-        self.textures = textures;
+        self.replace_block_textures(textures);
         self.status = format!("Roof: {}", name.unwrap_or("(none)"));
         Ok(())
     }

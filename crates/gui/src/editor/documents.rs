@@ -69,6 +69,17 @@ impl AsRef<polished_map_project::MapDocument> for MapDocument {
 }
 
 impl MapDocument {
+    pub fn open(
+        input: polished_map_project::MapInput,
+        size: &polished_map_project::OpenOptions,
+    ) -> Result<(Self, usize), ProjectError> {
+        use polished_map_project::OpenedMap;
+        Ok(match input.open(size)? {
+            OpenedMap::Classic(report) => (report.document.into(), report.trailing_blocks),
+            OpenedMap::Attributed(report) => (report.document.into(), report.trailing_blocks),
+        })
+    }
+
     // A change of extension alone can keep old assets. Update the file hints when the format
     // changes.
     pub fn save_path_suggestion(&self) -> PathBuf {

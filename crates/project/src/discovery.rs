@@ -307,13 +307,21 @@ fn read_text(project: &ProjectRoot, path: &Path) -> Result<String, ProjectError>
 }
 
 pub(crate) fn macro_args(line: &str, indented: bool) -> Option<(&str, Vec<&str>)> {
+    let (name, args) = macro_fields(line, indented)?;
+    Some((name, args.collect()))
+}
+
+pub(crate) fn macro_fields(
+    line: &str,
+    indented: bool,
+) -> Option<(&str, impl Iterator<Item = &str>)> {
     if indented && !line.starts_with([' ', '\t']) {
         return None;
     }
     let line = line.split(';').next()?.trim();
     let end = line.find(char::is_whitespace).unwrap_or(line.len());
     let (name, rest) = line.split_at(end);
-    Some((name, rest.trim().split(',').map(str::trim).collect()))
+    Some((name, rest.trim().split(',').map(str::trim)))
 }
 
 fn read_dimensions(

@@ -6,7 +6,11 @@ use std::path::Path;
 
 use polished_map_core::MapError;
 
-use crate::{ProjectError, map_document::decode_map_blocks, read_bounded};
+use crate::{
+    ProjectError,
+    map_document::{MAX_MAP_BYTES, decode_map_blocks},
+    read_bounded,
+};
 
 #[derive(Clone, Debug)]
 /// Possible dimensions in blocks and the preferred selection for a map.
@@ -98,7 +102,7 @@ pub fn inspect_map_sizes(
     preferred: Option<(u16, u16)>,
 ) -> Result<MapSizeOptions, ProjectError> {
     let source = crate::map_document::resolve_source(path)?;
-    let bytes = read_bounded(&source, 4 * 1024 * 1024)?;
+    let bytes = read_bounded(&source, MAX_MAP_BYTES)?;
     let blocks = decode_map_blocks(&source, bytes)?;
     let options = MapSizeOptions::from_block_count(blocks.len());
     Ok(match preferred {

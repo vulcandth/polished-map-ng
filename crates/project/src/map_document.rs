@@ -113,6 +113,8 @@ fn is_assembly(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("map"))
 }
 
+pub(crate) const MAX_MAP_BYTES: usize = 4 * 1024 * 1024;
+
 /// The size check and the map loader must interpret links the same way.
 /// Reject a link between a `.map` assembly file and binary data in either direction.
 pub(crate) fn resolve_source(path: &Path) -> Result<PathBuf, ProjectError> {
@@ -325,14 +327,41 @@ impl MapDocument {
         target: Option<&crate::MapDestination>,
     ) -> Result<MapOpenReport, ProjectError> {
         let resolved = resolve_source(path)?;
+        Self::validate_source(path, &resolved, rules)?;
+        let bytes = read_resolved(&resolved, MAX_MAP_BYTES)?;
+        let discovery = discover_context(&resolved, root, target)?;
+        Self::decode_input(
+            resolved,
+            bytes,
+            options,
+            allow_trailing,
+            rules,
+            discovery.project,
+            discovery.metadata,
+        )
+    }
+
+    pub(crate) fn validate_source(
+        path: &Path,
+        resolved: &Path,
+        rules: Rules,
+    ) -> Result<(), ProjectError> {
         if !is_assembly(path) {
             rules.validate_binary_path(path)?;
-            rules.validate_binary_path(&resolved)?;
+            rules.validate_binary_path(resolved)?;
         }
-        let path = resolved;
-        let bytes = read_resolved(&path, 4 * 1024 * 1024)?;
-        let discovery = discover_context(&path, root, target)?;
-        let metadata = discovery.metadata;
+        Ok(())
+    }
+
+    pub(crate) fn decode_input(
+        path: PathBuf,
+        bytes: Vec<u8>,
+        options: &OpenOptions,
+        allow_trailing: bool,
+        rules: Rules,
+        project: Option<ProjectRoot>,
+        metadata: MapMetadata,
+    ) -> Result<MapOpenReport, ProjectError> {
         let dimensions = metadata.dimensions;
         let width = options
             .width
@@ -355,7 +384,7 @@ impl MapDocument {
             map: Map::from_bytes(width, height, blocks)?,
             path,
             metadata,
-            project: discovery.project,
+            project,
             rules,
             require_new_destination: false,
         };
@@ -473,7 +502,7 @@ impl MapDocument {
                 ),
             });
         }
-        let current = read_resolved(&self.path, 4 * 1024 * 1024)?;
+        let current = read_resolved(&self.path, MAX_MAP_BYTES)?;
         let hash: [u8; 32] = Sha256::digest(&current).into();
         if hash != expected {
             return Err(ProjectError::Conflict(self.path.clone()));

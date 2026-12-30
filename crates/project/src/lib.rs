@@ -99,8 +99,8 @@ pub use file_io::TilesetOutput;
 pub use file_io::{SaveTarget, prepare_tilemap_export, read_bounded, write_tilemap_export};
 pub use format::{
     AttributeStorage, DetectedFormat, FormatDetectionError, FormatEvidence, FormatEvidenceKind,
-    MapEncoding, MapInspection, ProjectFormat, detect_map_format, detect_tileset_format,
-    try_find_project_root,
+    MapEncoding, MapInput, MapInspection, OpenedMap, ProjectFormat, detect_map_format,
+    detect_tileset_format, try_find_project_root,
 };
 pub use graphics::{
     load_classic_graphics, load_classic_map_graphics, read_tiles_for_storage, write_new_png,

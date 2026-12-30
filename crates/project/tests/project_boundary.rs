@@ -463,3 +463,19 @@ fn a_replaced_parent_cannot_redirect_recovery_to_another_project() {
             .is_file()
     );
 }
+
+#[test]
+fn a_directory_change_after_format_detection_cannot_redirect_a_prepared_open() {
+    let fixture = Fixture::new();
+    let maps = fixture.root.join("maps");
+    fs::create_dir(&maps).unwrap();
+    let path = maps.join("Example.2x1.ablk");
+    fs::write(&path, [0, 1]).unwrap();
+    fs::write(fixture.sibling.join("Example.2x1.ablk"), [2, 3]).unwrap();
+    let input =
+        polished_map_project::MapInput::prepare(&path, Some(&fixture.root), None, None).unwrap();
+    fs::rename(&maps, fixture.root.join("old-maps")).unwrap();
+    link_dir(&fixture.sibling, &maps);
+    let error = input.open(&Default::default()).unwrap_err();
+    assert!(matches!(error, ProjectError::Conflict(_)), "{error}");
+}

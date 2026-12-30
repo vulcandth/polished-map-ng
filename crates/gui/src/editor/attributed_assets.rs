@@ -135,7 +135,7 @@ impl Editor {
             let textures = documents::block_textures(ctx, &graphics)?;
             assets.order = order;
             loaded.graphics = graphics;
-            self.textures = textures;
+            self.replace_block_textures(textures);
         }
         self.bank_order = order;
         Ok(())

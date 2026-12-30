@@ -8,7 +8,7 @@ use crate::{
     discovery::macro_args,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::HashSet,
     path::{Path, PathBuf},
 };
 
@@ -54,11 +54,24 @@ struct Identity {
     label: String,
 }
 
+// Keep borrowed names only for one search. A later open must read the current tables.
+struct Tables {
+    headers: Option<(PathBuf, String)>,
+    blocks: Vec<(PathBuf, String)>,
+}
+
 #[derive(Default)]
-struct Index {
-    labels: BTreeMap<String, BTreeSet<String>>,
-    files: BTreeMap<String, BTreeSet<PathBuf>>,
-    remaining: usize,
+struct Index<'a> {
+    labels: Vec<(&'a str, &'a str)>,
+    files: Vec<(&'a str, &'a Path)>,
+}
+
+fn unique<T: Copy + Eq>(mut values: impl Iterator<Item = T>) -> Result<Option<T>, ()> {
+    let first = values.next();
+    if values.any(|item| Some(item) != first) {
+        return Err(());
+    }
+    Ok(first)
 }
 
 fn failure(path: &Path, message: impl Into<String>) -> ProjectError {
@@ -72,7 +85,7 @@ fn symbol(s: &str) -> bool {
     !s.is_empty() && s.len() <= 160 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
-fn source_path(name: &str) -> Option<PathBuf> {
+fn source_path(name: &str) -> Option<&Path> {
     let name = name.strip_prefix('"')?.strip_suffix('"')?;
     let name = name
         .strip_suffix(".lzp")
@@ -92,8 +105,7 @@ fn source_path(name: &str) -> Option<PathBuf> {
         return None;
     }
     let path = Path::new(name);
-    matches!(path.extension()?.to_str()?, "blk" | "ablk" | "map")
-        .then(|| path.components().collect())
+    matches!(path.extension()?.to_str()?, "blk" | "ablk" | "map").then_some(path)
 }
 
 fn table(root: &ProjectRoot, paths: &[&str]) -> Result<Option<PathBuf>, ProjectError> {
@@ -162,14 +174,13 @@ fn attributes_path(root: &ProjectRoot) -> Result<Option<PathBuf>, ProjectError> 
 }
 
 fn header(line: &str) -> Option<(&str, &str)> {
-    let (name, args) = macro_args(line, false)?;
+    let (name, mut args) = crate::discovery::macro_fields(line, false)?;
     if !matches!(name, "map_attributes" | "map_header_2" | "map_header") {
         return None;
     }
-    let [label, constant, ..] = args.as_slice() else {
-        return None;
-    };
-    (symbol(label) && symbol(constant)).then_some((*label, *constant))
+    let label = args.next()?;
+    let constant = args.next()?;
+    (symbol(label) && symbol(constant)).then_some((label, constant))
 }
 
 fn text(root: &ProjectRoot, path: &Path, limit: usize) -> Result<String, ProjectError> {
@@ -177,35 +188,50 @@ fn text(root: &ProjectRoot, path: &Path, limit: usize) -> Result<String, Project
         .map_err(|_| failure(path, "Invalid UTF-8 in map table"))
 }
 
-impl Index {
+impl Tables {
     fn read(root: &ProjectRoot) -> Result<Self, ProjectError> {
-        let mut index = Self {
-            remaining: MAX_INDEX,
-            ..Default::default()
+        let headers = if let Some(path) = attributes_path(root)? {
+            let data = text(root, &path, MAX_FILE)?;
+            Some((path, data))
+        } else {
+            None
         };
-        if let Some(path) = attributes_path(root)? {
-            let source = text(root, &path, MAX_FILE)?;
-            index.remaining -= source.len();
+        Self::with_headers(root, headers)
+    }
+
+    fn with_headers(
+        root: &ProjectRoot,
+        headers: Option<(PathBuf, String)>,
+    ) -> Result<Self, ProjectError> {
+        let mut remaining = MAX_INDEX - headers.as_ref().map_or(0, |(_, s)| s.len());
+        let mut blocks = Vec::new();
+        for path in tables(root)? {
+            let source = text(root, &path, remaining.min(MAX_FILE))?;
+            remaining -= source.len();
+            blocks.push((path, source));
+        }
+        Ok(Self { headers, blocks })
+    }
+
+    fn index(&self) -> Result<Index<'_>, ProjectError> {
+        let mut index = Index::default();
+        if let Some((path, source)) = &self.headers {
             for (label, constant) in source.lines().filter_map(header) {
                 if index.labels.len() >= MAX_ENTRIES {
-                    return Err(failure(&path, "Too many map labels"));
+                    return Err(failure(path, "Too many map labels"));
                 }
-                index
-                    .labels
-                    .entry(constant.to_owned())
-                    .or_default()
-                    .insert(label.to_owned());
+                index.labels.push((constant, label));
             }
         }
-        for path in tables(root)? {
-            let source = text(root, &path, index.remaining.min(MAX_FILE))?;
-            index.remaining -= source.len();
-            index.blocks(&source, &path)?;
+        for (path, source) in &self.blocks {
+            index.blocks(source, path)?;
         }
         Ok(index)
     }
+}
 
-    fn blocks(&mut self, source: &str, source_file: &Path) -> Result<(), ProjectError> {
+impl<'a> Index<'a> {
+    fn blocks(&mut self, source: &'a str, source_file: &Path) -> Result<(), ProjectError> {
         let mut pending = Vec::new();
         for line in source.lines() {
             let mut line = line.split(';').next().unwrap_or_default().trim();
@@ -235,10 +261,7 @@ impl Index {
                     if self.files.len() >= MAX_ENTRIES {
                         return Err(failure(source_file, "Too many block paths"));
                     }
-                    self.files
-                        .entry(label.to_owned())
-                        .or_default()
-                        .insert(path.clone());
+                    self.files.push((label, path));
                 }
             }
             pending.clear();
@@ -253,27 +276,24 @@ impl Index {
         constant: &str,
         filename: &str,
     ) -> Result<MapDestination, ProjectError> {
-        let fallback = || crate::events::sibling_map_path(current, filename);
-        let label = match self.labels.get(constant) {
-            Some(set) if set.len() > 1 => {
-                return Err(failure(current, format!("Multiple labels for {constant}")));
-            }
-            Some(set) => set.first().map(String::as_str),
-            None => None,
-        };
+        let label = unique(
+            self.labels
+                .iter()
+                .filter_map(|&(key, value)| (key == constant).then_some(value)),
+        )
+        .map_err(|()| failure(current, format!("Multiple labels for {constant}")))?;
         let Some(label) = label else {
-            return Ok(fallback()?.into());
+            return Ok(crate::events::sibling_map_path(current, filename)?.into());
         };
-        let path = match self.files.get(label) {
-            Some(set) if set.len() > 1 => {
-                return Err(failure(
-                    current,
-                    format!("Multiple block files for {label}"),
-                ));
-            }
-            Some(set) => {
-                let relative = set.first().expect("block path set is nonempty");
-                let path = root.path().join(relative);
+        let relative = unique(
+            self.files
+                .iter()
+                .filter_map(|&(key, value)| (key == label).then_some(value)),
+        )
+        .map_err(|()| failure(current, format!("Multiple block files for {label}")))?;
+        let path = match relative {
+            Some(relative) => {
+                let path = root.path().join(relative.components().collect::<PathBuf>());
                 if is_file(&path)? {
                     let resolved = root.resolve(&path)?;
                     if !resolved.starts_with(root.resolve(&root.path().join("maps"))?)
@@ -296,22 +316,32 @@ impl Index {
     }
 
     fn reverse(&self, relative: &Path) -> Option<Identity> {
-        let mut candidates = self.labels.iter().flat_map(|(constant, labels)| {
-            labels.iter().filter_map(move |label| {
-                let paths = self.files.get(label)?;
-                (paths.contains(relative)).then_some((
-                    constant,
-                    label,
-                    paths.len() == 1 && labels.len() == 1,
-                ))
-            })
-        });
-        let (constant, label, true) = candidates.next()? else {
+        let labels: HashSet<_> = self
+            .files
+            .iter()
+            .filter_map(|&(label, path)| (path == relative).then_some(label))
+            .collect();
+        let (constant, label) = unique(
+            self.labels
+                .iter()
+                .copied()
+                .filter(|(_, name)| labels.contains(name)),
+        )
+        .ok()??;
+        if self
+            .labels
+            .iter()
+            .any(|&(key, name)| key == constant && name != label)
+            || self
+                .files
+                .iter()
+                .any(|&(name, path)| name == label && path != relative)
+        {
             return None;
-        };
-        candidates.next().is_none().then(|| Identity {
-            constant: constant.clone(),
-            label: label.clone(),
+        }
+        Some(Identity {
+            constant: constant.into(),
+            label: label.into(),
         })
     }
 }
@@ -362,7 +392,9 @@ pub(crate) fn destination(
     crate::events::validate_map_name(current, constant)?;
     if let Some(root) = root {
         let project = ProjectRoot::new(root)?;
-        return Index::read(&project)?.target(&project, current, constant, filename);
+        return Tables::read(&project)?
+            .index()?
+            .target(&project, current, constant, filename);
     }
     Ok(crate::events::sibling_map_path(current, filename)?.into())
 }
@@ -374,8 +406,12 @@ pub(crate) fn associate(
     target: Option<&MapDestination>,
 ) -> Result<(), ProjectError> {
     let identity = if let Some(expected) = target.and_then(|t| t.identity.as_ref()) {
-        let found =
-            Index::read(project)?.target(project, path, &expected.constant, &expected.label)?;
+        let found = Tables::read(project)?.index()?.target(
+            project,
+            path,
+            &expected.constant,
+            &expected.label,
+        )?;
         if found.identity.as_ref() != Some(expected)
             || project.resolve(found.path())? != project.resolve(path)?
         {
@@ -395,7 +431,7 @@ pub(crate) fn associate(
         if !relative.starts_with("maps") {
             return Ok(());
         }
-        Index::read(project)?.reverse(relative)
+        Tables::read(project)?.index()?.reverse(relative)
     };
     if let Some(identity) = identity {
         metadata.name = identity.label;

@@ -36,11 +36,13 @@ impl Editor {
         } else if !candidate.resolve_imports(&mut warnings)? {
             return Err("Resolve the pending palette edits before changing tilesets".into());
         }
+        if let Err(message) = candidate.load_editor_data() {
+            warnings.push(message);
+        }
         let textures = self.finish_assets(&mut candidate, ctx)?;
         // The map, script and their histories stay active during a tileset change.
         let loaded = self.loaded.as_mut().expect("validated active document");
         *loaded = Loaded {
-            layers: std::mem::take(&mut loaded.layers),
             events: loaded.events.take(),
             event_warning: loaded.event_warning.take(),
             recent_path: loaded.recent_path.take(),
@@ -49,7 +51,8 @@ impl Editor {
             ..candidate
         };
         self.history.palettes_saved();
-        self.textures = textures;
+        self.layers.reset();
+        self.replace_block_textures(textures);
         self.block_form = None;
         self.tileset_form = None;
         self.palette_form = None;

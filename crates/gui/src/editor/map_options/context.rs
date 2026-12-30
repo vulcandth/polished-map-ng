@@ -1,6 +1,8 @@
 //! Project and map detection for Open and New in the two formats.
 use super::*;
-use polished_map_project::{DetectedFormat, FormatDetectionError, MapInspection, ProjectError};
+use polished_map_project::{
+    DetectedFormat, FormatDetectionError, MapInput, MapInspection, ProjectError,
+};
 use std::path::Path;
 
 impl OpenForm {
@@ -67,7 +69,7 @@ impl OpenForm {
             }
             Err(error) => self.roof_layout_note = format!("Could not infer roof palettes: {error}"),
         }
-        self.apply_detection(detection);
+        self.apply_detection(detection.as_ref());
         Ok(())
     }
 
@@ -87,10 +89,25 @@ impl OpenForm {
         )
         .map_err(FormatDetectionError::from)
         .and_then(|scan| scan.detect((!self.tileset.is_empty()).then_some(self.tileset.as_str())));
-        self.apply_detection(detection);
+        self.apply_detection(detection.as_ref());
     }
 
-    fn apply_detection(&mut self, detection: Result<DetectedFormat, FormatDetectionError>) {
+    pub(in crate::editor) fn confirm_input(&mut self) -> Option<MapInput> {
+        if self.new_map {
+            self.resolve_storage();
+            return None;
+        }
+        let result = MapInput::prepare(
+            &self.path,
+            Some(Path::new(&self.root)),
+            self.destination.as_ref(),
+            (!self.tileset.is_empty()).then_some(self.tileset.as_str()),
+        );
+        self.apply_detection(result.as_ref().map(MapInput::detection));
+        result.ok()
+    }
+
+    fn apply_detection(&mut self, detection: Result<&DetectedFormat, &FormatDetectionError>) {
         match detection {
             Ok(detected) => {
                 self.storage = detected.format().attribute_storage();

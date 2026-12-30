@@ -142,7 +142,7 @@ impl Editor {
         }
         self.layers.reset();
         self.loaded = Some(loaded);
-        self.textures = textures;
+        self.replace_block_textures(textures);
         self.reset_document_view();
         if !self.pending_palette_warnings.is_empty() {
             self.open_palette_warning =

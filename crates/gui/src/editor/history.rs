@@ -135,7 +135,7 @@ impl Step {
                 match prepared {
                     Ok((textures, graphics)) => {
                         l.graphics = graphics;
-                        editor.textures = textures;
+                        editor.replace_block_textures(textures);
                         editor.reconcile_block_selection();
                     }
                     Err(e) => {

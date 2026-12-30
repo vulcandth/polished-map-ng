@@ -106,6 +106,15 @@ fn reverse_lookup_requires_one_label_and_tracks_the_declared_spelling() {
             "Route2NuggetHouse_BlockData: INCBIN \"maps/Other.blk\"",
         );
         assert!(open(&first).is_err());
+        assert!(
+            polished_map_project::MapInput::prepare(
+                first.path(),
+                Some(root),
+                Some(&first),
+                Some("town")
+            )
+            .is_err()
+        );
         write(
             root,
             blocks,
@@ -146,6 +155,16 @@ fn pinned_unambiguous_block_labels_supply_metadata_for_direct_opens() {
         assert_eq!(metadata.tileset.as_deref(), Some(tileset));
         assert_eq!(metadata.dimensions, Some(size));
         assert_eq!(usize::from(size.0) * usize::from(size.1), original.len());
+        let input =
+            polished_map_project::MapInput::prepare(&path, Some(&root), None, None).unwrap();
+        let polished_map_project::OpenedMap::Attributed(report) =
+            input.open(&OpenOptions::default()).unwrap()
+        else {
+            panic!("expected an attributed map")
+        };
+        assert_eq!(report.document.metadata().name, label);
+        assert_eq!(report.document.map().blocks(), original);
+        assert_eq!(report.trailing_blocks, 0);
         assert_eq!(fs::read(&path).unwrap(), original);
     }
 }
@@ -162,6 +181,16 @@ fn pinned_shared_house_resolves_the_requested_identity() {
         dest.path()
     );
     assert!(dest.path().ends_with("maps/House1.blk"));
+    let input =
+        polished_map_project::MapInput::prepare(dest.path(), Some(&root), Some(&dest), None)
+            .unwrap();
+    let polished_map_project::OpenedMap::Classic(report) =
+        input.open(&OpenOptions::default()).unwrap()
+    else {
+        panic!("expected a classic map")
+    };
+    assert_eq!(report.document.metadata().name, "Route2NuggetHouse");
+    assert_eq!(report.trailing_blocks, 0);
     let meta = MapInspection::read_target(dest.path(), Some(&root), Some(&dest)).unwrap();
     assert_eq!(meta.metadata().dimensions, Some((4, 4)));
     assert_eq!(meta.metadata().tileset.as_deref(), Some("house"));

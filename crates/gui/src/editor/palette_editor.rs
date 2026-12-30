@@ -206,7 +206,7 @@ impl Editor {
             let textures = documents::block_textures(ctx, &graphics)?;
             loaded.replace_palettes(palettes)?;
             loaded.graphics = graphics;
-            self.textures = textures;
+            self.replace_block_textures(textures);
         } else {
             self.unloaded_palettes = palettes;
         }

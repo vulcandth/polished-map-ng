@@ -188,17 +188,22 @@ impl Editor {
     }
 
     pub(super) fn save_as_path(&mut self, path: PathBuf) {
-        if self.loaded.is_none() {
+        let Some(loaded) = self.loaded.as_mut() else {
             return;
-        }
-        match self.loaded.as_mut().unwrap().document.save_as(&path) {
+        };
+        let root = loaded.document.metadata().root.clone();
+        match loaded.document.save_as(&path) {
             Ok(()) => {
+                if root != loaded.document.metadata().root
+                    && let Err(message) = self.layers.project_changed(loaded)
+                {
+                    self.open_palette_warning = Some(message);
+                }
                 let mut recent_path = path.clone();
                 if recent_path.extension().is_none() {
-                    recent_path
-                        .set_extension(self.loaded.as_ref().unwrap().document.default_extension());
+                    recent_path.set_extension(loaded.document.default_extension());
                 }
-                self.loaded.as_mut().unwrap().recent_path = Some(recent_path.clone());
+                loaded.recent_path = Some(recent_path.clone());
                 self.recent_maps.remember(recent_path);
                 self.status = format!("Saved {}", path.display());
                 self.check_overworld_buffer();

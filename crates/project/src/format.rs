@@ -6,6 +6,9 @@
 //! Detection makes no file changes. A load error does not start another parser.
 #![deny(missing_docs)]
 
+mod input;
+pub use input::{MapInput, OpenedMap};
+
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;

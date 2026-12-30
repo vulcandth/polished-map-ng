@@ -120,43 +120,33 @@ impl OpenForm {
         }
     }
 
-    pub(super) fn read_document(
+    fn read_document(
         &self,
         root: &std::path::Path,
+        input: Option<polished_map_project::MapInput>,
     ) -> Result<(documents::MapDocument, usize), ProjectError> {
-        use documents::Storage;
-        use polished_map_project::attributed;
-        let document = match (self.storage, self.new_map) {
-            (Storage::TilePaletteMap, true) => (
-                MapDocument::new_map(root, self.width, self.height)?.into(),
-                0,
-            ),
-            (Storage::BlockOccurrences, true) => (
-                attributed::MapDocument::new_map(root, self.width, self.height)?.into(),
-                0,
-            ),
-            (Storage::TilePaletteMap, false) => {
-                let report = MapDocument::open_target_with_report(
-                    &self.path,
-                    &self.dimensions(),
-                    Some(root),
-                    self.destination.as_ref(),
-                )
-                .map_err(|e| self.size_error(e))?;
-                (report.document.into(), report.trailing_blocks)
+        if let Some(input) = input {
+            return documents::MapDocument::open(input, &self.dimensions())
+                .map_err(|e| self.size_error(e));
+        }
+        // Only New can proceed without an input file.
+        if !self.new_map {
+            return Err(ProjectError::DestinationRequired);
+        }
+        let document = match self.storage {
+            documents::Storage::TilePaletteMap => {
+                MapDocument::new_map(root, self.width, self.height)?.into()
             }
-            (Storage::BlockOccurrences, false) => {
-                let report = attributed::MapDocument::open_target_with_report(
-                    &self.path,
-                    &self.dimensions(),
-                    Some(root),
-                    self.destination.as_ref(),
-                )
-                .map_err(|e| self.size_error(e))?;
-                (report.document.into(), report.trailing_blocks)
+            documents::Storage::BlockOccurrences => {
+                polished_map_project::attributed::MapDocument::new_map(
+                    root,
+                    self.width,
+                    self.height,
+                )?
+                .into()
             }
         };
-        Ok(document)
+        Ok((document, 0))
     }
 }
 
@@ -169,15 +159,27 @@ impl Loaded {
         polished_map_project::CollisionCatalog::discover(root).unwrap_or_default()
     }
 
+    // Read extra editor data only for the active document. Never open the neighbors of a preview.
+    pub(super) fn load_editor_data(&mut self) -> Result<(), String> {
+        let root = self
+            .document
+            .as_ref()
+            .project_root()
+            .map_err(|e| e.to_string())?;
+        self.collision_catalog = Self::collision_suggestions(root);
+        self.layers.load(&self.document)
+    }
+
     pub(super) fn open(
         form: OpenForm,
+        input: Option<polished_map_project::MapInput>,
         palettes: documents::PaletteDocument,
         settings: LoadSettings,
     ) -> LoadResult {
         let root = std::path::Path::new(&form.root);
         let roof_layout = Some(settings.graphics.roof_layout);
         let auto_events = settings.auto_events;
-        let (document, trailing) = form.read_document(root).map_err(|e| e.to_string())?;
+        let (document, trailing) = form.read_document(root, input).map_err(|e| e.to_string())?;
         let name = form
             .tileset_name(document.metadata())
             .map_err(|e| e.to_string())?
@@ -198,12 +200,12 @@ impl Loaded {
         loaded.recent_path = (!form.new_map).then_some(form.path);
         (loaded.events, loaded.event_warning) =
             event_workflows::auto_load_events(&loaded.document, auto_events);
-        if let Err(e) = loaded.layers.load(&loaded.document) {
+        if let Err(e) = loaded.load_editor_data() {
             let mut msg = loaded
                 .event_warning
                 .take()
                 .map_or_else(String::new, |m| format!("{m}\n\n"));
-            msg.push_str(&format!("Palette swaps are unavailable.\n{e}"));
+            msg.push_str(&e);
             loaded.event_warning = Some(msg);
         }
         // Use the options that the user confirmed for the document and its assets. Include new
@@ -282,7 +284,7 @@ impl Loaded {
         };
         Ok(Self {
             layers: Default::default(),
-            collision_catalog: Self::collision_suggestions(root),
+            collision_catalog: Default::default(),
             roof_layout: None,
             recent_path: None,
             trailing_blocks: 0,

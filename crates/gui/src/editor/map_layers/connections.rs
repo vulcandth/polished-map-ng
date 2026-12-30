@@ -2,7 +2,7 @@
 //! One background worker reads direct neighbors in declaration order.
 use super::*;
 use polished_map_core::{Map, PaletteSet, attributed::BankOrder};
-use polished_map_project::{Connection, Edge, MapDestination, MapInspection};
+use polished_map_project::{Connection, Edge, MapDestination, MapInput};
 
 pub(in crate::editor) struct Scene<'a> {
     pub sprites: &'a mut Sprites,
@@ -137,19 +137,10 @@ impl Neighbor {
         settings: &map_loading::LoadSettings,
     ) -> Option<Self> {
         let path = link.target.path();
-        let scan = MapInspection::read_target(path, Some(root), Some(&link.target)).ok()?;
-        let (width, height) = scan.metadata().dimensions?;
-        let name = scan.metadata().tileset.clone()?;
-        let storage = scan.detect(Some(&name)).ok()?.format().attribute_storage();
-        let form = OpenForm {
-            storage,
-            destination: Some(link.target.clone()),
-            path: path.to_owned(),
-            width,
-            height,
-            ..Default::default()
-        };
-        let (doc, 0) = form.read_document(root).ok()? else {
+        let input = MapInput::prepare(path, Some(root), Some(&link.target), None).ok()?;
+        let name = input.detection().metadata().tileset.clone()?;
+        let storage = input.detection().format().attribute_storage();
+        let (doc, 0) = documents::MapDocument::open(input, &Default::default()).ok()? else {
             return None;
         };
         let colors = match storage {
@@ -168,9 +159,8 @@ impl Neighbor {
         }
         loaded.palette_plan = None;
         loaded.events = event_workflows::auto_load_events(&loaded.document, settings.auto_events).0;
-        if storage == documents::Storage::BlockOccurrences {
-            loaded.layers.swaps = PaletteSwaps::for_map(&loaded.document).ok().flatten();
-        }
+        // Use the base colors if this neighbor has an unsupported callback.
+        let _ = loaded.layers.load_swaps(&loaded.document);
         Some(Self {
             link,
             loaded,

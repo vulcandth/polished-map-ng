@@ -16,12 +16,15 @@ pub(super) struct Data {
 impl Data {
     pub fn load(&mut self, document: &documents::MapDocument) -> Result<(), String> {
         self.connections = polished_map_project::map_connections(document).unwrap_or_default();
-        let swaps = if document.storage() == documents::Storage::BlockOccurrences {
-            PaletteSwaps::for_map(document)?
-        } else {
-            None
-        };
-        self.swaps = swaps;
+        self.load_swaps(document)
+            .map_err(|e| format!("Palette swaps are unavailable.\n{e}"))
+    }
+
+    fn load_swaps(&mut self, document: &documents::MapDocument) -> Result<(), String> {
+        self.swaps = None;
+        if document.storage() == documents::Storage::BlockOccurrences {
+            self.swaps = PaletteSwaps::for_map(document)?;
+        }
         Ok(())
     }
 }
@@ -53,7 +56,15 @@ pub(super) struct View {
     pub sprites: Sprites,
     player: Option<[u16; 2]>,
     // Texture IDs change when the editor replaces the source graphics.
-    cache: std::collections::HashMap<(egui::TextureId, [u8; 4], bool), egui::TextureHandle>,
+    cache: std::collections::HashMap<(egui::TextureId, [u8; 4], bool), Option<egui::TextureHandle>>,
+}
+
+impl Editor {
+    // An edit replaces the original block textures and invalidates their preview images.
+    pub(super) fn replace_block_textures(&mut self, textures: Vec<egui::TextureHandle>) {
+        self.layers.cache.clear();
+        self.textures = textures;
+    }
 }
 
 impl View {
@@ -63,6 +74,12 @@ impl View {
         self.neighbors = Default::default();
         self.sprites = Default::default();
     }
+    pub fn project_changed(&mut self, loaded: &mut Loaded) -> Result<(), String> {
+        self.reset();
+        loaded.layers = Data::default();
+        loaded.layers.load(&loaded.document)
+    }
+
     pub fn track_player(
         &mut self,
         game_boy: bool,
@@ -87,7 +104,7 @@ impl View {
     }
 
     pub fn preview(&self, loaded: &Loaded) -> Option<PalettePreview> {
-        if !self.options.swaps {
+        if !self.options.swaps || loaded.attributed_assets.is_none() {
             return None;
         }
         let swaps = loaded.layers.swaps.as_ref()?;
@@ -115,15 +132,24 @@ impl View {
             self.cache.clear();
         }
         match self.cache.entry((source, key, self.options.overcast)) {
-            std::collections::hash_map::Entry::Occupied(v) => Some(v.get().id()),
+            std::collections::hash_map::Entry::Occupied(v) => {
+                v.get().as_ref().map(egui::TextureHandle::id)
+            }
             std::collections::hash_map::Entry::Vacant(v) => {
+                if !graphics.uses_preview(id, preview, key) {
+                    v.insert(None);
+                    return None;
+                }
                 let rgb = graphics.render_cells(id, Some(preview), key).ok()?;
                 let img = egui::ColorImage::from_rgb([32, 32], &rgb.pixels);
-                Some(
-                    v.insert(ctx.load_texture("map-preview", img, egui::TextureOptions::NEAREST))
-                        .id(),
-                )
+                let texture = ctx.load_texture("map-preview", img, egui::TextureOptions::NEAREST);
+                let id = texture.id();
+                v.insert(Some(texture));
+                Some(id)
             }
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

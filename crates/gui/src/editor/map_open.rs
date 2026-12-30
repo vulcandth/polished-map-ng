@@ -88,7 +88,7 @@ impl Editor {
             self.open_form = Some(form);
             return;
         }
-        form.resolve_storage();
+        let input = form.confirm_input();
         if let Some(error) = &form.detection_error {
             self.error = Some(error.clone());
             self.open_form = Some(form);
@@ -113,7 +113,7 @@ impl Editor {
             auto_events: self.event_ui.auto_load,
         };
         std::thread::spawn(move || {
-            let _ = sender.send(Loaded::open(form, palettes, settings));
+            let _ = sender.send(Loaded::open(form, input, palettes, settings));
             ctx.request_repaint();
         });
         self.loading = Some(receiver);
