@@ -63,6 +63,15 @@ impl Editor {
         self.layers
             .neighbors
             .prepare(ui.ctx(), loaded, settings, self.layers.options.connections);
+        let palette_set = loaded
+            .palette_view()
+            .map_or_else(Default::default, |p| p.selected());
+        self.layers.sprites.prepare(
+            ui.ctx(),
+            loaded.document.metadata().root.as_deref(),
+            self.layers.options.sprites && (self.event_ui.mode || self.event_ui.show),
+            palette_set,
+        );
         let mut retained_scroll = pan.offset.unwrap_or(self.canvas_scroll);
         if transitioning {
             // egui uses the previous frame bounds for scroll physics. Apply a zoom or reset
@@ -138,9 +147,8 @@ impl Editor {
                     origin,
                     size,
                     options: self.layers.options,
-                    set: loaded
-                        .palette_view()
-                        .map_or_else(Default::default, |p| p.selected()),
+                    set: palette_set,
+                    sprites: &mut self.layers.sprites,
                     order: self.bank_order,
                     events: self.event_ui.mode || self.event_ui.show,
                     warp_ids: self.event_ui.warp_ids,
@@ -206,9 +214,9 @@ impl Editor {
                 event_action = event_workflows::canvas_events(
                     ui,
                     events,
-                    origin,
-                    size / 2.0,
+                    (origin, size / 2.0),
                     &loaded.document,
+                    &mut self.layers.sprites,
                     &mut self.event_ui,
                     !pan.handled,
                 );

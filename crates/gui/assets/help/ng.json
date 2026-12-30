@@ -1501,6 +1501,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "Use View → NPC Sprites to see object graphics from your project. An object with an unknown movement or a missing image keeps its marker. You can drag a sprite or right-click it in Events mode.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "Use View → Connections to see up to three blocks of each connected map in the margin. Hold Shift and left-click a dim strip to open that map. If strips overlap, the last visible connection has priority.",
         "bold": false,
         "italic": false,

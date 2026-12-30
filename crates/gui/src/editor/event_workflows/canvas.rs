@@ -117,9 +117,9 @@ pub(in crate::editor) fn draw_warp_label(
 pub(in crate::editor) fn canvas_events(
     ui: &mut egui::Ui,
     doc: &EventDocument,
-    origin: Pos2,
-    cell: f32,
+    (origin, cell): (Pos2, f32),
     map: &documents::MapDocument,
+    sprites: &mut map_layers::Sprites,
     state: &mut EventUi,
     interact: bool,
 ) -> Option<EventAction> {
@@ -133,17 +133,30 @@ pub(in crate::editor) fn canvas_events(
             Vec2::splat(cell),
         )
     };
+    let images: Vec<_> = model
+        .entries()
+        .iter()
+        .map(|event| {
+            let d = event.definition();
+            let area = rect(d);
+            if ui.is_rect_visible(Rect::from_min_size(area.min, area.size() * 2.)) {
+                sprites.image(ui.ctx(), d)
+            } else {
+                None
+            }
+        })
+        .collect();
+    let bounds = |i: usize| {
+        let area = rect(model.entries()[i].definition());
+        images[i].map_or(area, |image| image.rect(area))
+    };
+    let hit = |pos| (0..images.len()).rev().find(|&i| bounds(i).contains(pos));
     let pointer = ui
         .input(|i| i.pointer.hover_pos())
         .filter(|p| ui.clip_rect().contains(*p));
     let hovered =
         if interact && state.mode && ui.is_enabled() && ui.rect_contains_pointer(ui.clip_rect()) {
-            pointer.and_then(|p| {
-                model
-                    .entries()
-                    .iter()
-                    .rposition(|e| rect(e.definition()).contains(p))
-            })
+            pointer.and_then(hit)
         } else {
             None
         };
@@ -169,10 +182,12 @@ pub(in crate::editor) fn canvas_events(
             && ui.clip_rect().contains(pos)
             && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
         {
-            state.drag = model
-                .entries()
-                .iter()
-                .rposition(|event| rect(event.definition()).contains(pos));
+            state.drag = hit(pos);
+            // Keep the grabbed cell under the pointer when the sprite covers multiple cells.
+            state.drag_offset = state.drag.map_or(Vec2::ZERO, |index| {
+                let delta = (pos - bounds(index).min) / cell;
+                Vec2::new(delta.x.floor(), delta.y.floor()) * cell
+            });
         }
     }
     // Move only the marker during the drag. On release, apply one edit for the complete
@@ -185,7 +200,7 @@ pub(in crate::editor) fn canvas_events(
             if i.modifiers.shift && i.pointer.primary_down() {
                 return None;
             }
-            let pos = i.pointer.interact_pos()?;
+            let pos = i.pointer.interact_pos()? - state.drag_offset;
             Some((
                 index,
                 drag_coordinate(pos.x - origin.x, cell, map.map().width()),
@@ -194,19 +209,18 @@ pub(in crate::editor) fn canvas_events(
         })
     });
     for (index, event) in model.entries().iter().enumerate() {
-        let d = event.definition();
         let area = match preview {
             Some((moving, x, y)) if moving == index => Rect::from_min_size(
                 origin + Vec2::new(f32::from(x), f32::from(y)) * cell,
-                Vec2::splat(cell),
+                bounds(index).size(),
             ),
-            _ => rect(d),
+            _ => bounds(index),
         };
         if !ui.is_rect_visible(area) {
             continue;
         }
         let painter = ui.painter();
-        draw_marker(painter, area, event, state.warp_ids);
+        draw_marker(painter, area, event, state.warp_ids, images[index]);
         if hovered == Some(index) || destination == Some(index) {
             let accent = if destination == Some(index) {
                 Color32::YELLOW
@@ -232,7 +246,7 @@ pub(in crate::editor) fn canvas_events(
                 egui::WidgetInfo::labeled(
                     egui::Role::Button,
                     ui.is_enabled(),
-                    format!("Event {index}: {}", d.kind.macro_name()),
+                    format!("Event {index}: {}", event.definition().kind.macro_name()),
                 )
             });
             if response.secondary_clicked() {
@@ -266,7 +280,12 @@ pub(in crate::editor) fn draw_marker(
     area: Rect,
     event: &polished_map_core::Event,
     warp_ids: bool,
+    image: Option<map_layers::SpriteImage>,
 ) {
+    if let Some(image) = image {
+        image.paint(painter, area);
+        return;
+    }
     let cell = area.width();
     let d = event.definition();
     let (inside, border) = marker_colors(d.kind);

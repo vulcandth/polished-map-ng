@@ -208,6 +208,29 @@ It checks the first 16 connections and omits unsupported or ambiguous destinatio
 It does not load a second set of neighbors from the previews.
 The map image for Print excludes the margin.
 
+## Object preview
+
+The editor checks `constants/sprite_constants.asm`, `data/sprites/sprites.asm` and `gfx/sprites.asm`.
+The table indices must agree.
+The preview accepts literal paths in `gfx/sprites`.
+It uses a 16-pixel wide PNG sheet or an uncompressed `.2bpp` file.
+A compressed reference can use the source PNG.
+The preview never runs a script.
+
+A standing object faces its declared direction.
+The right frame is a mirror image of the left frame.
+Moving objects that the editor recognizes face down.
+`BIGDOLLSYM` and `SNORLAX` use a 32 × 32 pixel image with a vertical axis of symmetry.
+Polished Crystal fruit trees show the fruit before collection.
+A cut tree uses the standing up frame.
+
+The editor reads named palettes from `gfx/overworld/npc_sprites.pal`.
+It uses gray tones for a missing color name.
+The first color is transparent.
+The preview limits each table to 256 KiB and each image to 64 KiB.
+The active map and its neighbors share a maximum of 256 sprite requests.
+Other events keep their markers.
+
 ## Events
 
 The two storage formats share the [event catalog](../crates/core/src/event_catalog.rs).

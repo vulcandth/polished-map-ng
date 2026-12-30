@@ -183,6 +183,7 @@ impl Editor {
             ui.checkbox(true, &mut self.event_ui.game_boy, "Game Boy Screen");
             ui.checkbox(true, &mut self.event_ui.show, "Show Events");
             ui.checkbox(true, &mut self.event_ui.warp_ids, "Show Warp IDs");
+            ui.checkbox(true, &mut self.layers.options.sprites, "NPC Sprites");
             ui.checkbox(true, &mut self.layers.options.connections, "Connections");
             let swaps = self
                 .loaded

@@ -298,6 +298,7 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 | Show Events | Shows markers in Blocks mode. Events mode always shows them. |
 | Show Warp IDs | Shows the numbers of warps. |
 | Game Boy Screen | Shows a 160 × 144 pixel guide at 100% in Events mode. The guide follows the event cell under the pointer. |
+| NPC Sprites | Shows supported project graphics in place of object markers. |
 | Connections | Shows a dim strip of each connected map in the margin. |
 | Palette Swaps | Shows the colors from the palette swap rectangles in the map script. |
 | Overcast | Uses the overcast tables for a map with palette swaps. |
@@ -305,6 +306,19 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 | Hexadecimal | Changes the number base for coordinates and IDs. The script keeps its number formats. |
 | Block IDs | Shows IDs on the map and in the sidebar. |
 | Grid | Shows the bottom and right edges of the blocks. |
+
+### Identify an object
+
+Select **View → Show Events** or use Events mode.
+Select **View → NPC Sprites**.
+The editor shows one frame for each supported object.
+It shows the usual marker for an unknown movement or a missing image.
+
+To move a large sprite, drag any of its cells.
+At an overlap, the last event has priority.
+To edit the event, right-click the sprite.
+To see only the markers, clear **NPC Sprites**.
+Print uses the event markers.
 
 ### Examine a connection
 

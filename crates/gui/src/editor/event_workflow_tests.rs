@@ -776,6 +776,8 @@ fn real_new_bark_town_auto_events_edit_and_save_on_temporary_script() {
     let path = root.join("maps/NewBarkTown.asm");
     let original = std::fs::read(&path).unwrap();
     let mut h = egui_kittest::Harness::builder()
+        // The map, the connections and the sprites can complete in separate frames.
+        .with_max_steps(16)
         .with_size(Vec2::new(800.0, 600.0))
         .build_eframe(|cc| Editor::new(cc));
     let ctx = h.ctx.clone();

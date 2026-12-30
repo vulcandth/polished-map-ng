@@ -44,6 +44,7 @@ Command+H hides the application.
 |  | Game Boy Screen | Ctrl+Shift+M | Command+Shift+M |
 |  | Show Events | Ctrl+Shift+V | Command+Shift+V |
 |  | Show Warp IDs | Ctrl+Shift+3 | Command+3 |
+|  | NPC Sprites |  |  |
 |  | Connections |  |  |
 |  | Palette Swaps |  |  |
 |  | Overcast |  |  |

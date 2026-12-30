@@ -67,6 +67,7 @@ mod native_fonts;
 mod palette_document;
 pub mod palette_swaps;
 mod palettes;
+pub mod sprites;
 
 /// Compatibility name for [`attributed`].
 #[doc(hidden)]

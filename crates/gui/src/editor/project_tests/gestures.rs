@@ -559,3 +559,111 @@ fn connected_strips_use_declared_offsets_overlap_and_the_unsaved_guard() {
         );
     }
 }
+
+#[test]
+fn sprite_and_unknown_object_keep_their_hit_order_drag_anchor_and_script() {
+    for (storage, name, ext) in [
+        (Storage::TilePaletteMap, "Classic", "blk"),
+        (Storage::BlockOccurrences, "Modern", "ablk"),
+    ] {
+        let dir = fixture();
+        let root = dir.path();
+        for folder in ["constants", "data/sprites", "gfx/sprites"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        fs::write(
+            root.join("constants/sprite_constants.asm"),
+            "\tconst_def\n\tconst SPRITE_NONE\n\tconst SPRITE_BIG\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("data/sprites/sprites.asm"),
+            "\toverworld_sprite BigGFX, 12, STANDING_SPRITE, PAL_OW_BLUE\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("gfx/sprites.asm"),
+            "BigGFX:: INCBIN \"gfx/sprites/big.2bpp\"",
+        )
+        .unwrap();
+        let sheet = root.join("gfx/sprites/big.2bpp");
+        fs::write(&sheet, [255; 128]).unwrap();
+        let script = root.join(format!("maps/{name}.asm"));
+        let source = "Header:\r\n\tdb 42 ; keep\r\n\tobject_event 0, 0, SPRITE_BIG, SPRITEMOVEDATA_BIGDOLLSYM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, First, -1 ; big\r\n\tobject_event 1, 0, SPRITE_BIG, SPRITEMOVEDATA_CUSTOM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, Second, -1 ; other\r\n";
+        fs::write(&script, source).unwrap();
+        let mut h = editor();
+        let file = root.join(format!("{name}.2x1.{}.{ext}", name.to_lowercase()));
+        open(&mut h, &file, storage);
+        h.state_mut().event_ui.mode = true;
+        map_loading::wait_for_project_worker(&mut h, "event graphics", |e| {
+            e.layers.sprites.count() == 1
+        });
+        let big = "Event 0: object_event";
+        let missing = "Event 1: object_event";
+        for zoom in [MapZoom::Normal, MapZoom::Double] {
+            h.state_mut().zoom = zoom;
+            h.run();
+            let cell = zoom.block_size() / 2.;
+            let a = h.get_by_label(big).rect();
+            let b = h.get_by_label(missing).rect();
+            assert_eq!(a.size(), Vec2::splat(2. * cell));
+            assert_eq!(b.size(), Vec2::splat(cell));
+            assert!(a.contains(b.center()));
+            h.hover_at(b.center());
+            h.run();
+            assert_eq!(h.state().event_ui.hovered_event, Some(1));
+            // Drag the marker out of the overlap. Take the large sprite by its bottom right cell.
+            for (label, pos) in [
+                (missing, b.center()),
+                (big, a.max - Vec2::splat(cell * 0.5)),
+            ] {
+                let before = h.get_by_label(label).rect();
+                h.drag_at(pos);
+                h.step();
+                h.hover_at(pos + Vec2::X * cell);
+                h.step();
+                h.drop_at(pos + Vec2::X * cell);
+                h.run();
+                assert_eq!(
+                    h.get_by_label(label).rect().min,
+                    before.min + Vec2::X * cell
+                );
+                assert!(h.state().is_modified());
+                h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+                h.run();
+                assert_eq!(h.get_by_label(label).rect(), before);
+            }
+        }
+        h.get_by_label("View").click();
+        h.run();
+        h.get_by_label("NPC Sprites").click();
+        h.run();
+        assert_eq!(
+            h.get_by_label(big).rect().size(),
+            h.get_by_label(missing).rect().size()
+        );
+        assert!(!h.state().is_modified());
+        let ctx = h.ctx.clone();
+        for i in 0..2 {
+            h.state_mut()
+                .event_action(event_workflows::EventAction::Options(i), &ctx);
+            h.run();
+            h.get_by_label("Event X").click();
+            h.run();
+            h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+            h.run();
+            h.get_by_label("Event X").type_text(&(i + 2).to_string());
+            h.run();
+            h.get_by_label("OK").click();
+            h.run();
+        }
+        h.state_mut().save_events();
+        crate::editor::save_feedback::tests::dismiss(&mut h);
+        assert!(h.state().error.is_none(), "{:?}", h.state().error);
+        let expected = source
+            .replace("object_event 0, 0,", "object_event  2,  0,")
+            .replace("object_event 1, 0,", "object_event  3,  0,");
+        assert_eq!(fs::read_to_string(script).unwrap(), expected);
+        assert_eq!(fs::read(sheet).unwrap(), [255; 128]);
+    }
+}

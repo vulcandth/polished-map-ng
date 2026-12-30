@@ -39,6 +39,7 @@ mod map;
 pub mod palette_swaps;
 mod palettes;
 mod pixel_edit;
+pub mod sprites;
 mod tilemap;
 
 /// Compatibility name for the attributed module.

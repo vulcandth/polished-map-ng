@@ -5,6 +5,7 @@ use polished_map_core::{Map, PaletteSet, attributed::BankOrder};
 use polished_map_project::{Connection, Edge, MapDestination, MapInspection};
 
 pub(in crate::editor) struct Scene<'a> {
+    pub sprites: &'a mut Sprites,
     pub map: &'a Map,
     pub origin: Pos2,
     pub size: f32,
@@ -82,7 +83,7 @@ impl Neighbors {
     pub(in crate::editor) fn show(
         &mut self,
         ui: &mut egui::Ui,
-        scene: Scene<'_>,
+        mut scene: Scene<'_>,
     ) -> Option<MapDestination> {
         let mut selected = None;
         // Later declarations cover earlier ones. The same order resolves pointer hits.
@@ -92,7 +93,7 @@ impl Neighbors {
             if !clip.is_positive() {
                 continue;
             }
-            if n.paint(ui, &scene, origin, clip).is_none() {
+            if n.paint(ui, &mut scene, origin, clip).is_none() {
                 continue;
             }
             if !scene.interact {
@@ -200,7 +201,13 @@ impl Neighbor {
         )
     }
 
-    fn paint(&mut self, ui: &egui::Ui, scene: &Scene<'_>, origin: Pos2, clip: Rect) -> Option<()> {
+    fn paint(
+        &mut self,
+        ui: &egui::Ui,
+        scene: &mut Scene<'_>,
+        origin: Pos2,
+        clip: Rect,
+    ) -> Option<()> {
         let key = (scene.set, scene.order, scene.options);
         if self.appearance != Some(key) {
             if let Some(assets) = self.loaded.attributed_assets.as_mut() {
@@ -277,8 +284,15 @@ impl Neighbor {
                     origin + Vec2::new(f32::from(d.x), f32::from(d.y)) * cell,
                     Vec2::splat(cell),
                 );
-                if clip.intersects(area) {
-                    event_workflows::draw_marker(&painter, area, event, scene.warp_ids);
+                if clip.intersects(Rect::from_min_size(area.min, area.size() * 2.)) {
+                    let image = scene.sprites.image(ui.ctx(), d);
+                    event_workflows::draw_marker(
+                        &painter,
+                        image.map_or(area, |i| i.rect(area)),
+                        event,
+                        scene.warp_ids,
+                        image,
+                    );
                 }
             }
         }

@@ -1,9 +1,11 @@
 //! Map previews stay with the open document. Only view preferences survive a project change.
 use super::*;
 mod connections;
+mod sprites;
 pub(super) use connections::Scene;
 use polished_map_core::palette_swaps::PalettePreview;
 use polished_map_project::palette_swaps::PaletteSwaps;
+pub(super) use sprites::{Image as SpriteImage, Sprites};
 
 #[derive(Default)]
 pub(super) struct Data {
@@ -28,6 +30,7 @@ impl Data {
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Options {
     pub connections: bool,
+    pub sprites: bool,
     pub swaps: bool,
     pub overcast: bool,
 }
@@ -36,6 +39,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             connections: true,
+            sprites: true,
             swaps: true,
             overcast: false,
         }
@@ -46,6 +50,7 @@ impl Default for Options {
 pub(super) struct View {
     pub options: Options,
     pub neighbors: connections::Neighbors,
+    pub sprites: Sprites,
     player: Option<[u16; 2]>,
     // Texture IDs change when the editor replaces the source graphics.
     cache: std::collections::HashMap<(egui::TextureId, [u8; 4], bool), egui::TextureHandle>,
@@ -56,6 +61,7 @@ impl View {
         self.player = None;
         self.cache.clear();
         self.neighbors = Default::default();
+        self.sprites = Default::default();
     }
     pub fn track_player(
         &mut self,

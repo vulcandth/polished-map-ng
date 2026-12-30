@@ -1533,4 +1533,10 @@ fn real_swap_preview_loads_goldenrod_connections_without_recursive_previews() {
         e.layers.neighbors.ready().is_some()
     });
     assert_eq!(h.state().layers.neighbors.ready(), Some(4));
+    h.set_size(Vec2::new(1110., 856.));
+    h.state_mut().reset_canvas_scroll = true;
+    h.run();
+    map_loading::wait_for_project_worker(&mut h, "Goldenrod event previews", |e| {
+        e.layers.sprites.count() > 5
+    });
 }
