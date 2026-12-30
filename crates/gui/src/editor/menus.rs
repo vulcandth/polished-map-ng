@@ -770,15 +770,22 @@ mod tests {
         h.key_press(egui::Key::Escape);
         h.run();
         #[cfg(feature = "visual-tests")]
+        let mut snapshots = egui_kittest::SnapshotResults::new();
+        #[cfg(feature = "visual-tests")]
         for menu in [
             "File", "Data", "Edit", "View", "Mode", "Tools", "Options", "Help",
         ] {
             h.get_by_label(menu).click();
             h.remove_cursor();
             h.run();
-            snapshot::check(&mut h, &format!("main-menu-{}", menu.to_lowercase())).unwrap();
+            snapshots.add(snapshot::check(
+                &mut h,
+                &format!("main-menu-{}", menu.to_lowercase()),
+            ));
             h.key_press(egui::Key::Escape);
             h.run();
         }
+        #[cfg(feature = "visual-tests")]
+        snapshots.unwrap();
     }
 }

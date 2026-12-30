@@ -199,6 +199,7 @@ fn palette_slider_visuals_both_themes_scales_and_states() {
         for dpi in [1.0, 2.0] {
             let mut h = Harness::builder()
                 .with_size(Vec2::new(150.0, 160.0))
+                .with_context_setup(crate::editor::widgets::configure)
                 .with_theme(if dark {
                     egui::Theme::Dark
                 } else {
