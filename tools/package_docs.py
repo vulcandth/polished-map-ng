@@ -12,7 +12,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 
 USER_DOCS = (
-    "usage.md", "menus.md", "preferences.md", "cli.md",
+    "usage.md", "menus.md", "project-configuration.md", "preferences.md", "cli.md",
     "testing.md",
 )
 LINK = re.compile(

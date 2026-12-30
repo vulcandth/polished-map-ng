@@ -17,7 +17,10 @@ The [compatibility guide](compatibility.md) gives the limits of the compatibilit
 The editor uses only the first file in a drop. It ignores drops on other controls and during a modal dialog.
 **Options → Drag and Drop** controls transfers in the editor.
 
-The editor looks for `Makefile`, `makefile`, `main.asm` or `layout.link` in the map folder and its parent folders.
+The editor searches the map folder and its parent folders.
+It uses the nearest folder with `Makefile`, `makefile`, `main.asm`, `layout.link` or `polished-map.cfg`.
+For custom asset paths, palette order or tile attributes, see [Project configuration](project-configuration.md).
+
 Keep the project files together. The automatic search for graphics, events and palettes rejects links to files beyond the project root.
 On Windows, you can open a map in a WSL project through `\\wsl$\Ubuntu\home\…` or `\\wsl.localhost\Ubuntu\home\…`.
 

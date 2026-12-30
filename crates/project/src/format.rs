@@ -202,7 +202,7 @@ pub enum FormatDetectionError {
     },
 }
 
-/// Find the nearest parent with `Makefile`, `makefile`, `main.asm` or `layout.link`.
+/// Find the nearest parent with `Makefile`, `makefile`, `main.asm`, `layout.link` or `polished-map.cfg`.
 /// An explicit root in [`detect_map_format`] skips this search. Returns `None` if no marker
 /// exists.
 ///

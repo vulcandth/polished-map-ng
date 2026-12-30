@@ -113,6 +113,22 @@ class ReleaseArchiveTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 copy_gui(root, root, "x86_64-unknown-linux-gnu", "1.2.3")
 
+    def test_user_guides_in_the_documentation_index_are_available_offline(self):
+        # Checking the contents against USER_DOCS alone cannot detect an omitted guide.
+        index = Path("docs/README.md").read_text(encoding="utf-8")
+        section = index.split("## Use the editor\n", 1)[1].split("\n## ", 1)[0]
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            common(destination, {"development": False, "profile": "ng", "commit": COMMIT})
+            for match in LINK.finditer(section):
+                url = urlsplit((match["url"] or match["ref_url"]).strip("<>"))
+                if url.path and not url.scheme and not url.netloc:
+                    guide = destination / "docs" / unquote(url.path)
+                    self.assertTrue(guide.is_file(), url.path)
+            for guide in ("usage.md", "menus.md", "testing.md", "cli.md"):
+                text = (destination / "docs" / guide).read_text(encoding="utf-8")
+                self.assertIn("](project-configuration.md", text, guide)
+
     def test_binary_tester_entry_points_preserve_offline_guide_links(self):
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary)

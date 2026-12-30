@@ -62,6 +62,14 @@ See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the proj
 6. Use **Choose Color** with the keyboard and with the pointer. Compare the RGB, HSV and hexadecimal values.
 7. Cancel a color change. Repeat the change and accept it. Examine the palette and the original script.
 
+For a warp to a file with a different name, use [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/cc0884a9ead5f7fc5a8ebb0f822b78097698342a).
+
+1. Open `maps/Route12North.ablk`.
+2. Select **Mode → Events**.
+3. Shift+click the warp at (10, 15).
+4. Check for a 5 × 5 map with the events from `Route12Gate.asm`.
+5. Check that the editor uses `KantoNorthSouthGate1F.ablk` for the block data.
+
 See [project configuration](project-configuration.md) for custom file names, palette tables and tile attributes.
 Use a copy of each project for changes to files.
 

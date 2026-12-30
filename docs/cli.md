@@ -3,6 +3,7 @@
 The `polished-map` command-line interface (CLI) works without a window, display server or GPU.
 Map and graphics commands use classic storage. Event commands use the full event catalog.
 The CLI cannot edit attributed block files. See [compatibility](compatibility.md) for the file formats.
+For custom asset paths, see [Project configuration](project-configuration.md).
 
 Use [INSTALL.md](../INSTALL.md) to install or build the CLI.
 The examples assume that `polished-map` is on your search path.
