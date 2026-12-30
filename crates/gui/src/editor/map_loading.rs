@@ -10,13 +10,24 @@ use polished_map_project::{MapMetadata, ProjectError};
 #[cfg(test)]
 #[track_caller]
 pub(super) fn wait_for_load(h: &mut egui_kittest::Harness<'_, Editor>) {
+    wait_for_project_worker(h, "map load", |editor| editor.loading.is_none());
+}
+
+/// Map loads and graphics previews can read the same files on a network share.
+#[cfg(test)]
+#[track_caller]
+pub(super) fn wait_for_project_worker(
+    h: &mut egui_kittest::Harness<'_, Editor>,
+    worker: &str,
+    ready: impl Fn(&Editor) -> bool,
+) {
     use std::time::{Duration, Instant};
 
     let start = Instant::now();
-    while h.state().loading.is_some() {
+    while !ready(h.state()) {
         assert!(
             start.elapsed() < Duration::from_secs(60),
-            "map load timed out"
+            "{worker} timed out"
         );
         std::thread::sleep(Duration::from_millis(5));
         h.step();

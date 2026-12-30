@@ -223,23 +223,18 @@ pub(super) fn choose_and_accept(
 }
 
 #[cfg(test)]
+#[track_caller]
 pub(super) fn wait_for_preview(h: &mut egui_kittest::Harness<'_, Editor>) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    loop {
-        h.run();
-        let preview = h
-            .state()
+    h.run();
+    map_loading::wait_for_project_worker(h, "graphics preview", |editor| {
+        let preview = editor
             .roof_choice_form
             .as_ref()
             .map(|f| &f.preview)
-            .or_else(|| h.state().tileset_choice_form.as_ref().map(|f| &f.preview))
+            .or_else(|| editor.tileset_choice_form.as_ref().map(|f| &f.preview))
             .unwrap();
-        if preview.result.is_some() || preview.wanted.as_ref().is_some_and(|r| r.name.is_none()) {
-            return;
-        }
-        assert!(std::time::Instant::now() < deadline, "preview timed out");
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
+        preview.result.is_some() || preview.wanted.as_ref().is_some_and(|r| r.name.is_none())
+    });
 }
 
 #[cfg(test)]
