@@ -4,11 +4,7 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
-use std::{
-    fs,
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
 fn open(h: &mut Harness<'_, Editor>, path: &Path) {
     h.state_mut().prepare_open(path.to_owned());
@@ -20,16 +16,8 @@ fn open(h: &mut Harness<'_, Editor>, path: &Path) {
     form.height = 1;
     h.run();
     h.get_by_label("Open map").click();
-    // Send the request once. The worker can exceed the frame limit of Harness::run. Wait for
-    // it independently below.
     h.step();
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while h.state().loading.is_some() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(5));
-        h.step();
-    }
-    assert!(h.state().loading.is_none(), "open worker timed out");
-    h.run();
+    map_loading::wait_for_load(h);
 }
 
 #[test]
@@ -59,13 +47,7 @@ fn open_size_selector_changes_ambiguous_dimensions_and_loads_without_metadata() 
         assert_eq!((form.width, form.height), (2, 3));
         h.get_by_label("Open map").click();
         h.step();
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while h.state().loading.is_some() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
-            h.step();
-        }
-        h.run();
-        assert!(h.state().loading.is_none());
+        map_loading::wait_for_load(&mut h);
         assert!(h.state().error.is_none(), "{:?}", h.state().error);
         let map = h.state().loaded.as_ref().unwrap().document.map();
         assert_eq!((map.width(), map.height()), (2, 3));

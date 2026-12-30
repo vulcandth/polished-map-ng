@@ -24,14 +24,6 @@ fn menu(h: &mut Harness<'_, Editor>, group: &str, label: &str) {
     h.get_by_label(label).click();
     h.run();
 }
-fn choose(h: &mut Harness<'_, Editor>, old: &str, new: &str) {
-    h.get_by_label(old).click();
-    h.run();
-    h.get_by_label(new).click();
-    h.run();
-    h.get_by_label("OK").click();
-    h.run();
-}
 fn add_assets(dir: &std::path::Path) {
     fs::write(dir.join("gfx/tilesets/other.2bpp"), [255; 16 * 16]).unwrap();
     fs::write(dir.join("data/tilesets/other_metatiles.bin"), [1; 16]).unwrap();
@@ -98,7 +90,7 @@ fn tileset_selector_preserves_map_events_colors_and_prunes_removed_blocks() {
             .size(),
         Vec2::new(292.0, 504.0)
     );
-    choose(&mut h, "demo", "other");
+    choice_preview::choose_and_accept(&mut h, "demo", "other");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     let a = assets(&h);
     assert_eq!(a.tiles.name(), "other");
@@ -183,7 +175,7 @@ fn tileset_dirty_guards_and_failed_replacement_preserve_live_assets() {
         menu(&mut h, "Tools", "Change Tileset…");
         h.get_by_label("Change Tileset").click();
         h.run();
-        choose(&mut h, "demo", "other");
+        choice_preview::choose_and_accept(&mut h, "demo", "other");
         assert!(h.state().error.is_some());
         assert_eq!(assets(&h).tiles.name(), "demo");
         assert_eq!(assets(&h).tiles.content_hash(), hashes.0);
@@ -235,7 +227,7 @@ fn roof_switch_preserves_other_domains_retains_dirty_flag_and_removes_overlay() 
         h.state().roof_choice_form.as_ref().unwrap().bounds.size(),
         Vec2::new(280.0, 300.0)
     );
-    choose(&mut h, "demo", "other");
+    choice_preview::choose_and_accept(&mut h, "demo", "other");
     assert!(!assets(&h).roof.as_ref().unwrap().is_modified());
     assert_eq!(
         &h.state()
@@ -279,7 +271,7 @@ fn roof_switch_preserves_other_domains_retains_dirty_flag_and_removes_overlay() 
     menu(&mut h, "Tools", "Change Roof…");
     h.get_by_label("Change Roof").click();
     h.run();
-    choose(&mut h, "other", "demo");
+    choice_preview::choose_and_accept(&mut h, "other", "demo");
     assert_eq!(assets(&h).roof.as_ref().unwrap().tiles()[0].hues()[0], 0);
     assert!(
         assets(&h).roof.as_ref().unwrap().is_modified(),
@@ -288,7 +280,7 @@ fn roof_switch_preserves_other_domains_retains_dirty_flag_and_removes_overlay() 
     menu(&mut h, "Tools", "Change Roof…");
     h.get_by_label("Change Roof").click();
     h.run();
-    choose(&mut h, "demo", "(none)");
+    choice_preview::choose_and_accept(&mut h, "demo", "(none)");
     assert!(assets(&h).roof.is_none() && !h.state().can_edit_roof());
     assert!(h.state().can_change_roof());
     assert_eq!(assets(&h).tiles.content_hash(), before.0);
@@ -296,7 +288,7 @@ fn roof_switch_preserves_other_domains_retains_dirty_flag_and_removes_overlay() 
     assert_eq!(assets(&h).blocks.blockset().offsets().bytes(), before.2);
     assert!(h.state().loaded.as_ref().unwrap().document.map().can_undo());
     menu(&mut h, "Tools", "Change Roof…");
-    choose(&mut h, "(none)", "bad");
+    choice_preview::choose_and_accept(&mut h, "(none)", "bad");
     assert!(h.state().error.is_some() && assets(&h).roof.is_none());
     assert!(!dir.path().join("gfx/tilesets/roofs/other.png").exists());
 }
@@ -316,7 +308,7 @@ fn late_roof_read_failure_keeps_the_complete_tileset_and_preview() {
         .unwrap();
     fs::write(dir.path().join("gfx/tilesets/roofs/demo.2bpp"), [1]).unwrap();
     menu(&mut h, "Tools", "Change Tileset…");
-    choose(&mut h, "demo", "other");
+    choice_preview::choose_and_accept(&mut h, "demo", "other");
     assert!(h.state().error.is_some());
     assert_eq!(assets(&h).tiles.content_hash(), before);
     assert_eq!(assets(&h).tiles.name(), "demo");

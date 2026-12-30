@@ -124,10 +124,7 @@ mod tests {
         kittest::{NodeT, Queryable},
     };
     use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet, TileCommand};
-    use std::{
-        fs,
-        time::{Duration, Instant},
-    };
+    use std::fs;
 
     fn fixture(
         monochrome: bool,
@@ -443,13 +440,8 @@ mod tests {
             },
             &ctx,
         );
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while h.state().loading.is_some() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
-            h.step();
-        }
-        assert!(h.state().loading.is_none() && h.state().error.is_none());
-        h.run();
+        map_loading::wait_for_load(&mut h);
+        assert!(h.state().error.is_none(), "{:?}", h.state().error);
         assert_eq!(
             h.state().palette_document().colors(PaletteSet::Custom)[6][2],
             [115; 3]

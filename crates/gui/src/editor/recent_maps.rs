@@ -144,10 +144,7 @@ impl Editor {
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
-    use std::{
-        fs,
-        time::{Duration, Instant},
-    };
+    use std::fs;
 
     #[test]
     fn history_keeps_ten_paths_promotes_exact_duplicates_and_round_trips_native_names() {
@@ -315,13 +312,7 @@ mod tests {
                 },
                 &ctx,
             );
-            let deadline = Instant::now() + Duration::from_secs(5);
-            while h.state().loading.is_some() && Instant::now() < deadline {
-                std::thread::sleep(Duration::from_millis(5));
-                h.step();
-            }
-            assert!(h.state().loading.is_none());
-            h.run();
+            map_loading::wait_for_load(&mut h);
             assert_eq!(h.state().error.is_none(), success);
             assert_eq!(h.state().recent_maps.0, [next.clone(), original.clone()]);
             h.state_mut().error = None;

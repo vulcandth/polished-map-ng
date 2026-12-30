@@ -149,12 +149,7 @@ fn select_roof(h: &mut Harness<'_, Editor>, name: &str) {
         return;
     }
     menu(h, "Tools", "Change Roof…");
-    h.get_by_label("(none)").click();
-    h.run();
-    h.get_by_label("new_bark").click();
-    h.run();
-    h.get_by_label("OK").click();
-    h.run();
+    choice_preview::choose_and_accept(h, "(none)", "new_bark");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     assert!(!assets(h).roof.is_empty());
 }

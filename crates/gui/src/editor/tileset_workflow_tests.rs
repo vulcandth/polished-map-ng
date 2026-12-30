@@ -28,14 +28,6 @@ fn open(h: &mut Harness<'_, Editor>) {
     );
     h.run();
 }
-fn choose(h: &mut Harness<'_, Editor>, old: &str, next: &str) {
-    h.get_by_label(old).click();
-    h.run();
-    h.get_by_label(next).click();
-    h.run();
-    h.get_by_label("OK").click();
-    h.run();
-}
 fn current<'a>(h: &'a Harness<'_, Editor>) -> &'a ClassicTilesetDocument {
     h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap()
 }
@@ -307,7 +299,7 @@ fn tileset_switch_preserves_map_history_and_palette_edits_and_clears_invalid_sel
         !h.state().confirm_tileset_change,
         "map and palette edits survive without warning"
     );
-    choose(&mut h, "demo", "01: OTHER");
+    choice_preview::choose_and_accept(&mut h, "demo", "01: OTHER");
     assert!(h.state().error.is_none());
     let loaded = h.state().loaded.as_ref().unwrap();
     assert_eq!(
@@ -341,7 +333,7 @@ fn tileset_switch_preserves_map_history_and_palette_edits_and_clears_invalid_sel
     h.input_mut().events.push(egui::Event::Copy);
     h.run();
     open(&mut h);
-    choose(&mut h, "01: OTHER", "demo");
+    choice_preview::choose_and_accept(&mut h, "01: OTHER", "demo");
     assert_eq!(h.state().textures.len(), 2);
     assert_eq!(h.state().block_hotkeys.digit(0), Some(7));
     assert_eq!(
@@ -478,7 +470,7 @@ fn missing_replacement_preserves_live_assets_and_source_sized_selector() {
         .graphics
         .render_block(0)
         .unwrap();
-    choose(&mut h, "demo", "01: OTHER");
+    choice_preview::choose_and_accept(&mut h, "demo", "01: OTHER");
     assert!(h.state().error.is_some());
     assert_eq!(current(&h).name(), "demo");
     assert_eq!(h.state().textures.len(), 2);

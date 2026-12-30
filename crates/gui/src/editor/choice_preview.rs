@@ -206,6 +206,23 @@ impl Preview {
 }
 
 #[cfg(test)]
+pub(super) fn choose_and_accept(
+    h: &mut egui_kittest::Harness<'_, Editor>,
+    current: &str,
+    next: &str,
+) {
+    use egui_kittest::kittest::Queryable;
+
+    h.get_by_label(current).click();
+    h.run();
+    h.get_by_label(next).click();
+    h.run();
+    // Accept without waiting for the background preview, as a user can.
+    h.get_by_label("OK").click();
+    h.run();
+}
+
+#[cfg(test)]
 pub(super) fn wait_for_preview(h: &mut egui_kittest::Harness<'_, Editor>) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
@@ -362,6 +379,71 @@ mod tests {
             h.run();
             assert!(h.state().tileset_choice_form.is_none());
         }
+    }
+
+    #[test]
+    fn completed_sheet_never_moves_the_action_under_the_pointer() {
+        for (grow, action) in [(true, "OK"), (false, "Cancel")] {
+            let (_dir, mut h) = if grow {
+                crate::editor::roof_editor_tests::fixture()
+            } else {
+                crate::editor::attributed_assets::tests::fixture()
+            };
+            let request = Request::new(h.state(), Some("demo"), false).unwrap();
+            h.state_mut().request_tileset_change();
+            let (tx, rx) = mpsc::channel();
+            let form = h.state_mut().tileset_choice_form.as_mut().unwrap();
+            form.windows_buttons = grow;
+            form.preview.worker = Some((request, rx));
+            h.run();
+            h.get_by_label("Loading preview…");
+            let button = h.get_by_label(action).rect();
+            let height = if grow { 256 } else { 128 };
+            tx.send(Ok(egui::ColorImage::filled([128, height], Color32::RED)))
+                .unwrap();
+            // The worker finishes after the user targets a button but before the next input frame.
+            h.get_by_label(action).click();
+            h.run();
+            assert!(
+                h.state().tileset_choice_form.is_none(),
+                "{action} at {button:?}"
+            );
+            assert!(h.state().error.is_none(), "{:?}", h.state().error);
+            assert_eq!(h.state().status.starts_with("Tileset: "), grow);
+        }
+    }
+
+    #[test]
+    fn leaving_the_action_row_releases_the_preview_size_and_preserves_enter() {
+        let (_dir, mut h) = crate::editor::attributed_assets::tests::fixture();
+        let request = Request::new(h.state(), Some("demo"), false).unwrap();
+        h.state_mut().request_tileset_change();
+        let (tx, rx) = mpsc::channel();
+        h.state_mut()
+            .tileset_choice_form
+            .as_mut()
+            .unwrap()
+            .preview
+            .worker = Some((request, rx));
+        h.run();
+        let cancel = h.get_by_label("Cancel").rect();
+        h.hover_at(cancel.center());
+        h.run();
+        tx.send(Ok(egui::ColorImage::filled([128, 128], Color32::GRAY)))
+            .unwrap();
+        h.step();
+        h.run();
+        h.get_by_label("Selected graphics preview");
+        assert_eq!(h.get_by_label("Cancel").rect(), cancel);
+        h.remove_cursor();
+        h.run();
+        let bounds = h.state().tileset_choice_form.as_ref().unwrap().bounds;
+        assert_eq!(bounds.size(), Vec2::new(280.0, 346.0));
+        assert_ne!(h.get_by_label("Cancel").rect(), cancel);
+        h.key_press(egui::Key::Enter);
+        h.run();
+        assert!(h.state().tileset_choice_form.is_none());
+        assert!(h.state().error.is_none(), "{:?}", h.state().error);
     }
 
     #[test]

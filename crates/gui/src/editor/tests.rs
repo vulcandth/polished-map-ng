@@ -576,13 +576,7 @@ fn new_map_dialog_creates_in_memory_and_cancel_preserves_it() {
     // A worker can request more frames. Process input and file operations one frame at a time.
     // Wait for an idle frame only after the worker stops.
     harness.run_steps(3);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while harness.state().loading.is_some() && std::time::Instant::now() < deadline {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        harness.step();
-    }
-    assert!(harness.state().loading.is_none(), "map loading timed out");
-    harness.run();
+    map_loading::wait_for_load(&mut harness);
     assert!(
         harness.state().error.is_none(),
         "{:?}",

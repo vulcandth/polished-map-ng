@@ -4,6 +4,26 @@ use super::*;
 use polished_map_core::attributed::BankOrder;
 use polished_map_project::{MapMetadata, ProjectError};
 
+/// File access to real projects can take several seconds through a WSL share.
+/// Step the editor while its worker runs. Wait for an idle frame only after the
+/// worker stops. The caller checks errors and any pending confirmation.
+#[cfg(test)]
+#[track_caller]
+pub(super) fn wait_for_load(h: &mut egui_kittest::Harness<'_, Editor>) {
+    use std::time::{Duration, Instant};
+
+    let start = Instant::now();
+    while h.state().loading.is_some() {
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "map load timed out"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+        h.step();
+    }
+    h.run();
+}
+
 pub(super) struct LoadSettings {
     pub graphics: ClassicGraphicsOptions,
     pub bank_order: BankOrder,

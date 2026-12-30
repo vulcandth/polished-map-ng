@@ -4,11 +4,7 @@ use polished_map_core::{
     ColorSlot, PaletteSet,
     attributed::{AttributeCommand, RawTileCommand},
 };
-use std::{
-    fs,
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
 mod lifecycle;
 
@@ -20,13 +16,7 @@ fn editor() -> Harness<'static, Editor> {
         .build_eframe(|cc| Editor::with_attributed_palettes(cc))
 }
 fn wait(h: &mut Harness<'_, Editor>) {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while h.state().loading.is_some() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(5));
-        h.step();
-    }
-    h.run();
-    assert!(h.state().loading.is_none(), "load worker timed out");
+    map_loading::wait_for_load(h);
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
 }
 fn open(h: &mut Harness<'_, Editor>, path: &Path, roof: bool) {

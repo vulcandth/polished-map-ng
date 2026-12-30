@@ -41,7 +41,7 @@ struct Layout {
 }
 
 impl Choices {
-    fn layout(&self, ctx: &egui::Context, preview: &Preview) -> Layout {
+    fn layout(&self, ctx: &egui::Context, preview: &Preview, retained: Option<Vec2>) -> Layout {
         match self {
             Self::Roof(names) => Layout {
                 id: "change-roof",
@@ -59,7 +59,8 @@ impl Choices {
                     ctx.input(|i| i.viewport().monitor_size)
                         .map_or(600.0, |s| s.y)
                 };
-                let size = tileset_client_size(preview.size, screen_height);
+                let size =
+                    retained.unwrap_or_else(|| tileset_client_size(preview.size, screen_height));
                 Layout {
                     id: "change-tileset",
                     title: "Change Tileset",
@@ -93,7 +94,6 @@ pub(in crate::editor) struct Form {
     pub(in crate::editor) selected: usize,
     pub(super) preview: Preview,
     pub(in crate::editor) windows_buttons: bool,
-    #[cfg(test)]
     pub(in crate::editor) bounds: Rect,
 }
 
@@ -110,7 +110,6 @@ impl Form {
             selected,
             preview,
             windows_buttons: cfg!(windows),
-            #[cfg(test)]
             bounds: Rect::NOTHING,
         }
     }
@@ -145,16 +144,34 @@ impl Form {
         }
     }
 
+    // An asynchronous preview can change the height between pointer events.
+    // Paint it now, but keep the last button and menu positions during interaction.
+    fn retained_size(&self, ctx: &egui::Context) -> Option<Vec2> {
+        if !self.bounds.is_positive() {
+            return None;
+        }
+        let active = egui::Popup::is_any_open(ctx)
+            || ctx.input(|i| {
+                i.pointer.any_down()
+                    || i.pointer.any_released()
+                    || i.pointer.hover_pos().is_some_and(|pos| {
+                        actions::row::<2>(self.bounds, self.windows_buttons)
+                            .iter()
+                            .any(|button| button.contains(pos))
+                    })
+            });
+        active.then(|| self.bounds.size())
+    }
+
     fn show(&mut self, ctx: &egui::Context, editor: &Editor) -> Action {
         self.preview.poll(ctx);
-        let layout = self.choices.layout(ctx, &self.preview);
+        let layout = self
+            .choices
+            .layout(ctx, &self.preview, self.retained_size(ctx));
         dialog_host::confirm(ctx, egui::Id::unique(layout.id), |ui| {
             dialog_host::heading(ui, layout.title);
             let (area, _) = ui.allocate_exact_size(layout.size, Sense::hover());
-            #[cfg(test)]
-            {
-                self.bounds = area;
-            }
+            self.bounds = area;
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
             let font = crate::editor::fonts::ui_font(self.windows_buttons);

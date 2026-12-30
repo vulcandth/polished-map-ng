@@ -6,11 +6,7 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
-use std::{
-    fs,
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
 mod collisions;
 mod gestures;
@@ -121,21 +117,11 @@ fn fixture() -> tempfile::TempDir {
     dir
 }
 
-fn wait(h: &mut Harness<'_, Editor>) {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while h.state().loading.is_some() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(5));
-        h.step();
-    }
-    assert!(h.state().loading.is_none(), "load worker timed out");
-    h.run();
-}
-
 fn submit(h: &mut Harness<'_, Editor>) {
     h.run();
     h.key_press(egui::Key::Enter);
     h.step();
-    wait(h);
+    map_loading::wait_for_load(h);
 }
 
 fn open(h: &mut Harness<'_, Editor>, path: &Path, storage: Storage) {
@@ -494,12 +480,7 @@ fn cross_storage_change_obeys_unsaved_asset_cancel_and_discard() {
     h.run();
     h.get_by_label("Change Tileset").click();
     h.run();
-    h.get_by_label("classic").click();
-    h.run();
-    h.get_by_label("modern").click();
-    h.run();
-    h.get_by_label("OK").click();
-    h.run();
+    choice_preview::choose_and_accept(&mut h, "classic", "modern");
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     assert!(h.state().storage() == Storage::BlockOccurrences);
     assert!(!dir.path().join("gfx/tilesets/classic.png").exists());
@@ -1348,14 +1329,14 @@ fn explicit_day_and_landmark_evening_survive_warp_and_recent_open() {
         h.run();
         check(&h, "Indoor", 41);
         h.state_mut().open_warp(classic.clone(), &ctx);
-        wait(&mut h);
+        map_loading::wait_for_load(&mut h);
         check(&h, "Indoor", 41);
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num2);
         submit(&mut h);
         check(&h, "Day", day);
         open(&mut h, &classic, Storage::TilePaletteMap);
         h.state_mut().open_warp(modern.clone(), &ctx);
-        wait(&mut h);
+        map_loading::wait_for_load(&mut h);
         check(&h, "Day", day);
     }
 }

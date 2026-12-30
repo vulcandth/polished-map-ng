@@ -10,14 +10,6 @@ fn open(h: &mut Harness<'_, Editor>) {
         .click();
     h.run();
 }
-fn choose(h: &mut Harness<'_, Editor>, previous: &str, name: &str) {
-    h.get_by_label(previous).click();
-    h.run();
-    h.get_by_label(name).click();
-    h.run();
-    h.get_by_label("OK").click();
-    h.run();
-}
 fn current<'a>(h: &'a Harness<'_, Editor>) -> &'a ClassicTilesetDocument {
     h.state().loaded.as_ref().unwrap().tileset.as_ref().unwrap()
 }
@@ -65,7 +57,7 @@ fn roof_switch_updates_rendering_and_preserves_other_dirty_domains() {
     let bank = doc.palettes().bank().clone();
     let base = doc.tileset().tiles().to_vec();
     open(&mut h);
-    choose(&mut h, "demo", "new");
+    choice_preview::choose_and_accept(&mut h, "demo", "new");
     assert!(h.state().error.is_none());
     assert_eq!(current(&h).roof().unwrap().name(), "new");
     assert!(!current(&h).roof().unwrap().roof().tileset().is_modified());
@@ -81,7 +73,7 @@ fn roof_switch_updates_rendering_and_preserves_other_dirty_domains() {
         &[23, 45, 67]
     );
     open(&mut h);
-    choose(&mut h, "new", "(none)");
+    choice_preview::choose_and_accept(&mut h, "new", "(none)");
     assert!(current(&h).roof().is_none());
     assert_eq!(current(&h).tileset().tiles(), base);
     assert!(current(&h).tileset().is_modified());
@@ -101,7 +93,7 @@ fn roof_switch_updates_rendering_and_preserves_other_dirty_domains() {
     );
     assert!(!dir.path().join("gfx/tilesets/roofs/new.png").exists());
     open(&mut h);
-    choose(&mut h, "(none)", "demo");
+    choice_preview::choose_and_accept(&mut h, "(none)", "demo");
     assert_eq!(current(&h).roof().unwrap().name(), "demo");
 }
 
@@ -153,7 +145,7 @@ fn dirty_roof_warning_and_option_cancel_preserve_edits_and_reload_keeps_dirty_fl
     open(&mut h);
     h.get_by_label("Change Roof").click();
     h.run();
-    choose(&mut h, "demo", "(none)");
+    choice_preview::choose_and_accept(&mut h, "demo", "(none)");
     assert!(!h.state().is_modified());
 }
 
@@ -204,7 +196,7 @@ fn roof_load_failure_is_atomic_and_source_geometry_matches_both_button_orders() 
             });
         }
     }
-    choose(&mut h, "demo", "bad");
+    choice_preview::choose_and_accept(&mut h, "demo", "bad");
     assert!(h.state().error.is_some());
     assert_eq!(current(&h).roof().unwrap().content_hash(), before);
     assert_eq!(

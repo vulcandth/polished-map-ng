@@ -1,11 +1,7 @@
 use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
 use polished_map_core::{ColorSlot, PaletteCommand, PaletteSet};
-use std::{
-    fs,
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
 #[test]
 fn tile_priority_option_preserves_attributes_controls_editing_and_carries_between_maps() {
@@ -209,13 +205,7 @@ fn load(h: &mut Harness<'_, Editor>, root: &Path, new_map: bool) {
         },
         &ctx,
     );
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while h.state().loading.is_some() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(5));
-        h.step();
-    }
-    assert!(h.state().loading.is_none(), "load worker timed out");
-    h.run();
+    map_loading::wait_for_load(h);
 }
 #[test]
 fn premap_colors_survive_new_and_second_map_when_default_import_is_skipped() {

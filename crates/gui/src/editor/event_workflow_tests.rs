@@ -788,13 +788,7 @@ fn real_new_bark_town_auto_events_edit_and_save_on_temporary_script() {
         },
         &ctx,
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while h.state().loading.is_some() && std::time::Instant::now() < deadline {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        h.step();
-    }
-    h.run();
-    assert!(h.state().loading.is_none());
+    map_loading::wait_for_load(&mut h);
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     let loaded = h.state().loaded.as_ref().unwrap();
     let expected = polished_map_project::EventDocument::open(&path).unwrap();
@@ -1289,13 +1283,7 @@ fn automatic_events_discovery_new_map_skip_and_failed_script_warning() {
         },
         &ctx,
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while h.state().loading.is_some() && std::time::Instant::now() < deadline {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        h.step();
-    }
-    h.run();
-    assert!(h.state().loading.is_none());
+    map_loading::wait_for_load(&mut h);
     assert!(h.state().loaded.as_ref().unwrap().events.is_none());
     assert!(
         h.state()
@@ -1364,16 +1352,8 @@ fn shift_click_warp_honors_unsaved_cancel_and_loads_destination_events() {
     h.state_mut().event_action(EventAction::Warp(0), &ctx);
     h.run();
     h.get_by_label("OK").click();
-    // Send the click once. Wait for the worker in the loop below because Harness::run limits
-    // the number of frames.
     h.step();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while h.state().loading.is_some() && std::time::Instant::now() < deadline {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        h.step();
-    }
-    h.run();
-    assert!(h.state().loading.is_none());
+    map_loading::wait_for_load(&mut h);
     let loaded = h.state().loaded.as_ref().unwrap();
     assert!(
         loaded.document.path().ends_with("Dest.blk"),

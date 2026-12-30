@@ -203,13 +203,7 @@ fn map_options_enter_accepts_once_and_stale_project_choices_cannot_submit() {
     h.run();
     h.key_press(egui::Key::Enter);
     h.step();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while h.state().loading.is_some() && std::time::Instant::now() < deadline {
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        h.step();
-    }
-    h.run();
-    assert!(h.state().loading.is_none());
+    map_loading::wait_for_load(&mut h);
     assert!(h.state().open_form.is_none());
     assert!(h.state().error.is_none(), "{:?}", h.state().error);
     let document = &h.state().loaded.as_ref().unwrap().document;

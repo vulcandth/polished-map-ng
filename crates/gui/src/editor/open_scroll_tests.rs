@@ -2,11 +2,7 @@
 //! reference source.
 use super::*;
 use egui_kittest::{Harness, kittest::Queryable};
-use std::{
-    fs,
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
 fn options(h: &mut Harness<'_, Editor>, root: &Path, width: u8, height: u8, new: bool) {
     if new {
@@ -29,13 +25,7 @@ fn accept(h: &mut Harness<'_, Editor>, new: bool) {
     h.get_by_label(if new { "Create map" } else { "Open map" })
         .click();
     h.step();
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while h.state().loading.is_some() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(5));
-        h.step();
-    }
-    assert!(h.state().loading.is_none(), "map worker timed out");
-    h.run();
+    map_loading::wait_for_load(h);
 }
 
 fn wheel(h: &mut Harness<'_, Editor>, delta: Vec2) {
