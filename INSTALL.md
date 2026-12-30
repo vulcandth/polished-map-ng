@@ -1,6 +1,8 @@
 # Install Polished Map NG
 
-[GitHub Releases](https://github.com/vulcandth/polished-map-ng/releases) has the development builds.
+Open [GitHub Releases](https://github.com/vulcandth/polished-map-ng/releases).
+For the stable version, select the release marked **Latest**.
+For a test build, select a release marked **Pre-release**.
 Select a package for your computer. The table gives the last part of each filename.
 
 | System | Installer or disk image | Portable archive |
@@ -29,7 +31,9 @@ See the [test guide](docs/testing.md) for the checks on a new installation.
 | macOS | `shasum -a 256 -c FILE.sha256` | `OK` |
 
 If the values differ, do not use the file.
-Development packages have no publisher certificate. Mac applications have an ad hoc signature without Apple notarization.
+Check the signature status in the release notes.
+The Windows packages have no publisher certificate.
+Mac applications have an ad hoc signature without Apple notarization.
 If local policy prevents installation, see [Build from source](#build-from-source).
 
 ## Windows
@@ -54,6 +58,8 @@ To remove the installed editor, use **Settings → Apps**.
 For a portable copy, extract the ZIP file. Open `Polished Map NG.app`.
 The application bundle specifies macOS 11 as the minimum version.
 See [Mac compatibility tests](https://github.com/vulcandth/polished-map-ng/issues/28) for test results on older systems.
+To remove the editor, quit the application. Move `Polished Map NG.app` to the Trash.
+Remove the separate CLI and documentation folder if you no longer need it.
 
 ## Linux
 
@@ -90,8 +96,11 @@ Replace `FILE.flatpak` with the package filename. Run these commands in the down
 
 ```sh
 flatpak install --user --bundle ./FILE.flatpak
-flatpak run io.github.vulcandth.PolishedMapNG//development
+flatpak run io.github.vulcandth.PolishedMapNG//stable
 ```
+
+For a development bundle, replace `//stable` with `//development`.
+To remove the stable application, run `flatpak uninstall --user io.github.vulcandth.PolishedMapNG//stable`.
 
 ## Updates
 
@@ -99,8 +108,14 @@ On the first start with the new application ID, the editor uses the [initial set
 It does not import preferences or recent files from development builds with the previous ID.
 The change keeps your old settings files and project files in place.
 
+To change from a development build to a stable release, download and install the stable package manually.
+Close the editor before you replace an installation.
+For a portable package, extract the new version into an empty folder.
+To remove a portable copy, first move any projects out of its folder.
+Then delete the folder that contains the extracted application.
+
 Select **Help → Check for Updates** to search GitHub for releases.
-Packaged development builds check for development releases.
+Stable builds check for stable releases. Development builds check for development releases.
 **Download** saves an archive or Flatpak for your system.
 Select a new filename. The editor checks the SHA-256 digest before it saves the package.
 

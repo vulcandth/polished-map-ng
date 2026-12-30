@@ -16,6 +16,17 @@ for path in "/usr/bin/$package" /usr/bin/polished-map "$desktop" "$docs"; do
 done
 sudo apt-get install --no-install-recommends -y "$deb"
 test "$(dpkg-query -W -f='${Version}' "$package")" = "$(dpkg-deb -f "$deb" Version)"
+expected=$(python - "$docs/BUILD-INFO.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+sys.path.insert(0, "tools")
+from installers.debian import version
+
+print(version(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))))
+PY
+)
+test "$expected" = "$(dpkg-deb -f "$deb" Version)"
 desktop-file-validate "$desktop"
 test -s "/usr/share/icons/hicolor/256x256/apps/$app_id.png"
 test -x "/usr/bin/$package"

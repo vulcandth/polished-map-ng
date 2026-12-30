@@ -85,7 +85,8 @@ The block shortcuts and the two **Mark Unused** options apply to the current ses
 On Linux, the editor uses `~/.local/share` if `XDG_DATA_HOME` has no absolute path.
 A Flatpak has its own data folder.
 The first start with the new application ID uses the initial settings.
-The editor does not import preferences or recent files from an earlier development build or from Polished Map.
+The editor does not import preferences or recent files from builds with a different application ID.
+Builds with the same ID use the same settings file in the same data folder.
 Your previous settings files and game projects stay in the same locations.
 
 ### Reset the preferences

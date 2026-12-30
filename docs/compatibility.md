@@ -299,7 +299,7 @@ The panel colors do not change project RGB data.
 | Dark | `#232323` | `#16161D` |
 
 The [update tests](../crates/gui/src/editor/updates.rs) check the channel, processor type, response format, checksum and destination.
-The [package tests](../tools/test_development_package.py) check the archive contents and path lengths.
+The [package tests](../tools/test_package_release.py) check the archive contents and path lengths.
 See the [release criteria](releases.md#release-criteria) for the desktop and distribution checks.
 
 ### Controls and geometry

@@ -20,7 +20,10 @@ Keep those patches for a build with the same platform behavior.
 
 1. Install the [platform tools](INSTALL.md#build-from-source) and the Rust toolchain in `rust-toolchain.toml` before you disconnect.
 2. Open a terminal in the extracted source folder.
-3. Run the build.
+3. Check `development` in `BUILD-INFO.json`.
+   For a stable build, leave `POLISHED_MAP_DEV_COMMIT` unset.
+   For a development build, set it to the full value of `commit` in that file.
+4. Run the build.
 
 ```text
 cargo build --offline --locked --release -p polished-map-gui -p polished-map-cli
@@ -55,4 +58,5 @@ See the [code license](LICENSE.md) and [notices](NOTICE.md).
 Use the [release procedure](docs/releases.md#build-the-packages) for a new source archive or platform package.
 For a source package, use a clean Git checkout.
 For a binary package, you can also use the extracted source from the same commit.
+The package tool selects the channel from the source archive.
 Identify packages from changed source as modified builds.

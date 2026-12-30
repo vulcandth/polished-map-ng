@@ -2,7 +2,7 @@
 [Setup]
 AppId=io.github.vulcandth.polished-map-ng
 AppName=Polished Map NG
-AppVersion={#Version}-dev-{#Revision}
+AppVersion={#DisplayVersion}
 AppPublisher=Polished Map NG contributors
 AppPublisherURL=https://github.com/vulcandth/polished-map-ng
 AppSupportURL=https://github.com/vulcandth/polished-map-ng/issues

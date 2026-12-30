@@ -1,5 +1,6 @@
 """Test packages with fixed timestamps from Cargo sources."""
 import os
+from dataclasses import asdict
 import hashlib
 import json
 import plistlib
@@ -10,18 +11,40 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from development_package import (archive_tree, common, copy_gui, notices,
-                                 package_revision, package_stem, select_packages,
-                                 source_commit, supplemental_notices, verify_windows_paths)
+from package_release import (archive_tree, build_identity, common, compile_binaries, copy_gui,
+                             notices, select_packages, source_commit, supplemental_notices,
+                             verify_windows_paths)
 from package_docs import LINK, USER_DOCS, rewrite_links
-from package_files import APP_ID
+from package_files import APP_ID, Build
 
 COMMIT = "1234567890abcdef1234567890abcdef12345678"
 
 
-class DevelopmentArchiveTests(unittest.TestCase):
-    def test_archive_names_use_short_revision(self):
-        self.assertEqual(package_stem(COMMIT), "polished-map-ng-dev-12345678")
+class ReleaseArchiveTests(unittest.TestCase):
+    def test_stable_version_and_development_revision_cannot_collide(self):
+        with patch("package_release.source_commit", return_value=COMMIT), \
+                patch("package_release.run", return_value="1001"):
+            dev = build_identity("source", None, "1.0.0", None)
+            stable = build_identity("source", None, "1.0.0", "stable")
+        self.assertEqual(dev.source_archive, "polished-map-ng-dev-12345678-source.tar.gz")
+        self.assertEqual(stable.source_archive, "polished-map-ng-1.0.0-source.tar.gz")
+        self.assertEqual(dev.channel, "development")
+        self.assertEqual(stable.channel, "stable")
+
+    def test_build_sets_or_removes_the_development_channel(self):
+        for development in [True, False]:
+            build = Build("1.0.0", COMMIT, 1001, development)
+            with patch.dict(os.environ, {"POLISHED_MAP_DEV_COMMIT": "old",
+                                         "CARGO_TARGET_DIR": "out"}), \
+                    patch("package_release.subprocess.run") as run:
+                folder = compile_binaries(build, "x86_64-pc-windows-msvc")
+                self.assertEqual(folder, Path("out/x86_64-pc-windows-msvc/release"))
+                self.assertEqual(run.call_args.kwargs["env"].get("POLISHED_MAP_DEV_COMMIT"),
+                                 COMMIT if development else None)
+                self.assertTrue(run.call_args.kwargs["check"])
+                for arg in ("--offline", "--locked", "--release", "polished-map-cli", "polished-map-gui"):
+                    self.assertIn(arg, run.call_args.args[0])
+                self.assertEqual(os.environ["POLISHED_MAP_DEV_COMMIT"], "old")
 
     def test_short_windows_paths_include_explorer_outer_folder(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -31,7 +54,7 @@ class DevelopmentArchiveTests(unittest.TestCase):
                             "ff54a35edf9ee9665b15a964f5a879f1176c455b/Cargo.toml.orig")
             path.parent.mkdir(parents=True)
             path.write_bytes(b"license")
-            name = package_stem(COMMIT) + "-windows-x64"
+            name = Build("1.0.0", COMMIT, 1001, True).stem + "-windows-x64"
             verify_windows_paths(stage, name)
             archive = archive_tree(root, root, stage.name, "zip", name)
             with zipfile.ZipFile(archive) as data:
@@ -230,7 +253,7 @@ class DevelopmentArchiveTests(unittest.TestCase):
                 path.write_bytes(b"fixture")
                 packages.append(dict(name=name, version=version, manifest_path=str(crate / "Cargo.toml"),
                                      source="registry", license="MIT", authors=[], repository=None))
-            with patch("development_package.supplemental_notices", return_value={}):
+            with patch("package_release.supplemental_notices", return_value={}):
                 with self.assertRaisesRegex(ValueError, "objc2-foundation-0.2.2"):
                     notices(dest, packages)
                 self.assertEqual(list(dest.iterdir()), [])
@@ -243,20 +266,30 @@ class DevelopmentArchiveTests(unittest.TestCase):
                 self.assertTrue(record["supplement"]["files"])
 
     def test_git_packaging_rejects_a_mixed_working_tree(self):
-        with patch("development_package.run", return_value=" M NOTICE.md\n"):
+        with patch("package_release.run", return_value=" M NOTICE.md\n"):
             with self.assertRaisesRegex(ValueError, "working-tree changes"):
                 source_commit()
-        with patch("development_package.run", side_effect=["", COMMIT + "\n"]):
+        with patch("package_release.run", side_effect=["", COMMIT + "\n"]):
             self.assertEqual(source_commit(), COMMIT)
 
     def test_archive_identity_cannot_select_an_unrelated_parent_git_checkout(self):
-        with patch("development_package.source_commit") as git:
-            self.assertEqual(package_revision("binary", {"commit": COMMIT}), COMMIT)
+        stable = Build("1.0.0", COMMIT, 1001, False)
+        info = dict(asdict(stable), source_archive=stable.source_archive, profile="ng", target=None)
+        with patch("package_release.source_commit") as git:
+            self.assertEqual(build_identity("binary", info, "1.0.0", None), stable)
             with self.assertRaisesRegex(ValueError, "not an extracted archive"):
-                package_revision("source", {"commit": COMMIT})
+                build_identity("source", info, "1.0.0", None)
             for commit in [None, "old", "../../outside", 123]:
                 with self.assertRaisesRegex(ValueError, "full source commit"):
-                    package_revision("binary", {"commit": commit})
+                    build_identity("binary", dict(info, commit=commit), "1.0.0", None)
+            for invalid in [{}, dict(info, development=True), dict(info, development="false"),
+                            dict(info, target="x86_64-pc-windows-msvc"), dict(info, profile="other"),
+                            dict(info, version="../1.0.0"), dict(info, commit_time=-1)]:
+                with self.assertRaises(ValueError):
+                    build_identity("binary", invalid, "1.0.0", None)
+            for version, channel in [("0.9.0", "stable"), ("1.0.0", "development")]:
+                with self.assertRaisesRegex(ValueError, "Version or channel"):
+                    build_identity("binary", info, version, channel)
             git.assert_not_called()
 
     def test_pinned_upstream_notices_match_the_provenance_manifest(self):

@@ -15,9 +15,9 @@ An attributed tileset has a palette and other attributes for each tile position 
 Polished Map NG is a Rust port of [Polished Map](https://github.com/Rangi42/polished-map)
 by Rangi42. It uses [egui](https://github.com/emilk/egui) and eframe.
 
-[**Download a development build**](https://github.com/vulcandth/polished-map-ng/releases)
+[**Download Polished Map NG**](https://github.com/vulcandth/polished-map-ng/releases)
 for Windows, Linux or macOS. See [INSTALL.md](INSTALL.md) for installation instructions and source builds.
-Use a copy of your project until we complete the [compatibility tests](docs/roadmap.md).
+Keep a backup of your project before you edit it.
 The downloads contain no game data.
 
 Open a `.blk` or `.ablk` map from your project. Use the menus, toolbar and **Help** window to learn about the editor.

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Prepare development binaries or a complete source package for an offline build.
+"""Prepare stable or development packages from one source revision.
 
 Run from the repository root. Use the Python standard library, Cargo and Git.
 Exclude ignored projects and external reference checkouts.
 """
 import argparse
+from dataclasses import asdict
 import hashlib
 import json
 import os
@@ -20,14 +21,10 @@ import tomllib
 import zipfile
 from installers import build_installer
 from package_docs import copy_documentation
-from package_files import APP_ID, COMMAND as EXECUTABLE, DISPLAY_NAME, write_checksum
+from package_files import APP_ID, COMMAND as EXECUTABLE, DISPLAY_NAME, Build, write_checksum
 from windows_icon_resources import verify as verify_windows_icons
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def package_stem(commit):
-    return f"{EXECUTABLE}-dev-{commit[:8]}"
 
 
 TARGET_NAMES = {
@@ -126,18 +123,30 @@ def source_commit():
     return run("git", "rev-parse", "HEAD").strip()
 
 
-def package_revision(kind, source_info):
-    if source_info:
-        # An extracted archive can be inside another Git checkout. Keep the original archive
-        # identity and exclude the parent repository.
+def build_identity(kind, source_info, version, channel):
+    """An extracted archive keeps its original identity, even inside another Git checkout."""
+    if source_info is not None:
         if kind == "source":
             raise ValueError("Source packaging requires a Git checkout, not an extracted archive")
-        commit = source_info.get("commit")
+        build = Build.from_info(source_info)
+        if version != build.version or (channel is not None and channel != build.channel):
+            raise ValueError("Version or channel differs from the source archive")
+        return build
+    commit = source_commit()
+    timestamp = int(run("git", "show", "-s", "--format=%ct", commit))
+    return Build(version, commit, timestamp, channel != "stable")
+
+
+def compile_binaries(build, target):
+    """Build both executables in the selected channel before copying any files."""
+    env = os.environ.copy()
+    if build.development:
+        env["POLISHED_MAP_DEV_COMMIT"] = build.commit
     else:
-        commit = source_commit()
-    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise ValueError("BUILD-INFO needs a full source commit")
-    return commit
+        env.pop("POLISHED_MAP_DEV_COMMIT", None)
+    subprocess.run(["cargo", "build", "--offline", "--release", "--locked", "--target", target,
+                    "-p", "polished-map-gui", "-p", "polished-map-cli"], env=env, check=True)
+    return Path(env.get("CARGO_TARGET_DIR", "target")) / target / "release"
 
 
 def supplemental_notices(root=Path(".")):
@@ -249,29 +258,31 @@ def common(destination, info):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=["source", "binary"])
-    parser.add_argument("--target")
+    parser.add_argument("--target", choices=TARGET_NAMES)
+    parser.add_argument("--channel", choices=("development", "stable"),
+                        help="A checkout defaults to development. An archive keeps its channel.")
     parser.add_argument("--installer", action="store_true",
                         help="also wrap the verified binaries in a native installer or disk image")
     parser.add_argument("--output", type=Path, default=Path(".scratch/dist"))
     args = parser.parse_args()
     if args.kind == "binary" and not args.target:
         parser.error("binary requires --target")
-    if args.kind == "source" and args.installer:
-        parser.error("--installer requires binary")
-    source_info = (json.loads(Path("BUILD-INFO.json").read_text(encoding="utf-8"))
-                   if Path("BUILD-INFO.json").is_file() else {})
-    if source_info and source_info.get("profile") != "ng":
-        raise ValueError("Expected Polished Map NG source archive")
-    commit = package_revision(args.kind, source_info)
+    if args.kind == "source" and (args.installer or args.target):
+        parser.error("--installer and --target require binary")
+    manifest = Path("BUILD-INFO.json")
+    source_info = None
+    if manifest.exists():
+        source_info = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(source_info, dict):
+            parser.error("Invalid source metadata")
     version = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
-    stem = package_stem(commit)
+    build = build_identity(args.kind, source_info, version, args.channel)
+    stem = build.stem
     args.output.mkdir(parents=True, exist_ok=True)
     output = args.output.resolve()
-    info = {"commit": commit, "version": version, "development": True, "profile": "ng", "target": args.target,
-            "commit_time": (source_info.get("commit_time") if source_info else
-                            int(run("git", "show", "-s", "--format=%ct", commit))),
+    info = {**asdict(build), "profile": "ng", "target": args.target,
             "rustc": run("rustc", "-Vv").strip(), "build_host": platform.platform(),
-            "source_archive": stem + "-source.tar.gz",
+            "source_archive": build.source_archive,
             "signing": "ad-hoc only" if args.target and "apple" in args.target else "unsigned"}
     with tempfile.TemporaryDirectory(prefix="polished-map-package-") as temporary:
         root = Path(temporary)
@@ -281,7 +292,7 @@ def main():
         stage.mkdir()
         if args.kind == "source":
             archive = root / "tracked.tar"
-            subprocess.run(["git", "archive", "--format=tar", "HEAD", "-o", str(archive)], check=True)
+            subprocess.run(["git", "archive", "--format=tar", build.commit, "-o", str(archive)], check=True)
             with tarfile.open(archive) as tar:
                 tar.extractall(stage, filter="data")
             # Keep patched native crates in vendor/ and registry sources in another directory.
@@ -294,10 +305,10 @@ def main():
             resolve_notices(locked_packages(stage), supplemental_notices(stage))
             (stage / "BUILD-INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
         else:
+            binaries = compile_binaries(build, args.target)
             common(stage, info)
             notices(stage / "LICENSES", production_packages(args.target))
             suffix = ".exe" if "windows" in args.target else ""
-            binaries = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / args.target / "release"
             shutil.copy2(binaries / ("polished-map" + suffix), stage / ("polished-map" + suffix))
             bundle = copy_gui(stage, binaries, args.target, version)
             if "windows" in args.target:
@@ -305,8 +316,11 @@ def main():
             if bundle is not None:
                 subprocess.run(["codesign", "--force", "--sign", "-", str(bundle)], check=True)
                 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
-            # Run the CLI from the package.
-            subprocess.run([str(stage / ("polished-map" + suffix)), "--help"], check=True, stdout=subprocess.DEVNULL)
+            cli = str(stage / ("polished-map" + suffix))
+            expected = version + ("-dev" if build.development else "")
+            if run(cli, "--version").strip() != f"polished-map {expected}":
+                raise ValueError("CLI version differs from the expected package version")
+            subprocess.run([cli, "--help"], check=True, stdout=subprocess.DEVNULL)
         fmt = "zip" if args.target and ("windows" in args.target or "apple" in args.target) else "gztar"
         if args.target and "windows" in args.target:
             verify_windows_paths(stage, archive_name)

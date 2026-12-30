@@ -5,7 +5,7 @@ The [CI workflow](../.github/workflows/ci.yml) gives the commands, tools and env
 
 | Task | Tools |
 |---|---|
-| Make packages and select guides | [Development packages](development_package.py), [offline documentation](package_docs.py), [installers](installers/) and [Flatpak](flatpak_bundle.py) |
+| Make packages and select guides | [Package builder](package_release.py), [offline documentation](package_docs.py), [installers](installers/) and [Flatpak](flatpak_bundle.py) |
 | License checks | [Report](license_report.py) and [license checks](../docs/dependencies.md#continuous-license-checks) |
 | Find duplicate controls and dimensions | [Interface checks](ui_conventions.py) |
 | Test native features and the command line dependencies | [Feature checks](native_features.py) |

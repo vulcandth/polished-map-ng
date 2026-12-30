@@ -12,7 +12,7 @@ import re
 import subprocess
 import tomllib
 
-from development_package import locked_packages, resolve_notices, supplemental_notices
+from package_release import locked_packages, resolve_notices, supplemental_notices
 
 ROOT = Path(__file__).resolve().parents[1]
 

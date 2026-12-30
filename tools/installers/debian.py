@@ -31,6 +31,8 @@ def dependencies(root: Path, prefix: Path) -> str:
 
 def version(info: dict) -> str:
     """Sort development builds by commit time before the stable version."""
+    if not info["development"]:
+        return info["version"]
     stamp = info["commit_time"]
     if not isinstance(stamp, int) or stamp <= 0:
         raise ValueError("The Debian package needs a source commit timestamp")
@@ -40,7 +42,7 @@ def version(info: dict) -> str:
 def build(package: Path, base: Path, info: dict) -> Path:
     if subprocess.check_output(["dpkg", "--print-architecture"], encoding="utf-8").strip() != "amd64":
         raise ValueError("Build the Debian package on an amd64 host")
-    output = base.with_suffix(".deb")
+    output = base.with_name(base.name + ".deb")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         tree = root / "package"
@@ -52,6 +54,7 @@ def build(package: Path, base: Path, info: dict) -> Path:
                        check=True)
         size = sum((p.stat().st_size + 1023) // 1024 for p in prefix.rglob("*") if p.is_file())
         (tree / "DEBIAN").mkdir()
+        qualifier = " (development build)" if info["development"] else ""
         (tree / "DEBIAN/control").write_text(
             f"Package: {COMMAND}\nVersion: {version(info)}\n"
             "Section: graphics\nPriority: optional\nArchitecture: amd64\n"
@@ -59,7 +62,7 @@ def build(package: Path, base: Path, info: dict) -> Path:
             f"Installed-Size: {size}\nDepends: {dependencies(root, prefix)}\n"
             "Recommends: curl, fonts-liberation, xdg-desktop-portal\n"
             "Homepage: https://github.com/vulcandth/polished-map-ng\n"
-            "Description: Polished Map NG map and tileset editor (development build)\n"
+            f"Description: Polished Map NG map and tileset editor{qualifier}\n"
             " Includes the graphical editor, command-line tools, documentation and notices.\n",
             encoding="utf-8")
         subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "--build", tree, output],

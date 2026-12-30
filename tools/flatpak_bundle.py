@@ -1,16 +1,16 @@
-"""Build a local Flatpak from the verified Linux development package."""
+"""Build a Flatpak from a verified Linux package. Keep its release channel."""
 
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tarfile
 import tempfile
 
-from package_files import APP_ID, COMMAND, stage_linux, write_checksum
+from package_files import APP_ID, COMMAND, Build, stage_linux, write_checksum
 
 RUNTIME = "25.08"
-BRANCH = "development"
 
 
 def stage(package: Path, build: Path) -> None:
@@ -23,7 +23,7 @@ def stage(package: Path, build: Path) -> None:
 
 
 def bundle(output: Path) -> None:
-    archive, = output.glob("polished-map-ng-dev-*-linux-x64.tar.gz")
+    archive, = output.glob(f"{COMMAND}-*-linux-x64.tar.gz")
     expected = Path(f"{archive}.sha256").read_text(encoding="utf-8").split()[0]
     with archive.open("rb") as handle:
         if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
@@ -35,7 +35,12 @@ def bundle(output: Path) -> None:
             source.extractall(root, filter="data")
         build = root / "build"
         repo = root / "repo"
-        stage(root / COMMAND, build)
+        package = root / COMMAND
+        info = json.loads((package / "BUILD-INFO.json").read_text(encoding="utf-8"))
+        release = Build.from_info(info, "x86_64-unknown-linux-gnu")
+        if archive.name != release.stem + "-linux-x64.tar.gz":
+            raise ValueError("Linux archive name does not match the build")
+        stage(package, build)
         # Projects can refer to adjacent directories and assembly files. Access to a single
         # document cannot cover all these files.
         subprocess.run(["flatpak", "build-finish", f"--command={COMMAND}",
@@ -45,10 +50,10 @@ def bundle(output: Path) -> None:
                      "icons/hicolor/256x256/apps/" + APP_ID + ".png"]:
             if not (build / "export/share" / path).is_file():
                 raise ValueError(f"Missing Flatpak export: {path}")
-        subprocess.run(["flatpak", "build-export", repo, build, BRANCH], check=True)
+        subprocess.run(["flatpak", "build-export", repo, build, release.channel], check=True)
         subprocess.run(["flatpak", "build-bundle",
                         "--runtime-repo=https://flathub.org/repo/flathub.flatpakrepo",
-                        repo, result, APP_ID, BRANCH], check=True)
+                        repo, result, APP_ID, release.channel], check=True)
         subprocess.run(["ostree", f"--repo={root / 'check'}", "init", "--mode=archive-z2"], check=True)
         subprocess.run(["flatpak", "build-import-bundle", root / "check", result], check=True)
     write_checksum(result)

@@ -23,15 +23,17 @@ A test of one desktop does not give acceptance for another.
 A build result alone gives no evidence of native focus, file dialogs or desktop integration.
 
 For 1.0.0, use [#174](https://github.com/vulcandth/polished-map-ng/issues/174) for the package review and [#175](https://github.com/vulcandth/polished-map-ng/issues/175) for the artwork decision.
-The current workflow makes development builds.
-A Git tag alone does not change the development metadata.
+Select the release channel before you make the source archive.
+A Git tag alone does not change the channel.
 See [#176](https://github.com/vulcandth/polished-map-ng/issues/176) for publisher signatures and notarization.
 
-## Development packages
+## Package workflows
 
-The [development workflow](../.github/workflows/development.yml) runs on request.
+Start [Stable packages](../.github/workflows/release.yml) or [Development packages](../.github/workflows/development.yml) on the required revision.
+Both use the [same build steps](../.github/workflows/packages.yml).
+The workflows upload files to GitHub Actions. They do not create tags or publish releases.
 The source job runs the Python tests and creates the source archive.
-Each platform job verifies the source checksum before extraction.
+Each platform job verifies the source checksum, revision and channel.
 Cargo builds the binaries from the extracted source with `--offline --locked`.
 
 | Platform | Rust target | Packages |
@@ -41,9 +43,16 @@ Cargo builds the binaries from the extracted source with `--offline --locked`.
 | macOS on Intel | `x86_64-apple-darwin` | ZIP and DMG |
 | macOS on Apple Silicon | `aarch64-apple-darwin` | ZIP and DMG |
 
-`BUILD-INFO.json` records the source revision, time, toolchain, host, target, profile and signature status.
-A development package uses the `ng` profile and the prefix `polished-map-ng-dev-`.
-The next eight characters identify the source commit.
+`BUILD-INFO.json` identifies the source revision, time, version, channel, toolchain, host, target, profile and signature status.
+The profile is `ng` for both channels.
+
+| Channel | Example filename | Value of `development` | Update source |
+|---|---|---|---|
+| Stable | `polished-map-ng-1.0.0-windows-x64.zip` | `false` | [Latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) |
+| Development | `polished-map-ng-dev-12345678-windows-x64.zip` | `true` | Most recent published development build |
+
+The stable filename contains the version from the workspace.
+The development filename contains the first eight characters of the source commit.
 The checksum for each file has the suffix `.sha256`.
 
 ## Build the packages
@@ -52,13 +61,15 @@ The checksum for each file has the suffix `.sha256`.
 
 1. Use a clean Git checkout at the intended commit.
 2. Install the [build tools](../INSTALL.md#build-from-source) and Python 3.12.
-3. Run the tests and the package command from the repository root.
+3. For a stable release, compare the workspace version with the intended tag. For example, use `v1.0.0` for version `1.0.0`.
+4. Run the tests and the source command from the repository root.
 
 ```text
 python -m unittest discover -s tools -p "test_*.py"
-python tools/development_package.py source
+python tools/package_release.py source --channel stable
 ```
 
+For a development build, use `--channel development`. A Git checkout uses this channel by default.
 The script uses `git archive` and `cargo vendor`.
 It checks the dependency notices before it writes the source archive.
 The archive includes the locked registry sources and the patches for the native adapters.
@@ -66,23 +77,24 @@ The source command rejects an extracted source package.
 
 ### Binary archives and installers
 
-1. Compare the source archive checksum with the published checksum. Extract it into an empty folder.
-2. In the extracted folder, set `POLISHED_MAP_DEV_COMMIT` to the full commit in `BUILD-INFO.json` before the build.
-   The editor uses this variable to select the development channel.
-3. On macOS, set `MACOSX_DEPLOYMENT_TARGET` to `11.0` for the development target.
+1. Compare the source archive checksum with its checksum file. Extract it into an empty folder.
+2. Open a terminal in the extracted source folder.
+3. On macOS, set `MACOSX_DEPLOYMENT_TARGET` to `11.0`.
 4. Replace `TARGET` in each command with the target from the table.
 5. Install the target and the installer tools for your system.
 6. Build the packages.
 
 ```text
 rustup target add TARGET
-cargo build --release --offline --locked --target TARGET -p polished-map-gui -p polished-map-cli
-python tools/development_package.py binary --target TARGET --installer
+python tools/package_release.py binary --target TARGET --installer
 ```
 
 For the portable archive alone, run the command without `--installer`.
 The default output folder is `.scratch/dist`.
-An extracted source package supplies the commit and timestamp for the binary packages.
+The tool runs Cargo with the channel from the source archive.
+For a development build, the tool sets `POLISHED_MAP_DEV_COMMIT` to the source commit.
+For a stable build, it removes that variable from the build environment.
+The tool rejects a different channel or workspace version.
 For a modified distribution, use a new source commit and its matching archive.
 
 | System | Installer tools |
@@ -116,7 +128,8 @@ python3 tools/flatpak_bundle.py .scratch/dist
 ```
 
 The builder verifies the archive, creates the bundle and imports it into a new test repository.
-The application ID is `io.github.vulcandth.PolishedMapNG`. The branch is `development`.
+The application ID is `io.github.vulcandth.PolishedMapNG`.
+The branch is `stable` or `development`. It must match the Linux archive.
 Flathub supplies the Freedesktop 25.08 runtime.
 GitHub supplies the application bundle.
 
@@ -149,7 +162,9 @@ See [license checks](dependencies.md#continuous-license-checks) and [asset evide
 4. Examine the applicable [licenses](../LICENSE.md), [credits](../NOTICE.md), native patches and dependency records.
 5. Supply the complete source archive, all target packages and the matching checksums together.
 6. Record the tested systems, signature status and known limitations in the release notes.
-7. For a development build, select **Pre-release** on GitHub.
-8. Test the public download links. Examine the results of **Check for Updates**.
+7. For a stable release, tag the approved commit with `v` and the workspace version. Select **Latest** on GitHub.
+8. For a test release, select **Pre-release**. Use the `dev-` tag prefix only for development builds.
+9. Verify the draft before publication. Include the nine platform downloads, complete source and ten checksum files.
+10. After publication, test the public download links. Examine the results of **Check for Updates**.
 
 For the first stable release, also record the [announcement decision](https://github.com/vulcandth/polished-map-ng/issues/70).

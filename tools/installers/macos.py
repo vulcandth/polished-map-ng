@@ -34,7 +34,7 @@ def verify(package: Path, mounted: Path) -> None:
 
 
 def build(package: Path, base: Path, info: dict) -> Path:
-    output = base.with_suffix(".dmg")
+    output = base.with_name(base.name + ".dmg")
     with tempfile.TemporaryDirectory() as tmp:
         contents, mounted = Path(tmp) / "contents", Path(tmp) / "mounted"
         stage(package, contents)

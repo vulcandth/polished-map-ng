@@ -28,11 +28,26 @@ function Assert-EditorShortcut([string]$Link) {
 $extract = Join-Path $env:RUNNER_TEMP 'ng-portable'
 Expand-Archive -LiteralPath $zip -DestinationPath $extract
 $portable = Join-Path $extract 'polished-map-ng'
+$info = Get-Content -LiteralPath (Join-Path $portable 'BUILD-INFO.json') -Raw -Encoding utf8 | ConvertFrom-Json
+$version = $info.version
+$displayVersion = $version
+if ($info.development) {
+    $version += '-dev'
+    $displayVersion = "${version}-$($info.commit.Substring(0, 8))"
+}
+$editor = (Get-Item -LiteralPath (Join-Path $portable 'polished-map-ng.exe')).VersionInfo
+if ($editor.ProductVersion -cne $version -or $editor.FileVersion -cne $version -or
+    $editor.IsPreRelease -ne $info.development) {
+    throw 'The Windows executable version or prerelease flag differs from BUILD-INFO.json'
+}
 $sentinel = Join-Path $folder 'user-file.txt'
 Invoke-InstallerTestStep $setup
 Assert-EditorShortcut $shortcut
 if (Test-Path -LiteralPath $desktop) { throw 'Desktop shortcut should be opt-in' }
 if (-not (Test-Path -LiteralPath $registration)) { throw 'Missing per-user uninstaller' }
+if ((Get-ItemPropertyValue -LiteralPath $registration -Name DisplayVersion) -cne $displayVersion) {
+    throw 'The installed version differs from BUILD-INFO.json'
+}
 Set-Content -LiteralPath $sentinel -Value 'preserve me' -Encoding utf8
 Invoke-InstallerTestStep $setup '/TASKS=desktopicon'
 Assert-EditorShortcut $desktop
