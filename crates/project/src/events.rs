@@ -255,7 +255,7 @@ impl EventScript {
                 let b = &tail[..end];
                 let suffix = (end < tail.len()).then(|| tail[end..].to_owned());
                 let hex_coordinates = a.trim().starts_with('$') || b.trim().starts_with('$');
-                let (a, b) = (coordinate(a)?, coordinate(b)?);
+                let (a, b) = (coordinate(kind, a)?, coordinate(kind, b)?);
                 let (x, y) = if kind.y_first() { (b, a) } else { (a, b) };
                 Ok(EventDefinition {
                     kind,
@@ -322,7 +322,7 @@ impl EventScript {
     }
 }
 
-fn coordinate(token: &str) -> Result<i16, String> {
+fn coordinate(kind: EventKind, token: &str) -> Result<i16, String> {
     let token = token.trim();
     let (base, digits) = if let Some(s) = token.strip_prefix('$') {
         (16, s)
@@ -336,13 +336,14 @@ fn coordinate(token: &str) -> Result<i16, String> {
     if !(i64::from(i32::MIN)..=i64::from(u32::MAX)).contains(&number) {
         return Err("coordinate literal exceeds 32 bits".into());
     }
-    // The C++ code narrows strtol to int. Its signed remainder can be negative.
-    let number = (number as i32)
-        .checked_add(6)
-        .ok_or("coordinate overflow")?
-        % 256
-        - 6;
-    if !(-6..=249).contains(&number) {
+    // Retain signed object positions such as −7 in Olivine City. They have no editable marker.
+    let literal = number as i32;
+    if kind.accepts_source_coordinate(literal) {
+        return Ok(literal as i16);
+    }
+    // Keep the original signed remainder for the other literals.
+    let number = literal.checked_add(6).ok_or("coordinate overflow")? % 256 - 6;
+    if !Events::EDIT_COORDINATES.contains(&number) {
         return Err("coordinate wraps outside -6..=249".into());
     }
     Ok(number as i16)

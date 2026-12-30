@@ -375,6 +375,9 @@ where
     {
         for event in events.entries() {
             let definition = event.definition();
+            if !definition.has_editable_position() {
+                continue;
+            }
             let x = i32::from(definition.x) * 16;
             let y = i32::from(definition.y) * 16;
             // A glyph for an event outside the map can extend into it. Clip the pixels at the

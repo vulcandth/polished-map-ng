@@ -246,9 +246,14 @@ The parser rejects unsupported coordinate expressions.
 It reads a negative value such as `$fffffffa` as −6 on all platforms.
 
 Event changes keep the coordinate sequence and number formats in the file.
-A resize moves loaded events with the map.
+A resize moves events in the editable range with the map.
 The editor does not change project constants.
 The CLI has one command to resize the map and another to move events.
+
+The `object_event` macro can use a signed byte to put an NPC outside the six-cell margin.
+For example, [Olivine City](https://github.com/Rangi42/polishedcrystal/blob/cc0884a9ead5f7fc5a8ebb0f822b78097698342a/maps/OlivineCity.asm#L56) puts one NPC at (−7, 30).
+The editor keeps that line in source order and omits its marker.
+A resize does not change the line.
 
 During a drag, the editor rounds each coordinate down to the cell index.
 For example, with a 16-point cell, −16 gives index −1 and −17 gives index −2.
@@ -333,14 +338,16 @@ Undo after Save compares the result with the saved dimensions and bytes.
 A dialog without a change must keep the previous state.
 The [tilemap tests](../crates/core/src/tilemap.rs) test the two axes, missing blocks, maximum dimensions and byte order.
 
-The interface uses different colors for panels and fields.
+The [interface styles](../crates/gui/src/editor/interface/appearance.rs) have light and dark colors.
+In High Contrast, an outline identifies each field on a panel of the same color.
 The [image comparisons](../crates/gui/src/editor/snapshot.rs) include Light and Dark.
 The panel colors do not change project RGB data.
 
-| Theme | Panel | Field |
-|---|---|---|
-| Light | `#F0F0F0` | `#FAFAFA` |
-| Dark | `#232323` | `#16161D` |
+| Theme Style | Light panel | Light field | Dark panel | Dark field |
+|---|---|---|---|---|
+| Standard | `#F0F0F0` | `#FAFAFA` | `#232323` | `#16161D` |
+| Cool | `#EAF1F8` | `#FCFDFF` | `#1D2531` | `#121921` |
+| High Contrast | `#FFFFFF` | `#FFFFFF` | `#000000` | `#000000` |
 
 The [update tests](../crates/gui/src/editor/updates.rs) check the channel, processor type, response format, checksum and destination.
 The [package tests](../tools/test_package_release.py) check the archive contents and path lengths.

@@ -7,7 +7,24 @@ use super::*;
 
 pub(in crate::editor) fn drag_coordinate(position: f32, cell: f32, dimension: u8) -> i16 {
     let coordinate = (position / cell).floor() as i32;
-    coordinate.clamp(-6, i32::from(Events::drag_max(dimension))) as i16
+    coordinate.clamp(
+        *Events::EDIT_COORDINATES.start(),
+        i32::from(Events::drag_max(dimension)),
+    ) as i16
+}
+
+/// Skip objects outside the editable range in the active map and in connected maps.
+pub(in crate::editor) fn marker_cell(
+    d: &EventDefinition,
+    origin: egui::Pos2,
+    cell: f32,
+) -> Option<Rect> {
+    d.has_editable_position().then(|| {
+        Rect::from_min_size(
+            origin + Vec2::new(f32::from(d.x), f32::from(d.y)) * cell,
+            Vec2::splat(cell),
+        )
+    })
 }
 
 fn enlarged_cell(cell: f32) -> bool {
@@ -133,18 +150,12 @@ pub(in crate::editor) fn canvas_events(
         return None;
     }
     let model = doc.script().events();
-    let rect = |d: &EventDefinition| {
-        Rect::from_min_size(
-            origin + Vec2::new(f32::from(d.x) * cell, f32::from(d.y) * cell),
-            Vec2::splat(cell),
-        )
-    };
     let images: Vec<_> = model
         .entries()
         .iter()
         .map(|event| {
             let d = event.definition();
-            let area = rect(d);
+            let area = marker_cell(d, origin, cell)?;
             if ui.is_rect_visible(Rect::from_min_size(area.min, area.size() * 2.)) {
                 sprites.image(ui.ctx(), d)
             } else {
@@ -153,7 +164,9 @@ pub(in crate::editor) fn canvas_events(
         })
         .collect();
     let bounds = |i: usize| {
-        let area = rect(model.entries()[i].definition());
+        let Some(area) = marker_cell(model.entries()[i].definition(), origin, cell) else {
+            return Rect::NOTHING;
+        };
         images[i].map_or(area, |image| image.rect(area))
     };
     let hit = |pos| (0..images.len()).rev().find(|&i| bounds(i).contains(pos));

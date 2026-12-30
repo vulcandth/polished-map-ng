@@ -270,10 +270,9 @@ impl Neighbor {
             let cell = size / 2.;
             for event in events.script().events().entries() {
                 let d = event.definition();
-                let area = Rect::from_min_size(
-                    origin + Vec2::new(f32::from(d.x), f32::from(d.y)) * cell,
-                    Vec2::splat(cell),
-                );
+                let Some(area) = event_workflows::marker_cell(d, origin, cell) else {
+                    continue;
+                };
                 if clip.intersects(Rect::from_min_size(area.min, area.size() * 2.)) {
                     let image = scene.sprites.image(ui.ctx(), d);
                     event_workflows::draw_marker(

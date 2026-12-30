@@ -76,7 +76,7 @@ In the mouse instructions below, use Command for Ctrl and Option for Alt on macO
 
 **Tools → Resize Map** has nine anchors.
 The editor fills new cells with block 0.
-It moves the loaded events by two event cells for each block of movement.
+It moves editable events by two event cells for each block of movement.
 Event coordinates stay within their permitted limits.
 Also update the dimension constants and any dimensions in the filename.
 
@@ -330,7 +330,10 @@ Select **View → Show Events** or use Events mode.
 Select **View → NPC Sprites**.
 The editor shows one frame for each supported object.
 It shows the usual marker for an unknown movement or a missing image.
+An object with a source coordinate below −6 has no marker.
+A resize keeps its original position.
 
+To edit an object, select **Mode → Events**.
 To move a large sprite, drag any of its cells.
 At an overlap, the last event has priority.
 To edit the event, right-click the sprite.
@@ -351,20 +354,28 @@ On the active map, Shift+click still fills blocks or follows a warp.
 
 ### Preview palette swaps
 
-If the map has a static palette swap list, select **View → Palette Swaps**.
-Select Morn, Day, Nite or Custom (evening).
-To use the overcast tables, select **View → Overcast**.
+An attributed map can have a static palette swap list.
+For these maps, the editor enables the preview by default.
+Use **View → Palette Swaps** to show or hide the effects.
+
+Under **View → Palettes**, select **Morn**, **Day**, **Night** or **Custom** (evening).
+**Dark** and **Indoor** have no outdoor swaps.
+If the project has overcast tables, select **View → Overcast** to use them.
 
 The overview shows each 16 × 16 pixel cell with the colors for that position.
 To simulate one player position, select Events mode and **View → Game Boy Screen**.
 Move the pointer over the map.
 The last cell sets the colors for the whole map.
-Print and Copy use the same colors.
+For example, open Goldenrod City in [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/cc0884a9ead5f7fc5a8ebb0f822b78097698342a).
+Move from cell (21, 7) to cell (22, 7).
+Compare the museum roof colors at these two positions.
+
+Print and Copy use the same colors as the preview.
 The preview does not change the palette editor, the block sheet or the map script.
 
 The editor reads one unconditional `usepaletteswap` list in a `MAPCALLBACK_CMDQUEUE` callback.
 The list can have up to eight `paletteswap` entries and ends with `db -1`.
-Each entry specifies X limits, Y limits, a background slot, an outside color and an inside color.
+Each entry specifies X limits, Y limits, a background slot, an outside palette and an inside palette.
 Use decimal or `$` hexadecimal coordinates.
 The lower limits are inclusive. The upper limits are exclusive.
 

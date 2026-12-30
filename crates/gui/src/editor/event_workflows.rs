@@ -7,7 +7,7 @@ mod dialog;
 pub(super) use canvas::drag_coordinate;
 #[cfg(all(test, feature = "visual-tests"))]
 pub(super) use canvas::draw_warp_label;
-pub(super) use canvas::{canvas_events, draw_event_cursor, draw_marker};
+pub(super) use canvas::{canvas_events, draw_event_cursor, draw_marker, marker_cell};
 #[cfg(test)]
 pub(super) use dialog::measured_field_lines;
 

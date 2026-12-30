@@ -135,8 +135,12 @@ The saved window dimensions have priority over the initial size.
 The menu uses 21 points in the editor. A native menu makes this space available to the editor.
 The toolbar and status bar each use 26 points.
 
-The map uses 32, 64, 96 or 128 points per block.
+At 100% interface scale, the map uses 32, 64, 96 or 128 points per block.
+The editor divides this size by the interface scale factor before display.
+Thus, a change to Interface Scale keeps the same map magnification on the same monitor.
+
 The sidebar has four columns with a maximum of 64 points per block.
+The sidebar and controls use the selected interface scale.
 The same layout supplies the image and input bounds on either side.
 Each scroll area supplies its step size to the shared scrollbar.
 Each dropdown has one scroll area.

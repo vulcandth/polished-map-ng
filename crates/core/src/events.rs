@@ -125,6 +125,13 @@ impl EventKind {
         Self::TreebaseRightEvent1,
         Self::TreebaseRightEvent2,
     ];
+    /// Return true for an editable coordinate or a signed object position outside the margin.
+    /// Some scripts place an NPC outside the map until a later command moves it.
+    pub fn accepts_source_coordinate(self, value: i32) -> bool {
+        Events::EDIT_COORDINATES.contains(&value)
+            || (self == Self::ObjectEvent && i8::try_from(value).is_ok())
+    }
+
     /// Assembly macro spelling for this event kind.
     pub fn macro_name(self) -> &'static str {
         match self {
@@ -218,9 +225,9 @@ impl EventKind {
 pub struct EventDefinition {
     /// Assembly macro kind.
     pub kind: EventKind,
-    /// Horizontal coordinate in 16-pixel event cells, -6..=249.
+    /// Horizontal source coordinate in 16-pixel cells. See [`Self::has_editable_position`].
     pub x: i16,
-    /// Vertical coordinate in 16-pixel event cells, -6..=249.
+    /// Vertical source coordinate in 16-pixel cells.
     pub y: i16,
     /// Serialize coordinates as hexadecimal instead of decimal.
     pub hex_coordinates: bool,
@@ -230,6 +237,14 @@ pub struct EventDefinition {
     pub suffix: Option<String>,
     /// One-based source line number.
     pub line: usize,
+}
+
+impl EventDefinition {
+    /// Return false for an object outside the editable range.
+    /// Keep its original coordinates and source text during a map resize.
+    pub fn has_editable_position(&self) -> bool {
+        coordinates(self.x, self.y).is_ok()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -394,7 +409,10 @@ pub enum EventError {
 }
 
 fn coordinates(x: i16, y: i16) -> Result<(), EventError> {
-    if (-6..=249).contains(&x) && (-6..=249).contains(&y) {
+    if [x, y]
+        .into_iter()
+        .all(|n| Events::EDIT_COORDINATES.contains(&i32::from(n)))
+    {
         Ok(())
     } else {
         Err(EventError::Coordinate)
@@ -405,7 +423,12 @@ fn text_valid(s: &str) -> bool {
 }
 
 fn validate_definition(d: &EventDefinition) -> Result<(), EventError> {
-    coordinates(d.x, d.y)?;
+    if ![d.x, d.y]
+        .into_iter()
+        .all(|n| d.kind.accepts_source_coordinate(i32::from(n)))
+    {
+        return Err(EventError::Coordinate);
+    }
     if d.line == 0
         || d.kind.has_prefix() != d.prefix.is_some()
         || d.prefix.as_ref().is_some_and(|p| {
@@ -443,11 +466,14 @@ pub struct Events {
     modified: bool,
 }
 impl Events {
+    /// Allowed coordinate range for edits, in 16-pixel cells. The map margin has six cells.
+    pub const EDIT_COORDINATES: std::ops::RangeInclusive<i32> = -6..=249;
+
     /// Validate source definitions and assign warp IDs in input order.
     ///
     /// # Errors
-    /// Rejects coordinates outside -6..=249, zero line numbers, mismatched
-    /// prefix fields, malformed suffixes, or invalid warp arguments.
+    /// Reject invalid source coordinates, zero line numbers, incorrect prefix fields,
+    /// malformed suffixes and invalid warp arguments.
     pub fn new(definitions: Vec<EventDefinition>) -> Result<Self, EventError> {
         let mut warp_id = 0;
         let mut entries = Vec::with_capacity(definitions.len());
@@ -496,7 +522,7 @@ impl Events {
     }
     /// Apply the original drag limits. Event Options uses the full coordinate range.
     pub fn drag_max(block_dimension: u8) -> i16 {
-        (i16::from(block_dimension) * 2 + 5).min(249)
+        (i16::from(block_dimension) * 2 + 5).min(*Self::EDIT_COORDINATES.end() as i16)
     }
     /// Apply a batch to a draft. Keep the result only if all commands succeed.
     ///
@@ -511,6 +537,7 @@ impl Events {
         Ok(())
     }
     /// Apply one edit. A translation limits coordinates to −6 through 249.
+    /// A translation skips objects outside this range. An explicit move can place them on the map.
     ///
     /// Field edits replace line feeds with spaces and adjust separators. `None` keeps the
     /// original field. Successful edits mark the source lines for replacement. A zero
@@ -567,10 +594,17 @@ impl Events {
                 if *block_dx == 0 && *block_dy == 0 {
                     return Ok(());
                 }
+                let (min, max) = Self::EDIT_COORDINATES.into_inner();
+                let shift = |value: i16, blocks: i16| {
+                    (i32::from(value) + i32::from(blocks) * 2).clamp(min, max) as i16
+                };
                 for event in &mut self.entries {
                     let d = &mut event.definition;
-                    d.x = (i32::from(d.x) + i32::from(*block_dx) * 2).clamp(-6, 249) as i16;
-                    d.y = (i32::from(d.y) + i32::from(*block_dy) * 2).clamp(-6, 249) as i16;
+                    if !d.has_editable_position() {
+                        continue;
+                    }
+                    d.x = shift(d.x, *block_dx);
+                    d.y = shift(d.y, *block_dy);
                     event.rewritten = true;
                     self.modified = true;
                 }

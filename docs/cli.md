@@ -230,7 +230,11 @@ polished-map edit-events Town.asm --commands events.json --apply --expected-hash
 
 Inspection gives source lines, macro types, warp IDs and destinations.
 Event indices start at 0. Warp IDs start at 1.
-Coordinates use 16-pixel cells and a range of −6 to 249.
+Edits use 16-pixel cells and a range of −6 to 249.
+An `object_event` can have a signed source coordinate from −128 to −7.
+Inspection includes these objects.
+Translation keeps their original lines.
+To put an object on the map, use `move` with both coordinates in the edit range.
 The parser accepts decimal, `$` hexadecimal and `%` binary literals for supported coordinates.
 
 `edit` can change existing `prefix` and `suffix` fields.

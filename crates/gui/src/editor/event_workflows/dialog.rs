@@ -142,7 +142,8 @@ impl Editor {
                     font.clone(),
                     ui.visuals().text_color(),
                 );
-                let mut spinner = numeric_input::IntegerInput::new(&mut *value, -6..=249);
+                let mut spinner =
+                    numeric_input::IntegerInput::new(&mut *value, Events::EDIT_COORDINATES);
                 if form.definition.hex_coordinates {
                     spinner = spinner.hex();
                 }

@@ -43,6 +43,73 @@ fn all_macros_coordinate_orders_prefixes_and_warp_numbering() {
 }
 
 #[test]
+fn signed_objects_outside_the_margin_keep_their_source_during_other_edits_and_resize() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Olivine.asm");
+    let hidden = "\tobject_event -7, 30, SPRITE_TEST, WAIT ; keep\r\n";
+    let source =
+        format!("{hidden}\tobject_event  2,  3, SPRITE_TEST, WALK\n\twarp_event 1, 1, MAP, 1\n");
+    fs::write(&path, &source).unwrap();
+    let mut doc = EventDocument::open(&path).unwrap();
+    let entries = doc.script().events().entries();
+    let first = entries[0].definition();
+    assert_eq!((first.x, first.y), (-7, 30));
+    assert!(!first.has_editable_position());
+    assert!(entries[1].definition().has_editable_position());
+    assert_eq!(entries[2].warp_id(), Some(1));
+    assert!(
+        doc.apply(&[EventCommand::Move {
+            index: 1,
+            x: -7,
+            y: 2
+        }])
+        .is_err()
+    );
+    assert_eq!(doc.script().render(), source);
+    doc.apply(&[EventCommand::Translate {
+        block_dx: 1,
+        block_dy: 2,
+    }])
+    .unwrap();
+    doc.save().unwrap();
+    assert!(fs::read(&path).unwrap().starts_with(hidden.as_bytes()));
+
+    let mut doc = EventDocument::open(&path).unwrap();
+    let entries = doc.script().events().entries();
+    let second = entries[1].definition();
+    assert_eq!((second.x, second.y), (4, 7));
+    assert_eq!(entries[2].warp_id(), Some(1));
+    doc.apply(&[EventCommand::Move {
+        index: 0,
+        x: 0,
+        y: 0,
+    }])
+    .unwrap();
+    doc.save().unwrap();
+    let doc = EventDocument::open(&path).unwrap();
+    let first = doc.script().events().entries()[0].definition();
+    assert_eq!((first.x, first.y), (0, 0));
+    assert!(first.has_editable_position());
+}
+
+#[test]
+fn signed_objects_have_a_byte_limit_and_translation_alone_does_not_change_them() {
+    let source = "\tobject_event 14, -128, SPRITE_TEST, WAIT\n";
+    let mut script = EventScript::parse(source).unwrap();
+    script
+        .apply(&[EventCommand::Translate {
+            block_dx: 1,
+            block_dy: 2,
+        }])
+        .unwrap();
+    assert!(!script.events().is_modified());
+    assert_eq!(script.render(), source);
+    assert!(EventScript::parse(&source.replace("-128", "-129")).is_err());
+    assert!(EventScript::parse(&source.replace("object_event", "bg_event")).is_err());
+    assert!(EventScript::parse(&source.replace("object_event", "pokemon_event")).is_err());
+}
+
+#[test]
 fn edits_preserve_unowned_assembly_and_batch_failure_is_atomic() {
     let source = "; mixed endings\r\nLabel:\n  person_event SPRITE_RED, $ff, 3, FLAGS ; keep\r\n\tdb 4\n\twarp_event 4,5, LOCAL_MAP,1";
     let mut script = EventScript::parse(source).unwrap();

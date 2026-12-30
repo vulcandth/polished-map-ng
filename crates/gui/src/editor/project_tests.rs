@@ -1500,14 +1500,41 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
 fn real_swap_preview_matches_print_and_keeps_source_data() {
     let mut h = editor();
     let root = PathBuf::from(std::env::var_os("POLISHED_CRYSTAL_SWAPS").unwrap());
-    for name in ["GoldenrodCity", "FuchsiaCity"] {
-        let map = root.join(format!("maps/{name}.ablk"));
-        let script = map.with_extension("asm");
+    let mut scripts = fs::read_dir(root.join("maps"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "asm"))
+        .filter(|path| fs::read_to_string(path).unwrap().contains("usepaletteswap"))
+        .collect::<Vec<_>>();
+    scripts.sort();
+    assert_eq!(scripts.len(), 22);
+    for script in scripts {
+        let name = script.file_stem().unwrap().to_str().unwrap();
+        let map = script.with_extension("ablk");
         let original = fs::read(&script).unwrap();
         h.state_mut().preferred_palette = Some(PaletteSet::Day);
         open(&mut h, &map, Storage::BlockOccurrences);
         let e = h.state_mut();
         let loaded = e.loaded.as_ref().unwrap();
+        let events = loaded.events.as_ref().expect("expected the map script");
+        if name == "OlivineCity" {
+            let entries = events.script().events().entries();
+            let objects = entries
+                .iter()
+                .map(|event| event.definition())
+                .filter(|d| d.kind == polished_map_core::EventKind::ObjectEvent);
+            let mut visible = 0;
+            let mut hidden = Vec::new();
+            for d in objects {
+                if event_workflows::marker_cell(d, egui::Pos2::ZERO, 16.).is_some() {
+                    visible += 1;
+                } else {
+                    hidden.push((d.x, d.y));
+                }
+            }
+            assert!(visible > 0);
+            assert_eq!(hidden, [(-7, 30)]);
+        }
         let swaps = loaded
             .layers
             .swaps
@@ -1534,7 +1561,9 @@ fn real_swap_preview_matches_print_and_keeps_source_data() {
         e.layers.options.swaps = true;
         e.layers.options.overcast = false;
         let day = print(e);
-        assert!(day != neutral, "{name}: swaps had no effect");
+        // The bridge and radio tower tiles that use these colors are on the connected maps.
+        let adjacent_only = matches!(name, "CeruleanCity" | "Route10South");
+        assert_eq!(day == neutral, adjacent_only, "{name}");
         e.layers.options.overcast = true;
         let loaded = e.loaded.as_ref().unwrap();
         let mut graphics = loaded.graphics.clone();
@@ -1544,17 +1573,27 @@ fn real_swap_preview_matches_print_and_keeps_source_data() {
         g.set_preview(e.layers.preview(loaded));
         let cloudy = graphics.render_map(loaded.document.map()).unwrap();
         let cloudy = egui::ColorImage::from_rgb(neutral.size, &cloudy.pixels);
-        assert!(cloudy != day);
-        assert!(cloudy == print(e));
+        assert!(cloudy != day, "{name}: missing overcast colors");
+        assert!(cloudy == print(e), "{name}: preview and Print differ");
         e.layers.options.overcast = false;
         let follow = |e: &mut Editor, pos: Option<Vec2>| {
             let map = e.loaded.as_ref().unwrap().document.map();
             e.layers.track_player(true, pos, 32., map);
             print(e)
         };
-        let inside = follow(e, Some(Vec2::new(22. * 16., 7. * 16.)));
-        assert!(inside == follow(e, None));
-        assert!(inside != follow(e, Some(Vec2::new(39. * 16., 7. * 16.))));
+        let boundary = match name {
+            "GoldenrodCity" => Some((22., 39., 7.)),
+            "FuchsiaCity" => Some((9., 31., 0.)),
+            _ => None,
+        };
+        if let Some((left, right, y)) = boundary {
+            let cell = |x: f32| Some(Vec2::new(x * 16., y * 16.));
+            let outside = follow(e, cell(left - 1.));
+            let inside = follow(e, cell(left));
+            assert!(outside != inside);
+            assert!(inside == follow(e, None));
+            assert!(inside != follow(e, cell(right)));
+        }
         assert_eq!(e.palette_document().color_snapshot(), colors);
         assert_eq!(fs::read(script).unwrap(), original);
     }
