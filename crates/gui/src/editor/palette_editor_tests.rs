@@ -624,6 +624,29 @@ fn graphical_picker_preserves_exact_rgb_until_commit_and_history_is_atomic() {
 }
 
 #[test]
+fn graphical_picker_cancel_key_only_discards_the_active_draft() {
+    for (os, mods, key) in crate::editor::dialog_host::CANCEL_KEYS {
+        let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
+        let original = h.state().palette_document().color_snapshot();
+        open(&mut h);
+        hex(&mut h, "037FF9");
+        h.ctx.set_os(os);
+        h.get_by_label("Color preview").click();
+        h.run();
+        h.get_by_label("Red (0–255)").set_value_accesskit(182.);
+        h.run();
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(h.get_by_label("Color preview").is_focused());
+        assert_eq!(color(&h, 0, 0), [3, 127, 249]);
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(h.state().palette_form.is_none());
+        assert_eq!(h.state().palette_document().color_snapshot(), original);
+    }
+}
+
+#[test]
 fn graphical_picker_pointer_keyboard_restore_and_outer_cancel() {
     let (_dir, mut h) = super::tileset_editor_tests::fixture(false, false);
     let original = h.state().palette_document().color_snapshot();

@@ -147,15 +147,7 @@ fn rendered_map_options_match_measured_client_at_both_platform_metrics_and_scale
 
 #[test]
 fn map_options_cancel_key_dismisses_the_popup_before_the_form() {
-    use egui::{Key, Modifiers, os::OperatingSystem};
-    for (os, mods, key) in [
-        (OperatingSystem::Nix, Modifiers::NONE, Key::Escape),
-        (
-            OperatingSystem::Mac,
-            crate::editor::pointer::MAC_COMMAND,
-            Key::Period,
-        ),
-    ] {
+    for (os, mods, key) in crate::editor::dialog_host::CANCEL_KEYS {
         let (dir, mut h) = tileset_editor_tests::fixture(false, false);
         h.ctx.set_os(os);
         h.state_mut().prepare_new_in(dir.path().to_owned());
@@ -227,22 +219,28 @@ fn map_options_enter_accepts_once_and_stale_project_choices_cannot_submit() {
 }
 
 #[test]
-fn map_options_escape_cancels_while_a_dimension_field_is_being_edited() {
-    let (dir, mut h) = tileset_editor_tests::fixture(false, false);
-    let old = h
-        .state()
-        .loaded
-        .as_ref()
-        .unwrap()
-        .document
-        .path()
-        .to_owned();
-    h.state_mut().prepare_new_in(dir.path().to_owned());
-    h.run();
-    h.get_by_label("Width").click();
-    h.run();
-    h.key_press(egui::Key::Escape);
-    h.run();
-    assert!(h.state().open_form.is_none());
-    assert_eq!(h.state().loaded.as_ref().unwrap().document.path(), old);
+fn map_options_cancel_key_discards_in_progress_dimension_text() {
+    for (os, mods, key) in crate::editor::dialog_host::CANCEL_KEYS {
+        let (dir, mut h) = tileset_editor_tests::fixture(false, false);
+        h.ctx.set_os(os);
+        let old = h
+            .state()
+            .loaded
+            .as_ref()
+            .unwrap()
+            .document
+            .path()
+            .to_owned();
+        h.state_mut().prepare_new_in(dir.path().to_owned());
+        h.run();
+        h.get_by_label("Width").click();
+        h.run();
+        h.get_by_label("Width").type_text("3");
+        h.run();
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(h.state().open_form.is_none());
+        assert!(h.state().loading.is_none());
+        assert_eq!(h.state().loaded.as_ref().unwrap().document.path(), old);
+    }
 }

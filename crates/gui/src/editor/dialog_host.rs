@@ -460,4 +460,18 @@ pub(super) fn heading(ui: &mut egui::Ui, title: &str) {
 }
 
 #[cfg(test)]
+pub(super) const CANCEL_KEYS: [(egui::os::OperatingSystem, egui::Modifiers, egui::Key); 2] = [
+    (
+        egui::os::OperatingSystem::Nix,
+        egui::Modifiers::NONE,
+        egui::Key::Escape,
+    ),
+    (
+        egui::os::OperatingSystem::Mac,
+        super::pointer::MAC_COMMAND,
+        egui::Key::Period,
+    ),
+];
+
+#[cfg(test)]
 mod tests;

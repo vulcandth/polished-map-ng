@@ -170,6 +170,27 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
 }
 
 #[test]
+fn print_cancel_key_never_exports_or_copies() {
+    use egui::{Key, Modifiers, os::OperatingSystem};
+    for (os, mods, key) in crate::editor::dialog_host::CANCEL_KEYS {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        open(&mut h);
+        h.ctx.set_os(os);
+        h.get_by_label("Copy").focus();
+        h.run();
+        if os != OperatingSystem::Mac {
+            h.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::Period);
+            h.run();
+            assert!(h.state().print_form.is_some());
+        }
+        h.key_press_modifiers(mods, key);
+        h.run();
+        assert!(h.state().print_form.is_none() && h.state().print_request.is_none());
+        assert!(h.state().error.is_none() && !h.state().is_modified());
+    }
+}
+
+#[test]
 fn focused_print_actions_take_priority_over_default_export() {
     for action in ["Copy", "Cancel"] {
         let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
