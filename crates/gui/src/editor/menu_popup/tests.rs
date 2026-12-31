@@ -900,7 +900,7 @@ fn scrollable_menu_keeps_pointer_commands_and_adjacent_menus_available() {
         h.run();
         #[cfg(feature = "visual-tests")]
         if dpi == 1.0 {
-            h.snapshot("short-menu-scrolled");
+            snapshot::check(&mut h, "short-menu-scrolled").unwrap();
         }
         h.get_by_label("Dark Theme").click();
         h.run();
