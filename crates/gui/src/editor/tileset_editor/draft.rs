@@ -2,7 +2,7 @@
 //! `Roof_Window` in the reference sources. LGPL-3.0-only.
 use polished_map_core::{
     Palette, TileCommand, TileSnapshot,
-    attributed::{BankOrder, RawTileCommand, RawTileSnapshot, TileReference},
+    attributed::{BankOrder, RawTileCommand, RawTileSnapshot},
     tile_palette,
 };
 use polished_map_project::{ClassicTilesetDocument, attributed};
@@ -122,11 +122,7 @@ impl Draft {
             Self::Classic {
                 document,
                 roof: false,
-            } => {
-                document.allow_256()
-                    || id < 0x60
-                    || (!document.monochrome() && (0x80..0xe0).contains(&id))
-            }
+            } => document.tile_enabled(id),
             _ => true,
         }
     }
@@ -146,15 +142,21 @@ impl Draft {
     }
     pub fn label(&self, id: u16, roof: bool) -> String {
         let id = id + if roof { 0x0a } else { 0 };
-        if self.is_attributed() {
-            let order = match self {
-                Self::AttributedTiles { order, .. } => *order,
-                _ => BankOrder::default(),
-            };
-            let t = TileReference::from_index(id, order).expect("visible tile ID");
-            format!("${}:{:02X}", u8::from(t.bank1()), t.offset())
-        } else {
-            format!("${id:02X}")
+        let order = match self {
+            Self::AttributedTiles { order, .. } => Some(*order),
+            Self::AttributedRoof(_) => Some(BankOrder::default()),
+            Self::Classic { .. } => None,
+        };
+        crate::editor::usage::tile_label(id, order)
+    }
+    pub fn duplicate_tiles(&self) -> Vec<Option<u16>> {
+        match self {
+            Self::AttributedTiles { document, .. } => document.model().duplicate_tiles(|_| true),
+            Self::Classic {
+                document,
+                roof: false,
+            } => document.duplicate_tiles(|_| true),
+            _ => Vec::new(),
         }
     }
     pub fn attribute(&self, id: u16) -> Option<u8> {

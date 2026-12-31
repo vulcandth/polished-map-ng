@@ -26,7 +26,9 @@ Open a `.blk` or `.ablk` map from your project. Use the menus, toolbar and **Hel
 |---|---|---|---|---|
 | Click or drag | Place blocks | Drag an event | Place tiles | Paint pixels |
 | Middle drag | Scroll the map | Scroll the map | Scroll the tile sheet | Scroll the tile sheet |
+| Ctrl+scroll | Zoom the map | Zoom the map | | |
 | Right-click | Select a block | Edit an event | Select a tile | Select a hue |
+| Shift+right-click | Select and edit a block | | | |
 | Double-click | | Open the event script | | |
 | Ctrl+click | Replace blocks | | Place 2x2 | Replace a hue |
 | Shift+click | Flood fill | Follow a warp | Place 2/2 | Flood fill |
@@ -37,7 +39,7 @@ Open a `.blk` or `.ablk` map from your project. Use the menus, toolbar and **Hel
 | Ctrl+Alt+Shift+click | | | Place 4-4-4-4 | |
 
 On macOS, use Command for Ctrl and Option for Alt in this table.
-To edit a block, right-click it in the sidebar or Shift+right-click it on the map.
+To edit a block from the sidebar, right-click it.
 The [editing guide](docs/usage.md#edit-block) explains the tile patterns.
 See also the [keyboard shortcuts](docs/menus.md) and the [experimental command line](docs/cli.md).
 

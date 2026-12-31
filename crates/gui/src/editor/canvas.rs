@@ -5,10 +5,20 @@ use block_hotkeys::BlockInput;
 use pointer::{Input, PaintAction};
 
 impl Editor {
+    pub(super) fn canvas_content(&self, size: f32) -> Vec2 {
+        self.loaded.as_ref().map_or(Vec2::ZERO, |loaded| {
+            let map = loaded.document.map();
+            (Vec2::new(f32::from(map.width()), f32::from(map.height()))
+                + Vec2::splat(2.0 * geometry::MAP_MARGIN))
+                * size
+        })
+    }
+
     pub(super) fn canvas(
         &mut self,
         ui: &mut egui::Ui,
         layout: &geometry::Layout,
+        wheel_offset: Option<Vec2>,
         blocks: &map_buttons::BlockStyle,
         mut input: Vec<BlockInput>,
     ) {
@@ -21,12 +31,7 @@ impl Editor {
             self.stroke.clear();
             self.event_ui.drag = None;
         }
-        let content = self.loaded.as_ref().map_or(Vec2::ZERO, |loaded| {
-            let map = loaded.document.map();
-            (Vec2::new(f32::from(map.width()), f32::from(map.height()))
-                + Vec2::splat(2.0 * geometry::MAP_MARGIN))
-                * layout.block_size
-        });
+        let content = self.canvas_content(layout.block_size);
         let pan = self.canvas_pan.update(
             ui,
             self.canvas_scroll,
@@ -101,6 +106,8 @@ impl Editor {
                 ),
             );
             self.initial_canvas_scroll = false;
+        } else if let Some(offset) = wheel_offset {
+            retained_scroll = offset;
         } else if self.canvas_zoom != self.zoom {
             retained_scroll = workspace_pan::zoom_offset(
                 self.canvas_zoom,
@@ -153,6 +160,12 @@ impl Editor {
                     sprites: &mut self.layers.sprites,
                     order: self.bank_order,
                     events: self.event_ui.mode || self.event_ui.show,
+                    occupied: if self.layers.options.connections {
+                        self.event_ui
+                            .occupied_margin(ui, origin, size / 2., loaded, !pan.handled)
+                    } else {
+                        Default::default()
+                    },
                     warp_ids: self.event_ui.warp_ids,
                     interact: !pan.handled && ui.is_enabled() && self.event_ui.drag.is_none(),
                 },

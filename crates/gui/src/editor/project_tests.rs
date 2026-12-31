@@ -10,6 +10,7 @@ use std::{fs, path::Path};
 
 mod collisions;
 mod gestures;
+mod marks;
 mod real_assets;
 
 const PINNED_PROJECTS: [(&str, &str, &str, Storage); 5] = [
@@ -1485,12 +1486,25 @@ fn review_usage_flags_read_both_storage_models_without_modifying_them() {
         assert!(used[0] && used[1]);
         assert!(!used[2..].iter().any(|&v| v));
         let ctx = h.ctx.clone();
-        for name in ["View/Mark Unused Blocks", "View/Mark Unused Tiles"] {
+        for name in [
+            "View/Mark Unused Blocks",
+            "View/Mark Unused Tiles",
+            "View/Mark Duplicate Blocks",
+            "View/Mark Duplicate Tiles",
+        ] {
             h.state_mut().system_items(&ctx, Some(name), true);
         }
         h.run();
         assert_eq!(h.state().unused_blocks, storage == Storage::TilePaletteMap);
         assert_eq!(h.state().unused_tiles, storage == Storage::TilePaletteMap);
+        assert_eq!(
+            h.state().duplicate_blocks,
+            storage == Storage::TilePaletteMap
+        );
+        assert_eq!(
+            h.state().duplicate_tiles,
+            storage == Storage::TilePaletteMap
+        );
         assert!(!h.state().is_modified());
     }
 }

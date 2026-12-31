@@ -13,6 +13,7 @@ pub(in crate::editor) struct Scene<'a> {
     pub set: PaletteSet,
     pub order: BankOrder,
     pub events: bool,
+    pub occupied: std::collections::HashSet<[i32; 2]>,
     pub warp_ids: bool,
     pub interact: bool,
 }
@@ -88,12 +89,12 @@ impl Neighbors {
         let mut selected = None;
         // Later declarations cover earlier ones. The same order resolves pointer hits.
         for (index, n) in self.items.iter_mut().enumerate() {
-            let (origin, bounds) = n.region(&scene);
+            let (offset, origin, bounds) = n.region(&scene);
             let clip = bounds.intersect(ui.clip_rect());
             if !clip.is_positive() {
                 continue;
             }
-            if n.paint(ui, &mut scene, origin, clip).is_none() {
+            if n.paint(ui, &mut scene, offset, origin, clip).is_none() {
                 continue;
             }
             if !scene.interact {
@@ -171,7 +172,7 @@ impl Neighbor {
 
     // Intersect the declared map with its edge of the three-block margin.
     // A gap stays blank. Negative distances hide the overlapping part.
-    fn region(&self, scene: &Scene<'_>) -> (Pos2, Rect) {
+    fn region(&self, scene: &Scene<'_>) -> ([i32; 2], Pos2, Rect) {
         let neighbor = dimensions(self.loaded.document.map());
         let current = dimensions(scene.map);
         let [x, y] = self.link.origin(current, neighbor);
@@ -186,6 +187,7 @@ impl Neighbor {
             Edge::West => edge.max.x = active.min.x,
         }
         (
+            [x, y],
             origin,
             edge.intersect(Rect::from_min_size(origin, size(neighbor))),
         )
@@ -195,6 +197,7 @@ impl Neighbor {
         &mut self,
         ui: &egui::Ui,
         scene: &mut Scene<'_>,
+        offset: [i32; 2],
         origin: Pos2,
         clip: Rect,
     ) -> Option<()> {
@@ -270,19 +273,19 @@ impl Neighbor {
             let cell = size / 2.;
             for event in events.script().events().entries() {
                 let d = event.definition();
-                let Some(area) = event_workflows::marker_cell(d, origin, cell) else {
+                let anchor = [offset[0] + i32::from(d.x), offset[1] + i32::from(d.y)];
+                if scene.occupied.contains(&anchor) {
                     continue;
-                };
-                if clip.intersects(Rect::from_min_size(area.min, area.size() * 2.)) {
-                    let image = scene.sprites.image(ui.ctx(), d);
-                    event_workflows::draw_marker(
-                        &painter,
-                        image.map_or(area, |i| i.rect(area)),
-                        event,
-                        scene.warp_ids,
-                        image,
-                    );
                 }
+                event_workflows::Marker::new(
+                    &painter,
+                    scene.sprites,
+                    d,
+                    origin,
+                    cell,
+                    EventLayer::Connected,
+                )
+                .show(&painter, event, scene.warp_ids);
             }
         }
         painter.rect_filled(clip, 0., Color32::from_black_alpha(100));

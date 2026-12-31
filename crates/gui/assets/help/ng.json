@@ -1059,6 +1059,32 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "View → Mark Duplicate Blocks shows the first matching block ID in cyan on each subsequent copy. The tile IDs, attributes and available collision values must agree.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "View → Mark Duplicate Tiles adds a cyan triangle to each subsequent copy in Edit Block and Edit Tileset. Move the pointer over the triangle to see the first matching tile ID. Classic tiles must have the same pixels, palette and priority. For attributed tiles, the editor compares the pixels across both banks.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "File → Print copies the map as an image or exports a PNG. Select Grid, IDs, Priority, Events and Warp IDs independently of the View menu.",
         "bold": false,
         "italic": false,
@@ -1462,6 +1488,19 @@
     "kind": "paragraph",
     "spans": [
       {
+        "text": "To zoom the map at the pointer, hold {{cmd}} and turn the mouse wheel. Scroll up to zoom in or down to zoom out.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
         "text": "The number keys 0-9 are hotkeys for the sidebar array.",
         "bold": false,
         "italic": false,
@@ -1554,6 +1593,19 @@
     "spans": [
       {
         "text": "Use View → Connections to see up to three blocks of each connected map in the margin. Hold Shift and left-click a dim strip to open that map. If strips overlap, the last visible connection has priority.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "Connected events and NPC sprites appear in gray. If two maps have an event at the same position, the active map has priority.",
         "bold": false,
         "italic": false,
         "mono": false,

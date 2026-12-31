@@ -77,6 +77,7 @@ impl Default for Editor {
             reset_canvas_scroll: false,
             initial_canvas_scroll: false,
             canvas_zoom: MapZoom::Normal,
+            wheel_zoom: Default::default(),
             canvas_scroll: Vec2::ZERO,
             canvas_pan: Default::default(),
             sidebar_pan: Default::default(),
@@ -90,6 +91,8 @@ impl Default for Editor {
             sidebar_right: false,
             unused_blocks: false,
             unused_tiles: false,
+            duplicate_tiles: false,
+            duplicate_blocks: false,
             signed_marker: None,
             preferred_palette: None,
             ids: false,
@@ -142,6 +145,8 @@ impl Editor {
             // Reserve the zoom keys for map scale and block shortcuts. Keep automatic display
             // scale changes.
             options.zoom_with_keyboard = false;
+            // Keep Control-wheel and Command-wheel out of the ordinary scroll animation.
+            options.input_options.zoom_modifier = egui::Modifiers::COMMAND | egui::Modifiers::CTRL;
             // egui can close the focused window at the end of the pass even when the menu
             // disables Quit.
             // Send all exit requests through the document checks.

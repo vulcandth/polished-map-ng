@@ -33,6 +33,7 @@
 
 pub mod attributed;
 mod blockset;
+mod duplicates;
 pub mod event_catalog;
 mod events;
 mod map;

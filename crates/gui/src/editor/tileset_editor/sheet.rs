@@ -52,13 +52,8 @@ impl TilesetForm {
                 polished_map_core::PriorityPattern::Large,
             );
         }
-        if enabled
-            && self
-                .referenced
-                .as_ref()
-                .is_some_and(|r| !r[usize::from(id)])
-        {
-            usage::flag(ui, cell);
+        if enabled {
+            self.marks.paint(ui, &response, usize::from(id));
         }
         if self.selected == id
             || self

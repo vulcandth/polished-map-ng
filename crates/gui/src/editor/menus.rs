@@ -85,33 +85,14 @@ impl Editor {
             if ui.action(loaded, "Save Map") {
                 self.save_map();
             }
-            let blocks = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
+            let blocks = self.has_blockset();
             if ui.action(blocks, "Save Blockset") {
                 self.save_blockset();
             }
-            let tiles = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.tileset.is_some() || l.attributed_assets.is_some());
-            if ui.action(tiles, "Save Tileset") {
+            if ui.action(self.can_edit_tiles(), "Save Tileset") {
                 self.save_tileset();
             }
-            let roof = self
-                .loaded
-                .as_ref()
-                .and_then(|l| l.tileset.as_ref())
-                .and_then(|t| t.roof())
-                .is_some();
-            let roof = roof
-                || self
-                    .loaded
-                    .as_ref()
-                    .and_then(|l| l.attributed_assets.as_ref())
-                    .is_some_and(|a| a.roof.is_some());
-            if ui.action(roof, "Save Roof") {
+            if ui.action(self.can_edit_roof(), "Save Roof") {
                 self.save_roof();
             }
             if ui.action(loaded && self.print_available(), "Print…") {
@@ -217,6 +198,16 @@ impl Editor {
                 &mut self.unused_tiles,
                 "Mark Unused Tiles",
             );
+            ui.checkbox(
+                self.has_blockset(),
+                &mut self.duplicate_blocks,
+                "Mark Duplicate Blocks",
+            );
+            ui.checkbox(
+                self.has_tileset_assets(),
+                &mut self.duplicate_tiles,
+                "Mark Duplicate Tiles",
+            );
             ui.child("Theme Style", |ui| {
                 for style in interface::Appearance::ALL {
                     if ui.radio(self.appearance == style, style.label()) {
@@ -245,10 +236,7 @@ impl Editor {
             }
         });
         ui.group("Tools", |ui| {
-            let blocks = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
+            let blocks = self.has_blockset();
             if ui.action(blocks, "Resize Blockset…") {
                 self.prepare_block_count();
             }
@@ -427,7 +415,10 @@ mod tests {
         assert!(!find("File/Close").enabled);
         assert!(!find("View/Mark Unused Blocks").enabled);
         assert!(!find("View/Mark Unused Tiles").enabled);
-        assert!(find("View/Mark Unused Tiles").divider);
+        assert!(!find("View/Mark Unused Tiles").divider);
+        assert!(!find("View/Mark Duplicate Blocks").enabled);
+        assert!(!find("View/Mark Duplicate Tiles").enabled);
+        assert!(find("View/Mark Duplicate Tiles").divider);
         assert!(find("Options/Blocks on Right").enabled);
         assert!(!find("Options/Blocks on Right").divider);
         assert_eq!(find("Tools/Change Tileset…").shortcut, "⇧⌘T");

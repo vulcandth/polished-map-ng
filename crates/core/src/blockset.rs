@@ -28,7 +28,7 @@ pub enum BlocksetError {
 }
 
 /// The quadrants start at the top left and continue in row order.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(
     tag = "format",
     content = "values",

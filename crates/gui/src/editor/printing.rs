@@ -184,11 +184,7 @@ impl Editor {
     }
 
     pub(super) fn prepare_blockset_print(&mut self) {
-        if self
-            .loaded
-            .as_ref()
-            .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some())
-        {
+        if self.has_blockset() {
             self.open_print_options(Some(self.blockset_print.layout));
         }
     }

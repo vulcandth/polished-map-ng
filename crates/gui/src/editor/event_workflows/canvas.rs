@@ -4,6 +4,7 @@
 //! Round down to the cell index. With a 16-point cell, −16 is in cell −1 and −17 is in cell
 //! −2.
 use super::*;
+use map_layers::EventLayer;
 
 pub(in crate::editor) fn drag_coordinate(position: f32, cell: f32, dimension: u8) -> i16 {
     let coordinate = (position / cell).floor() as i32;
@@ -31,7 +32,15 @@ fn enlarged_cell(cell: f32) -> bool {
     cell > MapZoom::Normal.block_size() / 2.0
 }
 
-fn marker_colors(kind: EventKind, contrast: bool) -> (Color32, Color32) {
+fn marker_colors(kind: EventKind, contrast: bool, layer: EventLayer) -> (Color32, Color32) {
+    if layer == EventLayer::Connected {
+        // Use an opaque center so the map colors do not change the gray marker.
+        return if contrast {
+            (Color32::from_gray(36), Color32::WHITE)
+        } else {
+            (Color32::from_gray(76), Color32::from_gray(208))
+        };
+    }
     if contrast {
         // Keep the event class color. A dark opaque center keeps the white letter legible on any map.
         let [r, g, b] = kind.marker_rgb().0;
@@ -137,6 +146,102 @@ pub(in crate::editor) fn draw_warp_label(
     }
 }
 
+impl EventUi {
+    fn drag_preview(
+        &self,
+        ui: &egui::Ui,
+        origin: Pos2,
+        cell: f32,
+        map: &polished_map_core::Map,
+        interact: bool,
+    ) -> Option<(usize, i16, i16)> {
+        self.drag.and_then(|index| {
+            if !self.mode || !interact || !ui.is_enabled() {
+                return None;
+            }
+            ui.input(|i| {
+                if i.modifiers.shift && i.pointer.primary_down() {
+                    return None;
+                }
+                let pos = i.pointer.interact_pos()? - self.drag_offset;
+                Some((
+                    index,
+                    drag_coordinate(pos.x - origin.x, cell, map.width()),
+                    drag_coordinate(pos.y - origin.y, cell, map.height()),
+                ))
+            })
+        })
+    }
+
+    /// Use the active event in a shared cell. A drag can uncover a connected event.
+    pub(in crate::editor) fn occupied_margin(
+        &self,
+        ui: &egui::Ui,
+        origin: Pos2,
+        cell: f32,
+        loaded: &Loaded,
+        interact: bool,
+    ) -> std::collections::HashSet<[i32; 2]> {
+        let mut occupied = std::collections::HashSet::new();
+        if !(self.show || self.mode) || loaded.layers.connections.is_empty() {
+            return occupied;
+        }
+        let Some(doc) = &loaded.events else {
+            return occupied;
+        };
+        let map = loaded.document.map();
+        let preview = self.drag_preview(ui, origin, cell, map, interact);
+        for (i, event) in doc.script().events().entries().iter().enumerate() {
+            let d = event.definition();
+            if !d.has_editable_position() {
+                continue;
+            }
+            let (x, y) = match preview {
+                Some((moving, x, y)) if moving == i => (x, y),
+                _ => (d.x, d.y),
+            };
+            if !(0..2 * i16::from(map.width())).contains(&x)
+                || !(0..2 * i16::from(map.height())).contains(&y)
+            {
+                occupied.insert([x.into(), y.into()]);
+            }
+        }
+        occupied
+    }
+}
+
+pub(in crate::editor) struct Marker {
+    area: Rect,
+    image: Option<map_layers::SpriteImage>,
+    layer: EventLayer,
+}
+impl Marker {
+    pub(in crate::editor) fn new(
+        painter: &egui::Painter,
+        sprites: &mut map_layers::Sprites,
+        d: &EventDefinition,
+        origin: Pos2,
+        cell: f32,
+        layer: EventLayer,
+    ) -> Self {
+        let area = marker_cell(d, origin, cell).unwrap_or(Rect::NOTHING);
+        let image = if area.is_positive()
+            && painter
+                .clip_rect()
+                .intersects(Rect::from_min_size(area.min, area.size() * 2.))
+        {
+            sprites.image(painter.ctx(), d, layer)
+        } else {
+            None
+        };
+        Self {
+            area: image.map_or(area, |image| image.rect(area)),
+            image,
+            layer,
+        }
+    }
+}
+
 pub(in crate::editor) fn canvas_events(
     ui: &mut egui::Ui,
     doc: &EventDocument,
@@ -150,26 +255,22 @@ pub(in crate::editor) fn canvas_events(
         return None;
     }
     let model = doc.script().events();
-    let images: Vec<_> = model
+    let markers: Vec<_> = model
         .entries()
         .iter()
         .map(|event| {
-            let d = event.definition();
-            let area = marker_cell(d, origin, cell)?;
-            if ui.is_rect_visible(Rect::from_min_size(area.min, area.size() * 2.)) {
-                sprites.image(ui.ctx(), d)
-            } else {
-                None
-            }
+            Marker::new(
+                ui.painter(),
+                sprites,
+                event.definition(),
+                origin,
+                cell,
+                EventLayer::Active,
+            )
         })
         .collect();
-    let bounds = |i: usize| {
-        let Some(area) = marker_cell(model.entries()[i].definition(), origin, cell) else {
-            return Rect::NOTHING;
-        };
-        images[i].map_or(area, |image| image.rect(area))
-    };
-    let hit = |pos| (0..images.len()).rev().find(|&i| bounds(i).contains(pos));
+    let bounds = |i: usize| markers[i].area;
+    let hit = |pos| (0..markers.len()).rev().find(|&i| bounds(i).contains(pos));
     let pointer = ui
         .input(|i| i.pointer.hover_pos())
         .filter(|p| ui.clip_rect().contains(*p));
@@ -211,22 +312,7 @@ pub(in crate::editor) fn canvas_events(
     }
     // Move only the marker during the drag. On release, apply one edit for the complete
     // movement.
-    let preview = state.drag.and_then(|index| {
-        if !state.mode || !interact || !ui.is_enabled() {
-            return None;
-        }
-        ui.input(|i| {
-            if i.modifiers.shift && i.pointer.primary_down() {
-                return None;
-            }
-            let pos = i.pointer.interact_pos()? - state.drag_offset;
-            Some((
-                index,
-                drag_coordinate(pos.x - origin.x, cell, map.map().width()),
-                drag_coordinate(pos.y - origin.y, cell, map.map().height()),
-            ))
-        })
-    });
+    let preview = state.drag_preview(ui, origin, cell, map.map(), interact);
     for (index, event) in model.entries().iter().enumerate() {
         let area = match preview {
             Some((moving, x, y)) if moving == index => Rect::from_min_size(
@@ -239,7 +325,7 @@ pub(in crate::editor) fn canvas_events(
             continue;
         }
         let painter = ui.painter();
-        draw_marker(painter, area, event, state.warp_ids, images[index]);
+        markers[index].paint(painter, area, event, state.warp_ids);
         if hovered == Some(index) || destination == Some(index) {
             let accent = if destination == Some(index) {
                 Color32::YELLOW
@@ -293,50 +379,63 @@ pub(in crate::editor) fn canvas_events(
     action
 }
 
-/// Paint an event in either a read-only strip or the active map.
-pub(in crate::editor) fn draw_marker(
-    painter: &egui::Painter,
-    area: Rect,
-    event: &polished_map_core::Event,
-    warp_ids: bool,
-    image: Option<map_layers::SpriteImage>,
-) {
-    if let Some(image) = image {
-        image.paint(painter, area);
-        return;
+impl Marker {
+    pub(in crate::editor) fn show(
+        &self,
+        painter: &egui::Painter,
+        event: &polished_map_core::Event,
+        warp_ids: bool,
+    ) {
+        if painter.clip_rect().intersects(self.area) {
+            self.paint(painter, self.area, event, warp_ids);
+        }
     }
-    let cell = area.width();
-    let d = event.definition();
-    let (inside, border) = marker_colors(d.kind, interface::high_contrast(painter.ctx()));
-    painter.rect_filled(area.shrink(1.0), 0.0, inside);
-    for edge in [
-        Rect::from_min_size(area.min, Vec2::new(cell, 1.0)),
-        Rect::from_min_size(
-            Pos2::new(area.left(), area.bottom() - 1.0),
-            Vec2::new(cell, 1.0),
-        ),
-        Rect::from_min_size(area.min + Vec2::new(0.0, 1.0), Vec2::new(1.0, cell - 2.0)),
-        Rect::from_min_size(
-            area.min + Vec2::new(cell - 1.0, 1.0),
-            Vec2::new(1.0, cell - 2.0),
-        ),
-    ] {
-        painter.rect_filled(edge, 0.0, border);
-    }
-    painter.text(
-        area.center(),
-        egui::Align2::CENTER_CENTER,
-        d.kind.symbol(),
-        fonts::sans_bold(
-            painter.ctx(),
-            (cell * 0.75).max(14.0 * (cell / 16.).min(1.)),
-        ),
-        Color32::WHITE,
-    );
-    if warp_ids
-        && let Some(id) = event.warp_id()
-        && let Some(label) = polished_map_core::WarpIdLabel::new(id, d.hex_coordinates)
-    {
-        draw_warp_label(painter, area, label, enlarged_cell(cell));
+
+    fn paint(
+        &self,
+        painter: &egui::Painter,
+        area: Rect,
+        event: &polished_map_core::Event,
+        warp_ids: bool,
+    ) {
+        if let Some(image) = self.image {
+            image.paint(painter, area);
+            return;
+        }
+        let cell = area.width();
+        let d = event.definition();
+        let (inside, border) =
+            marker_colors(d.kind, interface::high_contrast(painter.ctx()), self.layer);
+        painter.rect_filled(area.shrink(1.0), 0.0, inside);
+        for edge in [
+            Rect::from_min_size(area.min, Vec2::new(cell, 1.0)),
+            Rect::from_min_size(
+                Pos2::new(area.left(), area.bottom() - 1.0),
+                Vec2::new(cell, 1.0),
+            ),
+            Rect::from_min_size(area.min + Vec2::new(0.0, 1.0), Vec2::new(1.0, cell - 2.0)),
+            Rect::from_min_size(
+                area.min + Vec2::new(cell - 1.0, 1.0),
+                Vec2::new(1.0, cell - 2.0),
+            ),
+        ] {
+            painter.rect_filled(edge, 0.0, border);
+        }
+        painter.text(
+            area.center(),
+            egui::Align2::CENTER_CENTER,
+            d.kind.symbol(),
+            fonts::sans_bold(
+                painter.ctx(),
+                (cell * 0.75).max(14.0 * (cell / 16.).min(1.)),
+            ),
+            Color32::WHITE,
+        );
+        if warp_ids
+            && let Some(id) = event.warp_id()
+            && let Some(label) = polished_map_core::WarpIdLabel::new(id, d.hex_coordinates)
+        {
+            draw_warp_label(painter, area, label, enlarged_cell(cell));
+        }
     }
 }

@@ -14,7 +14,7 @@ pub(super) enum Highlight {
     },
     Picker {
         outlined: bool,
-        unused: bool,
+        marks: map_labels::BlockMarks,
     },
 }
 
@@ -67,14 +67,9 @@ impl BlockStyle {
         if let Some(priority) = &self.priority {
             priority.block(painter, cell, graphics.block_priorities(id));
         }
-        let (outlined, hovered) = match highlight {
-            Highlight::Map { hovered, .. } => (hovered, hovered),
-            Highlight::Picker { outlined, unused } => {
-                if unused {
-                    usage::flag(ui, cell);
-                }
-                (outlined, false)
-            }
+        let (outlined, hovered, marks) = match highlight {
+            Highlight::Map { hovered, .. } => (hovered, hovered, Default::default()),
+            Highlight::Picker { outlined, marks } => (outlined, false, marks),
         };
         let enlarged = cell.width() > MapZoom::Normal.block_size();
         decorate(
@@ -85,9 +80,7 @@ impl BlockStyle {
             outlined,
             ui.visuals().dark_mode,
         );
-        if self.ids {
-            map_labels::draw_id(painter, cell, id, self.hex, enlarged, hovered);
-        }
+        marks.draw(ui, cell, self.ids.then_some(id), self.hex, hovered);
     }
 }
 

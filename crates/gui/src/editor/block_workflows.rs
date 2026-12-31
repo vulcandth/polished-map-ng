@@ -42,6 +42,13 @@ impl Loaded {
 }
 
 impl Editor {
+    pub(super) fn has_blockset(&self) -> bool {
+        self.loaded
+            .as_ref()
+            .and_then(Loaded::block_offsets)
+            .is_some()
+    }
+
     pub(super) fn copy_block(&mut self) {
         if let Some(block) = self
             .loaded
@@ -266,7 +273,7 @@ impl Editor {
         self.block_count_form = self
             .loaded
             .as_ref()
-            .filter(|l| l.blockset.is_some() || l.attributed_assets.is_some())
+            .filter(|l| l.block_offsets().is_some())
             .map(|l| l.graphics.block_count() as u16);
         if let Some(count) = self.block_count_form {
             self.block_count_default = default_value::DefaultValue::new(count);
@@ -319,10 +326,7 @@ impl Editor {
     }
 
     pub(super) fn block_menu(&mut self, ui: &mut crate::editor::menu_popup::Menu<'_>) {
-        let available = self
-            .loaded
-            .as_ref()
-            .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some());
+        let available = self.has_blockset();
         let copied = available && self.block_clipboard.is_some();
         for (label, enabled, action) in [
             ("Copy Block", available, 0),

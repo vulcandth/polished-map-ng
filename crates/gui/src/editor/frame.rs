@@ -190,7 +190,8 @@ impl Editor {
             });
             // The zoom or rulers can change in this frame. Measure the new content before you
             // apply the scaled offset.
-            let layout = self.workspace_layout(bounds);
+            let mut layout = self.workspace_layout(bounds);
+            let wheel_offset = self.zoom_at_pointer(ui, bounds, &mut layout);
             if self.canvas_zoom.sidebar_size() != self.zoom.sidebar_size() {
                 self.reset_sidebar_scroll = true;
                 self.cancel_sidebar_gesture();
@@ -204,7 +205,7 @@ impl Editor {
                 },
             );
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.canvas)), |ui| {
-                self.canvas(ui, &layout, &blocks, input);
+                self.canvas(ui, &layout, wheel_offset, &blocks, input);
             });
             self.draw_rulers(ui, &layout, bounds.min);
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect(layout.status)), |ui| {

@@ -5,7 +5,7 @@ mod sprites;
 pub(super) use connections::Scene;
 use polished_map_core::palette_swaps::PalettePreview;
 use polished_map_project::palette_swaps::PaletteSwaps;
-pub(super) use sprites::{Image as SpriteImage, Sprites};
+pub(super) use sprites::{EventLayer, Image as SpriteImage, Sprites};
 
 #[derive(Default)]
 pub(super) struct Data {

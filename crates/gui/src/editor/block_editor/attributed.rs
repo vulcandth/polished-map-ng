@@ -182,12 +182,7 @@ impl BlockForm {
             }
         });
     }
-    pub(super) fn occurrence_sheet(
-        &mut self,
-        ui: &mut egui::Ui,
-        area: Rect,
-        referenced: Option<&[bool; 512]>,
-    ) {
+    pub(super) fn occurrence_sheet(&mut self, ui: &mut egui::Ui, area: Rect) {
         let Some(occurrence) = &mut self.occurrence else {
             return;
         };
@@ -227,9 +222,6 @@ impl BlockForm {
                             }
                             let t = occurrence.reference(index, false);
                             occurrence.paint(&self.atlas, ui, cell, t.offset(), t.attribute());
-                            if referenced.is_some_and(|r| !r[usize::from(index)]) {
-                                usage::flag(ui, cell);
-                            }
                             let response = ui.interact(
                                 cell,
                                 ui.scope_id().with(("raw-tile", index)),
@@ -242,6 +234,7 @@ impl BlockForm {
                                     format!("Tile ${}:{:02X}", u8::from(t.bank1()), t.offset()),
                                 )
                             });
+                            self.marks.paint(ui, &response, usize::from(index));
                             if self.selected == index {
                                 selection_border(ui, cell);
                             }

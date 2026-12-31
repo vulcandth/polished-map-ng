@@ -457,9 +457,11 @@ fn hotkey_badge_atlas_covers_ids_zoom_hex_and_dpi() {
                         );
                         ui.painter().rect_filled(area, 0.0, Color32::from_gray(110));
                         map_buttons::decorate(ui.painter(), area, zoom, true, digit == 0, false);
-                        if ids {
-                            map_labels::draw_id(ui.painter(), area, id, hex, zoom, false);
+                        map_labels::BlockMarks {
+                            unused: id == 10 || id >= 254,
+                            duplicate: (id >= 100).then(|| id - 1),
                         }
+                        .draw(ui, area, ids.then_some(id), hex, false);
                         draw(ui.painter(), area, digit, id, &editor);
                     }
                 }

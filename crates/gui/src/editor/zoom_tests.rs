@@ -7,14 +7,147 @@ use egui_kittest::{
 fn wheel(h: &mut Harness<'_, Editor>, position: Pos2, delta: Vec2) {
     h.hover_at(position);
     h.run();
-    h.event(egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Unknown,
+    scroll(
+        h,
+        egui::MouseWheelUnit::Point,
         delta,
-        modifiers: egui::Modifiers::NONE,
-    });
+        egui::Modifiers::NONE,
+        egui::MouseWheelSource::Unknown,
+    );
     h.run();
+}
+
+fn scroll(
+    h: &mut Harness<'_, Editor>,
+    unit: egui::MouseWheelUnit,
+    delta: Vec2,
+    modifiers: egui::Modifiers,
+    source: egui::MouseWheelSource,
+) {
+    h.event(egui::Event::MouseWheel {
+        unit,
+        phase: egui::TouchPhase::Move,
+        source,
+        delta,
+        modifiers,
+    });
+    h.step();
+}
+
+fn notch(h: &mut Harness<'_, Editor>, delta: f32, modifiers: egui::Modifiers) {
+    scroll(
+        h,
+        egui::MouseWheelUnit::Line,
+        Vec2::Y * delta,
+        modifiers,
+        egui::MouseWheelSource::Wheel,
+    );
+    h.run();
+}
+
+#[test]
+fn control_wheel_anchors_map_under_pointer_and_respects_zoom_limits() {
+    use egui::Modifiers;
+    for (right, modifiers) in [
+        (false, Modifiers::CTRL | Modifiers::COMMAND),
+        (true, Modifiers::MAC_CMD | Modifiers::COMMAND),
+    ] {
+        let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+        h.state_mut().apply(Command::Resize {
+            width: 60,
+            height: 60,
+            anchor: ResizeAnchor::TopLeft,
+        });
+        h.state_mut().rulers = true;
+        h.state_mut().sidebar_right = right;
+        h.state_mut().event_ui.mode = right;
+        let position = Pos2::new(390., 264.);
+        h.hover_at(position);
+        h.run();
+        let cell = |h: &Harness<'_, Editor>| {
+            let bounds = h.ctx.content_rect();
+            let layout = h.state().workspace_layout(bounds);
+            (h.state().canvas_scroll
+                + (position - Editor::workspace_rect(bounds, layout.canvas).min))
+                / layout.block_size
+        };
+        let original = cell(&h);
+        let scale = h.ctx.zoom_factor();
+        for (delta, expected) in [
+            (1., MapZoom::Double),
+            (1., MapZoom::Triple),
+            (1., MapZoom::Quadruple),
+            (1., MapZoom::Quadruple),
+            (-2., MapZoom::Double),
+            (-1., MapZoom::Normal),
+            (-1., MapZoom::Normal),
+        ] {
+            notch(&mut h, delta, modifiers);
+            assert_eq!(h.state().zoom, expected);
+            assert_eq!(h.state().canvas_zoom, expected);
+            assert_eq!(h.ctx.zoom_factor(), scale);
+            assert!(
+                (cell(&h) - original).length() < 0.03,
+                "expected {original:?}, got {:?} at {expected:?}",
+                cell(&h)
+            );
+            assert_eq!(h.state().canvas_scroll, h.state().ruler_scroll);
+        }
+        // An ordinary wheel still scrolls the map.
+        wheel(&mut h, position, -Vec2::Y * 4.);
+        assert!(cell(&h).y > original.y);
+        assert_eq!(h.state().zoom, MapZoom::Normal);
+    }
+}
+
+#[test]
+fn wheel_zoom_ignores_non_map_input_and_accumulates_precision_deltas() {
+    use egui::{Modifiers, MouseWheelSource, MouseWheelUnit};
+    let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
+    let original = h.state().is_modified();
+    let layout = h.state().workspace_layout(h.ctx.content_rect());
+    for point in [
+        Pos2::new(30., 30.),
+        Pos2::new(32., 150.),
+        Pos2::new(layout.canvas.x - 1., 200.),
+    ] {
+        h.hover_at(point);
+        h.run();
+        notch(&mut h, 1., Modifiers::COMMAND);
+        assert_eq!(h.state().zoom, MapZoom::Normal);
+    }
+    let position = Pos2::new(layout.canvas.x + 140., layout.canvas.y + 120.);
+    h.hover_at(position);
+    h.run();
+    notch(&mut h, 1., Modifiers::CTRL | Modifiers::SHIFT);
+    assert_eq!(h.state().zoom, MapZoom::Normal);
+    scroll(
+        &mut h,
+        MouseWheelUnit::Point,
+        Vec2::Y * 96.,
+        Modifiers::CTRL,
+        MouseWheelSource::Momentum,
+    );
+    assert_eq!(h.state().zoom, MapZoom::Normal);
+    for expected in [MapZoom::Normal, MapZoom::Double] {
+        scroll(
+            &mut h,
+            MouseWheelUnit::Point,
+            Vec2::Y * 24.,
+            Modifiers::CTRL,
+            MouseWheelSource::Trackpad,
+        );
+        assert_eq!(h.state().zoom, expected);
+    }
+    h.state_mut().prepare_resize();
+    h.run();
+    h.hover_at(position);
+    h.run();
+    notch(&mut h, 1., Modifiers::COMMAND);
+    assert_eq!(h.state().zoom, MapZoom::Double);
+    h.get_by_label("Cancel").click();
+    h.run();
+    assert_eq!(h.state().is_modified(), original);
 }
 
 #[test]

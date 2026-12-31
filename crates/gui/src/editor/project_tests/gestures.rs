@@ -457,33 +457,51 @@ fn scaled_map_brush_and_picker_hit_the_painted_cells_in_both_formats() {
     }
 }
 
+fn connected_project(ext: &str, tiles: &str) -> tempfile::TempDir {
+    let dir = fixture();
+    let root = dir.path();
+    for folder in ["constants", "data/maps"] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    let here = root.join(format!("maps/Here.{ext}"));
+    let shared = root.join(format!("maps/Shared.{ext}"));
+    fs::write(&here, [0; 4]).unwrap();
+    fs::write(&shared, [1; 8]).unwrap();
+    fs::write(root.join("maps/Here.asm"), "\twarp_event 0, 0, STOP_B, 1\n").unwrap();
+    fs::write(
+        root.join("maps/Second.asm"),
+        "\tbg_event 0, 0, BGEVENT_READ, Sign\n",
+    )
+    .unwrap();
+    fs::write(root.join("data/maps/attributes.asm"),
+            "map_attributes Here,HERE,0\nconnection east, First, STOP_A, 0\nfake_connection east, Second, STOP_B, 0.5, -1\nconnection east, Unknown, UNKNOWN, 0\nmap_attributes First,STOP_A,0\nmap_attributes Second,STOP_B,0\n").unwrap();
+    fs::write(root.join("data/maps/blocks.asm"),format!("Here_BlockData: INCBIN \"maps/Here.{ext}\"\nFirst_BlockData:\nSecond_BlockData:\n INCBIN \"maps/Shared.{ext}\"\n")).unwrap();
+    let table: String = ["Here", "First", "Second"]
+        .into_iter()
+        .map(|label| {
+            format!(
+                "\tmap {label}, TILESET_{tiles}, TOWN, LANDMARK_TOWN, MUSIC, FALSE, PALETTE_AUTO\n"
+            )
+        })
+        .collect();
+    fs::write(root.join("data/maps/maps.asm"), table).unwrap();
+    fs::write(
+        root.join("constants/map_constants.asm"),
+        "\tnewgroup\n\tmap_const HERE, 2, 2\n\tmap_const STOP_A, 2, 4\n\tmap_const STOP_B, 4, 2\n",
+    )
+    .unwrap();
+    dir
+}
+
 #[test]
 fn connected_strips_use_declared_offsets_overlap_and_the_unsaved_guard() {
     for (storage, ext, tiles) in [
         (Storage::TilePaletteMap, "blk", "CLASSIC"),
         (Storage::BlockOccurrences, "ablk", "MODERN"),
     ] {
-        let dir = fixture();
-        let root = dir.path();
-        for folder in ["constants", "data/maps"] {
-            fs::create_dir_all(root.join(folder)).unwrap();
-        }
-        let here = root.join(format!("maps/Here.{ext}"));
-        let shared = root.join(format!("maps/Shared.{ext}"));
-        fs::write(&here, [0; 4]).unwrap();
-        fs::write(&shared, [1; 8]).unwrap();
-        fs::write(root.join("maps/Here.asm"), "\twarp_event 0, 0, STOP_B, 1\n").unwrap();
-        fs::write(
-            root.join("maps/Second.asm"),
-            "\tbg_event 0, 0, BGEVENT_READ, Sign\n",
-        )
-        .unwrap();
-        fs::write(root.join("data/maps/attributes.asm"),
-            "map_attributes Here,HERE,0\nconnection east, First, STOP_A, 0\nfake_connection east, Second, STOP_B, 0.5, -1\nconnection east, Unknown, UNKNOWN, 0\nmap_attributes First,STOP_A,0\nmap_attributes Second,STOP_B,0\n").unwrap();
-        fs::write(root.join("data/maps/blocks.asm"),format!("Here_BlockData: INCBIN \"maps/Here.{ext}\"\nFirst_BlockData:\nSecond_BlockData:\n INCBIN \"maps/Shared.{ext}\"\n")).unwrap();
-        let table:String=["Here","First","Second"].into_iter().map(|label|format!("\tmap {label}, TILESET_{tiles}, TOWN, LANDMARK_TOWN, MUSIC, FALSE, PALETTE_AUTO\n")).collect();
-        fs::write(root.join("data/maps/maps.asm"), table).unwrap();
-        fs::write(root.join("constants/map_constants.asm"),"\tnewgroup\n\tmap_const HERE, 2, 2\n\tmap_const STOP_A, 2, 4\n\tmap_const STOP_B, 4, 2\n").unwrap();
+        let dir = connected_project(ext, tiles);
+        let here = dir.path().join(format!("maps/Here.{ext}"));
+        let shared = dir.path().join(format!("maps/Shared.{ext}"));
         let mut h = editor();
         h.state_mut().auto_roof_colors = false;
         open(&mut h, &here, storage);
@@ -560,6 +578,30 @@ fn connected_strips_use_declared_offsets_overlap_and_the_unsaved_guard() {
     }
 }
 
+fn big_sprite(root: &Path) -> std::path::PathBuf {
+    for folder in ["constants", "data/sprites", "gfx/sprites"] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    fs::write(
+        root.join("constants/sprite_constants.asm"),
+        "\tconst_def\n\tconst SPRITE_NONE\n\tconst SPRITE_BIG\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("data/sprites/sprites.asm"),
+        "\toverworld_sprite BigGFX, 12, STANDING_SPRITE, PAL_OW_BLUE\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("gfx/sprites.asm"),
+        "BigGFX:: INCBIN \"gfx/sprites/big.2bpp\"",
+    )
+    .unwrap();
+    let sheet = root.join("gfx/sprites/big.2bpp");
+    fs::write(&sheet, [255; 128]).unwrap();
+    sheet
+}
+
 #[test]
 fn sprite_and_unknown_object_keep_their_hit_order_drag_anchor_and_script() {
     for (storage, name, ext) in [
@@ -568,26 +610,7 @@ fn sprite_and_unknown_object_keep_their_hit_order_drag_anchor_and_script() {
     ] {
         let dir = fixture();
         let root = dir.path();
-        for folder in ["constants", "data/sprites", "gfx/sprites"] {
-            fs::create_dir_all(root.join(folder)).unwrap();
-        }
-        fs::write(
-            root.join("constants/sprite_constants.asm"),
-            "\tconst_def\n\tconst SPRITE_NONE\n\tconst SPRITE_BIG\n",
-        )
-        .unwrap();
-        fs::write(
-            root.join("data/sprites/sprites.asm"),
-            "\toverworld_sprite BigGFX, 12, STANDING_SPRITE, PAL_OW_BLUE\n",
-        )
-        .unwrap();
-        fs::write(
-            root.join("gfx/sprites.asm"),
-            "BigGFX:: INCBIN \"gfx/sprites/big.2bpp\"",
-        )
-        .unwrap();
-        let sheet = root.join("gfx/sprites/big.2bpp");
-        fs::write(&sheet, [255; 128]).unwrap();
+        let sheet = big_sprite(root);
         let script = root.join(format!("maps/{name}.asm"));
         let source = "Header:\r\n\tdb 42 ; keep\r\n\tobject_event 0, 0, SPRITE_BIG, SPRITEMOVEDATA_BIGDOLLSYM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, First, -1 ; big\r\n\tobject_event 1, 0, SPRITE_BIG, SPRITEMOVEDATA_CUSTOM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, Second, -1 ; other\r\n";
         fs::write(&script, source).unwrap();
@@ -716,5 +739,98 @@ fn interface_scale_keeps_physical_map_size_and_pointer_hits_independent() {
                 assert_map(&h, [0, 1, 0, 255], false);
             }
         }
+    }
+}
+
+#[cfg(feature = "visual-tests")]
+#[test]
+fn connected_events_use_gray_and_yield_shared_cells_to_the_active_map() {
+    for (storage, ext, tiles) in [
+        (Storage::TilePaletteMap, "blk", "CLASSIC"),
+        (Storage::BlockOccurrences, "ablk", "MODERN"),
+    ] {
+        let dir = connected_project(ext, tiles);
+        let root = dir.path();
+        let sheet = big_sprite(root);
+        fs::create_dir_all(root.join("gfx/overworld")).unwrap();
+        fs::write(
+            root.join("gfx/overworld/npc_sprites.pal"),
+            "\tRGB 31,31,31, 15,15,31, 5,5,26, 0,0,0 ; blue\n",
+        )
+        .unwrap();
+        fs::write(sheet, [255u8, 0].repeat(64)).unwrap();
+        // The second strip starts at cell (2,1). Only its cells at x >= 2 are visible.
+        let object = |x, y| {
+            format!(
+                "\tobject_event {x}, {y}, SPRITE_BIG, SPRITEMOVEDATA_BIGDOLLSYM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, Doll, -1\n"
+            )
+        };
+        let sign = |x, y| format!("\tbg_event {x}, {y}, BGEVENT_READ, Sign\n");
+        fs::write(
+            root.join("maps/Here.asm"),
+            sign(4, 1) + &sign(4, 2) + &object(0, 0),
+        )
+        .unwrap();
+        fs::write(
+            root.join("maps/Second.asm"),
+            sign(2, 0) + &sign(3, 0) + &object(4, 0),
+        )
+        .unwrap();
+        let mut h = editor();
+        h.state_mut().auto_roof_colors = false;
+        open(&mut h, &root.join(format!("maps/Here.{ext}")), storage);
+        h.state_mut().event_ui.mode = true;
+        h.state_mut().layers.options.sprites = true;
+        map_loading::wait_for_project_worker(&mut h, "objects and strips", |e| {
+            e.layers.neighbors.ready() == Some(2) && e.layers.sprites.count() == 1
+        });
+        h.remove_cursor();
+        h.run();
+        let origin = center(&h, 0) - Vec2::splat(16.);
+        let at = |x: f32, y: f32| origin + Vec2::new(x, y) * 16. + Vec2::splat(3.);
+        let sample = |h: &mut Harness<'_, Editor>| {
+            let img = h.render().unwrap();
+            [(4., 1.), (5., 1.), (0., 0.), (6., 1.), (4., 2.)].map(|(x, y)| {
+                let p = at(x, y);
+                let [r, g, b, _] = img.get_pixel(p.x as u32, p.y as u32).0;
+                [r, g, b]
+            })
+        };
+        let [active, neighbor, color, gray, single] = sample(&mut h);
+        assert_eq!(
+            active, single,
+            "The connected copy must not change the active color"
+        );
+        let neutral = |[r, g, b]: [u8; 3]| r == g && g == b;
+        assert!(
+            !neutral(active) && neutral(neighbor),
+            "{active:?} {neighbor:?}"
+        );
+        assert!(!neutral(color) && neutral(gray), "{color:?} {gray:?}");
+        // Moving the active sign must expose the connected copy immediately.
+        send(
+            &mut h,
+            at(4., 1.),
+            PointerButton::Primary,
+            true,
+            Modifiers::NONE,
+        );
+        h.step();
+        h.hover_at(at(3., 2.));
+        h.run();
+        assert_eq!(sample(&mut h)[0], neighbor);
+        send(
+            &mut h,
+            at(3., 2.),
+            PointerButton::Primary,
+            false,
+            Modifiers::NONE,
+        );
+        h.run();
+        assert_eq!(sample(&mut h)[0], neighbor);
+        assert_eq!(
+            fs::read_to_string(root.join("maps/Second.asm")).unwrap(),
+            sign(2, 0) + &sign(3, 0) + &object(4, 0)
+        );
     }
 }

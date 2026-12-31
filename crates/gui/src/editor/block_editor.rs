@@ -17,6 +17,7 @@ pub(super) struct BlockForm {
     stroke: pointer::GridStroke,
     occurrence: Option<attributed::Draft>,
     atlas: TileAtlas,
+    marks: usage::TileMarks,
     allow_256: bool,
     priority: [bool; 256],
     show_priority: bool,
@@ -147,6 +148,7 @@ impl Editor {
             selected: 0,
             stroke: Default::default(),
             atlas,
+            marks: usage::TileMarks::for_block(self, loaded),
             allow_256: loaded.allow_256,
             priority: match &loaded.graphics {
                 MapGraphics::Classic(graphics) => {
@@ -164,11 +166,6 @@ impl Editor {
     }
 
     pub(super) fn block_dialog(&mut self, ctx: &egui::Context) {
-        let references = if self.unused_tiles && self.block_form.is_some() {
-            self.loaded.as_ref().and_then(Loaded::referenced_tiles)
-        } else {
-            None
-        };
         let Some(mut form) = self.block_form.take() else {
             return;
         };
@@ -207,7 +204,7 @@ impl Editor {
                 .map(|(_, name)| name);
             form.headings(ui, area, name);
             if expanded {
-                form.occurrence_sheet(ui, area, references.as_deref());
+                form.occurrence_sheet(ui, area);
             } else {
                 let grid = grid::Grid::sheet(area.min + Vec2::new(11.0, 37.0), 256, false);
                 let cursor = grid.keyboard(ui, "Tile sheet", usize::from(form.selected), |_| true);
@@ -233,9 +230,7 @@ impl Editor {
                             polished_map_core::PriorityPattern::Large,
                         );
                     }
-                    if references.as_ref().is_some_and(|r| !r[id]) {
-                        usage::flag(ui, cell);
-                    }
+                    form.marks.paint(ui, &response, id);
                     if usize::from(form.selected) == id {
                         selection_border(ui, cell);
                     }

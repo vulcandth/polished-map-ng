@@ -98,7 +98,7 @@ On macOS, Command+digit does not change the block assignments.
 |---|---|
 | File | Open Recent, Clear Recent, Save Map, Save Blockset, Save Tileset, Save Roof, Print Blockset…, Export Tilemap… |
 | Data | Export Palettes…, Load Roof Colors |
-| View | Zoom, Map Scale, Interface Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles |
+| View | Zoom, Map Scale, Interface Scale, Palettes, Mark Unused Blocks, Mark Unused Tiles, Mark Duplicate Blocks, Mark Duplicate Tiles |
 | Options | Tile Priority, 256 Tiles, 512 Tiles, VRAM Bank Order, Roof Palettes, Auto-Load Events, Auto-Load Special Palettes, Auto-Load Roof Colors, Blocks on Right, Drag and Drop, Overworld Map Size… |
 | Help | Check for Updates… |
 

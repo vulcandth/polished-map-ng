@@ -37,7 +37,7 @@ pub struct ClassicTilesetDocument {
     model: Tileset,
     initial: Tileset,
     palettes: PaletteDocument,
-    clear_slots: Vec<bool>,
+    slots: Vec<Slot>,
     roof: Option<RoofDocument>,
     sources: Vec<SaveTarget>,
     parts: Vec<Part>,
@@ -54,6 +54,27 @@ pub struct ClassicTileMode {
     pub monochrome: bool,
     /// Use all 256 tile slots, including the reserved slots.
     pub allow_256: bool,
+}
+
+// The file can have gaps between components. Keep the display of these gaps separate from the final row padding.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Slot {
+    Source,
+    Padding,
+    Gap,
+}
+
+impl Slot {
+    /// An edit can give an empty slot its first tile before the next save.
+    fn with_edits(self, initial: &Tileset, current: &Tileset, index: usize) -> Self {
+        if current.tiles()[index] != initial.tiles()[index]
+            || current.attributes()[index] != initial.attributes()[index]
+        {
+            Self::Source
+        } else {
+            self
+        }
+    }
 }
 
 impl ClassicTilesetDocument {
@@ -149,7 +170,7 @@ impl ClassicTilesetDocument {
         let blank = Tile::new([0; 64])?;
         let mut tiles = vec![blank.clone(); 256];
         let mut attributes = vec![9; 256];
-        let mut clear_slots = vec![true; 256];
+        let mut slots = vec![Slot::Gap; 256];
         for i in 0..256 {
             let tile = if i < before.len() {
                 Some(&before[i])
@@ -164,7 +185,11 @@ impl ClassicTilesetDocument {
                 let j = tile_slot(i, options.allow_256);
                 tiles[j] = tile.clone();
                 attributes[j] = ids.get(i).copied().unwrap_or(9);
-                clear_slots[j] = false;
+                slots[j] = if i >= middle_end + after.len() {
+                    Slot::Padding
+                } else {
+                    Slot::Source
+                };
             }
         }
         let model = Tileset::new(tiles, attributes)?;
@@ -187,7 +212,7 @@ impl ClassicTilesetDocument {
             initial: model.clone(),
             model,
             palettes,
-            clear_slots,
+            slots,
             roof,
             sources,
             parts,
@@ -312,6 +337,23 @@ impl ClassicTilesetDocument {
     pub fn palettes_mut(&mut self) -> &mut PaletteDocument {
         &mut self.palettes
     }
+    /// Return true for an editable tile ID in the current layout.
+    pub fn tile_enabled(&self, id: u16) -> bool {
+        id < 256
+            && (self.allow_256 || id < 0x60 || (!self.monochrome && (0x80..0xe0).contains(&id)))
+    }
+
+    /// Find exact matches in the base tileset. Skip gaps and empty capacity until a change adds data.
+    /// The filter can exclude slots that a roof covers in the block editor.
+    pub fn duplicate_tiles(&self, include: impl Fn(u16) -> bool) -> Vec<Option<u16>> {
+        self.model.duplicate_tiles(|id| {
+            let i = usize::from(id);
+            self.tile_enabled(id)
+                && include(id)
+                && self.slots[i].with_edits(&self.initial, &self.model, i) == Slot::Source
+        })
+    }
+
     /// True if all 256 tile slots are available.
     pub fn allow_256(&self) -> bool {
         self.allow_256
@@ -426,13 +468,13 @@ impl ClassicTilesetDocument {
         let mut palettes = Vec::with_capacity(256);
         for i in 0..256 {
             let attr = self.model.attributes()[i];
-            let unchanged = self.model.tiles()[i] == self.initial.tiles()[i]
-                && attr == self.initial.attributes()[i];
-            palettes.push(if self.clear_slots[i] && unchanged {
-                [[255; 3]; 4]
-            } else {
-                tile_palette(attr, colors, self.monochrome)?
-            });
+            palettes.push(
+                if self.slots[i].with_edits(&self.initial, &self.model, i) == Slot::Gap {
+                    [[255; 3]; 4]
+                } else {
+                    tile_palette(attr, colors, self.monochrome)?
+                },
+            );
         }
         if let Some(roof) = &self.roof {
             for (i, tile) in roof.roof().tileset().tiles().iter().enumerate() {
@@ -560,9 +602,8 @@ impl ClassicTilesetDocument {
         {
             *raw = String::from_utf8(bytes).expect("palette encoder emits UTF-8");
         }
-        for (i, clear) in self.clear_slots.iter_mut().enumerate() {
-            *clear &= draft.tiles()[i] == self.initial.tiles()[i]
-                && draft.attributes()[i] == self.initial.attributes()[i];
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            *slot = slot.with_edits(&self.initial, &draft, i);
         }
         draft.mark_saved();
         self.initial = draft.clone();

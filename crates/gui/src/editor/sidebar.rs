@@ -30,6 +30,14 @@ impl Editor {
             ),
             workspace_pan::Surface::Picker(block_size),
         );
+        let duplicates = if self.duplicate_blocks {
+            self.loaded
+                .as_ref()
+                .map(Loaded::duplicate_blocks)
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let mut used = [false; 256];
         if self.unused_blocks
             && let Some(loaded) = &self.loaded
@@ -167,7 +175,13 @@ impl Editor {
                         id as u8,
                         &self.textures,
                         &loaded.graphics,
-                        map_buttons::Highlight::Picker { outlined, unused },
+                        map_buttons::Highlight::Picker {
+                            outlined,
+                            marks: map_labels::BlockMarks {
+                                unused,
+                                duplicate: duplicates.get(id).copied().flatten(),
+                            },
+                        },
                     );
                     if let Some(digit) = self.block_hotkeys.digit(id as u8) {
                         block_hotkeys::draw(ui.painter(), cell, digit, id as u8, self);

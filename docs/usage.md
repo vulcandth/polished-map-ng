@@ -104,12 +104,16 @@ If a dialog is larger than the available area, use its scrollbars to reach the o
 
 Select **View → Map Scale** for 100%, 200%, 300% or 400%.
 The toolbar magnifiers change the scale by one step.
+To zoom at the pointer, hold Ctrl and turn the mouse wheel over the map.
+On macOS, you can also hold Command.
+Scroll up to zoom in or down to zoom out.
 **View → Zoom** changes 100% to 200%. At a larger scale, it returns to 100%.
 The sidebar has a maximum scale of 200%.
 
 Complete a stroke or an event drag before a scale change.
 A scale change cancels an incomplete drag.
-The editor keeps the center of the map area in view where possible.
+The wheel keeps the same map position under the pointer until you reach a scroll limit.
+Other scale controls keep the center of the map area in view where possible.
 The scale has no effect on the size of dialogs or exported images.
 
 ### Scroll controls
@@ -117,6 +121,7 @@ The scale has no effect on the size of dialogs or exported images.
 | Control | Result |
 |---|---|
 | Wheel or middle drag | Scroll the map, sidebar or tile sheet under the pointer. |
+| Ctrl+wheel over the map | Change the map scale in Blocks mode or Events mode. |
 | Scrollbar arrow | Move one block, tile row or list item. Hold the arrow to repeat. |
 | Track beside the thumb | Move one page. Hold the button to continue toward the pointer. |
 | Shift+click on the track | Move directly to that position. |
@@ -348,6 +353,9 @@ Print uses the event markers.
 Select **View → Connections**.
 The editor shows up to three blocks of each connected map.
 You can compare a path on the active map with the path across the boundary.
+Connected events and NPC sprites appear in gray.
+If events share a position, the active event covers the connected event.
+Drag the active event away to see the connected event.
 
 The editor cannot change a connected map in this view.
 To open that map, Shift+click its strip.
@@ -400,6 +408,20 @@ To see a full name, move the pointer over the short name.
 **View → Mark Unused Tiles** checks the full blockset. For attributed tiles, it checks the two banks.
 An orange corner shows each result.
 Examine scripts and other maps before you use an ID again.
+
+**View → Mark Duplicate Blocks** shows a cyan number in the lower left corner of each subsequent copy in the sidebar.
+This number is the first matching block ID.
+The tile IDs, tile attributes and available collision values must agree.
+
+**View → Mark Duplicate Tiles** adds a cyan triangle to each subsequent copy in **Edit Block** and **Edit Tileset**.
+Move the pointer over the tile to see the first matching ID.
+Classic tiles must have the same pixels, palette and priority.
+For attributed tiles, the editor compares pixels across both banks.
+The editor skips empty slots and roof replacements.
+
+The orange and cyan marks can appear together.
+The marks do not change data.
+Before you replace a block or tile, check other maps and scripts for references to its ID.
 
 ### Print a map or blockset
 

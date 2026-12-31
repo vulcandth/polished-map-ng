@@ -25,7 +25,7 @@ pub(super) struct TilesetForm {
     sheet_scroll: workspace_pan::SheetScroll,
     drag: Option<u16>,
     drag_press: Option<(u16, Pos2)>,
-    referenced: Option<Box<[bool; 512]>>,
+    marks: usage::TileMarks,
     pixel_stroke: pointer::GridStroke,
     paste_handled: bool,
     pending_image: Option<PendingImage>,
@@ -88,6 +88,7 @@ impl TilesetForm {
             self.sheet =
                 Some(ctx.load_texture("tileset-draft", image, egui::TextureOptions::NEAREST));
         }
+        self.marks.refresh(|| self.draft.duplicate_tiles());
         self.refresh = false;
         Ok(())
     }
@@ -270,10 +271,10 @@ impl Editor {
             sheet_scroll: Default::default(),
             drag: None,
             drag_press: None,
-            referenced: if self.unused_tiles && !roof {
-                loaded.referenced_tiles()
+            marks: if roof {
+                Default::default()
             } else {
-                None
+                usage::TileMarks::new(self, loaded)
             },
             pixel_stroke: Default::default(),
             paste_handled: false,

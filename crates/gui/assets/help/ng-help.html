@@ -50,6 +50,8 @@
 <p>File → Save ({{cmd}}+S) saves changes to the tileset, roof, blockset and collisions, event script, and map in that order. If you cancel, earlier saves stay in place. Use File → Save Map to save only the map.</p>
 <p>View → Transparent requests 75% window opacity where supported. View → Full Screen ({{fullscreen}}) toggles full screen.</p>
 <p>View → Mark Unused Blocks adds orange corners to blocks absent from the current map. View → Mark Unused Tiles marks tiles absent from the entire blockset, in the two banks when applicable. Scripts and other maps can use these blocks or tiles.</p>
+<p>View → Mark Duplicate Blocks shows the first matching block ID in cyan on each subsequent copy. The tile IDs, attributes and available collision values must agree.</p>
+<p>View → Mark Duplicate Tiles adds a cyan triangle to each subsequent copy in Edit Block and Edit Tileset. Move the pointer over the triangle to see the first matching tile ID. Classic tiles must have the same pixels, palette and priority. For attributed tiles, the editor compares the pixels across both banks.</p>
 <p>File → Print copies the map as an image or exports a PNG. Select Grid, IDs, Priority, Events and Warp IDs independently of the View menu.</p>
 <p>File → Print Blockset lets you copy all blocks as one image or export a PNG. You can show the grid and block IDs. The default layout has 16 blocks per row. The two other layouts have four blocks per row, as in the sidebar. One starts a new group to the right after 16 rows. Print Blockset keeps its own layout, Grid and IDs after Cancel.</p>
 <p>When the map has focus, press Tab to switch between Blocks and Events. Use {{cmd}}+Z to undo an edit. Use {{redo}} to redo it. A complete stroke counts as one edit. The history includes map resizes with their events, event edits, block changes and accepted tileset, roof and palette edits. A save of an asset ends its undo history.</p>
@@ -87,6 +89,7 @@
 <p>To increase the size of text and controls, use View → Interface Scale. The settings are 100%, 125% and 150%. The map keeps its magnification.</p>
 <p>Use the toolbar magnifiers or View → Map Scale to zoom in ({{zoom-in}}) or out ({{zoom-out}}). The map scale goes from 100% to 400%. View → Zoom switches from 100% to 200% or back to 100% from any larger scale. The sidebar has a maximum scale of 200%.</p>
 <p>Move the pointer over the sidebar or map area. Use the arrow keys or the mouse wheel to scroll that area.</p>
+<p>To zoom the map at the pointer, hold {{cmd}} and turn the mouse wheel. Scroll up to zoom in or down to zoom out.</p>
 <p>The number keys 0-9 are hotkeys for the sidebar array.</p>
 <ul>
 <li>Press Ctrl+0-9 to assign that key to the selected block.</li>
@@ -97,6 +100,7 @@
 <p>Use Show Warp IDs ({{warp-ids}}) to label warps and Hexadecimal ({{hex}}) to switch the number display.</p>
 <p>Use View&nbsp;→&nbsp;NPC&nbsp;Sprites to see object graphics from your project. An object with an unknown movement or a missing image keeps its marker. You can drag a sprite or right-click it in Events mode.</p>
 <p>Use View&nbsp;→&nbsp;Connections to see up to three blocks of each connected map in the margin. Hold Shift and left-click a dim strip to open that map. If strips overlap, the last visible connection has priority.</p>
+<p>Connected events and NPC sprites appear in gray. If two maps have an event at the same position, the active map has priority.</p>
 <p>For a map with palette swap rectangles, use View&nbsp;→&nbsp;Palette&nbsp;Swaps. Select Overcast to see the overcast colors. In Events mode, enable Game Boy Screen to preview one player position. Move the pointer to the applicable cell. Print uses the same colors.</p>
 <hr>
 <p>The block editor window has these mouse controls.</p>

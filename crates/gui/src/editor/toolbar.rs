@@ -174,9 +174,7 @@ impl Editor {
         icons::separator(ui);
         if ui
             .add_enabled(
-                self.loaded
-                    .as_ref()
-                    .is_some_and(|l| l.blockset.is_some() || l.attributed_assets.is_some()),
+                self.has_blockset(),
                 Button::new(Icon::ResizeBlockset, "Resize blockset"),
             )
             .command_hint(commands::RESIZE_BLOCKSET)

@@ -12,31 +12,58 @@ fn id_text(id: u8, hex: bool) -> String {
     }
 }
 
-pub(super) fn draw_id(
-    painter: &egui::Painter,
-    area: Rect,
-    id: u8,
-    hex: bool,
-    zoom: bool,
-    hovered: bool,
-) {
-    let z = if zoom { 2.0 } else { 1.0 };
-    let scale = (area.width() / 32.).min(1.);
-    let position = area.min + Vec2::new(z + 2.0, z) * scale;
-    let text = id_text(id, hex);
-    number(
-        painter,
-        scale,
-        position,
-        egui::Align2::LEFT_TOP,
-        &text,
-        Color32::BLACK,
-        if hovered {
-            Color32::YELLOW
+/// The ID and hotkey share the top row. Three decimal digits move the hotkey to the bottom right.
+#[derive(Default)]
+pub(super) struct BlockMarks {
+    pub unused: bool,
+    pub duplicate: Option<u8>,
+}
+
+impl BlockMarks {
+    pub(super) fn draw(&self, ui: &egui::Ui, area: Rect, id: Option<u8>, hex: bool, hovered: bool) {
+        let enlarged = area.width() > MapZoom::Normal.block_size();
+        // A 32-point block needs room for three digits and a hotkey on the same row.
+        let compact = 0.7;
+        if self.unused {
+            usage::unused(ui, area, id.is_some() && !enlarged);
+        }
+        if let Some(first) = self.duplicate {
+            number(
+                ui.painter(),
+                if enlarged { 1. } else { compact },
+                area.left_bottom() + Vec2::new(3., -3.),
+                egui::Align2::LEFT_BOTTOM,
+                &id_text(first, hex),
+                Color32::BLACK,
+                usage::DUPLICATE,
+            );
+        }
+        let Some(id) = id else { return };
+        let (scale, inset) = if self.unused {
+            if enlarged {
+                (1., Vec2::new(16., 2.))
+            } else {
+                (compact, Vec2::new(9., 3.))
+            }
         } else {
-            Color32::WHITE
-        },
-    );
+            let z = if enlarged { 2. } else { 1. };
+            let scale = (area.width() / 32.).min(1.);
+            (scale, Vec2::new(z + 2., z) * scale)
+        };
+        number(
+            ui.painter(),
+            scale,
+            area.min + inset,
+            egui::Align2::LEFT_TOP,
+            &id_text(id, hex),
+            Color32::BLACK,
+            if hovered {
+                Color32::YELLOW
+            } else {
+                Color32::WHITE
+            },
+        );
+    }
 }
 
 /// Map IDs and hotkey digits use the same four diagonal outline passes.
@@ -212,7 +239,7 @@ mod tests {
                         let area =
                             Rect::from_min_size(pos, Vec2::splat(if zoom { 64.0 } else { 32.0 }));
                         ui.painter().rect_filled(area, 0.0, Color32::from_gray(110));
-                        draw_id(ui.painter(), area, id, hex, zoom, index % 2 != 0);
+                        BlockMarks::default().draw(ui, area, Some(id), hex, index % 2 != 0);
                     }
                 }
             });

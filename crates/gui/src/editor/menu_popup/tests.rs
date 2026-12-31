@@ -700,6 +700,8 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
     for (menu, label) in [
         ("View", "Mark Unused Blocks"),
         ("View", "Mark Unused Tiles"),
+        ("View", "Mark Duplicate Blocks"),
+        ("View", "Mark Duplicate Tiles"),
         ("Options", "Blocks on Right"),
     ] {
         h.get_by_label(menu).click();
@@ -723,6 +725,7 @@ fn usage_marks_and_sidebar_are_reachable_at_minimum_size() {
         h.run();
     }
     assert!(h.state().unused_blocks && h.state().unused_tiles && h.state().sidebar_right);
+    assert!(h.state().duplicate_blocks && h.state().duplicate_tiles);
     assert!(!h.state().is_modified());
 }
 

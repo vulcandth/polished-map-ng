@@ -3,11 +3,11 @@
 //! An event cell spans half a map block. The margin is six cells wide.
 mod canvas;
 mod dialog;
-#[cfg(test)]
-pub(super) use canvas::drag_coordinate;
 #[cfg(all(test, feature = "visual-tests"))]
 pub(super) use canvas::draw_warp_label;
-pub(super) use canvas::{canvas_events, draw_event_cursor, draw_marker, marker_cell};
+pub(super) use canvas::{Marker, canvas_events, draw_event_cursor};
+#[cfg(test)]
+pub(super) use canvas::{drag_coordinate, marker_cell};
 #[cfg(test)]
 pub(super) use dialog::measured_field_lines;
 

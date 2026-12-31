@@ -1,6 +1,8 @@
 //! Workspace input from `Workspace::handle` in `widgets.cpp`. LGPL-3.0-only.
 //! The workspace takes middle button presses before the child controls.
 use super::*;
+mod wheel;
+pub(super) use wheel::WheelZoom;
 
 #[derive(Default)]
 pub(super) struct WorkspacePan {
