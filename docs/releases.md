@@ -167,4 +167,18 @@ See [license checks](dependencies.md#continuous-license-checks) and [asset evide
 9. Verify the draft before publication. Include the nine platform downloads, complete source and ten checksum files.
 10. After publication, test the public download links. Examine the results of **Check for Updates**.
 
-For the first stable release, also record the [announcement decision](https://github.com/vulcandth/polished-map-ng/issues/70).
+### Announce a stable release
+
+The optional [announcement workflow](../.github/workflows/announce.yml) uses the GitHub
+[release publication event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release).
+Only public stable releases with a tag such as `v1.1.0` qualify.
+Development packages, pre-releases, commits, pull requests and issues do not send messages.
+
+1. Get the webhook URL from the channel administrator.
+2. Add `PRET_POLISHED_MAP_WEBHOOK_URL` to the [repository secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
+3. Use the URL as its value. Keep the URL out of files, issues and logs.
+4. After publication, check the workflow result and the channel before a retry.
+
+Without the secret, the workflow sends no message.
+The [Discord webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook) receives only the version and release link.
+The message disables mentions.
