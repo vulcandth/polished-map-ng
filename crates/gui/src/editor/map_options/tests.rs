@@ -79,8 +79,7 @@ fn rendered_map_options_match_measured_client_at_both_platform_metrics_and_scale
         });
         h.set_pixels_per_point(scale);
         h.set_size(Vec2::new(800.0, 600.0));
-        h.ctx
-            .data_mut(|d| d.insert_temp(egui::Id::unique("test-map-options-windows"), windows));
+        h.state_mut().windows_dialogs = windows;
         if new {
             h.state_mut().prepare_new_in(dir.path().to_owned());
         } else {

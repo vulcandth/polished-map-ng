@@ -101,7 +101,7 @@ fn geometry_independent_flags_cancel_and_reopen_match_source() {
             PrintOptions::default()
         );
         assert!(h.state().grid && !h.state().allow_priority);
-        h.state_mut().print_form.as_mut().unwrap().windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.remove_cursor();
         h.run();
         assert!(h.get_by_label("Export…").is_focused());

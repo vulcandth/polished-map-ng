@@ -21,7 +21,6 @@ pub(super) struct BlockForm {
     allow_256: bool,
     priority: [bool; 256],
     show_priority: bool,
-    pub(super) windows_buttons: bool,
     #[cfg(test)]
     client_bounds: Rect,
 }
@@ -159,7 +158,6 @@ impl Editor {
             // Always show the priority of each tile in the block.
             show_priority: occurrence.is_some() || self.priority_visible(),
             occurrence,
-            windows_buttons: cfg!(target_os = "windows"),
             #[cfg(test)]
             client_bounds: Rect::NOTHING,
         });
@@ -380,7 +378,7 @@ impl Editor {
                     }
                 }
             }
-            actions::confirm(ui, area, form.windows_buttons)
+            actions::confirm(ui, area, self.windows_dialogs)
         });
         if let Some(occurrence) = &form.occurrence {
             self.occurrence_brush_attributes = occurrence.brush_attributes();
@@ -612,7 +610,7 @@ mod tests {
         crate::editor::block_workflow_tests::open_block(&mut h, 0);
         assert!(h.state().block_form.as_ref().unwrap().collision.is_none());
         // Use the same button order on all test hosts.
-        h.state_mut().block_form.as_mut().unwrap().windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         for collision in [
             None,
             Some(CollisionRow::Asm(std::array::from_fn(|_| "FLOOR".into()))),

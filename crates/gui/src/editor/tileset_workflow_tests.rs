@@ -433,11 +433,7 @@ fn missing_replacement_preserves_live_assets_and_source_sized_selector() {
         .click();
     h.run();
     for windows in [true, false] {
-        h.state_mut()
-            .tileset_choice_form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.run();
         let area = h.state().tileset_choice_form.as_ref().unwrap().bounds;
         assert_eq!(area.size(), Vec2::new(280.0, 346.0));

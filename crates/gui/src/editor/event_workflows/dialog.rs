@@ -25,7 +25,7 @@ impl Editor {
                 ctx,
                 "replace-events",
                 &message,
-                self.discard_windows_buttons,
+                self.windows_dialogs,
                 ["Discard Script Changes", "Cancel"],
             );
             if cancel {
@@ -46,7 +46,7 @@ impl Editor {
         let mut multiline_focused = false;
         let modal = dialog_host::client(ctx, egui::Id::unique("edit-event"), |ui| {
             dialog_host::heading(ui, "Event Options");
-            let font = crate::editor::fonts::ui_font(form.windows_buttons);
+            let font = crate::editor::fonts::ui_font(self.windows_dialogs);
             ui.style_mut().override_font_id = Some(font.clone());
             let measure = |s: &str| crate::editor::fonts::width(ui, &font, s);
             let mut offset = measure("X:") + 4.0;
@@ -155,7 +155,7 @@ impl Editor {
             if let Some(field) = &mut form.definition.suffix {
                 source_field(ui, field, y, sh, "Suffix:", "suffix");
             }
-            clicked = form_actions(ui, area, form.windows_buttons, first_frame, true);
+            clicked = form_actions(ui, area, self.windows_dialogs, first_frame, true);
         });
         let decision = modal.decision(ctx, clicked, !multiline_focused);
         if decision == actions::Decision::Cancel {

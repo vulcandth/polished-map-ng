@@ -387,9 +387,9 @@ fn resize_blockset_cancel_noop_shrink_grow_and_clipboard_invalidation() {
     #[cfg(feature = "visual-tests")]
     {
         h.state_mut().status = "Synthetic blockset resize".into();
-        let original = h.state().block_count_windows_buttons;
+        let original = h.state().windows_dialogs;
         for windows in [true, false] {
-            h.state_mut().block_count_windows_buttons = windows;
+            h.state_mut().windows_dialogs = windows;
             h.remove_cursor();
             h.run();
             h.snapshot(if windows {
@@ -398,7 +398,7 @@ fn resize_blockset_cancel_noop_shrink_grow_and_clipboard_invalidation() {
                 "block-count-unix"
             });
         }
-        h.state_mut().block_count_windows_buttons = original;
+        h.state_mut().windows_dialogs = original;
         h.run();
     }
     h.get_by_label("OK").click();

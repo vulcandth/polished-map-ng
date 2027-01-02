@@ -190,7 +190,7 @@ mod tests {
         assert!(h.state().allow_priority);
         h.state_mut().prepare_block(&ctx);
         h.run();
-        h.state_mut().block_form.as_mut().unwrap().windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         h.remove_cursor();
         h.run();
         #[cfg(feature = "visual-tests")]
@@ -204,7 +204,7 @@ mod tests {
         h.get_by_label("Cancel").click();
         h.run();
         h.state_mut().prepare_tileset();
-        h.state_mut().tileset_form.as_mut().unwrap().windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         h.remove_cursor();
         h.run();
         #[cfg(feature = "visual-tests")]

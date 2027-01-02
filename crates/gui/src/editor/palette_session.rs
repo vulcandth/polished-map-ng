@@ -166,7 +166,7 @@ impl Editor {
             ctx,
             "open-map-palettes",
             &message,
-            self.discard_windows_buttons,
+            self.windows_dialogs,
             ["Load", "Skip"],
         );
         if load || skip {

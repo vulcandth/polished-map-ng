@@ -329,7 +329,7 @@ fn raw_tile_and_roof_dialogs_match_geometry_keep_dirty_domains_and_save() {
             assert!(h.query_by_label("Palette:").is_none());
             assert!(h.query_by_label("Priority (above sprites)").is_none());
             for windows in [false, true] {
-                h.state_mut().tileset_form.as_mut().unwrap().windows_buttons = windows;
+                h.state_mut().windows_dialogs = windows;
                 h.run();
                 let origin = h.state().tileset_form.as_ref().unwrap().client_bounds.min;
                 let ok = h.get_by_label("OK").rect().min - origin;

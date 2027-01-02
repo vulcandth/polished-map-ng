@@ -74,14 +74,9 @@ fn block_editor_cancel_accept_save_and_conflict_preserve_map_history() {
         crate::editor::block_workflow_tests::open_block(&mut harness, 0);
         #[cfg(feature = "visual-tests")]
         if !accept {
-            let original = harness.state().block_form.as_ref().unwrap().windows_buttons;
+            let original = harness.state().windows_dialogs;
             for windows in [true, false] {
-                harness
-                    .state_mut()
-                    .block_form
-                    .as_mut()
-                    .unwrap()
-                    .windows_buttons = windows;
+                harness.state_mut().windows_dialogs = windows;
                 harness.remove_cursor();
                 harness.run();
                 harness.snapshot(if windows {
@@ -90,12 +85,7 @@ fn block_editor_cancel_accept_save_and_conflict_preserve_map_history() {
                     "block-dialog-unix"
                 });
             }
-            harness
-                .state_mut()
-                .block_form
-                .as_mut()
-                .unwrap()
-                .windows_buttons = original;
+            harness.state_mut().windows_dialogs = original;
             harness.run();
         }
         harness.get_by_label("Tile $01").click();
@@ -235,12 +225,7 @@ fn binary_collision_spinners_edit_all_four_quadrants() {
     crate::editor::block_workflow_tests::open_block(&mut harness, 0);
     #[cfg(feature = "visual-tests")]
     {
-        harness
-            .state_mut()
-            .block_form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = true;
+        harness.state_mut().windows_dialogs = true;
         harness.remove_cursor();
         harness.run();
         harness.snapshot("block-dialog-binary");
@@ -464,12 +449,7 @@ fn synthetic_editor_appearance() {
     harness.run();
     harness.snapshot("synthetic-dark");
     harness.state_mut().prepare_resize();
-    harness
-        .state_mut()
-        .resize_form
-        .as_mut()
-        .unwrap()
-        .windows_buttons = false;
+    harness.state_mut().windows_dialogs = false;
     harness.run();
     harness.snapshot("resize-dialog");
 }

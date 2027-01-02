@@ -219,7 +219,7 @@ fn roof_layout_uses_reversed_rows_and_original_client_dimensions() {
     assert!(h.state().tileset_form.as_ref().unwrap().bounds.height() < 270.0);
     #[cfg(feature = "visual-tests")]
     for windows in [true, false] {
-        h.state_mut().tileset_form.as_mut().unwrap().windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.remove_cursor();
         h.run();
         h.snapshot(if windows {

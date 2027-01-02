@@ -433,7 +433,7 @@ fn palette_geometry(monochrome: bool) {
     assert!(h.state().palette_form.as_ref().unwrap().bounds.height() < 270.0);
     #[cfg(feature = "visual-tests")]
     for windows in [true, false] {
-        h.state_mut().palette_form.as_mut().unwrap().windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.remove_cursor();
         h.run();
         h.snapshot(format!(

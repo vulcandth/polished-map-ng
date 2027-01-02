@@ -192,7 +192,7 @@ impl Editor {
                 ctx,
                 "replace-tileset",
                 &message,
-                self.discard_windows_buttons,
+                self.windows_dialogs,
                 ["Change Tileset", "Cancel"],
             );
             if cancel || proceed {
@@ -234,11 +234,7 @@ mod review_tests {
             .unwrap();
         }
         h.state_mut().request_tileset_change();
-        h.state_mut()
-            .tileset_choice_form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         choice_preview::wait_for_preview(&mut h);
         h.get_by_label("demo").click();
         h.remove_cursor();

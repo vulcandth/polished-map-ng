@@ -111,7 +111,7 @@ impl Editor {
                 ctx,
                 "replace-roof",
                 &message,
-                self.discard_windows_buttons,
+                self.windows_dialogs,
                 ["Change Roof", "Cancel"],
             );
             if cancel || proceed {

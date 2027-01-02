@@ -40,7 +40,6 @@ fn description_job(color: Color32, font: &egui::FontId) -> egui::text::LayoutJob
 pub(super) struct OverworldForm {
     size: u16,
     default: default_value::DefaultValue<u16>,
-    windows_buttons: bool,
     #[cfg(test)]
     bounds: Rect,
 }
@@ -50,7 +49,6 @@ impl Editor {
         self.overworld_form = Some(OverworldForm {
             size: self.overworld_map_size,
             default: default_value::DefaultValue::new(self.overworld_map_size),
-            windows_buttons: cfg!(target_os = "windows"),
             #[cfg(test)]
             bounds: Rect::NOTHING,
         });
@@ -148,7 +146,7 @@ has at least {bytes} bytes.",
                 egui::WidgetInfo::labeled(egui::Role::SpinButton, true, "Overworld map buffer size")
             });
             form.default.restore(ui, &response, &mut form.size);
-            actions::confirm(ui, area, form.windows_buttons)
+            actions::confirm(ui, area, self.windows_dialogs)
         });
         if decision == actions::Decision::Cancel {
             return;
@@ -203,11 +201,7 @@ mod tests {
             let (_dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
             assert_eq!(h.state().overworld_map_size, 1300);
             open(&mut h);
-            h.state_mut()
-                .overworld_form
-                .as_mut()
-                .unwrap()
-                .windows_buttons = windows;
+            h.state_mut().windows_dialogs = windows;
             h.remove_cursor();
             h.run();
             let area = h.state().overworld_form.as_ref().unwrap().bounds;

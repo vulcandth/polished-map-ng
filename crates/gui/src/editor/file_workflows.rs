@@ -144,8 +144,7 @@ impl Editor {
             ));
         }
         message.push_str("\n\nExport the palettes before exiting?");
-        let Some(action) =
-            message_dialog::confirm_exit(true, ctx, &message, self.discard_windows_buttons)
+        let Some(action) = message_dialog::confirm_exit(true, ctx, &message, self.windows_dialogs)
         else {
             return;
         };
@@ -296,7 +295,7 @@ impl Editor {
             ctx,
             "unsaved",
             &message,
-            self.discard_windows_buttons,
+            self.windows_dialogs,
             ["OK", "Cancel"],
         );
         if cancel {
@@ -312,7 +311,7 @@ impl Editor {
             self.modified_filename()
         );
         if let Some(action) =
-            message_dialog::confirm_exit(false, ctx, &message, self.discard_windows_buttons)
+            message_dialog::confirm_exit(false, ctx, &message, self.windows_dialogs)
         {
             self.pending_document = None;
             match action {
@@ -739,7 +738,7 @@ mod tests {
             let ctx = h.ctx.clone();
             edit_palettes(h.state_mut(), &ctx);
             dirty(h.state_mut(), dir.path(), "map");
-            h.state_mut().discard_windows_buttons = windows;
+            h.state_mut().windows_dialogs = windows;
             h.state_mut().request_document(&ctx, DocumentAction::Exit);
             h.run();
             h.get_by_label("Your palettes have unsaved changes!\nMap.2x1.blk also has unsaved changes.\n\nExport the palettes before exiting?");
@@ -820,7 +819,7 @@ mod tests {
         for windows in [false, true] {
             let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
             dirty(h.state_mut(), dir.path(), "map");
-            h.state_mut().discard_windows_buttons = windows;
+            h.state_mut().windows_dialogs = windows;
             h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::F4);
             h.run();
             assert!(

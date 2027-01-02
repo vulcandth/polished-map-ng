@@ -74,7 +74,7 @@ impl Editor {
         let mut invalid = None;
         let modal = dialog_host::client(ctx, egui::Id::unique("palette-swap-bounds"), |ui| {
             dialog_host::heading(ui, "Edit Palette Swap Bounds");
-            let windows = cfg!(windows);
+            let windows = self.windows_dialogs;
             let font = fonts::ui_font(windows);
             ui.style_mut().override_font_id = Some(font.clone());
             let measure = |s: &str| fonts::width(ui, &font, s).ceil();

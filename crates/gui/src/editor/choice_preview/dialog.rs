@@ -93,7 +93,6 @@ pub(in crate::editor) struct Form {
     pub(in crate::editor) choices: Choices,
     pub(in crate::editor) selected: usize,
     pub(super) preview: Preview,
-    pub(in crate::editor) windows_buttons: bool,
     pub(in crate::editor) bounds: Rect,
 }
 
@@ -109,7 +108,6 @@ impl Form {
             choices,
             selected,
             preview,
-            windows_buttons: cfg!(windows),
             bounds: Rect::NOTHING,
         }
     }
@@ -146,7 +144,7 @@ impl Form {
 
     // An asynchronous preview can change the height between pointer events.
     // Paint it now, but keep the last button and menu positions during interaction.
-    fn retained_size(&self, ctx: &egui::Context) -> Option<Vec2> {
+    fn retained_size(&self, ctx: &egui::Context, windows: bool) -> Option<Vec2> {
         if !self.bounds.is_positive() {
             return None;
         }
@@ -155,7 +153,7 @@ impl Form {
                 i.pointer.any_down()
                     || i.pointer.any_released()
                     || i.pointer.hover_pos().is_some_and(|pos| {
-                        actions::row::<2>(self.bounds, self.windows_buttons)
+                        actions::row::<2>(self.bounds, windows)
                             .iter()
                             .any(|button| button.contains(pos))
                     })
@@ -165,16 +163,18 @@ impl Form {
 
     fn show(&mut self, ctx: &egui::Context, editor: &Editor) -> Action {
         self.preview.poll(ctx);
-        let layout = self
-            .choices
-            .layout(ctx, &self.preview, self.retained_size(ctx));
+        let layout = self.choices.layout(
+            ctx,
+            &self.preview,
+            self.retained_size(ctx, editor.windows_dialogs),
+        );
         dialog_host::confirm(ctx, egui::Id::unique(layout.id), |ui| {
             dialog_host::heading(ui, layout.title);
             let (area, _) = ui.allocate_exact_size(layout.size, Sense::hover());
             self.bounds = area;
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = crate::editor::fonts::ui_font(self.windows_buttons);
+            let font = crate::editor::fonts::ui_font(editor.windows_dialogs);
             ui.style_mut().override_font_id = Some(font.clone());
             let width = |text: &str| crate::editor::fonts::width(ui, &font, text);
             let offset = SIDE_MARGIN + width(layout.label) + 4.0;
@@ -226,7 +226,7 @@ impl Form {
                 );
                 self.preview.show(ui, request);
             });
-            actions::confirm(ui, area, self.windows_buttons)
+            actions::confirm(ui, area, editor.windows_dialogs)
         })
     }
 }

@@ -26,7 +26,6 @@ pub(super) struct PaletteForm {
     drag_press: Option<(ColorSlot, Pos2)>,
     paste_handled: bool,
     swap_held: bool,
-    pub(super) windows_buttons: bool,
     #[cfg(test)]
     pub(super) bounds: Rect,
     #[cfg(test)]
@@ -170,7 +169,6 @@ impl Editor {
             drag_press: None,
             paste_handled: false,
             swap_held: false,
-            windows_buttons: cfg!(target_os = "windows"),
             #[cfg(test)]
             bounds: Rect::NOTHING,
             #[cfg(test)]
@@ -248,7 +246,7 @@ impl Editor {
             ctx,
             "replace-palettes",
             &message,
-            self.discard_windows_buttons,
+            self.windows_dialogs,
             ["Load", "Cancel"],
         );
         if load {
@@ -384,7 +382,7 @@ impl Editor {
             return;
         };
         if let Some(mut picker) = form.picker.take() {
-            match picker.show(ctx, form.windows_buttons) {
+            match picker.show(ctx, self.windows_dialogs) {
                 actions::Decision::Pending => form.picker = Some(picker),
                 actions::Decision::Cancel => form.return_focus = true,
                 actions::Decision::Accept => {
@@ -690,7 +688,7 @@ impl Editor {
             }
             let preview = preview.on_hover_text("Choose a color with RGB or HSV");
             open_picker = preview.clicked();
-            let (ok, no) = actions::pair(ui, actions::row(area, form.windows_buttons));
+            let (ok, no) = actions::pair(ui, actions::row(area, self.windows_dialogs));
             clicked = actions::Decision::clicked(&ok, &no);
         });
         #[cfg(test)]

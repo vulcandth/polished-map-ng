@@ -195,7 +195,6 @@ struct ResizeForm {
     height: u16,
     defaults: [default_value::DefaultValue<u16>; 2],
     anchor: ResizeAnchor,
-    windows_buttons: bool,
     opened: bool,
     #[cfg(test)]
     bounds: Rect,
@@ -268,7 +267,6 @@ pub struct Editor {
     startup_theme: Option<mpsc::Receiver<Option<bool>>>,
     block_count_form: Option<u16>,
     block_count_default: default_value::DefaultValue<u16>,
-    block_count_windows_buttons: bool,
     block_clipboard: Option<block_workflows::BlockSnapshot>,
     occurrence_brush_attributes: [bool; 3],
     paste_shortcut_handled: bool,
@@ -306,13 +304,14 @@ pub struct Editor {
     ruler_cursor: Option<geometry::EventCursor>,
     grid: bool,
     dark: bool,
+    // Use one platform for the dialog fonts, button order and pointer targets.
+    windows_dialogs: bool,
     interface_scale: interface::Scale,
     appearance: interface::Appearance,
     canvas_scale: f32,
     scale_changed: bool,
     transparency: transparency::Transparency,
     pending_document: Option<DocumentAction>,
-    discard_windows_buttons: bool,
     exit_approved: bool,
     status: String,
 }
@@ -376,7 +375,6 @@ impl Editor {
                 ]
                 .map(|n| default_value::DefaultValue::new(u16::from(n))),
                 anchor: self.resize_anchor,
-                windows_buttons: cfg!(windows),
                 opened: false,
                 #[cfg(test)]
                 bounds: Rect::NOTHING,

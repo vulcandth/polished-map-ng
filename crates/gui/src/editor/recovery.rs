@@ -127,8 +127,12 @@ impl Editor {
             return;
         };
         let message = description(form, report);
-        let Some(choice) = message_dialog::recovery(ctx, &message, report.blocked().is_some())
-        else {
+        let Some(choice) = message_dialog::recovery(
+            ctx,
+            &message,
+            report.blocked().is_some(),
+            self.windows_dialogs,
+        ) else {
             return;
         };
         let review = form.recovery.as_mut().expect("current recovery report");

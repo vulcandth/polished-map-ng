@@ -387,8 +387,8 @@ mod tests {
             let request = Request::new(h.state(), Some("demo"), false).unwrap();
             h.state_mut().request_tileset_change();
             let (tx, rx) = mpsc::channel();
+            h.state_mut().windows_dialogs = grow;
             let form = h.state_mut().tileset_choice_form.as_mut().unwrap();
-            form.windows_buttons = grow;
             form.preview.worker = Some((request, rx));
             h.run();
             h.get_by_label("Loading preview…");

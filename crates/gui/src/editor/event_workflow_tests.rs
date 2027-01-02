@@ -165,12 +165,7 @@ fn event_two_line_suffix_fits_without_scrolling_and_keeps_its_frame_when_edited(
         #[cfg(feature = "visual-tests")]
         {
             // Shared snapshots use Unix metrics on every test host.
-            h.state_mut()
-                .event_ui
-                .form
-                .as_mut()
-                .unwrap()
-                .windows_buttons = false;
+            h.state_mut().windows_dialogs = false;
         }
         h.run();
         let rect = h.get_by_label("Event suffix").rect();
@@ -846,12 +841,7 @@ fn event_draft_cancel_accept_reload_unload_and_save_are_independent() {
     h.run();
     #[cfg(feature = "visual-tests")]
     {
-        h.state_mut()
-            .event_ui
-            .form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         h.remove_cursor();
         h.run();
         snapshot::check(&mut h, "event-options-warp").unwrap();
@@ -1054,12 +1044,7 @@ fn event_options_geometry_fields_and_actual_canvas_drag_match_source() {
         Vec2::new(300.0, 158.0)
     );
     for windows in [true, false] {
-        h.state_mut()
-            .event_ui
-            .form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.run();
         let area = h.state().event_ui.form.as_ref().unwrap().bounds;
         let ok = h.get_by_label("OK");

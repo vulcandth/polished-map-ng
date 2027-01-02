@@ -305,9 +305,9 @@ impl Editor {
             let (ok, no) = actions::pair(
                 ui,
                 if plus && !form.roof {
-                    actions::column(area, form.windows_buttons)
+                    actions::column(area, self.windows_dialogs)
                 } else {
-                    actions::row(area, form.windows_buttons)
+                    actions::row(area, self.windows_dialogs)
                 },
             );
             clicked = actions::Decision::clicked(&ok, &no);

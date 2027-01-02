@@ -41,7 +41,7 @@ fn rendered_source_client_and_all_anchor_choices_at_both_scales() {
             h.ctx.set_pixels_per_point(scale);
             h.set_size(Vec2::new(800.0, 600.0));
             h.state_mut().prepare_resize();
-            h.state_mut().resize_form.as_mut().unwrap().windows_buttons = windows;
+            h.state_mut().windows_dialogs = windows;
             h.run();
             let bounds = h.state().resize_form.as_ref().unwrap().bounds;
             assert_eq!(bounds.size(), Vec2::new(220.0, 132.0));

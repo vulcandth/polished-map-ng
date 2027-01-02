@@ -422,7 +422,7 @@ fn tileset_geometry_and_mode_restrictions_follow_source() {
         if !allow_256 && !mono {
             #[cfg(feature = "visual-tests")]
             for windows in [true, false] {
-                h.state_mut().tileset_form.as_mut().unwrap().windows_buttons = windows;
+                h.state_mut().windows_dialogs = windows;
                 h.remove_cursor();
                 h.run();
                 h.snapshot(if windows {

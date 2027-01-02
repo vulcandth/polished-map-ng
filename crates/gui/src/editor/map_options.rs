@@ -81,11 +81,7 @@ impl Editor {
             return;
         };
         let mut clicked = actions::Decision::Pending;
-        let windows = cfg!(windows);
-        #[cfg(test)]
-        let windows = ctx
-            .data(|d| d.get_temp::<bool>(egui::Id::unique("test-map-options-windows")))
-            .unwrap_or(windows);
+        let windows = self.windows_dialogs;
         let modal = dialog_host::client(ctx, egui::Id::unique("open-options"), |ui| {
             dialog_host::heading(ui, "Map Options");
             let font = fonts::ui_font(windows);

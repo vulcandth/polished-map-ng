@@ -149,6 +149,15 @@ fn swap_bounds_dialog_validates_both_axes_and_groups_all_edits() {
     let first = h.get_by_label(FIRST).rect();
     right_click(&mut h, first.min + Vec2::new(2., 10.));
     assert!(h.state().event_ui.has_dialog());
+    for windows in [true, false] {
+        h.state_mut().windows_dialogs = windows;
+        h.run();
+        let ok = h.get_by_label("OK").rect();
+        let cancel = h.get_by_label("Cancel").rect();
+        assert_eq!(ok.left() < cancel.left(), windows);
+        assert_eq!(ok.top(), cancel.top());
+        assert!(!ok.intersects(cancel));
+    }
     enter(&mut h, "Swap 1 Left", "7");
     h.key_press(Key::Enter);
     h.run();
@@ -238,6 +247,8 @@ fn boundaries_are_independent_of_colors_and_do_not_edit_another_script() {
 #[test]
 fn swap_bounds_review() {
     let (_dir, mut h) = setup(1.);
+    // The reference image uses the Windows button order on each host.
+    h.state_mut().windows_dialogs = true;
     choose(&mut h, "View", "Palette Swap Bounds");
     h.remove_cursor();
     h.run();

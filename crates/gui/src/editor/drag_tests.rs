@@ -331,12 +331,7 @@ fn asset_drag_feedback_matches_selection_border_geometry() {
         };
         // Use Windows button order on every host for these drag tests. Form layout tests cover
         // the two button sequences.
-        if let Some(form) = h.state_mut().tileset_form.as_mut() {
-            form.windows_buttons = true;
-        }
-        if let Some(form) = h.state_mut().palette_form.as_mut() {
-            form.windows_buttons = true;
-        }
+        h.state_mut().windows_dialogs = true;
         h.run();
         let from = h.get_by_label(labels[0]).rect();
         let to = h.get_by_label(labels[1]).rect();

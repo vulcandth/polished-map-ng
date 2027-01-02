@@ -48,9 +48,9 @@ impl Editor {
         };
         let decision = dialog_host::confirm(ctx, egui::Id::unique("resize-map"), |ui| {
             dialog_host::heading(ui, "Resize Map");
-            let font = crate::editor::fonts::ui_font(form.windows_buttons);
+            let font = crate::editor::fonts::ui_font(self.windows_dialogs);
             ui.style_mut().override_font_id = Some(font.clone());
-            let layout = Layout::measured(form.windows_buttons, |s| {
+            let layout = Layout::measured(self.windows_dialogs, |s| {
                 crate::editor::fonts::width(ui, &font, s)
             });
             let area = ui.allocate_exact_size(layout.size, Sense::hover()).0;

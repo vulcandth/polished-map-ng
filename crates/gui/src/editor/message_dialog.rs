@@ -213,6 +213,7 @@ pub(super) fn recovery(
     ctx: &egui::Context,
     message: &str,
     blocked: bool,
+    windows: bool,
 ) -> Option<super::recovery::Choice> {
     use super::recovery::Choice;
     use polished_map_project::recovery::Action::{Finish, Rollback};
@@ -254,12 +255,9 @@ pub(super) fn recovery(
         .0
     };
     if blocked {
-        show(&actions::ordered(cfg!(windows), [skip, cancel]))
+        show(&actions::ordered(windows, [skip, cancel]))
     } else {
-        show(&actions::ordered(
-            cfg!(windows),
-            [finish, restore, skip, cancel],
-        ))
+        show(&actions::ordered(windows, [finish, restore, skip, cancel]))
     }
 }
 

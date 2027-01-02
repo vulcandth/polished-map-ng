@@ -353,7 +353,7 @@ impl Editor {
             let (area, _) = ui.allocate_exact_size(Vec2::new(194.0, 80.0), Sense::hover());
             let rect =
                 |x, y, w, h| Rect::from_min_size(area.min + Vec2::new(x, y), Vec2::new(w, h));
-            let font = crate::editor::fonts::ui_font(self.block_count_windows_buttons);
+            let font = crate::editor::fonts::ui_font(self.windows_dialogs);
             ui.style_mut().override_font_id = Some(font.clone());
             let width = |s: &str| fonts::width(ui, &font, s);
             let offset = 10.0 + width("Blocks:") + 4.0;
@@ -367,7 +367,7 @@ impl Editor {
                 egui::WidgetInfo::labeled(egui::Role::SpinButton, true, "Block count")
             });
             self.block_count_default.restore(ui, &response, &mut count);
-            actions::confirm(ui, area, self.block_count_windows_buttons)
+            actions::confirm(ui, area, self.windows_dialogs)
         });
         if decision == actions::Decision::Accept {
             if self.textures.len() != usize::from(count)

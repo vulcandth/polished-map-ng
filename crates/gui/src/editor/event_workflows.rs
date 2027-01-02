@@ -103,7 +103,6 @@ pub(super) struct EventForm {
     defaults: [default_value::DefaultValue<i16>; 2],
     field_heights: Option<[f32; 2]>,
     title: String,
-    pub windows_buttons: bool,
     #[cfg(test)]
     pub bounds: Rect,
 }
@@ -282,7 +281,6 @@ impl Editor {
                         defaults: [d.x, d.y].map(default_value::DefaultValue::new),
                         field_heights: None,
                         definition: d,
-                        windows_buttons: cfg!(windows),
                         #[cfg(test)]
                         bounds: Rect::NOTHING,
                     });

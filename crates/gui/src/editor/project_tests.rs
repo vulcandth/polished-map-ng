@@ -1132,9 +1132,7 @@ fn project_options_align_labels_controls_and_keep_roof_override_on_cancel() {
         let dir = fixture();
         let mut h = editor();
         h.set_pixels_per_point(scale);
-        h.ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::unique("test-map-options-windows"), windows);
-        });
+        h.state_mut().windows_dialogs = windows;
         h.state_mut().dark = dark;
         h.ctx.set_theme(if dark {
             egui::Theme::Dark

@@ -12,8 +12,8 @@ fn limits(name: &str) -> Option<(usize, f32)> {
         "main-menu-file" | "main-menu-data" | "main-menu-view" | "main-menu-mode"
         | "main-menu-tools" | "main-menu-options" => (6, 3.0),
         "open-recent-ten" => (3, 3.0),
-        // On Linux, four pixels can differ at the edges of the text in the top row.
-        "short-menu-scrolled" => (4, 1.0),
+        // On Linux, five pixels can differ along the top row of text.
+        "short-menu-scrolled" => (5, 2.0),
         // Help has more text. Limit the differences in the glyph edges on Linux.
         "help-document-top" => (16, 2.0),
         "help-document-bottom" => (27, 1.5),

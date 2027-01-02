@@ -105,7 +105,7 @@ impl Editor {
             ctx,
             "roof-color-confirm",
             &message,
-            self.discard_windows_buttons,
+            self.windows_dialogs,
             ["OK", "Cancel"],
         );
         if cancel {
@@ -316,7 +316,7 @@ mod tests {
             }])
             .unwrap();
         let before = h.state().palette_document().content_hash();
-        h.state_mut().discard_windows_buttons = true;
+        h.state_mut().windows_dialogs = true;
         invoke(&mut h);
         h.get_by_label("The palettes have been edited!\n\nLoad roofs.pal anyway?");
         #[cfg(feature = "visual-tests")]

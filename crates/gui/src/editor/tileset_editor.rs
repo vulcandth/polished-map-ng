@@ -30,7 +30,6 @@ pub(super) struct TilesetForm {
     paste_handled: bool,
     pending_image: Option<PendingImage>,
     swap_held: bool,
-    pub(super) windows_buttons: bool,
     #[cfg(test)]
     pub(super) bounds: Rect,
     #[cfg(test)]
@@ -280,7 +279,6 @@ impl Editor {
             paste_handled: false,
             pending_image: None,
             swap_held: false,
-            windows_buttons: cfg!(target_os = "windows"),
             #[cfg(test)]
             bounds: Rect::NOTHING,
             #[cfg(test)]

@@ -164,11 +164,7 @@ fn roof_load_failure_is_atomic_and_source_geometry_matches_both_button_orders() 
         .unwrap();
     open(&mut h);
     for windows in [true, false] {
-        h.state_mut()
-            .roof_choice_form
-            .as_mut()
-            .unwrap()
-            .windows_buttons = windows;
+        h.state_mut().windows_dialogs = windows;
         h.run();
         let area = h.state().roof_choice_form.as_ref().unwrap().bounds;
         assert_eq!(area.size(), Vec2::new(280.0, 300.0));

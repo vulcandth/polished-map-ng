@@ -23,7 +23,6 @@ pub(super) struct BlocksetPrint {
 pub(super) struct PrintForm {
     sheet: Option<BlocksetLayout>,
     options: PrintOptions,
-    windows_buttons: bool,
     focus_export: bool,
     #[cfg(test)]
     bounds: Rect,
@@ -204,7 +203,6 @@ impl Editor {
             } else {
                 self.print_options
             },
-            windows_buttons: cfg!(windows),
             focus_export: true,
             #[cfg(test)]
             bounds: Rect::NOTHING,
@@ -331,7 +329,7 @@ impl Editor {
                     );
                 }
             }
-            let [export_rect, copy_rect, cancel_rect] = actions::row(area, form.windows_buttons);
+            let [export_rect, copy_rect, cancel_rect] = actions::row(area, self.windows_dialogs);
             let [response, copy_button, cancel] = actions::fixed(
                 ui,
                 [
