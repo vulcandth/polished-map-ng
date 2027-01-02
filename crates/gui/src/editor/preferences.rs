@@ -304,6 +304,55 @@ mod tests {
         }
     }
 
+    // This record has the complete set of fields from the 1.0.0 settings test.
+    fn release_settings(recent: &std::path::Path) -> serde_json::Value {
+        serde_json::json!({
+            "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
+            "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
+            "game_boy": true, "show_events": false, "show_warp_ids": false,
+            "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
+            "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
+            "allow_priority": true,
+            "monochrome": false, "allow_256": true, "bank0_first": false, "allow_512": false,
+            "drag_and_drop": false,
+            "overworld_map_size": 4096, "meta128": false,
+            "show_priority": false,
+            "print_options": {"grid":true,"ids":true,"priority":true,"events":true,"warp_ids":true},
+            "blockset_print": {"layout":"wrapped","grid":false,"ids":true},
+            "resize_anchor": "bottom_right",
+            "recent_maps": [{"utf8": recent}],
+        })
+    }
+
+    #[test]
+    fn settings_from_1_0_0_keep_their_values_after_save_and_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let recent = dir.path().join("Map.2x1.blk");
+        std::fs::write(&recent, [0, 1]).unwrap();
+        let mut old = release_settings(&recent.canonicalize().unwrap());
+        old["bank0_first"] = true.into();
+        let mut source = MemoryStorage::default();
+        source.values.insert(KEY.into(), old.to_string());
+        let mut h = restore(&source);
+        assert_eq!(source.writes, 0);
+        assert!(h.state().preferences_writable);
+        assert_eq!(h.state().layers.options, map_layers::Options::default());
+        let mut saved = MemoryStorage::default();
+        eframe::App::save(h.state_mut(), &mut saved);
+        let new: serde_json::Value = serde_json::from_str(&saved.values[KEY]).unwrap();
+        assert_eq!(new["bank_order"], "bank0_first");
+        assert!(new.get("bank0_first").is_none());
+        old.as_object_mut().unwrap().remove("bank0_first");
+        for (name, value) in old.as_object().unwrap() {
+            assert_eq!(new.get(name), Some(value), "{name}");
+        }
+        let reopened = restore(&saved);
+        assert_eq!(
+            Preferences::capture(reopened.state()),
+            Preferences::capture(h.state())
+        );
+    }
+
     #[test]
     fn shutdown_settings_restore_at_startup_without_documents_colors_or_transient_state() {
         let (dir, mut h) = crate::editor::tileset_editor_tests::fixture(false, false);
@@ -376,25 +425,16 @@ mod tests {
         eframe::App::save(editor, &mut storage);
         assert_eq!(storage.writes, 1);
         let value: serde_json::Value = serde_json::from_str(&storage.values[KEY]).unwrap();
-        assert_eq!(
-            value,
-            serde_json::json!({
-                "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
-                "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
-                "appearance":"standard","interface_scale":"normal","layers":{"swaps":true,"swap_bounds":true,"overcast":false,"connections":true,"sprites":true}, "game_boy": true, "show_events": false, "show_warp_ids": false,
-                "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
-                "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
-                "allow_priority": true,
-                "monochrome": false, "allow_256": true, "bank_order": "bank1_first", "allow_512": false,
-                "drag_and_drop": false,
-                "overworld_map_size": 4096, "meta128": false,
-                "show_priority": false,
-                "print_options": {"grid":true,"ids":true,"priority":true,"events":true,"warp_ids":true},
-                "blockset_print": {"layout":"wrapped","grid":false,"ids":true},
-                "resize_anchor": "bottom_right",
-                "recent_maps": [{"utf8": std::fs::canonicalize(dir.path().join("Map.2x1.blk")).unwrap()}],
-            })
-        );
+        let recent = dir.path().join("Map.2x1.blk").canonicalize().unwrap();
+        let mut expected = release_settings(&recent);
+        expected.as_object_mut().unwrap().remove("bank0_first");
+        expected["bank_order"] = "bank1_first".into();
+        expected["appearance"] = "standard".into();
+        expected["interface_scale"] = "normal".into();
+        expected["layers"] = serde_json::json!({
+            "swaps": true, "swap_bounds": true, "overcast": false, "connections": true, "sprites": true
+        });
+        assert_eq!(value, expected);
         let restored = restore(&storage);
         let editor = restored.state();
         assert_eq!(restored.ctx.theme(), egui::Theme::Dark);
