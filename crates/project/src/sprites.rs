@@ -1,5 +1,5 @@
 //! Static object graphics from the map projects in `upstream.lock.toml`.
-//! Read the two table layouts in `data/sprites/sprites.asm` without executing assembly.
+//! Read the sprite tables in `data/sprites/sprites.asm` without executing assembly.
 //! The editor can still edit a marker if the project does not supply a supported pose.
 
 use crate::{
@@ -25,6 +25,20 @@ const MAX_NAMES: usize = 512;
 
 fn symbol(s: &str) -> bool {
     !s.is_empty() && s.len() <= 96 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+
+// Red and Yellow use separate movement and facing bytes. Numeric 1 is UP_DOWN
+// in the Summer Beach House script. A moving character uses the standing front frame.
+fn gen_one_pose(movement: &str, direction: &str) -> Option<Pose> {
+    use Pose::*;
+    Some(match (movement, direction) {
+        ("STAY", "DOWN" | "NONE" | "ANY_DIR" | "BOULDER_MOVEMENT_BYTE_2")
+        | ("WALK", "ANY_DIR" | "LEFT_RIGHT" | "UP_DOWN" | "1") => Down,
+        ("STAY", "UP") => Up,
+        ("STAY", "LEFT") => Left,
+        ("STAY", "RIGHT") => Right,
+        _ => return None,
+    })
 }
 
 fn pose(movement: &str) -> Option<Pose> {
@@ -60,10 +74,7 @@ fn color_key(s: &str) -> Option<String> {
     let s = s
         .strip_prefix("PAL_NPC_")
         .or_else(|| s.strip_prefix("PAL_OW_"))?;
-    let s = s
-        .strip_prefix("ENV_")
-        .or_else(|| s.strip_prefix("COPY_BG_"))
-        .unwrap_or(s);
+    let s = s.strip_prefix("COPY_BG_").unwrap_or(s);
     symbol(s).then(|| s.to_ascii_lowercase())
 }
 
@@ -81,9 +92,6 @@ impl SpriteRequest {
     /// An unknown movement does not select a default frame.
     pub fn from_event(event: &EventDefinition) -> Option<Self> {
         use EventKind::*;
-        if !matches!(event.kind, ObjectEvent | FruittreeEvent | CuttreeEvent) {
-            return None;
-        }
         let suffix = event
             .suffix
             .as_deref()?
@@ -97,10 +105,14 @@ impl SpriteRequest {
                 if !name.starts_with("SPRITE_") || !symbol(name) {
                     return None;
                 }
-                let pose = pose(fields.next()?)?;
-                // Classic projects have separate start and end hours. Attributed projects use one field.
-                let palette = fields.skip(3).take(2).find_map(color_key);
-                (name, pose, palette)
+                let movement = fields.next()?;
+                if matches!(movement, "STAY" | "WALK") {
+                    (name, gen_one_pose(movement, fields.next()?)?, None)
+                } else {
+                    // Gold and Crystal have two hour fields. Polished Crystal has one.
+                    let palette = fields.skip(3).take(2).find_map(color_key);
+                    (name, pose(movement)?, palette)
+                }
             }
             FruittreeEvent => {
                 let tree = fields.next()?;
@@ -124,6 +136,24 @@ impl SpriteRequest {
                     fields.next().and_then(color_key),
                 )
             }
+            // The Polished Crystal macros use opposite frames of one sheet for balls and trees.
+            ItemballEvent | KeyitemballEvent | TmhmballEvent => {
+                let (palette, count) = match event.kind {
+                    ItemballEvent => ("PAL_NPC_ENV_RED", 3),
+                    KeyitemballEvent => ("PAL_NPC_ENV_GREEN", 2),
+                    _ => ("PAL_NPC_ENV_YELLOW", 2),
+                };
+                // Only ordinary items have a quantity. Do not guess a custom macro layout.
+                for _ in 0..count {
+                    if fields.next()?.is_empty() {
+                        return None;
+                    }
+                }
+                if fields.next().is_some() {
+                    return None;
+                }
+                ("SPRITE_BALL_CUT_TREE", Pose::Down, color_key(palette))
+            }
             CuttreeEvent => ("SPRITE_BALL_CUT_TREE", Pose::Up, Some("green".into())),
             _ => return None,
         };
@@ -144,15 +174,18 @@ fn tables(constants: &str, headers: &str, source: &str) -> Option<HashMap<String
     let mut names = Vec::new();
     for line in constants.lines() {
         let code = line.split(';').next()?.trim();
-        if code.contains("NUM_OVERWORLD_SPRITES") {
-            break;
-        }
-        if code.is_empty() || code == "const_def" {
-            continue;
-        }
         let mut fields = code.split_whitespace();
-        if fields.next()? != "const" {
-            return None;
+        match fields.next() {
+            None => continue,
+            Some("const_def") if names.is_empty() && fields.next().is_none() => continue,
+            Some("DEF") => match fields.next()? {
+                "NUM_OVERWORLD_SPRITES" | "NUM_SPRITES" => break,
+                // This constant aliases the next index. It does not add a row.
+                "FIRST_STILL_SPRITE" if fields.eq(["EQU", "const_value"]) => continue,
+                _ => return None,
+            },
+            Some("const") => (),
+            _ => return None,
         }
         let name = fields.next()?;
         if !name.starts_with("SPRITE_")
@@ -211,17 +244,19 @@ fn tables(constants: &str, headers: &str, source: &str) -> Option<HashMap<String
             continue;
         }
         let name = names.next()?;
-        let (label, kind, color) = match fields.as_slice() {
-            [key, kind, color] | [key, _, kind, color] => (*key, *kind, *color),
+        let (label, palette) = match fields.as_slice() {
+            [key, "4" | "12"] => (*key, None),
+            [key, kind, color] | [key, _, kind, color]
+                if matches!(*kind, "WALKING_SPRITE" | "STANDING_SPRITE" | "STILL_SPRITE") =>
+            {
+                (*key, color_key(color))
+            }
             _ => continue,
         };
-        if !matches!(kind, "WALKING_SPRITE" | "STANDING_SPRITE" | "STILL_SPRITE") {
-            continue;
-        }
         if let Some(Some(path)) = paths.get(label) {
             let entry = Entry {
                 path: path.clone(),
-                palette: color_key(color),
+                palette,
             };
             if entries.insert(name.to_owned(), entry).is_some() {
                 return None;
@@ -383,9 +418,13 @@ impl SpriteLibrary {
         let palettes = PaletteSet::ALL.map(|set| {
             palette
                 .and_then(|name| {
-                    [set, PaletteSet::Day]
-                        .into_iter()
-                        .find_map(|s| self.colors.get(&(s as usize, name.clone())))
+                    // Some projects only supply the ordinary red, green and yellow rows.
+                    let get = |key: &str| {
+                        [set, PaletteSet::Day]
+                            .into_iter()
+                            .find_map(|s| self.colors.get(&(s as usize, key.to_owned())))
+                    };
+                    get(name).or_else(|| name.strip_prefix("env_").and_then(get))
                 })
                 .copied()
                 .unwrap_or([[255; 3], [90; 3], [202; 3], [16; 3]])
