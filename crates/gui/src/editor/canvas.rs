@@ -29,7 +29,7 @@ impl Editor {
         if transitioning {
             self.canvas_pan.reset();
             self.stroke.clear();
-            self.event_ui.drag = None;
+            self.event_ui.cancel_drag();
         }
         let content = self.canvas_content(layout.block_size);
         let pan = self.canvas_pan.update(
@@ -40,7 +40,7 @@ impl Editor {
         );
         if pan.handled {
             self.stroke.clear();
-            self.event_ui.drag = None;
+            self.event_ui.cancel_drag();
         }
         self.ruler_cursor = None;
         self.signed_marker = None;
@@ -51,7 +51,7 @@ impl Editor {
         if self.event_ui.mode {
             self.stroke.clear();
         } else {
-            self.event_ui.drag = None;
+            self.event_ui.cancel_drag();
         }
         let Some(loaded) = &self.loaded else {
             self.canvas_zoom = self.zoom;
@@ -167,7 +167,7 @@ impl Editor {
                         Default::default()
                     },
                     warp_ids: self.event_ui.warp_ids,
-                    interact: !pan.handled && ui.is_enabled() && self.event_ui.drag.is_none(),
+                    interact: !pan.handled && ui.is_enabled() && !self.event_ui.dragging(),
                 },
             );
             let min_x = ((clip.left() - origin.x) / size).floor().max(0.0) as usize;
@@ -225,17 +225,14 @@ impl Editor {
                     );
                 }
             }
-            if let Some(events) = &loaded.events {
-                event_action = event_workflows::canvas_events(
-                    ui,
-                    events,
-                    (origin, size / 2.0),
-                    &loaded.document,
-                    &mut self.layers.sprites,
-                    &mut self.event_ui,
-                    !pan.handled,
-                );
-            }
+            event_action = event_workflows::canvas_events(
+                ui,
+                loaded,
+                (origin, size / 2.0),
+                &mut self.layers,
+                &mut self.event_ui,
+                !pan.handled,
+            );
             if ui.is_enabled()
                 && !pan.handled
                 && ui.rect_contains_pointer(clip)

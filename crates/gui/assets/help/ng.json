@@ -773,7 +773,7 @@
         "link": null
       },
       {
-        "text": " Use up to 512 tiles. GBC video memory has two banks, 0 and 1. Each bank has 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F. Font tiles can use $0:80-FF and NPC sprites can use $1:80-FF. If your project uses the upper ranges for map tiles, select this option.",
+        "text": " Use up to 512 tiles. GBC video memory has two banks, 0 and 1. Each bank has 256 tile IDs from $00 to $FF. Regular tileset graphics load into $0:00-7F and $1:00-7F. Font tiles can use $0:80-FF and object sprites can use $1:80-FF. If your project uses the upper ranges for map tiles, select this option.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1579,7 +1579,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Use View → NPC Sprites to see object graphics from your project. An object with an unknown movement or a missing image keeps its marker. You can drag a sprite or right-click it in Events mode.",
+        "text": "Use View → Object Sprites to see object graphics from your project. These include people, trees and item balls. An object with an unknown movement or a missing image keeps its marker. You can drag a sprite or right-click it in Events mode.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1605,7 +1605,7 @@
     "kind": "paragraph",
     "spans": [
       {
-        "text": "Connected events and NPC sprites appear in gray. If two maps have an event at the same position, the active map has priority.",
+        "text": "Connected events and object sprites appear in gray. If two maps have an event at the same position, the active map has priority.",
         "bold": false,
         "italic": false,
         "mono": false,
@@ -1619,6 +1619,32 @@
     "spans": [
       {
         "text": "For a map with palette swap rectangles, use View → Palette Swaps. Select Overcast to see the overcast colors. In Events mode, enable Game Boy Screen to preview one player position. Move the pointer to the applicable cell. Print uses the same colors.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "To see numbered rectangles on the active map, select View → Palette Swap Bounds. In Events mode, drag a rectangle to move it. Drag a border or corner to change its size. An event has priority over a rectangle.",
+        "bold": false,
+        "italic": false,
+        "mono": false,
+        "small": false,
+        "link": null
+      }
+    ]
+  },
+  {
+    "kind": "paragraph",
+    "spans": [
+      {
+        "text": "To enter exact limits, right-click the rectangle or select Tools → Edit Palette Swap Bounds. The map event script must be open. Enter values from 0 through 255 in event cells. The right and bottom limits are outside the rectangle. Select OK to apply all rows. Select Data → Save Event Script to save the changes.",
         "bold": false,
         "italic": false,
         "mono": false,

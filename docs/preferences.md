@@ -18,8 +18,9 @@ The two map formats use the same application settings.
 | Rulers, Block IDs, Hexadecimal, Game Boy Screen | Off |
 | [Map Scale](usage.md#map-scale) | 100% |
 | Show Events, Show Warp IDs, Show Priority | On |
-| NPC Sprites, Connections | On |
+| Object Sprites, Connections | On |
 | Palette Swaps | On for supported maps |
+| Palette Swap Bounds | Off |
 | Overcast | Off |
 | Blocks on Right | Off |
 | Palette | Day |

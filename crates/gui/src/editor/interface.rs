@@ -49,7 +49,7 @@ impl Editor {
         self.canvas_scale = factor;
         self.canvas_pan.reset();
         self.cancel_sidebar_gesture();
-        self.event_ui.drag = None;
+        self.event_ui.cancel_drag();
         self.stroke.clear();
         self.scale_changed = true;
         // egui-winit converts this minimum to physical pixels with both scale factors.

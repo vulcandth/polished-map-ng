@@ -13,19 +13,37 @@ pub(super) struct Data {
     pub swaps: Option<PaletteSwaps>,
 }
 
-impl Data {
-    pub fn load(&mut self, document: &documents::MapDocument) -> Result<(), String> {
-        self.connections = polished_map_project::map_connections(document).unwrap_or_default();
-        self.load_swaps(document)
-            .map_err(|e| format!("Palette swaps are unavailable.\n{e}"))
+impl Loaded {
+    pub(super) fn load_layers(&mut self) -> Result<(), String> {
+        self.layers.connections =
+            polished_map_project::map_connections(&self.document).unwrap_or_default();
+        self.load_swaps()
     }
 
-    fn load_swaps(&mut self, document: &documents::MapDocument) -> Result<(), String> {
-        self.swaps = None;
-        if document.storage() == documents::Storage::BlockOccurrences {
-            self.swaps = PaletteSwaps::for_map(document)?;
+    fn load_swaps(&mut self) -> Result<(), String> {
+        self.layers.swaps = None;
+        if self.document.storage() == documents::Storage::BlockOccurrences {
+            self.layers.swaps =
+                PaletteSwaps::for_map_with_events(&self.document, self.events.as_ref())
+                    .map_err(|e| format!("Palette swaps are unavailable.\n{e}"))?;
         }
         Ok(())
+    }
+
+    pub(super) fn palette_swaps(&self) -> Option<&PaletteSwaps> {
+        self.attributed_assets
+            .as_ref()
+            .and(self.layers.swaps.as_ref())
+    }
+
+    pub(super) fn editable_swaps(
+        &self,
+    ) -> Option<&[polished_map_project::palette_swaps::PaletteArea]> {
+        let swaps = self.palette_swaps()?;
+        let events = self.events.as_ref()?;
+        swaps
+            .can_edit(Some(events))
+            .then(|| events.script().palette_swaps())
     }
 }
 
@@ -35,6 +53,7 @@ pub(super) struct Options {
     pub connections: bool,
     pub sprites: bool,
     pub swaps: bool,
+    pub swap_bounds: bool,
     pub overcast: bool,
 }
 
@@ -44,6 +63,7 @@ impl Default for Options {
             connections: true,
             sprites: true,
             swaps: true,
+            swap_bounds: false,
             overcast: false,
         }
     }
@@ -77,7 +97,12 @@ impl View {
     pub fn project_changed(&mut self, loaded: &mut Loaded) -> Result<(), String> {
         self.reset();
         loaded.layers = Data::default();
-        loaded.layers.load(&loaded.document)
+        loaded.load_layers()
+    }
+
+    pub fn script_changed(&mut self, loaded: &mut Loaded) -> Result<(), String> {
+        self.cache.clear();
+        loaded.load_swaps()
     }
 
     pub fn track_player(
@@ -104,13 +129,17 @@ impl View {
     }
 
     pub fn preview(&self, loaded: &Loaded) -> Option<PalettePreview> {
-        if !self.options.swaps || loaded.attributed_assets.is_none() {
+        if !self.options.swaps {
             return None;
         }
-        let swaps = loaded.layers.swaps.as_ref()?;
-        swaps
-            .preview(loaded.palette_view()?.selected(), self.options.overcast)
-            .map(|p| p.clone().at_player(self.player))
+        loaded
+            .palette_swaps()?
+            .preview_with_events(
+                loaded.palette_view()?.selected(),
+                self.options.overcast,
+                loaded.events.as_ref(),
+            )
+            .map(|p| p.at_player(self.player))
     }
 
     pub fn texture(

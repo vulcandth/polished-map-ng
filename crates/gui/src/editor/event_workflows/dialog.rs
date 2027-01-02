@@ -19,19 +19,24 @@ impl Editor {
                 ),
             };
             let name = path.map(save_feedback::basename).unwrap_or_default();
-            let message = format!("The events have been edited!\n\n{action} {name} anyway?");
+            let message =
+                format!("The event script has unsaved changes.\n\n{action} {name} anyway?");
             let (accept, cancel) = message_dialog::confirm(
                 ctx,
                 "replace-events",
                 &message,
                 self.discard_windows_buttons,
-                ["Discard Event Changes", "Cancel"],
+                ["Discard Script Changes", "Cancel"],
             );
             if cancel {
                 self.event_ui.change = None;
             } else if accept && let Some(change) = self.event_ui.change.take() {
                 self.perform_event_change(change);
             }
+            return;
+        }
+        if let Some(form) = self.event_ui.swap_form.take() {
+            self.swap_bounds_dialog(ctx, form);
             return;
         }
         let Some(mut form) = self.event_ui.form.take() else {
@@ -134,38 +139,23 @@ impl Editor {
             .into_iter()
             .zip(&mut form.defaults)
             {
-                // FLTK puts the label outside the field. Use the width of X if Y is narrower.
-                ui.painter().text(
-                    area.min + Vec2::new(x - 3.0, y + 11.0),
-                    egui::Align2::RIGHT_CENTER,
-                    label,
-                    font.clone(),
-                    ui.visuals().text_color(),
+                let field = rect(x, y, number_width, 22.0);
+                outside_field_label(ui, field, label, &font);
+                coordinate_input(
+                    ui,
+                    field,
+                    value,
+                    default,
+                    Events::EDIT_COORDINATES,
+                    form.definition.hex_coordinates,
+                    if label == "X:" { "Event X" } else { "Event Y" },
                 );
-                let mut spinner =
-                    numeric_input::IntegerInput::new(&mut *value, Events::EDIT_COORDINATES);
-                if form.definition.hex_coordinates {
-                    spinner = spinner.hex();
-                }
-                let response = ui.put(rect(x, y, number_width, 22.0), spinner);
-                response.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::Role::SpinButton,
-                        true,
-                        if label == "X:" { "Event X" } else { "Event Y" },
-                    )
-                });
-                default.restore(ui, &response, value);
             }
             y += 26.0;
             if let Some(field) = &mut form.definition.suffix {
                 source_field(ui, field, y, sh, "Suffix:", "suffix");
             }
-            let (ok, no) = actions::pair(ui, actions::row(area, form.windows_buttons));
-            if first_frame {
-                ok.request_focus();
-            }
-            clicked = actions::Decision::clicked(&ok, &no);
+            clicked = form_actions(ui, area, form.windows_buttons, first_frame, true);
         });
         let decision = modal.decision(ctx, clicked, !multiline_focused);
         if decision == actions::Decision::Cancel {
@@ -173,7 +163,7 @@ impl Editor {
         }
         if decision == actions::Decision::Accept {
             let d = &form.definition;
-            if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
+            if !self.edit_script("Event updated".into(), |doc| {
                 if doc
                     .script()
                     .events()
@@ -181,30 +171,56 @@ impl Editor {
                     .get(form.index)
                     .is_some_and(|event| event.definition() == d)
                 {
-                    return;
+                    return Ok(false);
                 }
-                let before = Box::new(doc.clone());
-                match doc.apply(&[EventCommand::Edit {
+                doc.apply(&[EventCommand::Edit {
                     index: form.index,
                     x: d.x,
                     y: d.y,
                     prefix: d.prefix.clone(),
                     suffix: d.suffix.clone(),
-                }]) {
-                    Ok(()) => {
-                        self.history.record(history::Step::Events(before));
-                        self.status = "Event updated".into();
-                    }
-                    Err(e) => {
-                        self.error = Some(e.to_string());
-                        self.event_ui.form = Some(form);
-                    }
-                }
+                }])?;
+                Ok(true)
+            }) {
+                self.event_ui.form = Some(form);
             }
         } else {
             self.event_ui.form = Some(form);
         }
     }
+}
+
+pub(super) fn coordinate_input<T: egui::emath::Numeric>(
+    ui: &mut egui::Ui,
+    field: Rect,
+    value: &mut T,
+    default: &mut default_value::DefaultValue<T>,
+    range: std::ops::RangeInclusive<i32>,
+    hex: bool,
+    label: &str,
+) -> egui::Response {
+    let mut spinner = numeric_input::IntegerInput::new(value, range);
+    if hex {
+        spinner = spinner.hex();
+    }
+    let response = ui.put(field, spinner);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, label));
+    default.restore(ui, &response, value);
+    response
+}
+
+pub(super) fn form_actions(
+    ui: &mut egui::Ui,
+    area: Rect,
+    windows: bool,
+    first: bool,
+    valid: bool,
+) -> actions::Decision {
+    let (ok, no) = actions::pair_enabled(ui, actions::row(area, windows), valid);
+    if first {
+        ok.request_focus();
+    }
+    actions::Decision::clicked(&ok, &no)
 }
 
 fn outside_field_label(ui: &egui::Ui, control: Rect, text: &str, font: &egui::FontId) {

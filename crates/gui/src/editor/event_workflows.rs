@@ -3,6 +3,7 @@
 //! An event cell spans half a map block. The margin is six cells wide.
 mod canvas;
 mod dialog;
+mod swap_bounds;
 #[cfg(all(test, feature = "visual-tests"))]
 pub(super) use canvas::draw_warp_label;
 pub(super) use canvas::{Marker, canvas_events, draw_event_cursor};
@@ -13,7 +14,9 @@ pub(super) use dialog::measured_field_lines;
 
 use super::documents::EventDocument;
 use super::*;
-use polished_map_core::{EventCommand, EventDefinition, EventKind, Events};
+use polished_map_core::{
+    EventCommand, EventDefinition, EventKind, Events, palette_swaps::SwapBounds,
+};
 use polished_map_platform::{ScriptOpenError, ScriptOpenRequest};
 
 pub(super) struct EventUi {
@@ -22,6 +25,8 @@ pub(super) struct EventUi {
     pub warp_ids: bool,
     pub auto_load: bool,
     pub drag: Option<usize>,
+    swap_drag: Option<swap_bounds::Drag>,
+    swap_form: Option<swap_bounds::Form>,
     drag_offset: Vec2,
     pub form: Option<EventForm>,
     pub change: Option<EventChange>,
@@ -40,6 +45,8 @@ impl Default for EventUi {
             warp_ids: true,
             auto_load: true,
             drag: None,
+            swap_drag: None,
+            swap_form: None,
             drag_offset: Vec2::ZERO,
             form: None,
             change: None,
@@ -53,8 +60,22 @@ impl Default for EventUi {
     }
 }
 impl EventUi {
-    pub(super) fn clear_document_state(&mut self) {
+    pub(super) fn cancel_drag(&mut self) {
         self.drag = None;
+        self.swap_drag = None;
+    }
+
+    pub(super) fn dragging(&self) -> bool {
+        self.drag.is_some() || self.swap_drag.is_some()
+    }
+
+    pub(super) fn has_dialog(&self) -> bool {
+        self.change.is_some() || self.form.is_some() || self.swap_form.is_some()
+    }
+
+    pub(super) fn clear_document_state(&mut self) {
+        self.cancel_drag();
+        self.swap_form = None;
         self.form = None;
         self.change = None;
         self.script_request = None;
@@ -70,6 +91,8 @@ pub(super) enum EventChange {
 }
 pub(super) enum EventAction {
     Move(usize, i16, i16),
+    SwapOptions(usize),
+    SetBounds(usize, SwapBounds),
     Options(usize),
     Warp(usize),
     ViewScript(usize),
@@ -191,10 +214,35 @@ impl Editor {
             });
     }
 
+    // An event and a palette declaration share the same undo history and file.
+    fn edit_script(
+        &mut self,
+        status: String,
+        edit: impl FnOnce(&mut EventDocument) -> Result<bool, polished_map_project::ProjectError>,
+    ) -> bool {
+        let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) else {
+            return false;
+        };
+        let before = Box::new(doc.clone());
+        match edit(doc) {
+            Ok(changed) => {
+                if changed {
+                    self.history.record(history::Step::Events(before));
+                    self.status = status;
+                }
+                true
+            }
+            Err(e) => {
+                self.error = Some(e.to_string());
+                false
+            }
+        }
+    }
+
     pub(super) fn event_action(&mut self, action: EventAction, ctx: &egui::Context) {
         match action {
             EventAction::Move(index, x, y) => {
-                if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
+                self.edit_script(format!("Event {index}    X: {x}    Y: {y}"), |doc| {
                     if doc
                         .script()
                         .events()
@@ -202,18 +250,14 @@ impl Editor {
                         .get(index)
                         .is_some_and(|e| (e.definition().x, e.definition().y) == (x, y))
                     {
-                        return;
+                        return Ok(false);
                     }
-                    let before = Box::new(doc.clone());
-                    match doc.apply(&[EventCommand::Move { index, x, y }]) {
-                        Ok(()) => {
-                            self.history.record(history::Step::Events(before));
-                            self.status = format!("Event {index}    X: {x}    Y: {y}");
-                        }
-                        Err(e) => self.error = Some(e.to_string()),
-                    }
-                }
+                    doc.apply(&[EventCommand::Move { index, x, y }])?;
+                    Ok(true)
+                });
             }
+            EventAction::SwapOptions(index) => self.open_swap_bounds(Some(index)),
+            EventAction::SetBounds(index, bounds) => self.change_swap_bounds(index, bounds),
             EventAction::Options(index) => {
                 if let Some(event) = self
                     .loaded
@@ -256,7 +300,7 @@ impl Editor {
             .loaded
             .as_ref()
             .and_then(|l| l.events.as_ref())
-            .is_some_and(|d| d.script().events().is_modified())
+            .is_some_and(|d| d.script().is_modified())
         {
             self.event_ui.change = Some(change);
         } else {
@@ -268,27 +312,25 @@ impl Editor {
             return;
         };
         let result = match change {
-            EventChange::Load(path) => EventDocument::open(&path),
+            EventChange::Load(path) => EventDocument::open(&path).map(Some),
             EventChange::Reload => {
                 let Some(doc) = &loaded.events else { return };
-                doc.reload()
+                doc.reload().map(Some)
             }
-            EventChange::Unload => {
-                self.history.events_changed();
-                loaded.events = None;
-                self.event_ui.drag = None;
-                self.event_ui.form = None;
-                self.status = "Event script unloaded".into();
-                return;
-            }
+            EventChange::Unload => Ok(None),
         };
         match result {
             Ok(doc) => {
                 self.history.events_changed();
-                self.status = format!("Events: {}", doc.source().path().display());
-                loaded.events = Some(doc);
-                self.event_ui.drag = None;
-                self.event_ui.form = None;
+                self.status = doc.as_ref().map_or_else(
+                    || "Event script unloaded".into(),
+                    |d| format!("Events: {}", d.source().path().display()),
+                );
+                loaded.events = doc;
+                self.event_ui.clear_document_state();
+                if let Err(e) = self.layers.script_changed(loaded) {
+                    self.error = Some(e);
+                }
             }
             Err(error) => self.error = Some(error.to_string()),
         }
@@ -307,7 +349,7 @@ impl Editor {
     pub(super) fn save_events(&mut self) {
         if let Some(doc) = self.loaded.as_mut().and_then(|l| l.events.as_mut()) {
             let name = save_feedback::basename(doc.source().path());
-            let result = if doc.script().events().is_modified() {
+            let result = if doc.script().is_modified() {
                 doc.save()
             } else {
                 Ok(())
@@ -342,7 +384,7 @@ impl Editor {
     }
     pub(super) fn set_event_mode(&mut self, mode: bool) {
         self.event_ui.mode = mode;
-        self.event_ui.drag = None;
+        self.event_ui.cancel_drag();
         self.stroke.clear();
     }
     pub(super) fn event_shortcuts(&mut self, ctx: &egui::Context) {

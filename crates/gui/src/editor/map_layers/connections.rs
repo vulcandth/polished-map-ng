@@ -161,7 +161,7 @@ impl Neighbor {
         loaded.palette_plan = None;
         loaded.events = event_workflows::auto_load_events(&loaded.document, settings.auto_events).0;
         // Use the base colors if this neighbor has an unsupported callback.
-        let _ = loaded.layers.load_swaps(&loaded.document);
+        let _ = loaded.load_swaps();
         Some(Self {
             link,
             loaded,

@@ -76,7 +76,7 @@ class HelpAdaptationTests(unittest.TestCase):
         order, = [p for p in prose if p.startswith("VRAM Bank Order:")]
         for name in ("A-C-D-B", "A-C-B-D", "A-B-C-D"):
             self.assertEqual(order.count(name), 1, name)
-        for label in ("Palette Swaps", "Overcast", "Connections", "NPC Sprites",
+        for label in ("Palette Swaps", "Palette Swap Bounds", "Overcast", "Connections", "Object Sprites",
                       "Interface Scale", "Theme Style", "Choose Color", "Custom bit 4",
                       "Finish Save", "Roll Back"):
             self.assertIn(label, joined.replace('\xa0', ' '), label)

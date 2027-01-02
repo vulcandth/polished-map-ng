@@ -236,7 +236,7 @@ impl Editor {
             }
             loaded.document.path()
         } else if let Some(events) = &loaded.events
-            && events.script().events().is_modified()
+            && events.script().is_modified()
         {
             events.source().path()
         } else if let Some(assets) = &loaded.attributed_assets {

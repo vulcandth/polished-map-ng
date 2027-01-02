@@ -879,7 +879,7 @@ fn event_draft_cancel_accept_reload_unload_and_save_are_independent() {
     h.state_mut().event_action(EventAction::Move(0, 5, 6), &ctx);
     h.state_mut().request_event_change(EventChange::Unload);
     h.run();
-    h.get_by_label("Discard Event Changes").click();
+    h.get_by_label("Discard Script Changes").click();
     h.run();
     assert!(h.state().loaded.as_ref().unwrap().events.is_none());
     assert!(!h.state().is_modified());
@@ -1218,7 +1218,7 @@ fn resize_and_save_integrate_event_state_without_touching_unrelated_scripts() {
     h.state_mut()
         .request_event_change(EventChange::Load(dir.path().join("missing.asm")));
     h.run();
-    h.get_by_label("Discard Event Changes").click();
+    h.get_by_label("Discard Script Changes").click();
     h.run();
     assert!(h.state().error.is_some());
     assert!(h.state().is_modified());

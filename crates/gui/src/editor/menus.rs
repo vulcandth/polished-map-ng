@@ -172,15 +172,17 @@ impl Editor {
             ui.checkbox(true, &mut self.event_ui.game_boy, "Game Boy Screen");
             ui.checkbox(true, &mut self.event_ui.show, "Show Events");
             ui.checkbox(true, &mut self.event_ui.warp_ids, "Show Warp IDs");
-            ui.checkbox(true, &mut self.layers.options.sprites, "NPC Sprites");
+            ui.checkbox(true, &mut self.layers.options.sprites, "Object Sprites");
             ui.checkbox(true, &mut self.layers.options.connections, "Connections");
-            let swaps = self
-                .loaded
-                .as_ref()
-                .and_then(|l| l.attributed_assets.as_ref().and(l.layers.swaps.as_ref()));
+            let swaps = self.loaded.as_ref().and_then(Loaded::palette_swaps);
             let mut enabled = swaps.is_some() && self.layers.options.swaps;
             if ui.checkbox(swaps.is_some(), &mut enabled, "Palette Swaps") {
                 self.layers.options.swaps = enabled;
+            }
+            let mut bounds = swaps.is_some() && self.layers.options.swap_bounds;
+            if ui.checkbox(swaps.is_some(), &mut bounds, "Palette Swap Bounds") {
+                self.layers.options.swap_bounds = bounds;
+                self.event_ui.cancel_drag();
             }
             let available = enabled && swaps.is_some_and(|p| p.has_overcast());
             let mut overcast = available && self.layers.options.overcast;
@@ -259,6 +261,14 @@ impl Editor {
             }
             if ui.action(true, "Edit Current Palettes…") {
                 self.prepare_palettes();
+            }
+            let can_edit = self
+                .loaded
+                .as_ref()
+                .and_then(Loaded::editable_swaps)
+                .is_some();
+            if ui.action(can_edit, "Edit Palette Swap Bounds…") {
+                self.open_swap_bounds(None);
             }
         });
         let attributed = self.storage() == documents::Storage::BlockOccurrences;

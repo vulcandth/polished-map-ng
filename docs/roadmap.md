@@ -10,8 +10,8 @@ See the [1.1.0 milestone](https://github.com/vulcandth/polished-map-ng/milestone
 
 | Area | Issues |
 |---|---|
-| Palette swaps, palette tables and color selection | [#40](https://github.com/vulcandth/polished-map-ng/issues/40) [#52](https://github.com/vulcandth/polished-map-ng/issues/52) [#182](https://github.com/vulcandth/polished-map-ng/issues/182) |
-| Map labels, connections and NPC sprites | [#153](https://github.com/vulcandth/polished-map-ng/issues/153) [#7](https://github.com/vulcandth/polished-map-ng/issues/7) [#35](https://github.com/vulcandth/polished-map-ng/issues/35) |
+| Palette swaps, palette tables and color selection | [#40](https://github.com/vulcandth/polished-map-ng/issues/40) [#192](https://github.com/vulcandth/polished-map-ng/issues/192) [#52](https://github.com/vulcandth/polished-map-ng/issues/52) [#182](https://github.com/vulcandth/polished-map-ng/issues/182) |
+| Map labels, connections and object sprites | [#153](https://github.com/vulcandth/polished-map-ng/issues/153) [#7](https://github.com/vulcandth/polished-map-ng/issues/7) [#35](https://github.com/vulcandth/polished-map-ng/issues/35) [#191](https://github.com/vulcandth/polished-map-ng/issues/191) |
 | Project configuration, VRAM bank order and tile attributes | [#29](https://github.com/vulcandth/polished-map-ng/issues/29) [#9](https://github.com/vulcandth/polished-map-ng/issues/9) [#2](https://github.com/vulcandth/polished-map-ng/issues/2) |
 | Interface scale, control states and themes | [#102](https://github.com/vulcandth/polished-map-ng/issues/102) [#167](https://github.com/vulcandth/polished-map-ng/issues/167) [#36](https://github.com/vulcandth/polished-map-ng/issues/36) |
 | Interrupted saves and performance measurements | [#179](https://github.com/vulcandth/polished-map-ng/issues/179) [#181](https://github.com/vulcandth/polished-map-ng/issues/181) |

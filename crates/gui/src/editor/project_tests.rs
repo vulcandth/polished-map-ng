@@ -12,6 +12,7 @@ mod collisions;
 mod gestures;
 mod marks;
 mod real_assets;
+mod swap_bounds;
 
 const PINNED_PROJECTS: [(&str, &str, &str, Storage); 5] = [
     (

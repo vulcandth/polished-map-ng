@@ -26,7 +26,7 @@ impl Editor {
         let events = loaded
             .events
             .as_ref()
-            .is_some_and(|e| e.script().events().is_modified());
+            .is_some_and(|e| e.script().is_modified());
         let tiles = tiles
             || loaded
                 .attributed_assets

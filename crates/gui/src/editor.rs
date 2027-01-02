@@ -324,9 +324,7 @@ impl Editor {
                 .as_ref()
                 .is_some_and(|a| a.is_modified())
                 || l.document.map().differs_from_saved()
-                || l.events
-                    .as_ref()
-                    .is_some_and(|e| e.script().events().is_modified())
+                || l.events.as_ref().is_some_and(|e| e.script().is_modified())
                 || l.blockset
                     .as_ref()
                     .is_some_and(|b| b.blockset().is_modified())
@@ -397,8 +395,7 @@ impl Editor {
             || self.open_form.is_some()
             || self.overworld_form.is_some()
             || self.overworld_warning.is_some()
-            || self.event_ui.change.is_some()
-            || self.event_ui.form.is_some()
+            || self.event_ui.has_dialog()
             || self.resize_form.is_some()
             || self.block_form.is_some()
             || self.tileset_form.is_some()

@@ -57,10 +57,29 @@ See [#168](https://github.com/vulcandth/polished-map-ng/issues/168) for the proj
 1. Open Goldenrod City in pokecrystal and Polished Crystal.
 2. Select **View → Connections**. Compare the three blocks at each connected edge with the adjacent map.
 3. Change a block. Shift-click a visible neighbor. Cancel the change of map. Examine the edit and the history.
-4. In Events mode, switch **NPC Sprites** off and on. Select an object at each setting.
+4. In Events mode, switch **Object Sprites** off and on. Select an object at each setting.
 5. In a project with palette swaps, compare the preview with **File → Print**. Check each edge of a rectangle.
 6. Use **Choose Color** with the keyboard and with the pointer. Compare the RGB, HSV and hexadecimal values.
 7. Cancel a color change. Repeat the change and accept it. Examine the palette and the original script.
+
+For object sprites, open `maps/PalletTown.blk` in pokered and pokeyellow.
+Check Oak, the girl and the fisher with **View → Object Sprites** on and off.
+In Polished Crystal, check the item balls in Route 29, Goldenrod Underground and Ice Path 1F.
+
+For palette swap bounds, use a copy of the Polished Crystal project.
+
+1. Open Goldenrod City.
+2. Select **View → Palette Swap Bounds**.
+3. In Events mode, drag a border of the first rectangle.
+4. Right-click a rectangle.
+5. Change a limit in another row.
+6. Select **Cancel**.
+7. Check that only the first rectangle changed.
+8. Undo and redo the drag.
+9. Move an object.
+10. Select **Data → Save Event Script**.
+11. Check the two changes in the script.
+12. Open the map again and check the limits.
 
 For a warp to a file with a different name, use [Polished Crystal](https://github.com/Rangi42/polishedcrystal/tree/cc0884a9ead5f7fc5a8ebb0f822b78097698342a).
 

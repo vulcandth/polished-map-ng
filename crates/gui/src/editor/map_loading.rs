@@ -167,7 +167,7 @@ impl Loaded {
             .project_root()
             .map_err(|e| e.to_string())?;
         self.collision_catalog = Self::collision_suggestions(root);
-        self.layers.load(&self.document)
+        self.load_layers()
     }
 
     pub(super) fn open(

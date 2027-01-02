@@ -313,6 +313,7 @@ mod tests {
         let editor = h.state_mut();
         editor.dark = true;
         editor.event_ui.mode = true;
+        editor.layers.options.swap_bounds = true;
         editor.grid = false;
         editor.rulers = true;
         editor.sidebar_right = true;
@@ -380,7 +381,7 @@ mod tests {
             serde_json::json!({
                 "version": 1, "dark": true, "transparent": false, "event_mode": true, "grid": false,
                 "rulers": true, "sidebar_right": true, "zoom": true, "ids": true, "hex": true,
-                "appearance":"standard","interface_scale":"normal","layers":{"swaps":true,"overcast":false,"connections":true,"sprites":true}, "game_boy": true, "show_events": false, "show_warp_ids": false,
+                "appearance":"standard","interface_scale":"normal","layers":{"swaps":true,"swap_bounds":true,"overcast":false,"connections":true,"sprites":true}, "game_boy": true, "show_events": false, "show_warp_ids": false,
                 "palette_set": "custom", "roof_layout": "morn_day_nite_custom",
                 "auto_events": false, "auto_special_palettes": false, "auto_roof_colors": false,
                 "allow_priority": true,
@@ -472,6 +473,8 @@ mod tests {
         assert!(!editor.dark && !editor.rulers && !editor.zoom.enlarged() && !editor.ids);
         assert!(!editor.event_ui.mode && !editor.event_ui.game_boy);
         assert!(editor.event_ui.show && editor.event_ui.warp_ids && editor.event_ui.auto_load);
+        assert!(editor.layers.options.sprites && editor.layers.options.swaps);
+        assert!(!editor.layers.options.swap_bounds);
         assert!(editor.auto_special_palettes && editor.auto_roof_colors);
         assert!(!editor.allow_priority);
         assert!(!editor.monochrome && !editor.allow_256);

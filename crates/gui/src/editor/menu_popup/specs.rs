@@ -64,9 +64,10 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::SCREEN, Check, false).mnemonic(egui::Key::B),
                     Spec::command(commands::EVENTS_VISIBLE, Check, false).mnemonic(egui::Key::E),
                     Spec::command(commands::WARPS, Check, true).mnemonic(egui::Key::W),
-                    Spec::new("NPC Sprites", Check, "", false),
+                    Spec::new("Object Sprites", Check, "", false),
                     Spec::new("Connections", Check, "", false),
                     Spec::new("Palette Swaps", Check, "", false),
+                    Spec::new("Palette Swap Bounds", Check, "", false),
                     Spec::new("Overcast", Check, "", false).mnemonic(egui::Key::O),
                     Spec::new("Palettes", Submenu, "", true).mnemonic(egui::Key::L),
                     Spec::new("Mark Unused Blocks", Check, "", false).mnemonic(egui::Key::M),
@@ -154,6 +155,7 @@ pub(super) fn group(name: &str) -> &'static [Spec<'static>] {
                     Spec::command(commands::CHANGE_ROOF, Blank, false).mnemonic(egui::Key::H),
                     Spec::command(commands::EDIT_ROOF, Blank, true).mnemonic(egui::Key::R),
                     Spec::command(commands::EDIT_PALETTES, Blank, false).mnemonic(egui::Key::P),
+                    Spec::new("Edit Palette Swap Bounds…", Blank, "", false).mnemonic(egui::Key::S),
                 ]
             }
         }

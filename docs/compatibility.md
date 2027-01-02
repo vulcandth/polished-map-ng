@@ -218,12 +218,19 @@ It uses a 16-pixel wide PNG sheet or an uncompressed `.2bpp` file.
 A compressed reference can use the source PNG.
 The preview never runs a script.
 
+In pokered and pokeyellow, the sprite table gives a label and a tile count of 4 or 12.
+In `object_event`, the direction field follows `STAY` or `WALK`.
+An object with no specified direction uses the front frame.
+
 A standing object faces its declared direction.
 The right frame is a mirror image of the left frame.
 Moving objects that the editor recognizes face down.
 `BIGDOLLSYM` and `SNORLAX` use a 32 × 32 pixel image with a vertical axis of symmetry.
 Polished Crystal fruit trees show the fruit before collection.
 A cut tree uses the standing up frame.
+The `itemball_event`, `keyitemball_event` and `tmhmball_event` macros use the front frame of `SPRITE_BALL_CUT_TREE`.
+Their environment palettes are red, green and yellow, respectively.
+If an environment palette is absent, the editor checks for the ordinary palette of the same color.
 
 The editor reads named palettes from `gfx/overworld/npc_sprites.pal`.
 It uses gray tones for a missing color name.

@@ -143,6 +143,12 @@ impl Sprites {
         self.images.values().flatten().count()
     }
 
+    #[cfg(test)]
+    pub fn has_image(&self, event: &EventDefinition) -> bool {
+        SpriteRequest::from_event(event)
+            .is_some_and(|key| self.images.get(&key).is_some_and(Option::is_some))
+    }
+
     pub fn image(
         &mut self,
         ctx: &egui::Context,

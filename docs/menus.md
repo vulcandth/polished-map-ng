@@ -45,9 +45,10 @@ Command+H hides the application.
 |  | Game Boy Screen | Ctrl+Shift+M | Command+Shift+M |
 |  | Show Events | Ctrl+Shift+V | Command+Shift+V |
 |  | Show Warp IDs | Ctrl+Shift+3 | Command+3 |
-|  | NPC Sprites |  |  |
+|  | Object Sprites |  |  |
 |  | Connections |  |  |
 |  | Palette Swaps |  |  |
+|  | Palette Swap Bounds |  |  |
 |  | Overcast |  |  |
 |  | Theme Style |  |  |
 |  | Dark Theme | F9 | F9 |
@@ -63,6 +64,7 @@ Command+H hides the application.
 |  | Change Roof… | Ctrl+Shift+F | Command+Shift+F |
 |  | Edit Roof… | Ctrl+F | Command+F |
 |  | Edit Current Palettes… | Ctrl+Shift+L | Command+Shift+L |
+|  | Edit Palette Swap Bounds… |  |  |
 | Help | Help | F1 | F1 |
 |  | About | Ctrl+/ | Command+/ |
 

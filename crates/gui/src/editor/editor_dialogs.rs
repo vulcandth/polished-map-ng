@@ -53,7 +53,7 @@ impl Editor {
             Some("discard")
         } else if self.pending_roof_colors.is_some() || self.roof_color_success.is_some() {
             Some("roof-colors")
-        } else if self.event_ui.change.is_some() || self.event_ui.form.is_some() {
+        } else if self.event_ui.has_dialog() {
             Some("event")
         } else if self.block_form.is_some() {
             Some("block")
@@ -138,7 +138,7 @@ impl Editor {
             self.roof_color_dialog(ctx);
             return;
         }
-        if self.event_ui.change.is_some() || self.event_ui.form.is_some() {
+        if self.event_ui.has_dialog() {
             self.event_dialog(ctx);
             return;
         }

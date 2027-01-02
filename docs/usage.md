@@ -323,9 +323,10 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 | Show Events | Shows markers in Blocks mode. Events mode always shows them. |
 | Show Warp IDs | Shows the numbers of warps. |
 | Game Boy Screen | Shows a 160 × 144 pixel guide at 100% in Events mode. The guide follows the event cell under the pointer. |
-| NPC Sprites | Shows supported project graphics in place of object markers. |
+| Object Sprites | Shows supported project graphics in place of object markers. |
 | Connections | Shows a dim strip of each connected map in the margin. |
 | Palette Swaps | Shows the colors from the palette swap rectangles in the map script. |
+| Palette Swap Bounds | Shows the numbered rectangles on the active map. |
 | Overcast | Uses the overcast tables for a map with palette swaps. |
 | Rulers | Shows event coordinates. Blocks mode highlights a block. Events mode highlights one event cell. |
 | Hexadecimal | Changes the number base for coordinates and IDs. The script keeps its number formats. |
@@ -335,8 +336,10 @@ A failed reload keeps your changes. **Unload Event Script** closes only the scri
 ### Identify an object
 
 Select **View → Show Events** or use Events mode.
-Select **View → NPC Sprites**.
+Select **View → Object Sprites**.
 The editor shows one frame for each supported object.
+For example, Pallet Town in pokered and pokeyellow shows Oak, the girl and the fisher.
+Polished Crystal uses red for items, green for key items and yellow for TMs and HMs.
 It shows the usual marker for an unknown movement or a missing image.
 An object with a source coordinate below −6 has no marker.
 A resize keeps its original position.
@@ -345,7 +348,7 @@ To edit an object, select **Mode → Events**.
 To move a large sprite, drag any of its cells.
 At an overlap, the last event has priority.
 To edit the event, right-click the sprite.
-To see only the markers, clear **NPC Sprites**.
+To see only the markers, clear **Object Sprites**.
 Print uses the event markers.
 
 ### Examine a connection
@@ -353,7 +356,7 @@ Print uses the event markers.
 Select **View → Connections**.
 The editor shows up to three blocks of each connected map.
 You can compare a path on the active map with the path across the boundary.
-Connected events and NPC sprites appear in gray.
+Connected events and object sprites appear in gray.
 If events share a position, the active event covers the connected event.
 Drag the active event away to see the connected event.
 
@@ -396,6 +399,37 @@ The editor reads the entries in file order.
 `GROUP_*` replaces the two middle roof colors for the specified group.
 A palette label selects a file in `data/tileset_palettes.asm` with four normal sets and four overcast sets.
 If the script uses an unsupported expression, the editor reports the problem and omits the preview.
+
+### Edit palette swap bounds
+
+To see the rectangles, select **View → Palette Swap Bounds**.
+This option is independent of **Palette Swaps**.
+The numbers give the order of the entries in the script.
+Print and Copy exclude the outlines.
+
+1. Load the event script for the active map.
+2. Select **Mode → Events**.
+3. To move a rectangle, drag its interior.
+4. To change its size, drag a border or a corner.
+5. To enter exact values, right-click the rectangle.
+
+An event has priority over the rectangle below it.
+For overlapping rectangles, use **Tools → Edit Palette Swap Bounds…**.
+This command also gives access to rectangles outside the map.
+Move the pointer over a row label to see the source line and the two palette names.
+
+Enter the limits in event cells from 0 through 255.
+The left and top limits are inside the rectangle.
+The right and bottom limits are outside it.
+For example, left 1 and right 4 include columns 1, 2 and 3.
+The editor shows only the part inside the map.
+A limit of 255 can extend past the map.
+
+Select **OK** to apply the changes in one step.
+To discard the changes in the dialog, select **Cancel**.
+Use **Edit → Undo** to reverse an edit before you save.
+To save event and rectangle edits together, select **Data → Save Event Script**.
+The editor changes only the coordinates that you edit in each `paletteswap` entry.
 
 ## Workspace and exports
 
@@ -452,6 +486,7 @@ A missing block definition stops the export.
 
 The editor keeps a maximum of 100 steps.
 A stroke, fill, exchange, event move or accepted change to a draft uses one step.
+A change to one or more palette swap rectangles also uses one step.
 A map resize and its event changes use one step.
 An event drag that ends in the initial cell does not change the history.
 
@@ -460,7 +495,7 @@ A map save keeps the map history.
 
 An asset save or replacement removes the related steps. Tiles and roofs share this limit.
 A palette export removes palette steps.
-A script save or replacement removes event steps and the history through the last applicable resize.
+A script save or replacement removes event and palette swap steps and the history through the last applicable resize.
 
 ## Saving
 

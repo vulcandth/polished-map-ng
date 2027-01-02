@@ -24,10 +24,10 @@ Open a `.blk` or `.ablk` map from your project. Use the menus, toolbar and **Hel
 
 | Mouse control | Blocks mode | Events mode | Edit Block | Edit Tileset |
 |---|---|---|---|---|
-| Click or drag | Place blocks | Drag an event | Place tiles | Paint pixels |
+| Click or drag | Place blocks | Drag an event or a palette swap boundary | Place tiles | Paint pixels |
 | Middle drag | Scroll the map | Scroll the map | Scroll the tile sheet | Scroll the tile sheet |
 | Ctrl+scroll | Zoom the map | Zoom the map | | |
-| Right-click | Select a block | Edit an event | Select a tile | Select a hue |
+| Right-click | Select a block | Edit an event or palette swap bounds | Select a tile | Select a hue |
 | Shift+right-click | Select and edit a block | | | |
 | Double-click | | Open the event script | | |
 | Ctrl+click | Replace blocks | | Place 2x2 | Replace a hue |

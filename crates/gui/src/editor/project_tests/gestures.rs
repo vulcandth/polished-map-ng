@@ -659,7 +659,7 @@ fn sprite_and_unknown_object_keep_their_hit_order_drag_anchor_and_script() {
         }
         h.get_by_label("View").click();
         h.run();
-        h.get_by_label("NPC Sprites").click();
+        h.get_by_label("Object Sprites").click();
         h.run();
         assert_eq!(
             h.get_by_label(big).rect().size(),
@@ -832,5 +832,106 @@ fn connected_events_use_gray_and_yield_shared_cells_to_the_active_map() {
             fs::read_to_string(root.join("maps/Second.asm")).unwrap(),
             sign(2, 0) + &sign(3, 0) + &object(4, 0)
         );
+    }
+}
+
+#[test]
+#[ignore = "requires the pinned Red, Yellow and Polished Crystal projects"]
+fn real_object_sprites_toggle_in_red_yellow_and_item_ball_maps() {
+    for (key, path, storage, expected) in [
+        (
+            "POLISHED_MAP_POKERED",
+            "PalletTown.blk",
+            Storage::TilePaletteMap,
+            3,
+        ),
+        (
+            "POLISHED_MAP_POKEYELLOW",
+            "PalletTown.blk",
+            Storage::TilePaletteMap,
+            3,
+        ),
+        (
+            "POLISHED_CRYSTAL_SWAPS",
+            "Route29.ablk",
+            Storage::BlockOccurrences,
+            1,
+        ),
+        (
+            "POLISHED_CRYSTAL_SWAPS",
+            "GoldenrodUnderground.ablk",
+            Storage::BlockOccurrences,
+            1,
+        ),
+        (
+            "POLISHED_CRYSTAL_SWAPS",
+            "IcePath1F.ablk",
+            Storage::BlockOccurrences,
+            1,
+        ),
+    ] {
+        let root = PathBuf::from(std::env::var_os(key).unwrap());
+        let mut h = editor();
+        // The editor requests only the frames in the visible part of the map.
+        h.set_size(Vec2::new(2000., 1800.));
+        h.state_mut().zoom = MapZoom::Normal;
+        h.state_mut().layers.options.connections = false;
+        h.state_mut().layers.options.sprites = false;
+        open(&mut h, &root.join("maps").join(path), storage);
+        h.state_mut().set_event_mode(true);
+        h.run();
+        let script = |h: &Harness<'_, Editor>| {
+            h.state()
+                .loaded
+                .as_ref()
+                .unwrap()
+                .events
+                .as_ref()
+                .unwrap()
+                .script()
+                .render()
+        };
+        let original = script(&h);
+        assert_eq!(h.state().layers.sprites.count(), 0);
+        let toggle = |h: &mut Harness<'_, Editor>| {
+            h.get_by_label("View").click();
+            h.run();
+            h.get_by_label("Object Sprites").click();
+            h.run();
+        };
+        toggle(&mut h);
+        let targets = h
+            .state()
+            .loaded
+            .as_ref()
+            .unwrap()
+            .events
+            .as_ref()
+            .unwrap()
+            .script()
+            .events()
+            .entries()
+            .iter()
+            .map(|e| e.definition())
+            .filter(|d| {
+                if storage == Storage::TilePaletteMap {
+                    d.kind == polished_map_core::EventKind::ObjectEvent
+                } else {
+                    d.kind.macro_name().ends_with("ball_event")
+                }
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        assert!(targets.len() >= expected, "{path}");
+        assert!(h.state().layers.options.sprites);
+        map_loading::wait_for_project_worker(
+            &mut h,
+            &format!("object sprites in {key}/{path}"),
+            |e| targets.iter().all(|d| e.layers.sprites.has_image(d)),
+        );
+        toggle(&mut h);
+        assert_eq!(h.state().layers.sprites.count(), 0);
+        assert!(!h.state().is_modified());
+        assert_eq!(script(&h), original);
     }
 }

@@ -244,24 +244,33 @@ impl Marker {
 
 pub(in crate::editor) fn canvas_events(
     ui: &mut egui::Ui,
-    doc: &EventDocument,
+    loaded: &Loaded,
     (origin, cell): (Pos2, f32),
-    map: &documents::MapDocument,
-    sprites: &mut map_layers::Sprites,
+    layers: &mut map_layers::View,
     state: &mut EventUi,
     interact: bool,
 ) -> Option<EventAction> {
-    if !state.mode && !state.show {
+    let overlay = if layers.options.swap_bounds {
+        swap_bounds::Overlay::new(loaded, origin, cell)
+    } else {
+        None
+    };
+    let model = loaded
+        .events
+        .as_ref()
+        .filter(|_| state.mode || state.show)
+        .map(|doc| doc.script().events());
+    if model.is_none() && overlay.is_none() {
+        state.cancel_drag();
         return None;
     }
-    let model = doc.script().events();
-    let markers: Vec<_> = model
-        .entries()
+    let entries = model.map_or(&[][..], Events::entries);
+    let markers: Vec<_> = entries
         .iter()
         .map(|event| {
             Marker::new(
                 ui.painter(),
-                sprites,
+                &mut layers.sprites,
                 event.definition(),
                 origin,
                 cell,
@@ -274,34 +283,31 @@ pub(in crate::editor) fn canvas_events(
     let pointer = ui
         .input(|i| i.pointer.hover_pos())
         .filter(|p| ui.clip_rect().contains(*p));
-    let hovered =
-        if interact && state.mode && ui.is_enabled() && ui.rect_contains_pointer(ui.clip_rect()) {
-            pointer.and_then(hit)
-        } else {
-            None
-        };
-    let destination = hovered.and_then(|i| model.local_warp_target(i, &map.metadata().name));
+    let interactive = interact && state.mode && ui.is_enabled();
+    let hover = pointer.filter(|_| interactive && ui.rect_contains_pointer(ui.clip_rect()));
+    let hovered = hover.and_then(hit);
+    let map = &loaded.document;
+    let destination = hovered.and_then(|i| model?.local_warp_target(i, &map.metadata().name));
     state.hovered_event = hovered;
-    let mut action = None;
+    let mut pressed = None;
     // In event.cpp, FL_PUSH selects the marker before FL_DRAG moves it.
     // A single frame can contain a press and a drag past the marker. Use the press position to
     // identify the marker.
-    if state.mode && interact && ui.is_enabled() {
-        let pressed = ui.input(|i| {
-            i.events.iter().find_map(|event| match event {
-                egui::Event::PointerButton {
-                    pos,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers,
-                } if !modifiers.shift => Some(*pos),
-                _ => None,
+    if interactive {
+        pressed = ui
+            .input(|i| {
+                i.events.iter().find_map(|event| match event {
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed: true,
+                        modifiers,
+                    } if !modifiers.shift => Some(*pos),
+                    _ => None,
+                })
             })
-        });
-        if let Some(pos) = pressed
-            && ui.clip_rect().contains(pos)
-            && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
-        {
+            .filter(|pos| pointer::on_layer(ui, *pos));
+        if let Some(pos) = pressed {
             state.drag = hit(pos);
             // Keep the grabbed cell under the pointer when the sprite covers multiple cells.
             state.drag_offset = state.drag.map_or(Vec2::ZERO, |index| {
@@ -310,10 +316,23 @@ pub(in crate::editor) fn canvas_events(
             });
         }
     }
+    // Register the rectangles first so that event markers have pointer priority.
+    let mut action = if let Some(overlay) = overlay {
+        overlay.show(
+            ui,
+            state,
+            pressed,
+            hover.filter(|_| hovered.is_none()),
+            interact,
+        )
+    } else {
+        state.swap_drag = None;
+        None
+    };
     // Move only the marker during the drag. On release, apply one edit for the complete
     // movement.
     let preview = state.drag_preview(ui, origin, cell, map.map(), interact);
-    for (index, event) in model.entries().iter().enumerate() {
+    for (index, event) in entries.iter().enumerate() {
         let area = match preview {
             Some((moving, x, y)) if moving == index => Rect::from_min_size(
                 origin + Vec2::new(f32::from(x), f32::from(y)) * cell,
@@ -341,7 +360,7 @@ pub(in crate::editor) fn canvas_events(
                 );
             }
         }
-        if state.mode && interact {
+        if state.mode && interact && state.swap_drag.is_none() {
             let response = ui.interact(
                 area,
                 ui.scope_id().with(("map-event", index)),
@@ -370,7 +389,7 @@ pub(in crate::editor) fn canvas_events(
         if action.is_none()
             && ui.input(|i| i.pointer.primary_released())
             && let Some((index, x, y)) = preview
-            && let Some(event) = model.entries().get(index)
+            && let Some(event) = entries.get(index)
             && (x, y) != (event.definition().x, event.definition().y)
         {
             action = Some(EventAction::Move(index, x, y));

@@ -30,6 +30,7 @@ Each [native adapter](dependencies.md) has its own source and patch records.
 | Control appearance | [Colors](../crates/gui/src/editor/interface/appearance.rs), [text](../crates/gui/src/editor/fonts.rs), [shared controls](../crates/gui/src/editor/widgets.rs) |
 | Interface size | [Scale settings](../crates/gui/src/editor/interface.rs), [dialog limits](../crates/gui/src/editor/dialog_host/fit.rs) |
 | Map destinations | [File associations](../crates/project/src/map_links.rs), [connections](../crates/project/src/map_links/connections.rs), [neighbor display](../crates/gui/src/editor/map_layers/connections.rs) |
+| Palette swap bounds | [Script coordinates](../crates/project/src/palette_swaps/area.rs), [dialog](../crates/gui/src/editor/event_workflows/swap_bounds.rs), [pointer input](../crates/gui/src/editor/event_workflows/swap_bounds/canvas.rs) |
 | Map previews | [Scripts](../crates/project/src/palette_swaps.rs), [cell colors](../crates/core/src/palette_swaps.rs), [editor layers](../crates/gui/src/editor/map_layers.rs) |
 | Automatic assets | [Paths](../crates/project/src/asset_paths.rs), [WSL shares](../crates/project/src/asset_paths/wsl.rs), [graphics sources](../crates/project/src/tile_sources.rs) |
 | Map commands and file state | [Map](../crates/core/src/map.rs), [map input](../crates/project/src/format/input.rs), [map document](../crates/project/src/map_document.rs) |
