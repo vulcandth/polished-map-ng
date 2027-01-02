@@ -1,4 +1,4 @@
-//! Read-only palette selection for map cells. The Polished Crystal reference is
+//! Palette swap bounds and color selection for map cells. The Polished Crystal reference is
 //! `home/palette_swap.asm` at the palette test revision in `upstream.lock.toml`.
 //! One event cell is 16 × 16 pixels. Each 32 × 32 block contains four cells.
 use crate::Palette;
@@ -15,9 +15,33 @@ pub enum SwapColor {
     Roof([u8; 3], [u8; 3]),
 }
 
+/// A nonempty rectangle in event cells. The right and bottom limits are exclusive.
+/// A limit can extend beyond the map.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SwapBounds([u8; 4]);
+
+impl SwapBounds {
+    /// Check the left, right, top and bottom coordinates, in that order.
+    /// Return `None` for an empty rectangle or reversed limits.
+    pub fn new([left, right, top, bottom]: [u8; 4]) -> Option<Self> {
+        (left < right && top < bottom).then_some(Self([left, right, top, bottom]))
+    }
+
+    /// Get the left, right, top and bottom limits in declaration order.
+    pub fn values(self) -> [u8; 4] {
+        self.0
+    }
+
+    /// Return true for a cell inside the rectangle.
+    pub fn contains(self, [x, y]: [u16; 2]) -> bool {
+        let [left, right, top, bottom] = self.0.map(u16::from);
+        (left..right).contains(&x) && (top..bottom).contains(&y)
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Rule {
-    bounds: [u8; 4],
+    bounds: SwapBounds,
     slot: u8,
     colors: [SwapColor; 2],
 }
@@ -56,9 +80,9 @@ impl PalettePreview {
         outside: SwapColor,
         inside: SwapColor,
     ) -> Result<(), &'static str> {
-        if bounds[0] >= bounds[1] || bounds[2] >= bounds[3] || slot >= 8 || self.entries.len() >= 8
-        {
-            return Err("invalid palette rectangle, slot or rule count");
+        let bounds = SwapBounds::new(bounds).ok_or("invalid palette rectangle")?;
+        if slot >= 8 || self.entries.len() >= 8 {
+            return Err("invalid palette slot or rule count");
         }
         Arc::make_mut(&mut self.entries).push(Rule {
             bounds,
@@ -68,11 +92,21 @@ impl PalettePreview {
         Ok(())
     }
 
+    /// Change the bounds of an existing rule. Return false for an unknown rule.
+    pub fn set_bounds(&mut self, index: usize, bounds: SwapBounds) -> bool {
+        let Some(rule) = self.entries.get(index) else {
+            return false;
+        };
+        if rule.bounds != bounds {
+            Arc::make_mut(&mut self.entries)[index].bounds = bounds;
+        }
+        true
+    }
+
     /// Get the active rectangle bits at an event coordinate.
     pub fn state(&self, [x, y]: [u16; 2]) -> u8 {
         self.entries.iter().enumerate().fold(0, |bits, (i, entry)| {
-            let [left, right, top, bottom] = entry.bounds.map(u16::from);
-            if (left..right).contains(&x) && (top..bottom).contains(&y) {
+            if entry.bounds.contains([x, y]) {
                 bits | (1 << i)
             } else {
                 bits
@@ -123,6 +157,27 @@ impl PalettePreview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn edited_limits_are_exclusive_and_independent_of_the_compiled_colors() {
+        for invalid in [[0, 0, 0, 1], [1, 0, 0, 1], [0, 1, 1, 1], [0, 1, 255, 254]] {
+            assert!(SwapBounds::new(invalid).is_none());
+        }
+        let mut preview = PalettePreview::default();
+        preview
+            .push([0, 1, 0, 1], 0, SwapColor::Keep, SwapColor::Keep)
+            .unwrap();
+        let original = preview.clone();
+        let limits = SwapBounds::new([1, 255, 2, 4]).unwrap();
+        assert!(!preview.set_bounds(1, limits));
+        assert!(preview.set_bounds(0, limits));
+        assert_eq!(preview.state([0, 0]), 0);
+        assert_eq!(original.state([0, 0]), 1);
+        assert_eq!(preview.state([1, 2]), 1);
+        assert_eq!(preview.state([254, 3]), 1);
+        assert_eq!(preview.state([255, 3]), 0);
+        assert_eq!(preview.state([1, 4]), 0);
+    }
+
     #[test]
     fn a_boundary_can_cut_a_block_and_null_preserves_an_earlier_swap() {
         let mut p = PalettePreview::default();

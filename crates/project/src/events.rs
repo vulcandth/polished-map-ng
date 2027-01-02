@@ -1,17 +1,20 @@
 //! Event scripts from `map-events.cpp` and `Event::parse` in the reference sources.
-//! Keep all bytes outside the edited event macros, including indentation, CRLF and the final
-//! newline.
+//! Preserve the text outside event macros and palette coordinates that the user edits.
 //! LGPL-3.0-only. See `upstream.lock.toml` and `NOTICE.md`.
 use crate::{
     ProjectError, SaveTarget, TilesetOutput,
     asset_paths::{ProjectRoot, is_file},
     file_io::{persist_bytes, read_verified_text},
+    palette_swaps::{self, PaletteArea},
 };
-use polished_map_core::{EventCommand, EventDefinition, EventError, EventKind, Events};
+use polished_map_core::{
+    EventCommand, EventDefinition, EventError, EventKind, Events, palette_swaps::SwapBounds,
+};
 use sha2::{Digest, Sha256};
 use std::{
     ops::Range,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 const LIMIT: usize = 4 * 1024 * 1024;
@@ -197,8 +200,9 @@ pub(crate) fn validate_map_name(root: &Path, map_name: &str) -> Result<(), Proje
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct EventScript {
-    source: String,
-    spans: Vec<Range<usize>>,
+    source: Arc<str>,
+    spans: Arc<[Range<usize>]>,
+    swaps: Result<Vec<PaletteArea>, String>,
     events: Events,
 }
 impl EventScript {
@@ -277,7 +281,8 @@ impl EventScript {
         }
         Ok(Self {
             source: source.into(),
-            spans,
+            spans: spans.into(),
+            swaps: palette_swaps::declarations(source),
             events: Events::new(definitions)?,
         })
     }
@@ -285,6 +290,21 @@ impl EventScript {
     pub fn events(&self) -> &Events {
         &self.events
     }
+    // Unsupported callbacks disable palette edits. They must not prevent event edits.
+    pub(crate) fn swap_declarations(&self) -> &Result<Vec<PaletteArea>, String> {
+        &self.swaps
+    }
+
+    /// Get the static palette declarations in script order. An unsupported callback has no editable bounds.
+    pub fn palette_swaps(&self) -> &[PaletteArea] {
+        self.swaps.as_deref().unwrap_or_default()
+    }
+
+    /// Return true if the script has unsaved event or palette edits.
+    pub fn is_modified(&self) -> bool {
+        self.events.is_modified() || self.palette_swaps().iter().any(PaletteArea::is_modified)
+    }
+
     /// Validate each event command and the size of the edited script.
     ///
     /// # Errors
@@ -292,33 +312,92 @@ impl EventScript {
     pub fn apply(&mut self, commands: &[EventCommand]) -> Result<(), ProjectError> {
         let mut draft = self.events.clone();
         draft.apply_batch(commands)?;
-        let mut length = self.source.len();
-        for (span, event) in self.spans.iter().zip(draft.entries()) {
-            if event.is_rewritten() {
-                length = length - span.len() + event.text().len();
-                if length > LIMIT {
-                    return Err(EventError::Syntax("edited event script exceeds four MiB").into());
-                }
-            }
-        }
+        self.check_size(&draft, self.palette_swaps())?;
         self.events = draft;
         Ok(())
     }
+
+    /// Set all static palette rectangles in declaration order. Return true for a change.
+    ///
+    /// # Errors
+    /// Rejects unsupported callbacks, an incorrect rectangle count or a script above 4 MiB.
+    pub fn set_palette_swap_bounds(&mut self, bounds: &[SwapBounds]) -> Result<bool, ProjectError> {
+        let mut draft = self
+            .swaps
+            .as_ref()
+            .map_err(|_| EventError::Syntax("unsupported palette swap callback"))?
+            .clone();
+        if bounds.len() != draft.len() {
+            return Err(EventError::Syntax("incorrect palette swap count").into());
+        }
+        if draft
+            .iter()
+            .map(PaletteArea::bounds)
+            .eq(bounds.iter().copied())
+        {
+            return Ok(false);
+        }
+        for (area, &next) in draft.iter_mut().zip(bounds) {
+            area.set_bounds(next);
+        }
+        self.check_size(&self.events, &draft)?;
+        self.swaps = Ok(draft);
+        Ok(true)
+    }
+
+    fn replacements<'a>(
+        &'a self,
+        events: &'a Events,
+        swaps: &'a [PaletteArea],
+    ) -> impl Iterator<Item = (Range<usize>, String)> + 'a {
+        self.spans
+            .iter()
+            .zip(events.entries())
+            .filter(|(_, event)| event.is_rewritten())
+            .map(|(span, event)| (span.clone(), event.text()))
+            .chain(
+                swaps
+                    .iter()
+                    .flat_map(|area| area.replacements(&self.source)),
+            )
+    }
+
+    fn check_size(&self, events: &Events, swaps: &[PaletteArea]) -> Result<(), ProjectError> {
+        let size = self
+            .replacements(events, swaps)
+            .fold(self.source.len(), |size, (span, text)| {
+                size - span.len() + text.len()
+            });
+        if size > LIMIT {
+            return Err(EventError::Syntax("edited event script exceeds four MiB").into());
+        }
+        Ok(())
+    }
+
     /// Write the edited macros to a string. Keep all other source bytes unchanged.
     pub fn render(&self) -> String {
+        let mut edits: Vec<_> = self
+            .replacements(&self.events, self.palette_swaps())
+            .collect();
+        edits.sort_unstable_by_key(|(span, _)| span.start);
         let mut output = String::with_capacity(self.source.len());
         let mut offset = 0;
-        for (span, event) in self.spans.iter().zip(self.events.entries()) {
+        for (span, text) in edits {
             output.push_str(&self.source[offset..span.start]);
-            if event.is_rewritten() {
-                output.push_str(&event.text());
-            } else {
-                output.push_str(&self.source[span.clone()]);
-            }
+            output.push_str(&text);
             offset = span.end;
         }
         output.push_str(&self.source[offset..]);
         output
+    }
+
+    fn mark_saved(&mut self) {
+        self.events.mark_saved();
+        if let Ok(areas) = &mut self.swaps {
+            for area in areas {
+                area.mark_saved();
+            }
+        }
     }
 }
 
@@ -429,13 +508,21 @@ impl EventDocument {
     pub fn apply(&mut self, commands: &[EventCommand]) -> Result<(), ProjectError> {
         self.script.apply(commands)
     }
+    /// Set the limits of all static palette swaps in declaration order. Return true for a change.
+    ///
+    /// # Errors
+    /// See [`EventScript::set_palette_swap_bounds`].
+    pub fn set_palette_swap_bounds(&mut self, bounds: &[SwapBounds]) -> Result<bool, ProjectError> {
+        self.script.set_palette_swap_bounds(bounds)
+    }
+
     /// Preview a script change without a write. Returns `None` for a script without edits.
     ///
     /// # Errors
     /// Rejects a changed source hash or a read error.
     pub fn preview_save(&self) -> Result<Option<TilesetOutput>, ProjectError> {
         self.source.verify()?;
-        if !self.script.events.is_modified() {
+        if !self.script.is_modified() {
             return Ok(None);
         }
         let bytes = self.script.render();
@@ -445,7 +532,7 @@ impl EventDocument {
             bytes.as_bytes(),
         )))
     }
-    /// Save the edited event macros. Clear the modified state only after success.
+    /// Save event and palette edits together. Clear the modified state only after success.
     ///
     /// # Errors
     /// A source change or file access error leaves the edits in memory.
@@ -456,7 +543,7 @@ impl EventDocument {
         let text = self.script.render();
         persist_bytes(self.source.path(), self.source.hash, text.as_bytes())?;
         self.source.hash = Some(Sha256::digest(text.as_bytes()).into());
-        self.script.events.mark_saved();
+        self.script.mark_saved();
         Ok(())
     }
 }

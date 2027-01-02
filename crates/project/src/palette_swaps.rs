@@ -1,12 +1,16 @@
 //! Resolve static Polished Crystal map callbacks. See the palette test revision in
 //! `upstream.lock.toml`, `macros/scripts/maps.asm` and `engine/tilesets/tileset_palettes.asm`.
 //! No script runs. Only an unconditional callback with an explicit list is eligible.
-use crate::{MapDocument, asset_paths::ProjectRoot, parse_rgb_colors, parse_rgb_palettes};
+mod area;
+use crate::{
+    EventDocument, MapDocument, asset_paths::ProjectRoot, parse_rgb_colors, parse_rgb_palettes,
+};
+pub use area::PaletteArea;
 use polished_map_core::{
     Palette, PaletteSet,
-    palette_swaps::{PalettePreview, SwapColor},
+    palette_swaps::{PalettePreview, SwapBounds, SwapColor},
 };
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::PathBuf};
 
 const LIMIT: usize = 4 * 1024 * 1024;
 const SLOTS: [&str; 8] = [
@@ -18,7 +22,8 @@ const SLOTS: [&str; 8] = [
 pub struct PaletteSwaps {
     normal: [PalettePreview; 4],
     overcast: Option<[PalettePreview; 4]>,
-    count: usize,
+    path: PathBuf,
+    areas: Vec<PaletteArea>,
 }
 
 impl PaletteSwaps {
@@ -28,21 +33,52 @@ impl PaletteSwaps {
     /// # Errors
     /// Returns a diagnostic for an unsupported callback or incomplete palette data.
     pub fn for_map(map: &impl AsRef<MapDocument>) -> Result<Option<Self>, String> {
+        Self::for_map_with_events(map, None)
+    }
+
+    /// Use the open event script if it belongs to this map. Otherwise, read the map script from disk.
+    ///
+    /// # Errors
+    /// Returns a diagnostic for an unsupported callback or incomplete palette data.
+    pub fn for_map_with_events(
+        map: &impl AsRef<MapDocument>,
+        events: Option<&EventDocument>,
+    ) -> Result<Option<Self>, String> {
         let Some(path) = crate::event_script_for_map(map).map_err(|e| e.to_string())? else {
             return Ok(None);
         };
         let root = ProjectRoot::for_map(map.as_ref()).map_err(|e| e.to_string())?;
-        let bytes = root.read(&path, LIMIT).map_err(|e| e.to_string())?;
-        if !bytes.windows(14).any(|w| w == b"usepaletteswap") {
-            return Ok(None);
-        }
-        let text = std::str::from_utf8(&bytes).map_err(|_| "Invalid map script encoding")?;
-        Self::load(&root, text, map.as_ref().metadata().group)
+        let areas = if let Some(doc) = events.filter(|d| d.source().path() == path) {
+            doc.script().swap_declarations().clone()?
+        } else {
+            let bytes = root.read(&path, LIMIT).map_err(|e| e.to_string())?;
+            if !bytes.windows(14).any(|w| w == b"usepaletteswap") {
+                return Ok(None);
+            }
+            declarations(std::str::from_utf8(&bytes).map_err(|_| "Invalid map script encoding")?)?
+        };
+        Self::load(&root, path, areas, map.as_ref().metadata().group)
     }
 
     /// Get the number of active declarations in this map.
     pub fn count(&self) -> usize {
-        self.count
+        self.areas.len()
+    }
+
+    /// Return true if the open script supplies the declarations for this preview.
+    pub fn can_edit(&self, events: Option<&EventDocument>) -> bool {
+        events.is_some_and(|doc| {
+            doc.source().path() == self.path && doc.script().palette_swaps().len() == self.count()
+        })
+    }
+
+    /// Get the current rectangles. An unrelated event script cannot change the preview.
+    pub fn areas<'a>(&'a self, events: Option<&'a EventDocument>) -> &'a [PaletteArea] {
+        if let Some(doc) = events.filter(|_| self.can_edit(events)) {
+            doc.script().palette_swaps()
+        } else {
+            &self.areas
+        }
     }
 
     /// Return true if the project supplies all necessary overcast tables.
@@ -68,10 +104,29 @@ impl PaletteSwaps {
         )
     }
 
-    fn load(root: &ProjectRoot, script: &str, group: usize) -> Result<Option<Self>, String> {
-        let Some(rows) = declarations(script)? else {
+    /// Apply the current script bounds to the colors for the active time and weather.
+    pub fn preview_with_events(
+        &self,
+        set: PaletteSet,
+        overcast: bool,
+        events: Option<&EventDocument>,
+    ) -> Option<PalettePreview> {
+        let mut preview = self.preview(set, overcast)?.clone();
+        for (index, area) in self.areas(events).iter().enumerate() {
+            preview.set_bounds(index, area.bounds());
+        }
+        Some(preview)
+    }
+
+    fn load(
+        root: &ProjectRoot,
+        path: PathBuf,
+        rows: Vec<PaletteArea>,
+        group: usize,
+    ) -> Result<Option<Self>, String> {
+        if rows.is_empty() {
             return Ok(None);
-        };
+        }
         let files = Files::read(root, &rows)?;
         let normal = files.compile(&rows, group, false, root.config())?;
         let overcast = if files.clouds.is_some() && files.cloud_roofs.is_some() {
@@ -80,7 +135,8 @@ impl PaletteSwaps {
             None
         };
         Ok(Some(Self {
-            count: rows.len(),
+            path,
+            areas: rows,
             normal,
             overcast,
         }))
@@ -122,12 +178,6 @@ fn block(lines: &[&str], name: &str) -> Result<usize, String> {
     Ok(index + 1)
 }
 
-struct Row<'a> {
-    bounds: [u8; 4],
-    slot: u8,
-    outside: &'a str,
-    inside: &'a str,
-}
 fn slot(name: &str) -> Option<u8> {
     let id = name.strip_prefix("PAL_BG_")?;
     SLOTS
@@ -136,13 +186,16 @@ fn slot(name: &str) -> Option<u8> {
         .and_then(|n| n.try_into().ok())
 }
 
-fn declarations(text: &str) -> Result<Option<Vec<Row<'_>>>, String> {
+pub(crate) fn declarations(text: &str) -> Result<Vec<PaletteArea>, String> {
+    if !text.contains("usepaletteswap") {
+        return Ok(Vec::new());
+    }
     let lines: Vec<_> = script_lines(text).collect();
     let mut calls = lines
         .iter()
         .filter(|l| command(l, "usepaletteswap").is_some());
     let Some(call) = calls.next() else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     let unsupported = "Unsupported palette swap callback";
     if calls.next().is_some() {
@@ -179,29 +232,14 @@ fn declarations(text: &str) -> Result<Option<Vec<Row<'_>>>, String> {
     let mut rows = Vec::new();
     for line in &lines[begin..] {
         if command(line, "db") == Some("-1") {
-            return Ok((!rows.is_empty()).then_some(rows));
+            return Ok(rows);
         }
         let args = command(line, "paletteswap").ok_or(unsupported)?;
         let args: Vec<_> = args.split(',').map(str::trim).collect();
         if args.len() != 7 || rows.len() == 8 {
             return Err("Invalid palette swap list".into());
         }
-        let mut bounds = [0; 4];
-        for (out, v) in bounds.iter_mut().zip(&args) {
-            *out = if let Some(hex) = v.strip_prefix('$') {
-                u8::from_str_radix(hex, 16)
-            } else {
-                v.parse()
-            }
-            .map_err(|_| format!("Unsupported palette coordinate {v}"))?;
-        }
-        rows.push(Row {
-            bounds,
-            slot: slot(args[4])
-                .ok_or_else(|| format!("Unsupported background slot {}", args[4]))?,
-            outside: args[5],
-            inside: args[6],
-        });
+        rows.push(PaletteArea::parse(text, &args)?);
     }
     Err("Missing palette swap terminator".into())
 }
@@ -215,7 +253,7 @@ struct Files {
     named: BTreeMap<String, Vec<Palette>>,
 }
 impl Files {
-    fn read(root: &ProjectRoot, rows: &[Row<'_>]) -> Result<Self, String> {
+    fn read(root: &ProjectRoot, rows: &[PaletteArea]) -> Result<Self, String> {
         let read = |path: &str| -> Result<String, String> {
             let data = root
                 .read(&root.path().join(path), LIMIT)
@@ -246,7 +284,7 @@ impl Files {
             .transpose()?;
         let mut groups = BTreeMap::new();
         let mut group = 0;
-        let refs = rows.iter().flat_map(|r| [r.inside, r.outside]);
+        let refs = rows.iter().flat_map(PaletteArea::operands);
         let needs_roofs = refs.clone().any(|n| n.starts_with("GROUP_"));
         let roofs = if needs_roofs {
             for line in script_lines(&read("constants/map_constants.asm")?) {
@@ -279,9 +317,6 @@ impl Files {
             let index = read("data/tileset_palettes.asm")?;
             let lines: Vec<_> = script_lines(&index).collect();
             for name in labels {
-                if !symbol(name) {
-                    return Err(format!("Unsupported palette expression {name}"));
-                }
                 let start = block(&lines, name)?;
                 let include = lines[start..]
                     .iter()
@@ -315,7 +350,7 @@ impl Files {
 
     fn compile(
         &self,
-        rows: &[Row<'_>],
+        rows: &[PaletteArea],
         group: usize,
         cloudy: bool,
         config: &crate::config::Config,
@@ -400,10 +435,10 @@ impl Files {
             };
             for row in rows {
                 preview.push(
-                    row.bounds,
+                    row.bounds().values(),
                     row.slot,
-                    resolve(row.outside)?,
-                    resolve(row.inside)?,
+                    resolve(&row.outside)?,
+                    resolve(&row.inside)?,
                 )?;
             }
         }
@@ -417,7 +452,7 @@ mod tests {
     #[test]
     fn reject_conditional_scripts_unknown_expressions_and_truncated_lists() {
         let script = "callback MAPCALLBACK_CMDQUEUE, Setup\nSetup:\nusepaletteswap .List\nendcallback\n.List:\npaletteswap 0,3,2,5,PAL_BG_RED,PAL_BG_WATER,NULL\ndb -1";
-        assert_eq!(declarations(script).unwrap().unwrap().len(), 1);
+        assert_eq!(declarations(script).unwrap().len(), 1);
         for invalid in [
             script.replace("usepaletteswap", "iftrue .skip\nusepaletteswap"),
             script.replace("0,3", "x+1,3"),
@@ -426,7 +461,7 @@ mod tests {
         ] {
             assert!(declarations(&invalid).is_err(), "{invalid}");
         }
-        assert!(declarations("; usepaletteswap .List").unwrap().is_none());
+        assert!(declarations("; usepaletteswap .List").unwrap().is_empty());
     }
     #[test]
     #[ignore = "Requires POLISHED_CRYSTAL_SWAPS at the pinned revision"]
@@ -445,7 +480,7 @@ mod tests {
             if !s.contains("usepaletteswap") {
                 continue;
             }
-            let data = PaletteSwaps::load(&root, &s, 11)
+            let data = PaletteSwaps::load(&root, path.clone(), declarations(&s).unwrap(), 11)
                 .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
                 .unwrap();
             totals.0 += 1;
